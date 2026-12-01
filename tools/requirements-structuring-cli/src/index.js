@@ -12,7 +12,6 @@ require('dotenv').config({ quiet: true, path: require('path').resolve(__dirname,
 
 const { program } = require('commander');
 const chalk = require('chalk');
-const ora = require('ora');
 const fs = require('fs-extra');
 const path = require('path');
 const inquirer = require('inquirer');
@@ -47,6 +46,11 @@ function terminalLog(message) {
 function terminalError(message) {
   const safeMessage = sanitizeTerminalValue(message);
   process.stderr.write(`${safeMessage}\n`);
+}
+
+async function startSpinner(message) {
+  const { default: ora } = await import('ora');
+  return ora(message).start();
 }
 
 function spinnerFail(spinner, message) {
@@ -131,7 +135,7 @@ program
   .description('Phase 0: Scan requirements for ambiguities before structuring')
   .option('-o, --output <file>', 'Save findings to Markdown report', null)
   .action(async (inputFile, opts) => {
-    const spinner = ora('Scanning for ambiguities (Phase 0)...').start();
+    const spinner = await startSpinner('Scanning for ambiguities (Phase 0)...');
     try {
       const rawContent = await fs.readFile(path.resolve(inputFile), 'utf-8');
       const detector = new AmbiguityDetector();
@@ -165,7 +169,7 @@ program
   .description('Phase 1: Convert natural language requirements to formal structure (Eq. 1)')
   .option('-o, --output <file>', 'Output file path', null)
   .action(async (inputFile, opts) => {
-    const spinner = ora('Parsing requirements...').start();
+    const spinner = await startSpinner('Parsing requirements...');
     try {
       const parser = new RequirementsParser();
       const parsed = await parser.parse(inputFile);
@@ -193,7 +197,7 @@ program
   .option('-o, --output <file>', 'Output file path', null)
   .option('--deterministic', 'Use deterministic transform (no LLM)', false)
   .action(async (structuredFile, opts) => {
-    const spinner = ora('Loading structured requirements...').start();
+    const spinner = await startSpinner('Loading structured requirements...');
     try {
       const formalStructure = await fs.readJSON(path.resolve(structuredFile));
       const transformer = new UCSTransformer();
@@ -224,7 +228,7 @@ program
   .description('Algorithm 1: Generate test cases from UCS flows')
   .option('-o, --output <file>', 'Output file path', null)
   .action(async (ucsFile, opts) => {
-    const spinner = ora('Loading UCS template...').start();
+    const spinner = await startSpinner('Loading UCS template...');
     try {
       const ucsData = await fs.readJSON(path.resolve(ucsFile));
       const generator = new TestGenerator();
@@ -324,7 +328,7 @@ program
   .requiredOption('--ucs <file>', 'UCS JSON file (needed for feature metadata)')
   .option('-o, --output <file>', 'Output .feature file path', null)
   .action(async (testCasesFile, opts) => {
-    const spinner = ora('Generating Gherkin feature file...').start();
+    const spinner = await startSpinner('Generating Gherkin feature file...');
     try {
       const testCases = await fs.readJSON(path.resolve(testCasesFile));
       const ucs = await fs.readJSON(path.resolve(opts.ucs));
@@ -348,7 +352,7 @@ addNFROptions(program.command('generate-nfr [input-file]'))
   .option('--list-overlays', 'List available overlays without reading input or calling an LLM')
   .option('--force', 'Overwrite existing NFR output, including manual edits')
   .action(async (inputFile, opts) => {
-    const spinner = ora('Loading NFR input...').start();
+    const spinner = await startSpinner('Loading NFR input...');
     let restoreProvider = () => {};
     try {
       const options = normalizeNFROptions(opts);
@@ -400,7 +404,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       terminalLog(chalk.blue.bold('\n═══ Phase 0: Ambiguity Detection ═══'));
       const rawContent = await fs.readFile(path.resolve(inputFile), 'utf-8');
       const detector = new AmbiguityDetector();
-      const spinnerA = ora('Scanning for ambiguities...').start();
+      const spinnerA = await startSpinner('Scanning for ambiguities...');
       const ambiguityResult = await detector.detect(rawContent);
       spinnerA.succeed('Ambiguity scan complete');
 
@@ -438,7 +442,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       const parser = new RequirementsParser();
       const parsed = await parser.parse(inputFile);
 
-      const spinner1 = ora('Structuring via LLM...').start();
+      const spinner1 = await startSpinner('Structuring via LLM...');
       const structurer = new RequirementsStructurer();
       const structured = await structurer.structure(parsed);
       spinner1.succeed('Phase 1 complete');
@@ -454,7 +458,7 @@ addNFROptions(program.command('pipeline <input-file>'))
 
       // ═══ Phase 2: UCS Template + Test Case Generation ═════════════════════
       terminalLog(chalk.blue.bold('\n═══ Phase 2: UCS Template + Test Cases ═══'));
-      const spinner2 = ora('Generating UCS template...').start();
+      const spinner2 = await startSpinner('Generating UCS template...');
       const transformer = new UCSTransformer();
       const ucs = await transformer.transform(structured);
       spinner2.succeed('UCS template generated');
