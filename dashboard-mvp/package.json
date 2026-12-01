@@ -43,19 +43,20 @@
     "typescript": "^6"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "@jest/reporters": {
-      "glob": "14.0.2"
+      "glob": "14.0.6"
     },
     "deepmerge": "4.1.1",
     "jest-config": {
-      "glob": "14.0.2"
+      "glob": "14.0.6"
     },
     "jest-runtime": {
-      "glob": "14.0.2"
+      "glob": "14.0.6"
     },
     "minimatch": "11.0.1",
     "test-exclude": {
-      "glob": "14.0.2"
+      "glob": "14.0.6"
     }
   }
 }
