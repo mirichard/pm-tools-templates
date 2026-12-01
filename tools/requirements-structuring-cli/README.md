@@ -45,7 +45,7 @@ Each phase has a review gate — you approve before the pipeline continues.
 
 ## Prerequisites
 
-- **Node.js** 16.0.0 or higher
+- **Node.js** 22.0.0 or higher
 - **LLM API Key** — one of the following (auto-detected):
   - **Google Gemini** (`GEMINI_API_KEY`) — free tier, recommended to start. Get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
   - **Anthropic Claude** (`ANTHROPIC_API_KEY`) — [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)
