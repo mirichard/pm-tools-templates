@@ -50,6 +50,11 @@ module.exports = async function testNFR(runner) {
     assert.strictEqual(await fs.pathExists(output), false);
   };
   try {
+    await test('CLI starts a spinner and generates test cases', async () => {
+      const result = cli(['generate-tests', runtimePath, '-o', 'generated-tests.json']);
+      assert.strictEqual(result.status, 0, result.text);
+      assert.ok(Array.isArray(await fs.readJSON(path.join(temp, 'generated-tests.json'))));
+    });
     await test('NFR command and all pre-existing commands remain registered', () => {
       const result = cli(['--help']);
       assert.strictEqual(result.status, 0, result.text);
