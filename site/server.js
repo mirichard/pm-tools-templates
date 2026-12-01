@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import morgan from 'morgan';
-import etag from 'etag';
+import { etag } from 'etag';
 import { fileURLToPath } from 'url';
 import { marked } from 'marked';
 import hljs from 'highlight.js';
