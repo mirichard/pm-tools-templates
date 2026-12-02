@@ -155,7 +155,8 @@
   "overrides": {
     "@babel/cli": "^8.0.6",
     "deepmerge": "4.1.1",
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.10",
     "glob": "14.0.6",
-    "follow-redirects": "1.16.2"  }
+    "follow-redirects": "1.16.2"
+  }
 }
