@@ -1,7 +1,8 @@
 const fs = require('fs-extra');
 const path = require('path');
 const chalk = require('chalk');
-const ora = require('ora');
+const oraImport = require('ora');
+const ora = oraImport.default || oraImport;
 
 /**
  * Project Intelligence CLI Gateway

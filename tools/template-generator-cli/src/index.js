@@ -3,7 +3,8 @@
 const { program } = require('commander');
 const inquirer = require('inquirer');
 const chalk = require('chalk');
-const ora = require('ora');
+const oraImport = require('ora');
+const ora = oraImport.default || oraImport;
 const fs = require('fs-extra');
 const path = require('path');
 
@@ -273,4 +274,3 @@ if (process.argv.length === 2) {
 } else {
   program.parse();
 }
-
