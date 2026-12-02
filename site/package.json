@@ -37,7 +37,7 @@
       "body-parser": "^1.20.6"
     },
     "ip-address": "^10.7.4",
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.10",
     "follow-redirects": "1.16.2",
     "joi": "18.3.1"
   },

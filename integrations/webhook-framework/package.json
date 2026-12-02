@@ -27,7 +27,7 @@
     "jest-runtime": {
       "glob": "14.0.6"
     },
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.10",
     "test-exclude": {
       "glob": "14.0.6"
     }
