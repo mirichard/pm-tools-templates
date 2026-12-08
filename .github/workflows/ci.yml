@@ -134,7 +134,8 @@ jobs:
   sub-app-checks:
     needs: changes
     if: needs.changes.outputs.selected_apps != '[]'
-    runs-on: ubuntu-latest
+    # The demo's pinned Playwright cannot install Chromium on Ubuntu 26.04.
+    runs-on: ${{ matrix.app == 'demo-288' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
