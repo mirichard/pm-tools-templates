@@ -19,7 +19,7 @@ function mock(issues = [], comments = []) {
   }};
 }
 
-test('parses all form ratings and only checked emoji-prefixed categories', () => {
+test('parses all legacy star ratings and only checked emoji-prefixed categories', () => {
   for (let stars = 1; stars <= 5; stars++) {
     const rating = parseRating(issue('Template', stars));
     assert.equal(rating.stars, stars);
@@ -55,7 +55,7 @@ test('per-template averages drive both review shortlists and improvement results
   const candidates = render(stats, true);
   assert.match(candidates, /Good/);
   assert.doesNotMatch(candidates, /\| Low \|/);
-  assert.match(render(stats), /Templates with averages below 3\n\n[^]*\| Low \| 3 \| 1\.00 \|/);
+  assert.match(render(stats), /Legacy templates with averages below 3\n\n[^]*\| Low \| 3 \| 1\.00 \|/);
 });
 
 test('empty dataset reports unavailable average, not success', () => {
@@ -148,4 +148,142 @@ test('tracking corrects rating labels and propagates permission failures', async
   const github = mock([issue('A', 4, {labels: [{name: 'template-rating'}, {name: 'rating-1-star'}]})]);
   github.rest.issues.removeLabel = async () => { throw Object.assign(new Error('Forbidden'), {status: 403}); };
   await assert.rejects(track({github, context: {repo, payload: {issue: {number: 1}}}}), /Forbidden/);
+});
+
+// Synthetic GitHub issue bodies. The text after the feedback heading is opaque.
+const currentExample = `### Template (optional)
+
+Sample A
+
+### Your rating (optional)
+
+Good
+
+### Feedback (optional)
+
+SYNTHETIC_NOTE_ONLY`;
+const ratingOnly = choice => `### Your rating (optional)\n\n${choice}`;
+const currentIssue = body => issue('unused', 1, {body});
+const legacyExample = `### Template Name
+
+Sample A
+
+### Overall Rating
+
+⭐⭐⭐⭐⭐ (5 stars) - Excellent`;
+
+test('current fixture matches checked-in form and its five optional dropdown choices', () => {
+  const form = fs.readFileSync(path.join(__dirname, '../.github/ISSUE_TEMPLATE/template-rating.yml'), 'utf8');
+  const headings = [...currentExample.matchAll(/^### (.+)$/gm)].map(m => m[1]);
+  assert.deepEqual([...form.matchAll(/^      label: (.+)$/gm)].map(m => m[1]), headings);
+  assert.deepEqual([...form.matchAll(/^        - (.+)$/gm)].map(m => m[1]), ['Excellent', 'Good', 'Fair', 'Poor', 'Not sure']);
+  assert.doesNotMatch(form, /^\s*(?:required: true|default:)/m);
+  for (const choice of ['Excellent', 'Good', 'Fair', 'Poor', 'Not sure']) {
+    const parsed = parseRating(currentIssue(currentExample.replace('Good', choice).replaceAll('\n', '\r\n')));
+    assert.equal(parsed.kind, choice === 'Not sure' ? 'unsure' : 'categorical');
+    assert.equal(parsed.choice, choice);
+    assert.equal(parsed.stars, null);
+    assert.equal(parsed.name, 'Sample A');
+  }
+});
+
+test('recognizes omissions and arbitrary Markdown in feedback without inferring a rating', () => {
+  const fixtures = [
+    [ratingOnly('Good'), 'categorical'],
+    [currentExample.replace('Sample A', '_No response_'), 'categorical'],
+    [ratingOnly('Not sure'), 'unsure'],
+    ['### Feedback (optional)\n\nSynthetic feedback.\n\n' + ratingOnly('Poor'), 'feedback'],
+    [currentExample.replace('Good', '_No response_'), 'feedback'],
+    ['### Template (optional)\n\nSample A', 'templateOnly'],
+    [currentExample.replace('Sample A', '').replace('Good', '').replace('SYNTHETIC_NOTE_ONLY', '_No response_'), 'empty'],
+    [ratingOnly('_No response_'), 'empty'],
+    [ratingOnly('None'), 'empty'],
+    [currentExample.replace('Sample A', '_No response_').replace('Good', 'None'), 'feedback'],
+    [currentExample.replace('Good', 'None').replace('SYNTHETIC_NOTE_ONLY', '_No response_'), 'templateOnly'],
+    [ratingOnly('Very Good'), 'malformed'],
+    [ratingOnly('4'), 'malformed'],
+    [ratingOnly('Good\nPoor'), 'malformed'],
+    [ratingOnly('Good') + '\n' + ratingOnly('Poor'), 'malformed'],
+    [currentExample.replace('### Your rating', '### Template (optional)\nSample B\n### Your rating'), 'malformed'],
+    [legacyExample + '\n' + ratingOnly('Excellent'), 'malformed'],
+    [legacyExample.replace('(5 stars)', '(4 stars)'), 'malformed'],
+    ['Unstructured synthetic body', 'malformed'],
+  ];
+  for (const [body, kind] of fixtures) assert.equal(parseRating(currentIssue(body)).kind, kind, body);
+  const quotedForm = legacyExample + '\n### 🎉 What Works Well\n' + currentExample;
+  assert.equal(parseRating(currentIssue(quotedForm)).stars, 5);
+  const quotedStars = '### Template Name\nSample A\n### 🎉 What Works Well\n### Overall Rating\n⭐ (1 star)';
+  assert.equal(parseRating(currentIssue(quotedStars)).kind, 'malformed');
+  const freeText = currentExample + '\n' + legacyExample + '\n' + ratingOnly('Poor');
+  assert.equal(parseRating(currentIssue(freeText)).choice, 'Good');
+});
+
+test('mixed local preview reconciles intake and keeps both reports and bases disjoint', async t => {
+  const sample = [
+    currentExample, ratingOnly('Excellent'), ratingOnly('Good'), ratingOnly('Fair'), ratingOnly('Poor'),
+    ratingOnly('Not sure'), '### Feedback (optional)\nSYNTHETIC_NOTE_ONLY',
+    '### Template (optional)\nSample A', ratingOnly('None'), ratingOnly('Other'),
+    legacyExample, body('Sample A', 3),
+  ].map(currentIssue);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mixed-preview-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const github = mock(sample);
+  const stats = await reports({github, context: {repo}, now, directory, publish: false});
+  assert.deepEqual(stats.intake, {categorical: 5, numeric: 2, unsure: 1, feedback: 1, templateOnly: 1, empty: 1, malformed: 1});
+  assert.equal(Object.values(stats.intake).reduce((a, b) => a + b), stats.submitted);
+  assert.equal(stats.submitted, 12);
+  assert.equal(stats.unattributed, 4);
+  assert.equal(stats.average, 4);
+  assert.equal(stats.categories.get('Effectiveness'), 1);
+  assert.equal(stats.segments.get('Not provided'), 1);
+  assert.equal(stats.projects.get('Not provided'), 2);
+  const report = fs.readFileSync(path.join(directory, 'ratings.md'), 'utf8');
+  const candidates = fs.readFileSync(path.join(directory, 'candidates.md'), 'utf8');
+  assert.match(report, /\| Good \| 2 \| 40\.0% \|/);
+  assert.match(report, /\| 5 \| 1 \| 50\.0% \|/);
+  assert.match(report, /\| Effectiveness \| 1 \| 50\.0% \|/);
+  assert.match(report, /\| Sample A \| 2 \| 4\.00 \|/);
+  assert.doesNotMatch(report + candidates, /SYNTHETIC_NOTE_ONLY/);
+  assert.match(candidates, /No matching templates/);
+  assert.doesNotMatch(candidates, /Sample A/);
+  assert.deepEqual(github.calls.map(([method]) => method), ['paginate']);
+  assert.equal(github.calls[0][1].labels, 'template-rating');
+});
+
+test('an empty cohort has no percentage or average, including when other feedback exists', () => {
+  for (const sample of [[], [ratingOnly('Not sure')], ['### Feedback (optional)\nSynthetic text']]) {
+    const report = render(aggregate(sample.map(currentIssue), now));
+    assert.match(report, /\| Good \| 0 \| N\/A \|/);
+    assert.match(report, /\| 5 \| 0 \| N\/A \|/);
+    assert.match(report, /Legacy star average: N\/A/);
+    assert.doesNotMatch(report, /NaN|Infinity/);
+  }
+  const onlyChoices = render(aggregate([currentIssue(ratingOnly('Good'))], now));
+  assert.match(onlyChoices, /\| Good \| 1 \| 100\.0% \|/);
+  assert.match(onlyChoices, /Legacy star average: N\/A/);
+});
+
+test('current-form events preserve the receipt and clear obsolete analytics labels on edits', async () => {
+  for (const [body, desired] of [
+    [currentExample, ['analytics-tracked']], [ratingOnly('Not sure'), []],
+    ['### Feedback (optional)\nSYNTHETIC_NOTE_ONLY', []], [ratingOnly('_No response_'), []],
+    [ratingOnly('Unknown'), ['analytics-invalid']],
+  ]) {
+    const context = {repo, payload: {issue: {number: 1}}};
+    const fresh = mock([currentIssue(body)], [{id: 5, user: {type: 'Bot'}, body: '## Submission received'}]);
+    await track({github: fresh, context});
+    assert.ok(!fresh.calls.some(([name]) => ['createComment', 'updateComment'].includes(name)));
+    assert.deepEqual(fresh.calls.filter(([name]) => name === 'addLabels').flatMap(([,a]) => a.labels), desired);
+    const labels = ['type:operational', 'community-feedback', 'template-rating', 'rating-5-star', 'analytics-tracked', 'analytics-invalid'];
+    const edited = mock([{...currentIssue(body), labels: labels.map(name => ({name}))}],
+      [{id: 5, user: {type: 'Bot'}, body: '## Submission received'},
+       {id: 42, user: {type: 'Bot'}, body: '<!-- template-analytics:rating -->'}]);
+    await track({github: edited, context});
+    const updates = edited.calls.filter(([name]) => name === 'updateComment');
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0][1].comment_id, 42);
+    assert.doesNotMatch(updates[0][1].body, /SYNTHETIC_NOTE_ONLY|Template Name|\/ 5/);
+    const removed = edited.calls.filter(([name]) => name === 'removeLabel').map(([,a]) => a.name);
+    assert.deepEqual(removed, labels.slice(3).filter(name => !desired.includes(name)));
+  }
 });
