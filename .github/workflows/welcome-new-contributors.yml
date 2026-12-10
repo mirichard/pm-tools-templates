@@ -1,111 +1,83 @@
 name: Welcome New Contributors
 
-# Trigger when new issues or PRs are opened
 on:
   issues:
     types: [opened]
-  pull_request_target:
-    types: [opened]
+  workflow_run:
+    workflows: [CI]
+    types: [in_progress]
+
+permissions: {}
 
 jobs:
-  welcome:
-    name: Welcome Message
+  # Both events use the default branch. A CI run is only a source of PR metadata.
+  target:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.target.outputs.number }}
     steps:
-    - name: Welcome new issue creators
-      if: github.event_name == 'issues'
-      uses: actions/github-script@v9
-      with:
-        script: |
-          const issue = context.payload.issue;
-          const author = issue.user.login;
-          
-          // Check if this is the user's first issue in this repository
-          const { data: issues } = await github.rest.issues.listForRepo({
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            creator: author,
-            state: 'all'
-          });
-          
-          if (issues.length === 1) {
-            const welcomeMessage = `👋 Welcome to the PM Tools & Templates community, @${author}!
-            
-            🎉 **Thank you for opening your first issue!** We're excited to have you contribute to making project management better for everyone.
-            
-            📋 **What happens next:**
-            - Our team will review your issue within 2-3 business days
-            - If you're reporting a bug, we may ask for additional details
-            - If you're suggesting an enhancement, we'll discuss the best approach
-            
-            🚀 **Want to contribute more?**
-            - Check out our [Contributing Guide](https://github.com/mirichard/pm-tools-templates/blob/main/CONTRIBUTING.md)
-            - Browse our [Good First Issues](https://github.com/mirichard/pm-tools-templates/labels/good%20first%20issue)
-            - Join our [Discussions](https://github.com/mirichard/pm-tools-templates/discussions) for community chat
-            
-            💡 **Pro tip:** If you're interested in contributing templates, we'd love to see examples from your real project experience!
-            
-            Thanks for helping make this the best PM template library! 🌟`;
-            
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: issue.number,
-              body: welcomeMessage
-            });
-          }
-    
-    - name: Welcome new pull request creators
-      if: github.event_name == 'pull_request_target'
-      uses: actions/github-script@v9
-      with:
-        script: |
-          const pr = context.payload.pull_request;
-          const author = pr.user.login;
-          
-          // Check if this is the user's first PR in this repository
-          const { data: prs } = await github.rest.pulls.list({
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            creator: author,
-            state: 'all'
-          });
-          
-          if (prs.length === 1) {
-            const welcomeMessage = `🎉 Welcome to the PM Tools & Templates community, @${author}!
-            
-            🚀 **Thank you for your first pull request!** This is awesome - you're helping thousands of project managers worldwide!
-            
-            📋 **What happens next:**
-            - Our automated quality checks will run (you can see them above)
-            - A maintainer will review your contribution within 5-7 days
-            - We may suggest improvements or ask questions
-            - Once approved, your contribution becomes part of the library!
-            
-            ✅ **Review checklist** (for your reference):
-            - [ ] New templates include clear usage instructions
-            - [ ] All example data uses placeholders (no real/sensitive information)
-            - [ ] Templates have been tested in their target software
-            - [ ] Documentation follows our style guide
-            
-            🌟 **Recognition:**
-            - Contributors are listed in our [Contributors page](https://github.com/mirichard/pm-tools-templates/graphs/contributors)
-            - Quality contributions earn community recognition
-            - Regular contributors may be invited to join our review team
-            
-            📚 **Resources:**
-            - [Contributing Guide](https://github.com/mirichard/pm-tools-templates/blob/main/CONTRIBUTING.md)
-            - [Code of Conduct](https://github.com/mirichard/pm-tools-templates/blob/main/CODE_OF_CONDUCT.md)
-            - [Community Discussions](https://github.com/mirichard/pm-tools-templates/discussions)
-            
-            Thank you for making project management better for everyone! 🙌`;
-            
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-              body: welcomeMessage
-            });
-          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/welcome-contributor.cjs
+          sparse-checkout-cone-mode: false
+      - id: target
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const {pullNumber} = require('./scripts/welcome-contributor.cjs');
+            const number = await pullNumber(github, context.repo, context.payload.workflow_run);
+            if (number) core.setOutput('number', number);
+            core.info(number ? `Resolved repository item #${number}.` : 'No unique matching pull request.');
 
+  welcome-issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    concurrency: welcome-issue-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/welcome-contributor.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const {welcome} = require('./scripts/welcome-contributor.cjs');
+            core.info(await welcome(github, context.repo, context.payload.issue.number, 'issue'));
+
+  welcome-pr:
+    needs: target
+    if: github.event_name == 'workflow_run' && needs.target.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    concurrency: welcome-pr-${{ needs.target.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/welcome-contributor.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ needs.target.outputs.number }}
+        with:
+          script: |
+            const {welcome} = require('./scripts/welcome-contributor.cjs');
+            core.info(await welcome(github, context.repo, Number(process.env.PR_NUMBER), 'pr'));
