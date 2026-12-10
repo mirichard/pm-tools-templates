@@ -12,14 +12,48 @@ function field(body, heading) {
   return value === '_No response_' ? '' : value;
 }
 
+const OPINIONS = ['Excellent', 'Good', 'Fair', 'Poor'];
+const INVALID = Object.freeze({kind: 'malformed', valid: false, stars: null});
+
 function parseRating(issue) {
-  const body = issue.body || '';
+  const body = (issue.body || '').replace(/\r\n/g, '\n');
+  // Legacy reviews can quote a newer form inside their free-text answers.
+  const beforeLegacyProse = body.split(/^### (?:🎉 What Works Well|🔧 Suggested Improvements|📋 Your Use Case|💭 Additional Feedback)[ \t]*$/m, 1)[0];
+  if (beforeLegacyProse !== body && /^### Template Name[ \t]*$/m.test(beforeLegacyProse) &&
+      !/^### (?:Template|Your rating|Feedback) \(optional\)[ \t]*$/m.test(beforeLegacyProse)) {
+    return parseLegacy(beforeLegacyProse);
+  }
+  // The final textarea is free prose, including Markdown that can resemble form headings.
+  const feedback = /^### Feedback \(optional\)[ \t]*$/m.exec(body);
+  const fields = feedback ? body.slice(0, feedback.index) : body;
+  const headings = [...fields.matchAll(/^### (.+)$/gm)].map(match => match[1].trim());
+  const templateHeading = 'Template (optional)';
+  const ratingHeading = 'Your rating (optional)';
+  if (!feedback && !headings.includes(templateHeading) && !headings.includes(ratingHeading)) {
+    return parseLegacy(body);
+  }
+  if (headings.some(h => h !== templateHeading && h !== ratingHeading) ||
+      new Set(headings).size !== headings.length || fields.split(/^### /m)[0].trim()) return INVALID;
+  const name = field(fields, templateHeading);
+  const rawChoice = field(fields, ratingHeading);
+  const choice = rawChoice === 'None' ? '' : rawChoice;
+  if (name.includes('\n') || (choice && choice !== 'Not sure' && !OPINIONS.includes(choice))) return INVALID;
+  const note = feedback ? body.slice(feedback.index + feedback[0].length).trim() : '';
+  let kind = 'empty';
+  if (OPINIONS.includes(choice)) kind = 'categorical';
+  else if (choice === 'Not sure') kind = 'unsure';
+  else if (note && note !== '_No response_') kind = 'feedback';
+  else if (name) kind = 'templateOnly';
+  return {kind, name, choice: choice || null, stars: null, valid: kind === 'categorical'};
+}
+
+function parseLegacy(body) {
   const name = field(body, 'Template Name');
   const rating = field(body, 'Overall Rating').match(/^(⭐{1,5})\s*\(([1-5]) stars?\)(?:\s*- [^\n]+)?$/u);
   const valid = Boolean(name && !name.includes('\n') && rating && [...rating[1]].length === Number(rating[2]));
   const checked = field(body, 'Category Ratings').split('\n').filter(line => /^- \[[xX]\] /.test(line));
   return {
-    valid, name, stars: valid ? Number(rating[2]) : null,
+    kind: valid ? 'numeric' : 'malformed', valid, name, stars: valid ? Number(rating[2]) : null,
     categories: CATEGORIES.filter(category => checked.some(line => line.includes(`**${category}**`))),
     segment: field(body, 'Your Experience Level') || 'Not provided',
     project: field(body, 'Project Type') || 'Not provided',
@@ -29,13 +63,24 @@ function parseRating(issue) {
 function aggregate(issues, now = new Date()) {
   const cutoff = new Date(now.getTime() - 30 * 86400000);
   const recent = issues.filter(issue => !issue.pull_request && new Date(issue.created_at) >= cutoff && new Date(issue.created_at) <= now);
-  const valid = recent.map(parseRating).filter(rating => rating.valid);
+  const parsed = recent.map(parseRating);
+  const numeric = parsed.filter(rating => rating.kind === 'numeric');
+  const intake = {categorical: 0, unsure: 0, feedback: 0, templateOnly: 0, empty: 0, malformed: 0, numeric: 0};
+  const choices = new Map(OPINIONS.map(choice => [choice, 0]));
+  let unattributed = 0;
+  for (const rating of parsed) {
+    intake[rating.kind]++;
+    if (rating.kind === 'categorical') {
+      choices.set(rating.choice, choices.get(rating.choice) + 1);
+      if (!rating.name) unattributed++;
+    }
+  }
   const templates = new Map();
   const categories = new Map(CATEGORIES.map(category => [category, 0]));
   const segments = new Map();
   const projects = new Map();
   const distribution = [0, 0, 0, 0, 0, 0];
-  for (const rating of valid) {
+  for (const rating of numeric) {
     const stats = templates.get(rating.name) || {name: rating.name, count: 0, sum: 0};
     stats.count++;
     stats.sum += rating.stars;
@@ -47,8 +92,8 @@ function aggregate(issues, now = new Date()) {
   }
   const rows = [...templates.values()].map(stats => ({...stats, average: stats.sum / stats.count}));
   rows.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  return {now, cutoff, submitted: recent.length, invalid: recent.length - valid.length,
-    count: valid.length, average: valid.length ? valid.reduce((sum, r) => sum + r.stars, 0) / valid.length : null,
+  return {now, cutoff, submitted: recent.length, invalid: intake.malformed, intake, choices, unattributed,
+    count: numeric.length, average: numeric.length ? numeric.reduce((sum, r) => sum + r.stars, 0) / numeric.length : null,
     distribution, rows, categories, segments, projects};
 }
 
@@ -62,26 +107,31 @@ function render(stats, candidatesOnly = false) {
   const marker = candidatesOnly ? 'candidates' : 'report';
   const candidates = stats.rows.filter(row => row.count >= 3 && row.average >= 4);
   const improvement = stats.rows.filter(row => row.average < 3);
-  const table = rows => rows.length ? '| Template | Valid ratings | Average |\n|---|---:|---:|\n' +
+  const table = rows => rows.length ? '| Template | Legacy star ratings | Average / 5 |\n|---|---:|---:|\n' +
     rows.map(row => `| ${escape(row.name)} | ${row.count} | ${row.average.toFixed(2)} |`).join('\n') : 'No matching templates in this window.';
-  const percent = count => stats.count ? `${(100 * count / stats.count).toFixed(1)}%` : 'N/A';
+  const percent = (count, total) => total ? `${(100 * count / total).toFixed(1)}%` : 'N/A';
   const summary = `<!-- template-analytics:${marker} -->\n# ${candidatesOnly ? 'Template Review Candidates' : 'Template Rating Analytics'}\n\n` +
     `Window: ${stats.cutoff.toISOString()} through ${stats.now.toISOString()} (issue creation time, UTC).\n\n` +
-    `Labeled submissions: ${stats.submitted}. Valid ratings: ${stats.count}. Excluded malformed submissions: ${stats.invalid}.\n\n` +
-    'These are self-reported issue submissions, not unique users, downloads, adoption, or verified template quality. Names are grouped as entered; repeat submissions are not deduplicated by author.\n\n';
-  const shortlist = '## Candidates for human review (average ≥ 4, at least 3 valid ratings)\n\n' + table(candidates) +
+    `Labeled submissions: ${stats.submitted}. Current directional ratings: ${stats.intake.categorical}. Legacy star ratings: ${stats.count}.\n\n` +
+    `Not sure: ${stats.intake.unsure}. Feedback without a rating: ${stats.intake.feedback}. Template only: ${stats.intake.templateOnly}. Empty current forms: ${stats.intake.empty}. Malformed or unrecognized: ${stats.invalid}.\n\n` +
+    'These are self-reported issue submissions, not unique users, downloads, adoption, or verified template quality. Legacy template names are grouped as entered; repeat submissions are not deduplicated by author.\n\n';
+  const shortlist = '## Candidates for human review (legacy average ≥ 4, at least 3 star ratings)\n\n' + table(candidates) +
     '\n\nThis is a rating-based shortlist only. It does not establish marketplace readiness, licensing clearance, or commercial suitability.\n';
   if (candidatesOnly) return summary + shortlist;
-  return summary + `Average: ${stats.average === null ? 'N/A — no valid ratings' : stats.average.toFixed(2) + ' / 5'}.\n\n` +
-    '## Rating distribution\n\n| Stars | Count | Share of valid ratings |\n|---|---:|---:|\n' +
-    [5, 4, 3, 2, 1].map(star => `| ${star} | ${stats.distribution[star]} | ${percent(stats.distribution[star])} |`).join('\n') +
-    '\n\n## Per-template ratings\n\n' + table(stats.rows) +
-    '\n\n## Category selections\n\nUnchecked or missing boxes are not negative ratings. Percentages use all valid submissions; they are selection rates, not success rates.\n\n' +
-    '| Category | Checked | Share of valid ratings |\n|---|---:|---:|\n' +
-    [...stats.categories].map(([name, count]) => `| ${name} | ${count} | ${percent(count)} |`).join('\n') +
-    '\n\n## Experience levels\n\n' + ([...stats.segments].map(([name, count]) => `- ${escape(name)}: ${count}`).join('\n') || 'No valid ratings.') +
-    '\n\n## Reported project types\n\n' + ([...stats.projects].map(([name, count]) => `- ${escape(name)}: ${count}`).join('\n') || 'No valid ratings.') +
-    '\n\n' + shortlist + '\n## Templates with averages below 3\n\n' + table(improvement) +
+  const current = '## Current form ratings\n\n' +
+    `Of the directional ratings below, ${stats.unattributed} omitted a template name. Only the four listed choices enter these percentages.\n\n` +
+    '| Choice | Count | Share of current directional ratings |\n|---|---:|---:|\n' +
+    [...stats.choices].map(([choice, count]) => `| ${choice} | ${count} | ${percent(count, stats.intake.categorical)} |`).join('\n');
+  return summary + current + `\n\nLegacy star average: ${stats.average === null ? 'N/A — no valid ratings on the legacy star scale' : stats.average.toFixed(2) + ' / 5'}.\n\n` +
+    '## Legacy star distribution\n\n| Stars | Count | Share of valid legacy star ratings |\n|---|---:|---:|\n' +
+    [5, 4, 3, 2, 1].map(star => `| ${star} | ${stats.distribution[star]} | ${percent(stats.distribution[star], stats.count)} |`).join('\n') +
+    '\n\n## Legacy per-template star ratings\n\n' + table(stats.rows) +
+    '\n\n## Legacy category selections\n\nUnchecked or missing boxes are not negative ratings. Percentages use all valid legacy star ratings; they are selection rates, not success rates.\n\n' +
+    '| Category | Checked | Share of valid legacy star ratings |\n|---|---:|---:|\n' +
+    [...stats.categories].map(([name, count]) => `| ${name} | ${count} | ${percent(count, stats.count)} |`).join('\n') +
+    '\n\n## Legacy experience levels\n\n' + ([...stats.segments].map(([name, count]) => `- ${escape(name)}: ${count}`).join('\n') || 'No valid legacy star ratings.') +
+    '\n\n## Legacy reported project types\n\n' + ([...stats.projects].map(([name, count]) => `- ${escape(name)}: ${count}`).join('\n') || 'No valid legacy star ratings.') +
+    '\n\n' + shortlist + '\n## Legacy templates with averages below 3\n\n' + table(improvement) +
     '\n\nSmall samples are inconclusive. No matching low ratings does not demonstrate that all templates perform well.\n';
 }
 
@@ -124,22 +174,26 @@ async function track({github, context}) {
   const {data: current} = await github.rest.issues.get({...context.repo, issue_number: issue.number});
   if (current.pull_request || !current.labels.some(label => label.name === 'template-rating')) return;
   const rating = parseRating(current);
-  const body = `${TRACKING_MARKER}\n## Template rating recorded\n\n` + (rating.valid ?
+  const numeric = rating.kind === 'numeric';
+  const body = numeric ? `${TRACKING_MARKER}\n## Template rating recorded\n\n` +
     `Template: ${escape(rating.name)}\n\nRating: ${rating.stars} / 5\n\nChecked categories: ${rating.categories.join(', ') || 'None'}. Unchecked categories are not negative ratings.` :
-    'This submission is excluded from rating aggregates until Template Name and a valid Overall Rating are supplied using the rating form.');
+    `${TRACKING_MARKER}\nSubmission received. A maintainer can review this feedback.`;
   const comments = await github.paginate(github.rest.issues.listComments, {...context.repo, issue_number: issue.number, per_page: 100});
   const existing = comments.find(comment => comment.user?.type === 'Bot' &&
     ((comment.body || '').includes(TRACKING_MARKER) || (comment.body || '').includes('## 📊 Template Analytics Tracking')));
   if (existing) await github.rest.issues.updateComment({...context.repo, comment_id: existing.id, body});
-  else await github.rest.issues.createComment({...context.repo, issue_number: issue.number, body});
-  const desired = rating.valid ? ['analytics-tracked', `rating-${rating.stars}-star`] : ['analytics-invalid'];
+  else if (numeric) await github.rest.issues.createComment({...context.repo, issue_number: issue.number, body});
+  const desired = [];
+  if (rating.valid) desired.push('analytics-tracked');
+  if (numeric) desired.push(`rating-${rating.stars}-star`);
+  if (rating.kind === 'malformed') desired.push('analytics-invalid');
   for (const label of current.labels.map(label => label.name)) {
     if ((/^rating-[1-5]-star$/.test(label) || ['analytics-tracked', 'analytics-invalid'].includes(label)) && !desired.includes(label)) {
       try { await github.rest.issues.removeLabel({...context.repo, issue_number: issue.number, name: label}); }
       catch (error) { if (error.status !== 404) throw error; }
     }
   }
-  await github.rest.issues.addLabels({...context.repo, issue_number: issue.number, labels: desired});
+  if (desired.length) await github.rest.issues.addLabels({...context.repo, issue_number: issue.number, labels: desired});
 }
 
 function shouldPublish(context) {
