@@ -3,8 +3,8 @@ name: Roadmap synchronization
 on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, transferred, deleted]
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
   pull_request:
     paths:
       - 'scripts/roadmap-sync.cjs'
@@ -39,7 +39,7 @@ jobs:
       - run: node --test tests/roadmap-sync.test.cjs
 
   reconcile:
-    if: github.event_name != 'pull_request' && (github.event_name != 'pull_request_target' || github.event.pull_request.merged == true)
+    if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15

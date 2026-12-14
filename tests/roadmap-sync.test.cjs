@@ -2,6 +2,27 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {snapshotTime, cell, replaceBlock, projectItems, collect, render, publish} = require('../scripts/roadmap-sync.cjs');
+const workflow = require('node:fs').readFileSync(
+  require('node:path').join(__dirname, '../.github/workflows/roadmap-sync.yml'), 'utf8'
+);
+
+test('all main pushes trigger reconciliation and pull requests only run validation', () => {
+  assert.doesNotMatch(workflow, /^  pull_request_target:/m);
+  const push = workflow.match(/^  push:\n((?:    [^\n]*\n)+)/m);
+  assert.ok(push, 'expected a push trigger');
+  assert.equal(push[1].trim(), 'branches: [main]');
+  assert.match(workflow, /^  pull_request:\n    paths:\n/m);
+  assert.match(workflow, /^  reconcile:\n    if: github\.event_name != 'pull_request'\n    needs: test$/m);
+});
+
+test('roadmap credentials and write permissions stay in the trusted reconcile job', () => {
+  const [validation, reconcile] = workflow.split(/^  reconcile:$/m);
+  assert.match(validation, /^permissions:\n  contents: read\n\n/m);
+  assert.doesNotMatch(validation, /secrets\.|: write\b|write-all/);
+  assert.match(reconcile, /^    permissions:\n      contents: write\n      issues: read\n      pull-requests: write\n    steps:/m);
+  assert.match(reconcile, /uses: actions\/checkout@[a-f0-9]{40}[^\n]*\n        with:\n(?:          #[^\n]*\n)*          ref: \$\{\{ github\.event\.repository\.default_branch \}\}\n          persist-credentials: false/);
+});
+
 const fixture = () => ({issues: [
   {number: 78, title: 'Roadmap', state: 'closed', reason: 'completed', parent: 319, milestone: {number:35,title:'v2.4.0',state:'open'}, types: ['type:story']},
   {number: 1383, title: 'Residual', state: 'open', reason: null, parent: 319, types: ['type:story']}
