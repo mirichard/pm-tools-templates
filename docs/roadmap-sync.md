@@ -13,7 +13,9 @@ The alignment register retains dated decisions, not a second live status databas
 
 ## Trigger and review cycle
 
-Issue changes and merged PRs trigger reconciliation. User-owned Project field changes do not trigger a repository Actions workflow directly; a six-hour scheduled run is the supported fallback. Manual dispatch is available, and `repository_dispatch` with type `roadmap-project-changed` is an optional hook for a separately configured integration. No webhook integration is assumed to exist.
+Issue changes and pushes to protected `main` trigger reconciliation. This covers PR merges into `main` and authorized direct pushes, including report-only changes. Merges into `develop`, `staging`, or another branch trigger the push-based check when their changes reach `main`. Pull requests that touch the synchronizer run read-only validation.
+
+The six-hour schedule picks up user-owned Project field changes. Manual dispatch is available, and `repository_dispatch` with type `roadmap-project-changed` is an optional hook for a separately configured integration. No webhook integration is assumed to exist.
 
 The workflow reads the complete paginated project inventory and all open repository issues, plus issues retained in either Project or the small historical-retention list. Draft items and foreign-repository items are outside this repository's snapshot. Archived open roadmap items are reported as gaps. Authentication errors, missing projects, truncated field pages and unavailable issues fail the run without publishing partial data.
 
