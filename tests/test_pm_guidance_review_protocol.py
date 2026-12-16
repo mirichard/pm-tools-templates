@@ -50,6 +50,28 @@ class PMGuidanceReviewProtocolTests(unittest.TestCase):
         self.assertIn("max: 1", frontmatter)
         self.assertIn("untrusted material", source)
 
+    def test_workflow_instructions_define_the_reviewer_contract(self):
+        source = (
+            Path(__file__).resolve().parents[1]
+            / ".github/workflows/review-pm-guidance.md"
+        ).read_text(encoding="utf-8")
+        for requirement in (
+            "<!-- pm-guidance-review:v1 -->",
+            "current PR head differs from the event head",
+            "introduces or materially worsens a consequential user-facing defect",
+            "issues already covered by an automated check",
+            "no more than three",
+            "never a review, approval, requested change, label, issue, commit, or merge",
+            "If there are no findings and no prior marked comment exists, publish nothing.",
+            "clearly resolved message",
+            "compare the PR's current head SHA again",
+            "report the run incomplete",
+            "The review is advisory.",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, source)
+        self.assertIn(MARKER, source)
+
     def test_clean_and_style_only_change_publish_nothing(self):
         self.assertEqual(decide(model_response(), "abc", "abc").action, "none")
         self.assertEqual(decide(model_response(), "abc", "abc").action, "none")
