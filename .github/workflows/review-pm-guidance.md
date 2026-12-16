@@ -63,6 +63,7 @@ tools:
 
 safe-outputs:
   concurrency-group: pm-guidance-review-pr-${{ github.event.pull_request.number }}-publish
+  report-issues: false
   add-comment:
     max: 1
     target: triggering

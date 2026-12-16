@@ -45,7 +45,15 @@ class PMGuidanceReviewProtocolTests(unittest.TestCase):
         self.assertIn("copilot-requests: write", frontmatter)
         self.assertNotRegex(frontmatter, r"(?m)^\s*(?:contents|pull-requests|issues):\s*write\s*$")
         self.assertIn("cancel-in-progress: true", frontmatter)
-        self.assertIn("concurrency-group: pm-guidance-review-pr-", frontmatter)
+        self.assertIn(
+            "group: pm-guidance-review-pr-${{ github.event.pull_request.number }}\n",
+            frontmatter,
+        )
+        self.assertIn(
+            "concurrency-group: pm-guidance-review-pr-${{ github.event.pull_request.number }}-publish\n",
+            frontmatter,
+        )
+        self.assertIn("report-issues: false", frontmatter)
         self.assertIn("replace-older-comments: true", frontmatter)
         self.assertIn("max: 1", frontmatter)
         self.assertIn("untrusted material", source)
