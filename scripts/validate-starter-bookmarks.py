@@ -24,8 +24,10 @@ def validate(root):
 
     failed = False
     for bookmark, heading in BOOKMARKS.items():
-        pattern = rf'<[a-zA-Z][^>]*\s+id\s*=\s*["\']{re.escape(bookmark)}["\'][^>]*>'
-        matches = list(re.finditer(pattern, text, flags=re.IGNORECASE))
+        escaped_id = re.escape(bookmark)
+        value = rf"""(?:"{escaped_id}"|'{escaped_id}'|{escaped_id}(?=[\t\n\f\r >]))"""
+        pattern = rf"<[a-zA-Z][^>]*\s+(?i:id)\s*=\s*{value}[^>]*>"
+        matches = list(re.finditer(pattern, text))
         prefix = f"FAIL {DOCUMENT}: bookmark {bookmark!r}; expected {heading!r}"
         if len(matches) != 1:
             print(f"{prefix}; observed {'missing' if not matches else f'{len(matches)} occurrences (duplicate)'}")
