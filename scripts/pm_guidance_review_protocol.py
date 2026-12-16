@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 
 
-MARKER = "<!-- pm-guidance-review:v1 -->"
+MARKER = "## Advisory PM guidance review"
 
 
 class IncompleteReview(ValueError):
@@ -17,7 +17,16 @@ class Decision:
     body: str | None = None
 
 
-def decide(response_json, event_head, current_head, prior_comment=None):
+def is_owned_comment(comment, workflow_author):
+    return bool(
+        comment
+        and workflow_author
+        and comment.get("author") == workflow_author
+        and MARKER in comment.get("body", "").splitlines()
+    )
+
+
+def decide(response_json, event_head, current_head, prior_comment=None, workflow_author=None):
     """Map a simulated model response to a safe-output action."""
     try:
         response = json.loads(response_json)
@@ -41,11 +50,7 @@ def decide(response_json, event_head, current_head, prior_comment=None):
         ):
             raise IncompleteReview("finding lacks required evidence or correction")
 
-    owned_prior = bool(
-        prior_comment
-        and prior_comment.get("author_is_workflow")
-        and MARKER in prior_comment.get("body", "")
-    )
+    owned_prior = is_owned_comment(prior_comment, workflow_author)
     if not findings:
         if not owned_prior:
             return Decision("none")
@@ -54,7 +59,7 @@ def decide(response_json, event_head, current_head, prior_comment=None):
             f"{MARKER}\n\n## Resolved\nThe current revision was reviewed; no findings remain.",
         )
 
-    sections = [MARKER, "", "## Advisory PM guidance review"]
+    sections = [MARKER]
     for index, finding in enumerate(findings, start=1):
         sections.extend(
             [
@@ -75,7 +80,7 @@ def replace_own_comment(comments, body, workflow_author):
     candidates = [
         comment
         for comment in comments
-        if comment.get("author") == workflow_author and MARKER in comment.get("body", "")
+        if is_owned_comment(comment, workflow_author)
     ]
     if not candidates:
         return comments + [{"author": workflow_author, "body": body}]

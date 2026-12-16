@@ -28,5 +28,8 @@ jobs:
       - name: Test bookmark validation
         run: python3 -m unittest discover -s tests -p test_starter_bookmarks.py -v
 
+      - name: Test PM guidance review protocol
+        run: python3 -m unittest discover -s tests -p test_pm_guidance_review_protocol.py -v
+
       - name: Validate starter kit bookmark destinations
         run: python3 scripts/validate-starter-bookmarks.py

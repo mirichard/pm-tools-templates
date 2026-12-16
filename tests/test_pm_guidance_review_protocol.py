@@ -37,12 +37,22 @@ class PMGuidanceReviewProtocolTests(unittest.TestCase):
         frontmatter = source.split("---", 2)[1]
         self.assertRegex(frontmatter, r"types:\s*\[opened,\s*ready_for_review,\s*synchronize,\s*reopened\]")
         self.assertIn("if: github.event.pull_request.draft == false", frontmatter)
-        self.assertIn("'quick-start-kits/**/*.md'", frontmatter)
-        self.assertIn("'examples/**/*.md'", frontmatter)
-        self.assertIn("'docs/**/*.md'", frontmatter)
-        self.assertIn("contents: read", frontmatter)
+        self.assertNotIn("paths:", frontmatter)
+        self.assertIn("min-integrity: none", frontmatter)
+        self.assertIn("allowed-repos: [\"mirichard/pm-tools-templates\"]", frontmatter)
+        self.assertIn("allowed:\n      - pull_request_read", frontmatter)
+        self.assertIn("head.repo.full_name == github.repository", frontmatter)
+        self.assertIn("jobs:\n  safe_outputs:\n    pre-steps:", frontmatter)
+        self.assertIn("steps:\n  - name: Skip inference", frontmatter)
+        self.assertIn("No eligible content or prior advisory comment", frontmatter)
+        self.assertIn("WORKFLOW_AUTHOR: github-actions[bot]", frontmatter)
+        self.assertIn(".user.login == $author", frontmatter)
+        self.assertIn("split(\"\\n\") | index($marker) != null", frontmatter)
+        self.assertIn("contents: none", frontmatter)
+        self.assertIn("issues: read", frontmatter)
         self.assertIn("pull-requests: read", frontmatter)
-        self.assertIn("copilot-requests: write", frontmatter)
+        self.assertIn("copilot-requests: none", frontmatter)
+        self.assertIn("COPILOT_GITHUB_TOKEN", source)
         self.assertNotRegex(frontmatter, r"(?m)^\s*(?:contents|pull-requests|issues):\s*write\s*$")
         self.assertIn("cancel-in-progress: true", frontmatter)
         self.assertIn(
@@ -64,15 +74,16 @@ class PMGuidanceReviewProtocolTests(unittest.TestCase):
             / ".github/workflows/review-pm-guidance.md"
         ).read_text(encoding="utf-8")
         for requirement in (
-            "<!-- pm-guidance-review:v1 -->",
+            "## Advisory PM guidance review",
             "current PR head differs from the event head",
             "introduces or materially worsens a consequential user-facing defect",
             "issues already covered by an automated check",
             "no more than three",
             "never a review, approval, requested change, label, issue, commit, or merge",
             "If there are no findings and no prior marked comment exists, publish nothing.",
+            "report completion with `noop`",
             "clearly resolved message",
-            "compare the PR's current head SHA again",
+            "The publication job rechecks the live PR head against the reviewed event SHA",
             "report the run incomplete",
             "The review is advisory.",
         ):
@@ -91,35 +102,35 @@ class PMGuidanceReviewProtocolTests(unittest.TestCase):
         self.assertIn("without evidence", decision.body)
         self.assertIn("Record support or opposition separately", decision.body)
         self.assertIn(MARKER, decision.body)
+        self.assertEqual(decision.body.splitlines().count(MARKER), 1)
 
     def test_repeated_finding_replaces_own_comment_without_duplicate(self):
-        old = {"author": "review-bot", "body": f"{MARKER}\nold", "created_at": "1"}
+        old = {"author": "review-bot", "body": f"Publisher header\n\n{MARKER}\nold", "created_at": "1"}
         other = {"author": "maintainer", "body": f"{MARKER}\nkeep", "created_at": "2"}
         response = model_response([stakeholder_finding()])
-        first = decide(response, "abc", "abc", old)
+        first = decide(response, "abc", "abc", old, "review-bot")
         comments = replace_own_comment([old, other], first.body, "review-bot")
-        second = decide(response, "abc", "abc", comments[0])
+        second = decide(response, "abc", "abc", comments[0], "review-bot")
         comments = replace_own_comment(comments, second.body, "review-bot")
         self.assertEqual(len(comments), 2)
         self.assertEqual(comments[0]["author"], "review-bot")
         self.assertEqual(comments[1]["body"], other["body"])
 
     def test_resolved_finding_retires_prior_comment(self):
-        old = {"author_is_workflow": True, "body": f"{MARKER}\nold finding"}
-        decision = decide(model_response(), "abc", "abc", old)
+        finding = decide(model_response([stakeholder_finding()]), "abc", "abc")
+        comments = replace_own_comment([], finding.body, "review-bot")
+        decision = decide(model_response(), "abc", "abc", comments[0], "review-bot")
         self.assertEqual(decision.action, "replace")
         self.assertIn("Resolved", decision.body)
-        comments = replace_own_comment(
-            [{"author": "review-bot", "body": old["body"], "created_at": "1"}],
-            decision.body,
-            "review-bot",
-        )
+        comments = replace_own_comment(comments, decision.body, "review-bot")
         self.assertEqual(len(comments), 1)
         self.assertIn("Resolved", comments[0]["body"])
+        self.assertEqual(decide(model_response(), "abc", "abc", comments[0], "review-bot").action, "replace")
+        self.assertEqual(decide(model_response(), "abc", "abc", comments[0], "other").action, "none")
 
     def test_stale_event_cannot_replace_comment(self):
-        old = {"author_is_workflow": True, "body": f"{MARKER}\nold finding"}
-        decision = decide(model_response([stakeholder_finding()]), "old-sha", "new-sha", old)
+        old = {"author": "review-bot", "body": f"{MARKER}\nold finding"}
+        decision = decide(model_response([stakeholder_finding()]), "old-sha", "new-sha", old, "review-bot")
         self.assertEqual(decision.action, "stale")
 
     def test_agent_failure_is_not_a_clean_review(self):
