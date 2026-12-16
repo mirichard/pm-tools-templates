@@ -59,11 +59,7 @@
     "cross-spawn": "7.1.2",
     "deepmerge": "4.1.1",
     "minimatch": "11.0.10",
-    "mocha": {
-      "glob": "14.0.6"
-    },
-    "mochawesome-merge": {
-      "glob": "14.0.6"
-    }
+    "test-exclude": "7.0.2",
+    "glob": "14.0.9"
   }
 }

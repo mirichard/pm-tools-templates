@@ -46,6 +46,9 @@
   "overrides": {
     "cross-spawn": "7.1.2",
     "deepmerge": "4.1.1",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "flat-cache": "4.0.1",
+    "test-exclude": "7.0.2",
+    "glob": "14.0.9"
   }
 }
