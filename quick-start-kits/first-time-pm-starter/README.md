@@ -22,23 +22,23 @@ This starter kit contains 5-7 essential templates that every new project manager
 - **[PM Checklist](pm-checklist.md)** - Don't forget the essentials
 <a id="getting-started-10-minutes"></a>
 - **[Common Pitfalls](common-pitfalls.md)** - Learn from others' mistakes
-<a id="step-1-project-charter-5-minutes"></a>
 - **[Quick Wins](quick-wins.md)** - Build credibility early
 
 ## Getting Started (10 Minutes)
 
-<a id="step-2-stakeholder-register-3-minutes"></a>
+<a id="step-1-project-charter-5-minutes"></a>
 ### Step 1: Project Charter (5 minutes)
 1. Open `project-charter-simple.md`
 2. Fill in the basic project information
 3. Get stakeholder approval on the charter
-<a id="step-3-communication-plan-2-minutes"></a>
 
+<a id="step-2-stakeholder-register-3-minutes"></a>
 ### Step 2: Stakeholder Register (3 minutes)
 1. List everyone who cares about your project
 2. Note their expectations and communication preferences
 3. Identify your key allies and potential blockers
 
+<a id="step-3-communication-plan-2-minutes"></a>
 ### Step 3: Communication Plan (2 minutes)
 1. Decide on meeting cadence
 2. Set up status reporting schedule
