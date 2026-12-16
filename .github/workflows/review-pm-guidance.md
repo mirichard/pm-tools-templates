@@ -62,7 +62,7 @@ tools:
       - get_file_contents
 
 safe-outputs:
-  concurrency-group: pm-guidance-review-pr-${{ github.event.pull_request.number }}
+  concurrency-group: pm-guidance-review-pr-${{ github.event.pull_request.number }}-publish
   add-comment:
     max: 1
     target: triggering
