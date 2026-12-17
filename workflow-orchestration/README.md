@@ -15,16 +15,16 @@ A powerful, flexible workflow orchestration engine for Node.js that enables you 
 - **Performance Monitoring**: Built-in metrics and execution tracking
 - **Workflow Validation**: Validate workflow definitions before execution
 - **Pause/Resume/Cancel**: Full control over workflow execution lifecycle
-<a id="installation"></a>
 
+<a id="installation"></a>
 ## 📦 Installation
 
 ```bash
 cd workflow-orchestration
 npm install
-<a id="quick-start"></a>
 ```
 
+<a id="quick-start"></a>
 ## 🎯 Quick Start
 
 ### Basic Usage
@@ -67,10 +67,10 @@ await engine.shutdown();
 ### Running the Demo
 
 ```bash
-<a id="workflow-definition"></a>
 npm run demo
 ```
 
+<a id="workflow-definition"></a>
 ## 📋 Workflow Definition
 
 ### Basic Structure
@@ -121,11 +121,11 @@ const workflow = new WorkflowBuilder()
   .addLogMessage('log-result', {
     message: 'Received {{apiData.data.length}} records',
     level: 'info'
-<a id="built-in-actions"></a>
   })
   .build();
 ```
 
+<a id="built-in-actions"></a>
 ## 🔧 Built-in Actions
 
 ### HTTP Request
@@ -176,12 +176,12 @@ const workflow = new WorkflowBuilder()
     data: {
       itemCount: '{{items.length}}',
       timestamp: '{{timestamp}}'
-<a id="conditional-logic"></a>
     }
   }
 }
 ```
 
+<a id="conditional-logic"></a>
 ## 🔀 Conditional Logic
 
 ### Simple Conditions
@@ -239,13 +239,13 @@ const workflow = new WorkflowBuilder()
 ### Supported Operators
 
 - **Comparison**: `==`, `===`, `!=`, `!==`, `>`, `>=`, `<`, `<=`
-<a id="parallel-execution"></a>
 - **Logical**: `&&`, `||`, `!`
 - **String**: `contains`, `startsWith`, `endsWith`, `matches`
 - **Array**: `in`, `notIn`
 - **Existence**: `exists`, `notExists`
 - **Type**: `isString`, `isNumber`, `isBoolean`, `isArray`, `isObject`
 
+<a id="parallel-execution"></a>
 ## ⚡ Parallel Execution
 
 ```javascript
@@ -271,7 +271,6 @@ const workflow = new WorkflowBuilder()
       name: 'task-3',
       type: 'log-message',
       parameters: {
-<a id="branching"></a>
         message: 'Processing in parallel'
       }
     }
@@ -279,6 +278,7 @@ const workflow = new WorkflowBuilder()
 }
 ```
 
+<a id="branching"></a>
 ## 🌿 Branching
 
 ```javascript
@@ -316,7 +316,6 @@ const workflow = new WorkflowBuilder()
           type: 'log-message',
           parameters: {
             message: 'Running development steps'
-<a id="variable-interpolation"></a>
           }
         }
       ]
@@ -325,6 +324,7 @@ const workflow = new WorkflowBuilder()
 }
 ```
 
+<a id="variable-interpolation"></a>
 ## 🔄 Variable Interpolation
 
 Variables can be referenced using double braces `{{variableName}}`:
@@ -350,7 +350,6 @@ const context = {
   }
 }
 ```
-<a id="custom-actions"></a>
 
 ### Built-in Variables
 
@@ -360,6 +359,7 @@ const context = {
 - `{{timestamp}}` - Current timestamp (function)
 - `{{randomId}}` - Random ID generator (function)
 
+<a id="custom-actions"></a>
 ## 🛠️ Custom Actions
 
 Create custom actions by implementing the action interface:
@@ -393,7 +393,6 @@ class CustomAction {
     // Validation logic here
     return {
       valid: errors.length === 0,
-<a id="monitoring-and-metrics"></a>
       errors,
       warnings: []
     };
@@ -404,6 +403,7 @@ class CustomAction {
 engine.actionRegistry.register('custom-action', new CustomAction());
 ```
 
+<a id="monitoring-and-metrics"></a>
 ## 📊 Monitoring and Metrics
 
 ```javascript
@@ -414,7 +414,6 @@ const status = engine.getExecutionStatus(executionId);
 const metrics = engine.getMetrics();
 console.log(metrics);
 // Output:
-<a id="execution-control"></a>
 // {
 //   totalExecutions: 15,
 //   successfulExecutions: 13,
@@ -426,11 +425,11 @@ console.log(metrics);
 // }
 ```
 
+<a id="execution-control"></a>
 ## 🎛️ Execution Control
 
 ```javascript
 // Execute workflow
-<a id="validation"></a>
 const result = await engine.executeWorkflow(workflow, context);
 
 // Pause workflow
@@ -443,8 +442,8 @@ await engine.resumeWorkflow(executionId);
 await engine.cancelWorkflow(executionId);
 ```
 
+<a id="validation"></a>
 ## ✅ Validation
-<a id="architecture"></a>
 
 ```javascript
 import { WorkflowUtils } from './src/index.js';
@@ -455,10 +454,10 @@ const validation = await WorkflowUtils.validateWorkflow(workflow);
 if (!validation.valid) {
   console.error('Validation errors:', validation.errors);
   console.warn('Validation warnings:', validation.warnings);
-<a id="examples"></a>
 }
 ```
 
+<a id="architecture"></a>
 ## 🏗️ Architecture
 
 The workflow orchestration engine consists of several key components:
@@ -470,6 +469,7 @@ The workflow orchestration engine consists of several key components:
 - **ConditionEvaluator**: Evaluates conditional expressions
 - **Logger**: Structured logging utility
 
+<a id="examples"></a>
 ## 📚 Examples
 
 ### API Data Processing Pipeline
@@ -567,7 +567,6 @@ const healthCheckWorkflow = new WorkflowBuilder()
     left: '{{healthStatus.status}}',
     right: 200
   })
-<a id="testing"></a>
   .addLogMessage('unhealthy', {
     message: 'Service {{serviceName}} is unhealthy',
     level: 'error',
@@ -581,16 +580,15 @@ const healthCheckWorkflow = new WorkflowBuilder()
     right: 200
   })
   .build();
-<a id="deployment"></a>
 ```
 
+<a id="testing"></a>
 ## 🧪 Testing
 
 ```bash
 # Run demo to test functionality
 npm run demo
 
-<a id="contributing"></a>
 # Test with custom workflows
 node -e "
 import('./demo.js').then(module => {
@@ -598,19 +596,18 @@ import('./demo.js').then(module => {
 });
 "
 ```
-<a id="license"></a>
 
+<a id="deployment"></a>
 ## 🚀 Deployment
 
-<a id="related-components"></a>
 The workflow orchestration engine can be deployed in various environments:
 
 1. **Standalone Service**: Run as a dedicated microservice
 2. **Embedded Library**: Integrate into existing applications
 3. **Serverless Functions**: Use in AWS Lambda, Azure Functions, etc.
-<a id="support"></a>
 4. **Container Deployment**: Deploy using Docker containers
 
+<a id="contributing"></a>
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -619,16 +616,19 @@ The workflow orchestration engine can be deployed in various environments:
 4. Add tests if applicable
 5. Submit a pull request
 
+<a id="license"></a>
 ## 📄 License
 
 This project is part of the PM Tools Templates repository and follows the same licensing terms.
 
+<a id="related-components"></a>
 ## 🔗 Related Components
 
 - [AI-Powered Project Insights](../ai-insights/) - Machine learning for project intelligence
 - [Dashboard System](../dashboard/) - Project management dashboards
 - [Enhanced Tool Integrations](../integrations/) - Third-party tool integrations
 
+<a id="support"></a>
 ## 📞 Support
 
 For issues, questions, or contributions, please refer to the main PM Tools Templates repository.

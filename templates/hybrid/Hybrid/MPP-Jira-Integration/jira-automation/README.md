@@ -19,8 +19,8 @@ This directory contains Jira automation rules and configurations to process MPP 
   - Create/update Epics, Stories, Tasks
   - Set field mappings
   - Maintain hierarchy
-<a id="2-epic-creation-rule"></a>
 
+<a id="2-epic-creation-rule"></a>
 ### 2. Epic Creation Rule
 **Purpose**: Automatically creates Epics from MPP data
 
@@ -206,7 +206,6 @@ This directory contains Jira automation rules and configurations to process MPP 
 ```
 
 ## Setup Instructions
-<a id="2-custom-field-configuration"></a>
 
 ### 1. Prerequisites
 - Jira Administrator access
@@ -214,11 +213,11 @@ This directory contains Jira automation rules and configurations to process MPP 
 - Custom fields configured for MPP mapping
 - Webhook endpoint configured (if using API sync)
 
+<a id="2-custom-field-configuration"></a>
 ### 2. Custom Field Configuration
 Create these custom fields in your Jira project:
 
 | Field Name | Type | Context |
-<a id="3-import-automation-rules"></a>
 |------------|------|--------|
 | External ID | Text | All issue types |
 | Epic Link | Epic Link | Stories, Tasks |
@@ -227,7 +226,7 @@ Create these custom fields in your Jira project:
 | Progress | Number (%) | All issue types |
 | MPP Duration | Text | All issue types |
 
-<a id="4-webhook-configuration"></a>
+<a id="3-import-automation-rules"></a>
 ### 3. Import Automation Rules
 
 1. Navigate to **Project Settings > Automation**
@@ -237,6 +236,7 @@ Create these custom fields in your Jira project:
 5. Update webhook URLs and field mappings
 6. Test with sample data
 
+<a id="4-webhook-configuration"></a>
 ### 4. Webhook Configuration
 
 If using API-based synchronization:

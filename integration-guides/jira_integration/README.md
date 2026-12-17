@@ -107,8 +107,8 @@ Create custom fields in Jira to track project management metadata:
    - Decide on project structure (single project vs. multiple)
    - Select appropriate project types for your methodology
    - Determine required custom fields and issue types
-<a id="step-2-configure-issue-types"></a>
 
+<a id="step-2-configure-issue-types"></a>
 ### Step 2: Configure Issue Types
 
 1. **Create Standard Issue Types**
@@ -121,9 +121,9 @@ Create custom fields in Jira to track project management metadata:
 2. **Configure Issue Type Scheme**
    - Create scheme associating issue types with your project
    - Navigate to Administration > Issues > Issue Type Schemes
-<a id="step-3-create-custom-fields"></a>
    - Associate with your project(s)
 
+<a id="step-3-create-custom-fields"></a>
 ### Step 3: Create Custom Fields
 
 1. **Add Required Custom Fields**
@@ -133,10 +133,10 @@ Create custom fields in Jira to track project management metadata:
 
 2. **Create Field Configurations**
    - Configure which fields are required vs. optional
-<a id="step-4-configure-screens-and-field-layout"></a>
    - Set default values where appropriate
    - Group related fields
 
+<a id="step-4-configure-screens-and-field-layout"></a>
 ### Step 4: Configure Screens and Field Layout
 
 1. **Design Issue Screens**
@@ -145,11 +145,11 @@ Create custom fields in Jira to track project management metadata:
    - Configure create/edit/view screens
 
 2. **Associate Screens with Issue Types**
-<a id="step-5-define-workflows"></a>
    - Link screens to issue operations
    - Configure screen scheme
    - Associate with your project
 
+<a id="step-5-define-workflows"></a>
 ### Step 5: Define Workflows
 
 1. **Create Status Workflows**
@@ -163,12 +163,12 @@ Create custom fields in Jira to track project management metadata:
    - Add validation conditions
    - Configure post-functions
 
-<a id="step-6-set-up-project-and-boards"></a>
 3. **Associate Workflows with Project**
    - Create workflow scheme
    - Map issue types to workflows
    - Associate with your project
 
+<a id="step-6-set-up-project-and-boards"></a>
 ### Step 6: Set Up Project and Boards
 
 1. **Create Project**
@@ -176,13 +176,13 @@ Create custom fields in Jira to track project management metadata:
    - Configure project details
    - Apply configured schemes
 
-<a id="step-7-import-template-content"></a>
 2. **Set Up Boards**
    - Create Scrum or Kanban board
    - Configure columns to match workflow
    - Set up swimlanes if needed
    - Configure quick filters
 
+<a id="step-7-import-template-content"></a>
 ### Step 7: Import Template Content
 
 1. **Create Epics and Issues Structure**

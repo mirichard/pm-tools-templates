@@ -20,16 +20,16 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 ---
 <a id="whats-your-situation"></a>
 
-<a id="im-new-to-project-management"></a>
 ## 🎯 What's Your Situation?
 
+<a id="im-new-to-project-management"></a>
 ### I'm New to Project Management
 👋 **Start here:** [New PM Quick Start](#new-pm-quick-start)
 
-<a id="im-transitioning-methodologies"></a>
 ### I Have a Project Starting Soon
 🚀 **Start here:** [Project Kickoff Kit](#project-kickoff-kit)
 
+<a id="im-transitioning-methodologies"></a>
 ### I'm Transitioning Methodologies
 🔄 **Start here:** [Methodology Transition Guide](#methodology-transition)
 
@@ -37,47 +37,47 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 📊 **Start here:** [Business Stakeholder Suite](../../business-stakeholder-suite/)
 
 ---
-<a id="step-1-understand-your-options"></a>
 
 <a id="new-pm-quick-start"></a>
 ## New PM Quick Start
 
-<a id="step-2-get-essential-templates"></a>
+<a id="step-1-understand-your-options"></a>
 ### Step 1: Understand Your Options
 **[→ Read: Methodology Selector](methodology-selector.md)**
 - Learn when to use Traditional/Waterfall vs Agile vs Hybrid approaches
 - 5-minute decision tree to guide your choice
-<a id="step-3-set-up-your-project"></a>
 
+<a id="step-2-get-essential-templates"></a>
 ### Step 2: Get Essential Templates
 **[→ Use: Template Selector](template-selector.md)**
 - Find templates based on your project type and methodology
-<a id="step-4-choose-your-role-toolkit"></a>
 - Download starter kits for common scenarios
 
+<a id="step-3-set-up-your-project"></a>
 ### Step 3: Set Up Your Project
 **[→ Go to: Project Lifecycle Templates](../../project-lifecycle/)**
 - Start with [Project Charter](../../project-lifecycle/01-initiation/project-charter/)
 - Follow the phase-by-phase guidance
 
+<a id="step-4-choose-your-role-toolkit"></a>
 ### Step 4: Choose Your Role Toolkit
 **[→ Browse: Role-Based Toolkits](../../role-based-toolkits/)**
 - **Project Manager:** [Essential Templates](../../role-based-toolkits/project-manager/essential-templates/)
-<a id="immediate-actions-week-1"></a>
 - **Scrum Master:** [Agile Ceremonies](../../role-based-toolkits/scrum-master/agile-ceremonies/)
 - **Product Owner:** [Product Owner Toolkit](../../role-based-toolkits/product-owner/)
 
 ---
-<a id="planning-phase-week-2-3"></a>
 
 <a id="project-kickoff-kit"></a>
 ## Project Kickoff Kit
 
+<a id="immediate-actions-week-1"></a>
 ### Immediate Actions (Week 1)
 1. **[Create Project Charter](../../project-lifecycle/01-initiation/project-charter/)**
 2. **[Analyze Stakeholders](../../project-lifecycle/01-initiation/stakeholder-analysis/)**
 3. **[Set Up Communication Plan](../../project-lifecycle/02-planning/communication-planning/)**
 
+<a id="planning-phase-week-2-3"></a>
 ### Planning Phase (Week 2-3)
 1. **[Develop Project Management Plan](../../project-lifecycle/02-planning/project-management-plan/)**
 2. **[Create Risk Register](../../project-lifecycle/02-planning/risk-management/)**
@@ -89,7 +89,6 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 3. **[Report Status](../../role-based-toolkits/project-manager/reporting-dashboards/)**
 
 ---
-<a id="from-agile-to-scaledenterprise"></a>
 
 <a id="methodology-transition"></a>
 ## Methodology Transition
@@ -100,10 +99,10 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 - Template mapping: Waterfall → Agile equivalents
 - Change management strategies
 
+<a id="from-agile-to-scaledenterprise"></a>
 ### From Agile to Scaled/Enterprise
 **[→ Use: Scaling Frameworks](../../methodology-frameworks/agile-scrum/scaling-frameworks/)**
 - When pure Agile isn't enough
-<a id="essential-checklists"></a>
 - Scaling frameworks (SAFe, LeSS, Nexus)
 - Governance without losing agility
 
@@ -115,6 +114,7 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 
 ---
 
+<a id="essential-checklists"></a>
 ## 📋 Essential Checklists
 
 ### Project Initiation Checklist
@@ -128,7 +128,6 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 - [ ] Scope clearly defined
 - [ ] Schedule developed with realistic timelines
 - [ ] Resources identified and allocated
-<a id="quick-links"></a>
 - [ ] Risks assessed and mitigation plans created
 - [ ] Quality standards established
 
@@ -141,6 +140,7 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 
 ---
 
+<a id="quick-links"></a>
 ## 🔗 Quick Links
 - [Template Index](../../TEMPLATE_INDEX.md)
 - [Integration Examples](../../integration-examples/README.md)
@@ -150,7 +150,6 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 1. **Daily:** [Daily Standup Notes](../../role-based-toolkits/scrum-master/agile-ceremonies/) | [Issue Log](../../project-lifecycle/04-monitoring-control/issue-management/)
 2. **Weekly:** [Status Reports](../../role-based-toolkits/project-manager/reporting-dashboards/) | [Risk Reviews](../../project-lifecycle/02-planning/risk-management/)
 3. **Monthly:** [Executive Dashboards](../../business-stakeholder-suite/executive-dashboards/) | [Stakeholder Updates](../../business-stakeholder-suite/communication-automation/)
-<a id="pro-tips"></a>
 
 ### Templates by Project Size
 - **Small Projects (< 6 months):** [First Time PM Starter](../../quick-start-kits/first-time-pm-starter/)
@@ -164,6 +163,7 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 
 ---
 
+<a id="pro-tips"></a>
 ## 💡 Pro Tips
 
 ### For New Project Managers

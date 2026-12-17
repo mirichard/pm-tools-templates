@@ -98,7 +98,6 @@ Each phase builds on the previous one:
 **Core Templates:**
 - **[Project Closure](05-closure/project-closure/)** - Formal project completion
 - **[Lessons Learned](05-closure/lessons-learned/)** - Capture knowledge for future projects
-<a id="usage-guidance"></a>
 - **[Knowledge Transfer](05-closure/knowledge-transfer/)** - Hand over to operations
 <a id="for-traditionaltraditional-projects"></a>
 - **[Transition to Operations](05-closure/transition-to-operations/)** - Ensure ongoing success
@@ -107,6 +106,7 @@ Each phase builds on the previous one:
 
 ---
 
+<a id="usage-guidance"></a>
 ## 🎓 Usage Guidance
 
 ### For Traditional Projects
@@ -120,29 +120,28 @@ Each phase builds on the previous one:
 ✅ **Use lightweight versions of templates**
 ✅ **Repeat execution and monitoring in each sprint**
 ✅ **Continuous stakeholder feedback**
-<a id="quick-start-workflows"></a>
 
-<a id="new-project-manager-first-time"></a>
 ### For Hybrid Projects
 ✅ **Mix traditional planning with agile execution**
 ✅ **Scale templates based on risk and complexity**
 ✅ **Use formal governance for high-risk elements**
 ✅ **Iterative approach for experimental components**
-<a id="experienced-pm-quick-setup"></a>
 
 ---
 
+<a id="quick-start-workflows"></a>
 ## 📋 Quick Start Workflows
 
+<a id="new-project-manager-first-time"></a>
 ### New Project Manager (First Time)
 1. **Week 1:** [Project Charter](01-initiation/project-charter/) + [Stakeholder Analysis](01-initiation/stakeholder-analysis/)
 2. **Week 2:** [Communication Plan](02-planning/communication-planning/) + [Risk Register](02-planning/risk-management/)
 3. **Week 3:** [Project Management Plan](02-planning/project-management-plan/) + [Resource Planning](02-planning/resource-planning/)
 4. **Week 4:** Begin execution with [Work Management](03-execution/work-management/) templates
 
+<a id="experienced-pm-quick-setup"></a>
 ### Experienced PM (Quick Setup)
 1. **Day 1:** [Project Charter](01-initiation/project-charter/) (lightweight version)
-<a id="integration-with-other-sections"></a>
 2. **Day 2-3:** [Stakeholder Analysis](01-initiation/stakeholder-analysis/) + [Communication Plan](02-planning/communication-planning/)
 3. **Week 1:** [Project Management Plan](02-planning/project-management-plan/) + [Risk Management](02-planning/risk-management/)
 4. **Week 2:** Full execution mode
@@ -155,12 +154,12 @@ Each phase builds on the previous one:
 
 ---
 
+<a id="integration-with-other-sections"></a>
 ## 🔗 Integration with Other Sections
 
 ### Role-Based Toolkits
 - **[Project Manager](../role-based-toolkits/project-manager/)** - Uses all lifecycle phases
 - **[Scrum Master](../role-based-toolkits/scrum-master/)** - Adapts execution and monitoring templates
-<a id="pro-tips"></a>
 - **[Program Manager](../role-based-toolkits/program-manager/)** - Uses for coordinating multiple projects
 
 ### Business Stakeholder Suite
@@ -174,6 +173,7 @@ Each phase builds on the previous one:
 
 ---
 
+<a id="pro-tips"></a>
 ## 💡 Pro Tips
 
 ### Template Selection

@@ -18,21 +18,21 @@ echo "📁 Searching in: $ROOT_DIR"
 echo "================================"
 
 # Find all README.md files, excluding node_modules
-README_FILES=$(find "$ROOT_DIR" -name "README.md" -not -path "*/node_modules/*" -not -path "*/.git/*")
+mapfile -d '' -t README_FILES < <(find "$ROOT_DIR" -name "README.md" -not -path "*/node_modules/*" -not -path "*/.git/*" -print0)
 
-if [ -z "$README_FILES" ]; then
+if [ "${#README_FILES[@]}" -eq 0 ]; then
     echo "❌ No README.md files found"
     exit 1
 fi
 
-README_COUNT=$(echo "$README_FILES" | wc -l | tr -d ' ')
+README_COUNT=${#README_FILES[@]}
 echo "📄 Found $README_COUNT README.md files"
 echo ""
 
 TOTAL_ISSUES=0
 FILES_WITH_ISSUES=0
 
-for file in $README_FILES; do
+for file in "${README_FILES[@]}"; do
     echo "📄 Checking: $file"
     
     # Extract anchor links: [text](#anchor)
@@ -69,7 +69,7 @@ for file in $README_FILES; do
                         if [ -z "$MATCHING_HTML" ]; then
                             echo "   ❌ Line $LINE_NUM: Broken anchor link '#$ANCHOR'"
                             ISSUES_FOUND=true
-                            ((TOTAL_ISSUES++))
+                            ((TOTAL_ISSUES+=1))
                         fi
                     fi
                 fi
@@ -99,7 +99,7 @@ for file in $README_FILES; do
         done <<< "$HEADERS"
         
         if [ "$ISSUES_FOUND" = true ]; then
-            ((FILES_WITH_ISSUES++))
+            ((FILES_WITH_ISSUES+=1))
         fi
     else
         echo "   ✅ No anchor links found"

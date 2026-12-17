@@ -220,46 +220,13 @@ class AnchorLinkChecker:
         return best_match if best_score >= 2 else None
     
     def auto_fix_issues(self, file_path: Path, file_issues: List[AnchorIssue]) -> bool:
-        """Apply auto-fixes to a file."""
-        try:
-            content = file_path.read_text(encoding='utf-8')
-            lines = content.split('\n')
-            modified = False
-            
-            # Sort issues by line number in reverse to avoid line number shifts
-            fixable_issues = [issue for issue in file_issues if issue.auto_fixable]
-            fixable_issues.sort(key=lambda x: x.line_number, reverse=True)
-            
-            for issue in fixable_issues:
-                if issue.issue_type == 'suggestion' and issue.suggested_fix:
-                    # Insert anchor tag before the header
-                    line_idx = issue.line_number - 1
-                    if line_idx < len(lines):
-                        # Insert anchor tag on the line before the header
-                        lines.insert(line_idx, issue.suggested_fix)
-                        modified = True
-                
-                elif issue.issue_type == 'broken_link' and issue.suggested_fix:
-                    # Fix broken anchor link
-                    line_idx = issue.line_number - 1
-                    if line_idx < len(lines):
-                        old_link = f"#{issue.anchor_link}"
-                        new_link = f"#{issue.suggested_fix}"
-                        lines[line_idx] = lines[line_idx].replace(old_link, new_link)
-                        modified = True
-            
-            if modified:
-                file_path.write_text('\n'.join(lines), encoding='utf-8')
-                return True
-            
-        except Exception as e:
-            print(f"Error auto-fixing {file_path}: {e}")
-            return False
-        
-        return False
-    
+        """Reject legacy automatic writes; use a reviewed PR."""
+        raise RuntimeError("Automatic anchor edits are disabled; make changes in a reviewed PR.")
+
     def check_all_files(self, auto_fix: bool = False) -> List[AnchorIssue]:
         """Check all README files for anchor link issues."""
+        if auto_fix:
+            raise RuntimeError("Automatic anchor edits are disabled; make changes in a reviewed PR.")
         readme_files = self.find_readme_files()
         all_issues = []
         
@@ -333,11 +300,13 @@ class AnchorLinkChecker:
 
 def main():
     parser = argparse.ArgumentParser(description="Check anchor links in README files")
-    parser.add_argument("--auto-fix", action="store_true", help="Automatically fix issues where possible")
+    parser.add_argument("--auto-fix", action="store_true", help="Deprecated: automatic anchor edits are disabled")
     parser.add_argument("--output", help="Output report to JSON file")
     parser.add_argument("--root", default=".", help="Root directory to search (default: current directory)")
     
     args = parser.parse_args()
+    if args.auto_fix:
+        parser.error("Automatic anchor edits are disabled; make changes in a reviewed PR.")
     
     checker = AnchorLinkChecker(args.root)
     issues = checker.check_all_files(auto_fix=args.auto_fix)
