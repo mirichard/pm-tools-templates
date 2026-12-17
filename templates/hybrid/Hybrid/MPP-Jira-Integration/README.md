@@ -17,21 +17,21 @@ This integration is particularly valuable for operations teams that work in quar
 ### 1. MPP Template (`mpp-template/`)
 - Pre-configured Microsoft Project template with custom fields
 - Includes Epic and Story fields for Jira mapping
-<a id="2-export-scripts-export-scripts"></a>
 - Standard project management fields (dates, duration, status, resources)
 
+<a id="2-export-scripts-export-scripts"></a>
 ### 2. Export Scripts (`export-scripts/`)
 - Python scripts to export MPP data to standardized formats
-<a id="3-jira-automation-jira-automation"></a>
 - Handles field mapping and data validation
 - Supports incremental updates
 
+<a id="3-jira-automation-jira-automation"></a>
 ### 3. Jira Automation (`jira-automation/`)
-<a id="4-documentation-docs"></a>
 - Jira automation rules for importing MPP data
 - Creates and updates Epics and Stories based on MPP structure
 - Maintains bidirectional synchronization
 
+<a id="4-documentation-docs"></a>
 ### 4. Documentation (`docs/`)
 - Setup instructions
 - Field mapping specifications
