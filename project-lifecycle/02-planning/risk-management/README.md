@@ -16,9 +16,9 @@ Effective risk management is the difference between projects that succeed despit
 - **[Response Strategies](#response-strategies)** - How to handle different types of risks
 - **[Monitoring & Control](#monitoring-control)** - Keep risks under management
 
-<a id="quick-start-templates"></a>
 ---
 
+<a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
 ### Comprehensive Risk Register
@@ -48,10 +48,10 @@ Effective risk management is the difference between projects that succeed despit
 - Roles, responsibilities, and processes
 - Risk categories and scoring methodology
 - Essential for formal project environments
-<a id="risk-identification-techniques"></a>
 
 ---
 
+<a id="risk-identification-techniques"></a>
 ## 🎯 Risk Identification Techniques
 
 ### Brainstorming Sessions
@@ -106,11 +106,11 @@ Effective risk management is the difference between projects that succeed despit
 1. **Domain-specific risks** - "In your experience, what typically goes wrong?"
 2. **Historical examples** - "Tell me about a similar project that had problems"
 3. **Early warning signs** - "How would you know this risk was materializing?"
-<a id="risk-analysis-methods"></a>
 4. **Mitigation strategies** - "How have you successfully handled this before?"
 
 ---
 
+<a id="risk-analysis-methods"></a>
 ## 📊 Risk Analysis Methods
 
 ### Qualitative Risk Analysis
@@ -172,15 +172,15 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 **Implications:**
 - High-velocity risks need immediate attention
-<a id="response-strategies"></a>
 - Medium-velocity risks need monitoring and preparation
-<a id="for-threats-negative-risks"></a>
 - Low-velocity risks can be managed through periodic review
 
 ---
 
+<a id="response-strategies"></a>
 ## 🛡️ Response Strategies
 
+<a id="for-threats-negative-risks"></a>
 ### For Threats (Negative Risks)
 
 **Avoid**
@@ -204,7 +204,6 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
   - Fixed-price contracts for scope certainty
   - Third-party services for specialized expertise
 - **When to Use:** Risk is outside project team's expertise or control
-<a id="for-opportunities-positive-risks"></a>
 
 **Accept**
 - **Definition:** Acknowledge risk but take no proactive action
@@ -212,6 +211,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 - **Passive Acceptance:** No specific action planned
 - **When to Use:** Low probability/impact risks or cost of response exceeds risk value
 
+<a id="for-opportunities-positive-risks"></a>
 ### For Opportunities (Positive Risks)
 
 **Exploit**
@@ -236,7 +236,6 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
   - Revenue sharing for mutual benefit
 
 **Accept**
-<a id="monitoring-control"></a>
 - **Definition:** Take advantage if opportunity presents itself
 - **Examples:**
   - Budget contingency for opportunity investment
@@ -245,6 +244,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ---
 
+<a id="monitoring-control"></a>
 ## 📈 Monitoring & Control
 
 ### Risk Review Meetings
@@ -290,7 +290,6 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 - Risk assessment during sprint planning and retrospectives
 - Daily standup includes risk status updates
 - Definition of Done includes risk mitigation completion
-<a id="common-risk-management-pitfalls"></a>
 
 **Hybrid Integration:**
 - Phase-level risk planning with sprint-level risk monitoring
@@ -300,6 +299,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ---
 
+<a id="common-risk-management-pitfalls"></a>
 ## ⚠️ Common Risk Management Pitfalls
 
 ### Risk Identification Issues
@@ -324,7 +324,6 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ### Response Planning Failures
 ❌ **Generic response plans** like "monitor closely"
-<a id="risk-management-quality-checklist"></a>
 ✅ **Specific, actionable response plans** with clear owners and timelines
 
 ❌ **Over-responding to low-impact risks** while under-responding to critical ones
@@ -335,6 +334,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ---
 
+<a id="risk-management-quality-checklist"></a>
 ## 📊 Risk Management Quality Checklist
 
 ### Risk Identification Quality
@@ -347,7 +347,6 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 ### Risk Analysis Quality
 - [ ] Consistent probability and impact criteria used
 - [ ] Assessments based on data and expert judgment
-<a id="monitoring-control-quality"></a>
 - [ ] Risk interactions and dependencies considered
 - [ ] Quantitative analysis used where appropriate
 - [ ] Risk velocity assessed for critical risks
@@ -356,10 +355,10 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 - [ ] Specific response actions defined
 - [ ] Response owners assigned and committed
 - [ ] Response timelines established
-<a id="related-resources"></a>
 - [ ] Response costs estimated and budgeted
 - [ ] Contingency plans developed for critical risks
 
+<a id="monitoring-control-quality"></a>
 ### Monitoring & Control Quality
 - [ ] Regular review schedule established
 - [ ] Early warning indicators defined
@@ -369,13 +368,13 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ---
 
+<a id="related-resources"></a>
 ## 🔗 Related Resources
 
 ### Risk Planning Inputs
 1. **[Project Charter](../../01-initiation/project-charter/)** - High-level project constraints and assumptions
 2. **[Stakeholder Analysis](../../01-initiation/stakeholder-analysis/)** - Stakeholder-related risks and opportunities
 3. **[Project Management Plan](../project-management-plan/)** - Integration with overall project planning
-<a id="pro-tips"></a>
 
 ### Risk Planning Outputs
 1. **[Resource Planning](../resource-planning/)** - Resource risks and mitigation strategies
@@ -389,6 +388,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 
 ---
 
+<a id="pro-tips"></a>
 ## 💡 Pro Tips
 
 ### For First-Time Project Managers

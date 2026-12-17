@@ -30,17 +30,17 @@ A comprehensive, real-time project health monitoring dashboard built with Next.j
 - **Recharts**: Professional data visualizations
 - **Lucide Icons**: Modern icon library
 - **API Integration**: Ready for real data sources
-<a id="success-criteria-achievement"></a>
 
+<a id="success-criteria-achievement"></a>
 ## 📊 Success Criteria Achievement
 
 ✅ **Sub-second load times**: Optimized with Next.js 15 and Turbopack  
 ✅ **12+ key metrics**: Comprehensive project health tracking  
 ✅ **Mobile-responsive**: Professional design across all devices  
 ✅ **Integration ready**: API layer for PM tools  
-<a id="quick-start"></a>
 ✅ **User satisfaction**: Intuitive UX with customization options
 
+<a id="quick-start"></a>
 ## 🛠 Quick Start
 
 ### Prerequisites
@@ -65,15 +65,13 @@ Visit [http://localhost:3000](http://localhost:3000) to view the dashboard.
 ### Environment Setup
 ```bash
 # Copy environment template
-<a id="next_public_api_base_urlyour-api-endpoint"></a>
 cp .env.example .env.local
 
-<a id="architecture"></a>
 # Update with your configuration
-<a id="nextpublicapibaseurlyour-api-endpoint"></a>
 # NEXT_PUBLIC_API_BASE_URL=your-api-endpoint
 ```
 
+<a id="architecture"></a>
 ## 🏗 Architecture
 
 ### Project Structure
@@ -100,12 +98,12 @@ dashboard-mvp/
 
 ### API Integration
 The dashboard includes a flexible API layer (`src/lib/api.ts`) that:
-<a id="customization"></a>
 - Supports real API integration with fallback to mock data
 - Provides TypeScript interfaces for all data structures
 - Includes auto-refresh capabilities
 - Handles error states gracefully
 
+<a id="customization"></a>
 ## 🎨 Customization
 
 ### Layout Options
@@ -117,13 +115,13 @@ The dashboard includes a flexible API layer (`src/lib/api.ts`) that:
 - **Light Theme**: Professional light mode
 - **Dark Theme**: Eye-friendly dark mode  
 - **Auto Theme**: System preference detection
-<a id="metrics-tracked"></a>
 
 ### Export Formats
 - **PDF**: Professional reports with charts
 - **CSV**: Raw data for spreadsheet analysis
 - **JSON**: Structured data for API integration
 
+<a id="metrics-tracked"></a>
 ## 📈 Metrics Tracked
 
 ### Schedule Performance
@@ -143,7 +141,6 @@ The dashboard includes a flexible API layer (`src/lib/api.ts`) that:
 - Risk trend analysis
 - Mitigation status tracking
 - Impact/probability matrix
-<a id="deployment"></a>
 
 ### Team Performance
 - Resource utilization (78% avg)
@@ -151,6 +148,7 @@ The dashboard includes a flexible API layer (`src/lib/api.ts`) that:
 - Task completion rates
 - Burnout indicators
 
+<a id="deployment"></a>
 ## 🚀 Deployment
 
 ### Development
@@ -174,7 +172,6 @@ npx vercel --prod
 
 # Or deploy to your preferred platform
 npm run start
-<a id="api-integration"></a>
 ```
 
 ### Environment Variables
@@ -184,12 +181,12 @@ See `.env.example` for complete configuration options including:
 - Feature flags
 - Security settings
 
+<a id="api-integration"></a>
 ## 🔧 API Integration
 
 Replace mock data with real APIs by updating `src/lib/api.ts`:
 
 ```typescript
-<a id="mobile-support"></a>
 // Update base URL
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -197,30 +194,29 @@ const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 async fetchDashboardData(): Promise<DashboardData> {
   const response = await fetch(`${baseUrl}/dashboard`);
   return await response.json();
-<a id="security"></a>
 }
 ```
 
+<a id="mobile-support"></a>
 ## 📱 Mobile Support
 
 The dashboard is fully responsive with:
 - Mobile-optimized layouts
-<a id="performance"></a>
 - Touch-friendly interactions  
 - Adaptive grid systems
 - Condensed navigation
 
+<a id="security"></a>
 ## 🔒 Security
 
 Production-ready security features:
 - Content Security Policy headers
-<a id="documentation"></a>
 - XSS protection
 - CSRF prevention
 - Secure environment handling
 
+<a id="performance"></a>
 ## 🎯 Performance
-<a id="contributing"></a>
 
 Optimized for speed:
 - Next.js 15 with Turbopack
@@ -228,15 +224,15 @@ Optimized for speed:
 - Image optimization
 - Efficient re-rendering
 - Local state management
-<a id="license"></a>
 
+<a id="documentation"></a>
 ## 📚 Documentation
 
-<a id="acknowledgments"></a>
 - **Component Documentation**: TypeScript interfaces provide full API docs
 - **API Documentation**: See `src/lib/api.ts` for data structures
 - **Customization Guide**: Settings panel provides UI-based configuration
 
+<a id="contributing"></a>
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -245,10 +241,12 @@ Optimized for speed:
 4. Add tests if applicable
 5. Submit a pull request
 
+<a id="license"></a>
 ## 📄 License
 
 This project is part of the PM Tools Templates repository. See the main repository for license information.
 
+<a id="acknowledgments"></a>
 ## 🎉 Acknowledgments
 
 Built as part of Issue #17 in the PM Tools Templates project, achieving:

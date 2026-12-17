@@ -94,8 +94,8 @@ Create custom fields in GitHub Projects to track project management metadata:
    - Define appropriate collaborators/teams
    - Set up branch protection rules if needed
    - Configure issue templates for different item types
-<a id="step-2-create-a-new-project"></a>
 
+<a id="step-2-create-a-new-project"></a>
 ### Step 2: Create a New Project
 
 1. **Navigate to Projects**
@@ -106,9 +106,9 @@ Create custom fields in GitHub Projects to track project management metadata:
 2. **Configure Basic Project Settings**
    - Name your project
    - Add a meaningful description
-<a id="step-3-configure-custom-fields"></a>
    - Link to relevant repositories
 
+<a id="step-3-configure-custom-fields"></a>
 ### Step 3: Configure Custom Fields
 
 1. **Add Standard Fields**
@@ -121,10 +121,10 @@ Create custom fields in GitHub Projects to track project management metadata:
      
 2. **Add Methodology-Specific Fields**
    - For Agile: Sprint, Story Points, Epic
-<a id="step-4-configure-views"></a>
    - For Traditional: Phase, Process Group, Knowledge Area
    - For Hybrid: Methodology Type, Delivery Increment
 
+<a id="step-4-configure-views"></a>
 ### Step 4: Configure Views
 
 1. **Set Up Kanban Board View**
@@ -136,11 +136,11 @@ Create custom fields in GitHub Projects to track project management metadata:
    - Configure grouping (e.g., by Epic or Phase)
    - Set up default sorting
 
-<a id="step-5-import-template-content"></a>
 3. **Set Up Roadmap View**
    - Configure date field for timeline
    - Group items as appropriate (e.g., by Epic)
 
+<a id="step-5-import-template-content"></a>
 ### Step 5: Import Template Content
 
 1. **Create Issues for Work Items**
@@ -167,12 +167,12 @@ Create custom fields in GitHub Projects to track project management metadata:
    ---
    name: Sprint Planning
    about: Template for Sprint Planning documentation
-<a id="sprint-number-planning"></a>
    title: 'Sprint Planning: Sprint [NUMBER]'
    labels: 'meeting, sprint-planning'
    assignees: ''
    ---
 
+<a id="sprint-number-planning"></a>
    ## Sprint [NUMBER] Planning
 
    **Sprint Goal:**
@@ -215,17 +215,17 @@ Create custom fields in GitHub Projects to track project management metadata:
    assignees: ''
    ---
 
-<a id="probability-1-5"></a>
    ## Risk Description
    [Detailed description of the risk]
-<a id="impact-1-5"></a>
 
    ## Risk Category
    [Select appropriate category]
 
+<a id="probability-1-5"></a>
    ## Probability (1-5)
    [Rating]
 
+<a id="impact-1-5"></a>
    ## Impact (1-5)
    [Rating]
 
@@ -366,7 +366,6 @@ jobs:
           org: ${{ github.repository_owner }}
           projectNumber: 1  # Replace with your project number
         env:
-<a id="add-your-processing-script-here"></a>
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Generate status report

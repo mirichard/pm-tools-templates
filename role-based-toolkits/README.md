@@ -127,7 +127,6 @@ Toolkits are designed to work together:
 **Toolkit Includes:**
 - **[Governance Oversight](executive-sponsor/governance-oversight/)** - Strategic control frameworks
 - **[Strategic Alignment](executive-sponsor/strategic-alignment/)** - Business case and portfolio management
-<a id="role-interaction-matrix"></a>
 - **[Investment Tracking](executive-sponsor/investment-tracking/)** - ROI and value realization
 - **[Decision Frameworks](executive-sponsor/decision-frameworks/)** - Executive decision support tools
 
@@ -135,11 +134,11 @@ Toolkits are designed to work together:
 
 ---
 
+<a id="role-interaction-matrix"></a>
 ## 🎓 Role Interaction Matrix
 
 | From → To | Project Manager | Program Manager | Scrum Master | Product Owner | Executive Sponsor |
 |------------|----------------|----------------|--------------|---------------|------------------|
-<a id="getting-started-guide"></a>
 | **Project Manager** | - | Reports status, escalates issues | Coordinates delivery, shares resources | Aligns on scope, manages expectations | Reports progress, requests decisions |
 | **Program Manager** | Provides direction, allocates resources | - | Sets strategic context | Aligns product strategy | Reports portfolio status |
 | **Scrum Master** | Reports team health, escalates impediments | Coordinates across teams | - | Facilitates collaboration | Escalates organizational impediments |
@@ -148,6 +147,7 @@ Toolkits are designed to work together:
 
 ---
 
+<a id="getting-started-guide"></a>
 ## 🚀 Getting Started Guide
 
 ### Choose Your Primary Role
@@ -157,63 +157,62 @@ Toolkits are designed to work together:
 **I coordinate multiple projects** → [Program Manager Toolkit](program-manager/)
 
 **I facilitate agile teams** → [Scrum Master Toolkit](scrum-master/)
-<a id="project-manager-scrum-master"></a>
 
 **I define product requirements** → [Product Owner Toolkit](product-owner/)
 
 **I provide executive oversight** → [Executive Sponsor Toolkit](executive-sponsor/)
-<a id="product-owner-project-manager"></a>
 
 ### Multi-Role Scenarios
 
 Many professionals wear multiple hats. Here are common combinations:
-<a id="program-manager-executive-sponsor"></a>
 
+<a id="project-manager-scrum-master"></a>
 #### **Project Manager + Scrum Master**
 - Use [Project Manager Essential Templates](project-manager/essential-templates/) for planning
 - Use [Scrum Master Agile Ceremonies](scrum-master/agile-ceremonies/) for execution
 - Blend [Reporting Dashboards](project-manager/reporting-dashboards/) with [Agile Metrics](scrum-master/agile-metrics/)
 
-<a id="career-development-paths"></a>
+<a id="product-owner-project-manager"></a>
 #### **Product Owner + Project Manager**
 - Start with [Product Strategy](product-owner/product-strategy/) for vision
 - Use [Project Manager Planning](project-manager/essential-templates/) for execution
-<a id="new-to-pm-project-manager"></a>
 - Combine [Backlog Management](product-owner/backlog-management/) with [Stakeholder Engagement](project-manager/stakeholder-engagement/)
 
+<a id="program-manager-executive-sponsor"></a>
 #### **Program Manager + Executive Sponsor**
 - Use [Executive Sponsor Strategic Alignment](executive-sponsor/strategic-alignment/) for direction
 - Apply [Program Manager Coordination](program-manager/cross-project-coordination/) for execution
-<a id="project-manager-program-manager"></a>
 - Blend [Investment Tracking](executive-sponsor/investment-tracking/) with [Strategic Reporting](program-manager/strategic-reporting/)
 
 ---
 
+<a id="career-development-paths"></a>
 ## 🗺️ Career Development Paths
-<a id="individual-contributor-product-owner"></a>
 
 ### Progressive Skill Building
 
+<a id="new-to-pm-project-manager"></a>
 #### **New to PM** → **Project Manager**
 1. Start with [Essential Templates](project-manager/essential-templates/)
-<a id="team-lead-scrum-master"></a>
 2. Add [Stakeholder Engagement](project-manager/stakeholder-engagement/)
 3. Master [Reporting Dashboards](project-manager/reporting-dashboards/)
 4. Learn [Governance Tools](project-manager/governance-tools/)
 
+<a id="project-manager-program-manager"></a>
 #### **Project Manager** → **Program Manager**
 1. Master all [Project Manager](project-manager/) toolkit
 2. Add [Program Governance](program-manager/program-governance/)
-<a id="integration-points"></a>
 3. Learn [Portfolio Alignment](program-manager/portfolio-alignment/)
 4. Develop [Strategic Reporting](program-manager/strategic-reporting/) skills
 
+<a id="individual-contributor-product-owner"></a>
 #### **Individual Contributor** → **Product Owner**
 1. Start with [Backlog Management](product-owner/backlog-management/)
 2. Develop [Stakeholder Collaboration](product-owner/stakeholder-collaboration/) skills
 3. Learn [Product Strategy](product-owner/product-strategy/)
 4. Master [Value Measurement](product-owner/value-measurement/)
 
+<a id="team-lead-scrum-master"></a>
 #### **Team Lead** → **Scrum Master**
 1. Begin with [Team Facilitation](scrum-master/team-facilitation/)
 2. Learn [Agile Ceremonies](scrum-master/agile-ceremonies/)
@@ -222,6 +221,7 @@ Many professionals wear multiple hats. Here are common combinations:
 
 ---
 
+<a id="integration-points"></a>
 ## 🔗 Integration Points
 
 ### With Project Lifecycle
@@ -229,7 +229,6 @@ Each role uses [Project Lifecycle](../project-lifecycle/) templates differently:
 - **Project Managers:** Use all phases comprehensively
 - **Scrum Masters:** Adapt for iterative delivery
 - **Product Owners:** Focus on initiation and closure phases
-<a id="success-tips"></a>
 - **Program Managers:** Coordinate across multiple project lifecycles
 - **Executive Sponsors:** Engage primarily at phase gates
 
@@ -248,6 +247,7 @@ Roles align with different [Methodology Frameworks](../methodology-frameworks/):
 
 ---
 
+<a id="success-tips"></a>
 ## 💡 Success Tips
 
 ### Template Usage

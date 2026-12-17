@@ -16,20 +16,19 @@ The project charter is your project's "birth certificate" - it formally authoriz
 - **[Approval Process](#approval-process)** - Getting sign-off efficiently
 - **[Common Pitfalls](#common-pitfalls-to-avoid)** - Learn from others' mistakes
 
-<a id="quick-start-templates"></a>
 ---
-<a id="traditionaltraditional-project-charter"></a>
 
+<a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
 <a id="traditionaltraditional-project-charter"></a>
 ### Traditional/Traditional Project Charter
 **[→ Download: Traditional Project Charter Template](traditional-project-charter-template.md)**
-<a id="agile-project-charter-team-charter"></a>
 - Comprehensive charter for waterfall/traditional projects
 - Includes detailed success criteria and constraints
 - Perfect for regulated industries or complex projects
 
+<a id="agile-project-charter-team-charter"></a>
 ### Agile Project Charter (Team Charter)
 **[→ Download: Agile Team Charter Template](agile-team-charter-template.md)**
 - Lightweight charter focused on team alignment
@@ -39,13 +38,12 @@ The project charter is your project's "birth certificate" - it formally authoriz
 ### Hybrid Project Charter
 **[→ Download: Hybrid Project Charter Template](hybrid-project-charter-template.md)**
 - Balances structure with flexibility
-<a id="methodology-specific-guidance"></a>
 - Adapts to projects with both predictable and adaptive phases
-<a id="traditionaltraditional-approach"></a>
 - Great for digital transformation initiatives
 
 ---
 
+<a id="methodology-specific-guidance"></a>
 ## 🎯 Methodology-Specific Guidance
 
 <a id="traditionaltraditional-approach"></a>
@@ -89,17 +87,17 @@ Key Elements:
 - **Integration Points** - Where methodologies intersect
 - **Success Criteria** - Metrics for both predictable and adaptive work
 
-<a id="essential-charter-components"></a>
 **When to Use:**
-<a id="core-elements-all-methodologies"></a>
 - Digital transformation projects
 - Large programs with mixed methodology needs
 - Organizations transitioning between methodologies
 
 ---
 
+<a id="essential-charter-components"></a>
 ## 📝 Essential Charter Components
 
+<a id="core-elements-all-methodologies"></a>
 ### Core Elements (All Methodologies)
 - [ ] **Project Title & Description**
 - [ ] **Business Case/Justification**
@@ -114,38 +112,37 @@ Key Elements:
 - [ ] **Constraints & Assumptions**
 - [ ] **Risk Summary**
 - [ ] **Approval Requirements**
-<a id="approval-process"></a>
 
-<a id="1-draft-creation-week-1"></a>
 ### Agile-Specific Elements
 - [ ] **Product Vision Statement**
 - [ ] **User Personas/Stakeholders**
 - [ ] **Definition of Done**
-<a id="2-stakeholder-review-week-1-2"></a>
 - [ ] **Team Working Agreements**
 
 ---
 
-<a id="3-formal-approval-week-2"></a>
+<a id="approval-process"></a>
 ## ✅ Approval Process
 
+<a id="1-draft-creation-week-1"></a>
 ### 1. Draft Creation (Week 1)
 - Use appropriate template for your methodology
-<a id="4-baseline-communication-week-2"></a>
 - Collaborate with key stakeholders on content
 - Focus on clarity and alignment
 
+<a id="2-stakeholder-review-week-1-2"></a>
 ### 2. Stakeholder Review (Week 1-2)
 - Circulate draft to sponsor and key stakeholders
 - Gather feedback and incorporate changes
-<a id="common-pitfalls-to-avoid"></a>
 - Ensure business alignment
 
+<a id="3-formal-approval-week-2"></a>
 ### 3. Formal Approval (Week 2)
 - Present to project sponsor/steering committee
 - Obtain written approval/signatures
 - Communicate approval to organization
 
+<a id="4-baseline-communication-week-2"></a>
 ### 4. Baseline & Communication (Week 2)
 - Store approved charter in project repository
 - Communicate charter to all stakeholders
@@ -153,6 +150,7 @@ Key Elements:
 
 ---
 
+<a id="common-pitfalls-to-avoid"></a>
 ## ⚠️ Common Pitfalls to Avoid
 
 ### Too Much Detail Too Early
@@ -162,7 +160,6 @@ Key Elements:
 ### Missing Success Criteria
 ❌ **Avoid:** Vague statements like "improve customer satisfaction"
 ✅ **Instead:** Specific, measurable criteria like "increase NPS by 15 points"
-<a id="charter-quality-checklist"></a>
 
 ### Unclear Authority
 ❌ **Avoid:** Generic PM authority statements
@@ -178,9 +175,9 @@ Key Elements:
 
 ---
 
+<a id="charter-quality-checklist"></a>
 ## 📊 Charter Quality Checklist
 
-<a id="related-resources"></a>
 ### Content Quality
 - [ ] Purpose is clear and compelling
 - [ ] Success criteria are specific and measurable
@@ -194,10 +191,10 @@ Key Elements:
 - [ ] Charter is stored in accessible location
 - [ ] Team has been briefed on charter content
 - [ ] Charter will be referenced in project decisions
-<a id="pro-tips"></a>
 
 ---
 
+<a id="related-resources"></a>
 ## 🔗 Related Resources
 
 ### Next Steps After Charter Approval
@@ -212,6 +209,7 @@ Key Elements:
 
 ---
 
+<a id="pro-tips"></a>
 ## 💡 Pro Tips
 
 ### For First-Time Project Managers

@@ -19,8 +19,8 @@ This directory contains Jira automation rules and configurations to process MPP 
   - Create/update Epics, Stories, Tasks
   - Set field mappings
   - Maintain hierarchy
-<a id="2-epic-creation-rule"></a>
 
+<a id="2-epic-creation-rule"></a>
 ### 2. Epic Creation Rule
 **Purpose**: Automatically creates Epics from MPP data
 
@@ -55,9 +55,9 @@ This directory contains Jira automation rules and configurations to process MPP 
     }
   ]
 }
-<a id="3-story-linking-rule"></a>
 ```
 
+<a id="3-story-linking-rule"></a>
 ### 3. Story Linking Rule
 **Purpose**: Links Stories to their parent Epics
 
@@ -94,10 +94,10 @@ This directory contains Jira automation rules and configurations to process MPP 
       "value": "mpp-sync"
     }
   ]
-<a id="4-task-hierarchy-rule"></a>
 }
 ```
 
+<a id="4-task-hierarchy-rule"></a>
 ### 4. Task Hierarchy Rule
 **Purpose**: Maintains parent-child relationships for tasks
 
@@ -129,11 +129,11 @@ This directory contains Jira automation rules and configurations to process MPP 
       "type": "add_label",
       "value": "mpp-sync"
     }
-<a id="5-status-synchronization-rule"></a>
   ]
 }
 ```
 
+<a id="5-status-synchronization-rule"></a>
 ### 5. Status Synchronization Rule
 **Purpose**: Syncs status changes back to tracking systems
 
@@ -162,12 +162,12 @@ This directory contains Jira automation rules and configurations to process MPP 
         "progress": "{{issue.progress}}",
         "updated_date": "{{now}}"
       }
-<a id="6-field-update-synchronization"></a>
     }
   ]
 }
 ```
 
+<a id="6-field-update-synchronization"></a>
 ### 6. Field Update Synchronization
 **Purpose**: Tracks field changes for bi-directional sync
 
@@ -200,25 +200,24 @@ This directory contains Jira automation rules and configurations to process MPP 
         "updated_by": "{{issue.updated_by}}"
       }
     }
-<a id="1-prerequisites"></a>
   ]
 }
 ```
 
 ## Setup Instructions
-<a id="2-custom-field-configuration"></a>
 
+<a id="1-prerequisites"></a>
 ### 1. Prerequisites
 - Jira Administrator access
 - Automation for Jira app installed
 - Custom fields configured for MPP mapping
 - Webhook endpoint configured (if using API sync)
 
+<a id="2-custom-field-configuration"></a>
 ### 2. Custom Field Configuration
 Create these custom fields in your Jira project:
 
 | Field Name | Type | Context |
-<a id="3-import-automation-rules"></a>
 |------------|------|--------|
 | External ID | Text | All issue types |
 | Epic Link | Epic Link | Stories, Tasks |
@@ -227,7 +226,7 @@ Create these custom fields in your Jira project:
 | Progress | Number (%) | All issue types |
 | MPP Duration | Text | All issue types |
 
-<a id="4-webhook-configuration"></a>
+<a id="3-import-automation-rules"></a>
 ### 3. Import Automation Rules
 
 1. Navigate to **Project Settings > Automation**
@@ -237,6 +236,7 @@ Create these custom fields in your Jira project:
 5. Update webhook URLs and field mappings
 6. Test with sample data
 
+<a id="4-webhook-configuration"></a>
 ### 4. Webhook Configuration
 
 If using API-based synchronization:

@@ -46,9 +46,9 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 - **Sprint Backlog** - Work committed for current sprint
 - **Product Increment** - Potentially shippable product at sprint end
 
-<a id="getting-started-with-scrum"></a>
 ---
 
+<a id="getting-started-with-scrum"></a>
 ## 🚀 Getting Started with Scrum
 
 ### Prerequisites Assessment
@@ -81,10 +81,10 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 3. **Organizational Integration** - Align with enterprise processes
 4. **Performance Optimization** - Focus on delivery speed and quality
 5. **Cultural Embedding** - Agile becomes "how we work"
-<a id="key-performance-indicators"></a>
 
 ---
 
+<a id="key-performance-indicators"></a>
 ## 📊 Key Performance Indicators
 
 ### Team Performance Metrics
@@ -106,11 +106,11 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 - **Retrospective Actions** - Implementation of improvement items
 - **Impediment Resolution** - Speed of blockers removal
 - **Definition of Done** - Quality standard compliance
-<a id="framework-adaptation"></a>
 - **Stakeholder Engagement** - Participation in reviews and feedback
 
 ---
 
+<a id="framework-adaptation"></a>
 ## 🛠️ Framework Adaptation
 
 ### Scrum by Industry
@@ -156,16 +156,15 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 **Large Teams (10+ people):**
 - Team decomposition strategies
 - Scrum of Scrums coordination
-<a id="scaling-approaches"></a>
 - Scaled framework consideration
-<a id="safe-scaled-agile-framework"></a>
 - Enhanced communication protocols
 
 ---
 
+<a id="scaling-approaches"></a>
 ## 🔄 Scaling Approaches
 
-<a id="less-large-scale-scrum"></a>
+<a id="safe-scaled-agile-framework"></a>
 ### SAFe (Scaled Agile Framework)
 **Best for:** Large enterprises with complex dependencies
 - **Program Increment** planning for coordination
@@ -173,6 +172,7 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 - **Portfolio Kanban** for strategic work management
 - **DevOps and CALMR** for technical excellence
 
+<a id="less-large-scale-scrum"></a>
 ### LeSS (Large-Scale Scrum)
 **Best for:** Organizations wanting to stay close to Scrum principles
 - **Overall Product Backlog** managed by single Product Owner
@@ -188,7 +188,6 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 - **Nexus Sprint Review** for integrated demonstration
 
 ### Custom Hybrid Approaches
-<a id="common-implementation-challenges"></a>
 **Best for:** Unique organizational contexts
 - **Phase-gate integration** with traditional governance
 - **Portfolio coordination** with enterprise processes
@@ -197,6 +196,7 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 
 ---
 
+<a id="common-implementation-challenges"></a>
 ## ⚠️ Common Implementation Challenges
 
 ### Organizational Resistance
@@ -224,7 +224,6 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 - Provide clear feedback mechanisms
 
 ### Technical Debt
-<a id="related-resources"></a>
 **Challenge:** Quality compromises for speed
 **Solutions:**
 - Strong Definition of Done
@@ -234,20 +233,20 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 
 ---
 
+<a id="related-resources"></a>
 ## 🔗 Related Resources
 
-<a id="measurement-improvement"></a>
 ### Implementation Support
 1. **[Quick Start Kits](../../quick-start-kits/agile-transformation/)** - Transformation roadmap and tools
 2. **[Role-Based Toolkits](../../role-based-toolkits/)** - Specific guidance for Scrum roles
 3. **[Project Lifecycle](../../project-lifecycle/)** - Integration with traditional project phases
 
 ### Advanced Topics
-<a id="success-factors"></a>
 1. **[Scaling Frameworks](scaling-frameworks/)** - Enterprise Agile approaches
 2. **[DevOps Integration](../emerging-methods/devops/)** - Technical excellence practices
 3. **[Hybrid Approaches](../hybrid-approaches/)** - Combining Agile with traditional methods
 
+<a id="measurement-improvement"></a>
 ### Measurement & Improvement
 1. **[Analytics Platform](../../analytics-platform/)** - Agile metrics and dashboards
 2. **[Progress Tracking](../../project-lifecycle/04-monitoring-control/progress-tracking/)** - Performance monitoring
@@ -255,6 +254,7 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 
 ---
 
+<a id="success-factors"></a>
 ## 💡 Success Factors
 
 ### For Teams

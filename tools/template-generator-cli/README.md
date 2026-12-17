@@ -13,25 +13,25 @@
 - **Project Structure Generation** - Creates organized directory structure for your methodology
 - **Industry-Specific Guidance** - Tailored recommendations for different industries
 - **Multi-Platform Support** - Works on Windows, macOS, and Linux
-<a id="business-value"></a>
 
+<a id="business-value"></a>
 ## 🎯 Business Value
 
 - **70% reduction** in project setup time
 - **Standardized template** application across teams
 - **Easier adoption** for non-technical users
-<a id="prerequisites"></a>
 - **Intelligent recommendations** based on project characteristics
 
+<a id="prerequisites"></a>
 ## 📋 Prerequisites
 
-<a id="installation"></a>
 - **Node.js** 16.0.0 or higher
-<a id="option-1-local-development"></a>
 - **npm** or **yarn** package manager
 
+<a id="installation"></a>
 ## 🔧 Installation
 
+<a id="option-1-local-development"></a>
 ### Option 1: Local Development
 ```bash
 # Clone the repository
@@ -40,32 +40,30 @@ cd pm-tools-templates/tools/template-generator-cli
 
 # Install dependencies
 npm install
-<a id="option-2-global-installation-future"></a>
 
 # Run the CLI
 npm start
 ```
 
+<a id="option-2-global-installation-future"></a>
 ### Option 2: Global Installation (Future)
-<a id="usage"></a>
 ```bash
-<a id="interactive-mode-recommended"></a>
 # Will be available when published to npm
 npm install -g pm-template-generator
 pm-template generate
 ```
 
+<a id="usage"></a>
 ## 🎪 Usage
 
+<a id="interactive-mode-recommended"></a>
 ### Interactive Mode (Recommended)
 ```bash
 # Start interactive assessment
 npm start
 
 # Or specify the command explicitly
-<a id="how-it-works"></a>
 npm start generate
-<a id="1-project-assessment"></a>
 ```
 
 ### List Available Templates
@@ -73,28 +71,28 @@ npm start generate
 npm start list
 ```
 
-<a id="2-ai-powered-recommendation"></a>
+<a id="how-it-works"></a>
 ## 🧠 How It Works
 
+<a id="1-project-assessment"></a>
 ### 1. Project Assessment
 The CLI asks intelligent questions about:
 - Project name and industry
 - Team size and experience level
 - Project duration and complexity
-<a id="3-template-generation"></a>
 - Expected change frequency
 - Stakeholder types involved
 
+<a id="2-ai-powered-recommendation"></a>
 ### 2. AI-Powered Recommendation
 The recommendation engine analyzes your answers using weighted scoring:
 - **Change Frequency** (30% weight) - How often requirements change
-<a id="supported-methodologies"></a>
 - **Complexity** (25% weight) - Project complexity level
-<a id="agilescrum"></a>
 - **Team Size** (20% weight) - Size of your team
 - **Duration** (15% weight) - Project timeline
 - **Industry** (10% weight) - Industry-specific factors
 
+<a id="3-template-generation"></a>
 ### 3. Template Generation
 Based on the recommendation, the CLI:
 - Creates project directory structure
@@ -102,9 +100,10 @@ Based on the recommendation, the CLI:
 - Customizes templates with your project information
 - Generates setup instructions and README
 
+<a id="supported-methodologies"></a>
 ## 📊 Supported Methodologies
-<a id="traditionalwaterfall-traditional"></a>
 
+<a id="agilescrum"></a>
 ### Agile/Scrum
 **Best for:**
 - Frequently changing requirements
@@ -130,7 +129,6 @@ Based on the recommendation, the CLI:
 - Project charter template
 - Project management plan template
 - Work breakdown structure template
-<a id="industry-support"></a>
 - Status report template
 
 ### Hybrid
@@ -141,12 +139,12 @@ Based on the recommendation, the CLI:
 - Organizations transitioning between methodologies
 
 **Templates included:**
-<a id="generated-project-structure"></a>
 - Hybrid project charter template
 - Hybrid release planning template
 - Integrated change strategy template
 - Progressive acceptance plan template
 
+<a id="industry-support"></a>
 ## 🏭 Industry Support
 
 The CLI provides specialized recommendations for:
@@ -154,11 +152,11 @@ The CLI provides specialized recommendations for:
 - **🏗️ Construction** - Regulatory compliance, inspection checkpoints
 - **💰 Financial Services** - SOX compliance, security requirements
 - **🏥 Healthcare/Pharmaceutical** - FDA compliance, validation activities
-<a id="example-output"></a>
 - **💻 Information Technology** - System integration, cybersecurity
 - **⚡ Software Development** - CI/CD, agile practices
 - **🌐 General/Other** - Universal best practices
 
+<a id="generated-project-structure"></a>
 ## 📁 Generated Project Structure
 
 ```
@@ -172,6 +170,7 @@ your-project/
 └── README.md          # Project overview and next steps
 ```
 
+<a id="example-output"></a>
 ## 🎯 Example Output
 
 ```
@@ -185,7 +184,6 @@ your-project/
 ? What is your project name? E-commerce Platform
 ? What industry is this project for? Software Development
 ? What is your team size? Medium (6-20 people)
-<a id="development"></a>
 ? What is your project duration? Medium (3-12 months)
 ? How complex is your project? Complex - Many unknowns, high risk
 
@@ -204,6 +202,7 @@ Reasoning: high change frequency suits iterative development, industry strongly 
 📋 See e-commerce-platform/README.md for next steps
 ```
 
+<a id="development"></a>
 ## 🔧 Development
 
 ### Project Structure
@@ -232,7 +231,6 @@ tools/template-generator-cli/
 3. **Template Generator (`generator.js`)**
    - Project structure creation
    - Template copying and customization
-<a id="testing"></a>
    - Documentation generation
 
 ### Adding New Features
@@ -244,7 +242,6 @@ tools/template-generator-cli/
 
 2. **New Industry Support:**
    - Add industry scoring in recommendation engine
-<a id="success-metrics"></a>
    - Add industry-specific instructions in generator
    - Create industry template variants
 
@@ -253,6 +250,7 @@ tools/template-generator-cli/
    - Update recommendation scoring to use new data
    - Add reasoning logic for new factors
 
+<a id="testing"></a>
 ## 🧪 Testing
 
 ```bash
@@ -261,21 +259,19 @@ npm run dev
 
 # Test with different project scenarios
 # - Small agile software project
-<a id="contributing"></a>
 # - Large traditional construction project
 # - Medium hybrid IT project
 ```
 
+<a id="success-metrics"></a>
 ## 📈 Success Metrics
 
 ### Target Goals
 - **70% reduction** in project setup time
 - **Support for 5+ industries** with specialized templates
-<a id="license"></a>
 - **95% user satisfaction** in beta testing
 - **1000+ downloads** in first month after npm publication
 
-<a id="support"></a>
 ### Current Status
 - ✅ Interactive assessment questionnaire
 - ✅ AI-powered methodology recommendation engine
@@ -285,6 +281,7 @@ npm run dev
 - 🔄 Beta testing in progress
 - ⏳ npm package publication pending
 
+<a id="contributing"></a>
 ## 🤝 Contributing
 
 This CLI tool is part of the PM Tools Templates repository. To contribute:
@@ -295,10 +292,12 @@ This CLI tool is part of the PM Tools Templates repository. To contribute:
 4. **Test thoroughly** with different project scenarios
 5. **Submit a pull request** with detailed description
 
+<a id="license"></a>
 ## 📄 License
 
 MIT License - see the main repository LICENSE file for details.
 
+<a id="support"></a>
 ## 🆘 Support
 
 - **Issues:** [GitHub Issues](https://github.com/mirichard/pm-tools-templates/issues)

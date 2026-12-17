@@ -8,18 +8,17 @@ This documentation helps you navigate and effectively use our comprehensive coll
 ---
 <a id="quick-start"></a>
 
-<a id="new-to-project-management"></a>
 ## 🚀 Quick Start
 
-<a id="need-templates-now"></a>
+<a id="new-to-project-management"></a>
 ### New to Project Management?
 👉 **[Getting Started Guide](getting-started/README.md)** - Essential concepts and first steps
-<a id="choosing-your-approach"></a>
 
+<a id="need-templates-now"></a>
 ### Need Templates Now?
 👉 **[Template Selector](../TEMPLATE_INDEX.md)** - Find the right templates for your situation
 
-<a id="documentation-sections"></a>
+<a id="choosing-your-approach"></a>
 ### Choosing Your Approach?
 <a id="getting-startedgetting-started"></a>
 👉 **[Methodology Selector](getting-started/methodology-selector.md)** - Traditional vs Agile vs Hybrid guidance
@@ -28,11 +27,12 @@ This documentation helps you navigate and effectively use our comprehensive coll
 ---
 
 <a id="implementationimplementation"></a>
+
+<a id="documentation-sections"></a>
 ## 📚 Documentation Sections
 
 ### [Getting Started](getting-started/)
 Essential guides for new users and quick template selection
-<a id="popular-resources"></a>
 
 ### [Methodology Guides](methodology-guides/)
 In-depth guidance on Traditional, Agile, and Hybrid approaches
@@ -42,6 +42,7 @@ Change management, tool integration, and scaling practices
 
 ---
 
+<a id="popular-resources"></a>
 ## 🎯 Popular Resources
 
 ### By Role
@@ -51,7 +52,6 @@ Change management, tool integration, and scaling practices
 
 ### By Project Phase
 - **[Project Initiation](../project-lifecycle/01-initiation/)** - Charters, stakeholder analysis, business cases
-<a id="need-help"></a>
 - **[Project Planning](../project-lifecycle/02-planning/)** - Comprehensive planning templates
 - **[Project Execution](../project-lifecycle/03-execution/)** - Work management and team coordination
 
@@ -62,6 +62,7 @@ Change management, tool integration, and scaling practices
 
 ---
 
+<a id="need-help"></a>
 ## 🆘 Need Help?
 
 ### Common Questions

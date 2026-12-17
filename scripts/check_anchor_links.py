@@ -9,7 +9,7 @@ Usage:
     python3 scripts/check_anchor_links.py [--fix] [--verbose]
 
 Options:
-    --fix      Automatically fix common anchor link issues
+    --fix      Deprecated: automatic anchor edits are disabled
     --verbose  Show detailed output including all links checked
 """
 
@@ -247,42 +247,18 @@ def generate_fix_suggestions(issues: List[Dict], suggestions: List[Dict]) -> Lis
     return fixes
 
 def auto_fix_common_issues(file_path: Path, issues: List[Dict], suggestions: List[Dict]) -> bool:
-    """Automatically fix common anchor link issues."""
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        
-        lines = content.split('\n')
-        modified = False
-        
-        # Fix emoji headers by adding explicit anchors
-        for suggestion in suggestions:
-            if suggestion.get('type') == 'emoji_header':
-                line_num = suggestion['line'] - 1  # Convert to 0-based index
-                predicted_anchor = suggestion['predicted_anchor']
-                
-                # Add explicit anchor before the header
-                anchor_tag = f'<a id="{predicted_anchor}"></a>'
-                lines.insert(line_num, anchor_tag)
-                modified = True
-        
-        if modified:
-            new_content = '\n'.join(lines)
-            with open(file_path, 'w', encoding='utf-8') as f:
-                f.write(new_content)
-            return True
-    
-    except Exception as e:
-        print(f"❌ Error fixing {file_path}: {e}")
-    
-    return False
+    """Reject legacy automatic writes; use the read-only rendered gate and a reviewed PR."""
+    raise RuntimeError("Automatic anchor edits are disabled; make changes in a reviewed PR.")
+
 
 def main():
     parser = argparse.ArgumentParser(description='Check anchor links in README files')
-    parser.add_argument('--fix', action='store_true', help='Automatically fix common issues')
+    parser.add_argument('--fix', action='store_true', help='Deprecated: automatic anchor edits are disabled')
     parser.add_argument('--verbose', action='store_true', help='Show detailed output')
     parser.add_argument('--root', default='.', help='Root directory to search (default: current directory)')
     args = parser.parse_args()
+    if args.fix:
+        parser.error("Automatic anchor edits are disabled; make changes in a reviewed PR.")
     
     root_dir = Path(args.root).resolve()
     print(f"🔍 Checking anchor links in README files under: {root_dir}")
@@ -345,7 +321,7 @@ def main():
         print(f"   1. Review the output above")
         print(f"   2. Add explicit <a id=\"...\"></a> tags before headers with special characters")
         print(f"   3. Update broken anchor links to match available anchors")
-        print(f"   4. Re-run with --fix to auto-fix common issues")
+        print(f"   4. Use a reviewed PR and run the rendered destination checker")
 
 if __name__ == "__main__":
     main()

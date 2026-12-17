@@ -129,8 +129,8 @@ Combines elements of Agile and traditional approaches:
 3. **Formal Documentation**: Key documents for compliance and knowledge transfer
 4. **Flexible Change Management**: Structured but responsive to change
 5. **Risk-Based Governance**: More oversight for high-risk components
-<a id="traditionalwaterfall-implementation"></a>
 
+<a id="traditionalwaterfall-implementation"></a>
 ### Traditional/Waterfall Implementation
 
 Sequential phases for projects requiring extensive planning:
@@ -156,9 +156,9 @@ These templates are designed to integrate with common software development tools
 
 - **Popular Tools**: Jira, Azure DevOps, GitHub Issues
 - **Integration Points**: Link requirements to issues, track progress
-<a id="cicd-pipelines"></a>
 - **Implementation Tips**: Create custom issue templates based on provided templates
 
+<a id="cicd-pipelines"></a>
 ### CI/CD Pipelines
 
 - **Platforms**: Jenkins, GitHub Actions, GitLab CI, CircleCI

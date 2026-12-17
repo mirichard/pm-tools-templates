@@ -1,29 +1,35 @@
 name: Anchor Link Check
 
 on:
-  # Run on pull requests
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
     paths:
       - '**/*.md'
       - '.github/workflows/anchor-link-check.yml'
       - 'scripts/check_anchor_links*.py'
       - 'scripts/quick_anchor_check.sh'
-
-  # Run on pushes to main branch
+      - 'scripts/check-anchor-destinations.py'
+      - 'tests/test_anchor_destinations.py'
+      - 'check_anchor_links*.py'
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - '**/*.md'
       - '.github/workflows/anchor-link-check.yml'
       - 'scripts/check_anchor_links*.py'
       - 'scripts/quick_anchor_check.sh'
-
-  # Allow manual triggering
+      - 'scripts/check-anchor-destinations.py'
+      - 'tests/test_anchor_destinations.py'
+      - 'check_anchor_links*.py'
   workflow_dispatch:
     inputs:
       auto_fix:
-        description: 'Auto-fix issues (will create a commit)'
+        description: 'Deprecated: automatic source mutation is disabled; use a reviewed PR'
+        required: false
+        default: 'false'
+        type: boolean
+      strict:
+        description: 'Fail on all confident destination findings, including historical debt'
         required: false
         default: 'false'
         type: boolean
@@ -32,68 +38,66 @@ jobs:
   anchor-link-check:
     name: Check Anchor Links
     runs-on: ubuntu-latest
-    
     permissions:
-      contents: write  # Needed for auto-fix commits
-      pull-requests: write  # Needed for PR comments
-    
+      contents: read
+      pull-requests: write  # Existing same-repository advisory PR comment only
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # Fetch full history for proper diff analysis
           fetch-depth: 0
-          # Use PAT for auto-fix commits to trigger other workflows
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
         with:
           python-version: '3.12'
 
-      - name: Make scripts executable
+      - name: Reject deprecated automatic source edits
+        if: github.event_name == 'workflow_dispatch' && inputs.auto_fix
         run: |
-          chmod +x scripts/quick_anchor_check.sh
-          chmod +x scripts/check_anchor_links_filtered.py
+          echo 'Automatic anchor edits are disabled. Make corrections in a reviewed pull request.'
+          exit 1
 
-      - name: Quick anchor check
+      - name: Install bookmark renderer
+        run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+
+      - name: Quick anchor check (advisory)
         id: quick_check
         run: |
-          echo "Running quick anchor link check..."
-          ./scripts/quick_anchor_check.sh > quick_check_output.txt 2>&1 || echo "Quick check found issues"
-          
-          # Capture exit code and output for later steps
-          QUICK_EXIT_CODE=$?
-          echo "quick_exit_code=$QUICK_EXIT_CODE" >> $GITHUB_OUTPUT
-          
-          # Show output
-          cat quick_check_output.txt
+          status=0
+          bash scripts/quick_anchor_check.sh > quick_check_output.txt 2>&1 || status=$?
+          echo "quick_exit_code=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            echo "Quick check stopped with status $status; not a verified pass."
+          fi
+          head -n 80 quick_check_output.txt
 
-      - name: Comprehensive anchor check
+      - name: Test rendered anchor destination guard
+        run: python3 -m unittest discover -s tests -p test_anchor_destinations.py -v
+
+      - name: Comprehensive rendered anchor destination check
         id: full_check
         env:
-          AUTO_FIX_INPUT: ${{ github.event.inputs.auto_fix }}
-          GITHUB_REF: ${{ github.ref }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          STRICT: ${{ inputs.strict }}
         run: |
-          echo "Running comprehensive anchor link analysis..."
-          
-          # Determine if we should auto-fix
-          AUTO_FIX_FLAG=""
-          if [[ "$AUTO_FIX_INPUT" == "true" ]] || [[ "$GITHUB_REF" == "refs/heads/main" && "$GITHUB_EVENT_NAME" == "push" ]]; then
-            echo "Auto-fix enabled"
-            AUTO_FIX_FLAG="--auto-fix"
+          args=(--report anchor_report.json)
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' || "$GITHUB_EVENT_NAME" == 'push' ]]; then
+            if [[ -z "$BASE_SHA" || "$BASE_SHA" == '0000000000000000000000000000000000000000' ]]; then
+              echo 'No valid comparison base for the regression gate.'
+              exit 2
+            fi
+            args+=(--base "$BASE_SHA")
+          elif [[ "$STRICT" == 'true' ]]; then
+            args+=(--strict)
           fi
-          
-          # Run the filtered comprehensive check (excludes node_modules)
-          python scripts/check_anchor_links_filtered.py > full_check_output.txt 2>&1 || echo "Full check found issues"
-          
-          # Capture exit code
-          FULL_EXIT_CODE=$?
-          echo "full_exit_code=$FULL_EXIT_CODE" >> $GITHUB_OUTPUT
-          
-          # Show output
+          status=0
+          python3 scripts/check_anchor_links_filtered.py "${args[@]}" > full_check_output.txt 2>&1 || status=$?
+          echo "full_exit_code=$status" >> "$GITHUB_OUTPUT"
           cat full_check_output.txt
+          exit "$status"
 
       - name: Upload anchor link report
         if: always()
@@ -107,163 +111,39 @@ jobs:
           retention-days: 30
 
       - name: Create or update PR comment
-        if: github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true  # Comment delivery never substitutes for the gate result.
         uses: actions/github-script@v9
+        env:
+          FULL_EXIT_CODE: ${{ steps.full_check.outputs.full_exit_code }}
+          QUICK_EXIT_CODE: ${{ steps.quick_check.outputs.quick_exit_code }}
         with:
           script: |
             const fs = require('fs');
-            
-            // Read check outputs
-            let quickOutput = '';
-            let fullOutput = '';
-            let reportData = null;
-            
-            try {
-              quickOutput = fs.readFileSync('quick_check_output.txt', 'utf8');
-            } catch (e) {
-              quickOutput = 'Quick check output not available';
-            }
-            
-            try {
-              fullOutput = fs.readFileSync('full_check_output.txt', 'utf8');
-            } catch (e) {
-              fullOutput = 'Full check output not available';
-            }
-            
-            try {
-              reportData = JSON.parse(fs.readFileSync('anchor_report.json', 'utf8'));
-            } catch (e) {
-              reportData = null;
-            }
-            
-            // Determine overall status
-            const quickExitCode = ${{ steps.quick_check.outputs.quick_exit_code }};
-            const fullExitCode = ${{ steps.full_check.outputs.full_exit_code }};
-            
-            let status = '✅ All anchor links are working correctly!';
-            let statusIcon = '✅';
-            
-            if (fullExitCode === 1) {
-              status = '❌ Critical anchor link issues found that need attention';
-              statusIcon = '❌';
-            } else if (quickExitCode === 2 || fullExitCode === 2) {
-              status = '⚠️ Potential anchor link improvements available';
-              statusIcon = '⚠️';
-            }
-            
-            // Build comment body
-            let commentBody = `## ${statusIcon} Anchor Link Check Results\n\n`;
-            commentBody += `**Status:** ${status}\n\n`;
-            
-            if (reportData) {
-              const summary = reportData.summary;
-              commentBody += `### 📊 Summary\n`;
-              commentBody += `- **Files checked:** ${summary.total_files_checked}\n`;
-              commentBody += `- **Total issues:** ${summary.total_issues}\n`;
-              commentBody += `- **Broken links:** ${summary.broken_links}\n`;
-              commentBody += `- **Suggestions:** ${summary.suggestions}\n`;
-              commentBody += `- **Auto-fixable:** ${summary.auto_fixable}\n\n`;
-              
-              if (summary.broken_links > 0) {
-                commentBody += `### ❌ Critical Issues\n`;
-                commentBody += `Found ${summary.broken_links} broken anchor links that need immediate attention.\n\n`;
-              }
-              
-              if (summary.suggestions > 0) {
-                commentBody += `### 💡 Suggestions\n`;
-                commentBody += `Found ${summary.suggestions} headers that could benefit from explicit anchor tags.\n\n`;
+            let report = null;
+            try { report = JSON.parse(fs.readFileSync('anchor_report.json', 'utf8')); } catch (e) {}
+            const code = process.env.FULL_EXIT_CODE;
+            const passed = code === '0' && !!report;
+            const label = passed ? '✅ No new confident destination defects' :
+              code === '1' ? '❌ Destination defects must be corrected' : '⚠️ Destination check incomplete or failed';
+            let body = `## Anchor Link Check Results\n\n**${label}**\n\n`;
+            if (report) {
+              const s = report.summary;
+              body += `- Tracked Markdown files checked: ${s.files_checked}\n`;
+              body += `- Confident placement/duplicate findings (including existing debt): ${s.issues}\n`;
+              body += `- New regressions: ${s.regressions}\n`;
+              body += `- Unmatched or ambiguous aliases for manual interpretation: ${s.unmatched_aliases + s.ambiguous_aliases}\n`;
+              for (const r of report.regressions.slice(0, 15)) {
+                body += `\n- ${r.path} #${r.id}: ${r.kind}`;
               }
             }
-            
-            if (fullExitCode !== 0) {
-              commentBody += `### 🔧 How to Fix\n`;
-              commentBody += `Run the following command locally to auto-fix most issues:\n`;
-              commentBody += '```bash\n';
-              commentBody += 'python check_anchor_links.py --auto-fix\n';
-              commentBody += '```\n\n';
-            }
-            
-            commentBody += `<details>\n<summary>📋 Detailed Output</summary>\n\n`;
-            commentBody += '### Quick Check\n```\n';
-            commentBody += quickOutput.slice(0, 2000); // Limit length
-            commentBody += '\n```\n\n';
-            commentBody += '### Full Analysis\n```\n';
-            commentBody += fullOutput.slice(0, 2000); // Limit length
-            commentBody += '\n```\n</details>';
-            
-            // Find existing comment
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
+            body += `\n\nQuick existence check (advisory) exit: ${process.env.QUICK_EXIT_CODE || 'not run'}. The rendered destination guard does not certify all links or compatibility aliases. Download the anchor-link-report artifact for findings. Automatic anchor writes are disabled.`;
+            const {data: comments} = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number
             });
-            
-            const botComment = comments.find(comment => 
-              comment.user.type === 'Bot' && 
-              comment.body.includes('Anchor Link Check Results')
-            );
-            
-            if (botComment) {
-              // Update existing comment
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: botComment.id,
-                body: commentBody
-              });
+            const old = comments.find(c => c.user.type === 'Bot' && c.body.includes('Anchor Link Check Results'));
+            if (old) {
+              await github.rest.issues.updateComment({owner: context.repo.owner, repo: context.repo.repo, comment_id: old.id, body});
             } else {
-              // Create new comment
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: commentBody
-              });
+              await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
             }
-
-      - name: Commit auto-fixes
-        if: |
-          (github.event.inputs.auto_fix == 'true' || 
-           (github.ref == 'refs/heads/main' && github.event_name == 'push')) &&
-          steps.full_check.outputs.full_exit_code == '0'
-        run: |
-          # Check if there are any changes to commit
-          if ! git diff --quiet; then
-            git config --local user.email "action@github.com"
-            git config --local user.name "GitHub Action"
-            git add -A
-            git commit -m "Auto-fix anchor links
-            
-            - Added explicit HTML anchor tags for headers with special characters
-            - Fixed broken anchor link references
-            - Applied by automated anchor link maintenance system"
-            git push
-            echo "✅ Auto-fixes committed and pushed"
-          else
-            echo "ℹ️ No changes to commit"
-          fi
-
-      - name: Fail on critical issues
-        if: steps.full_check.outputs.full_exit_code == '1'
-        run: |
-          echo "❌ Critical anchor link issues found!"
-          echo "Please run 'python check_anchor_links.py --auto-fix' to resolve them."
-          exit 1
-
-      - name: Summary
-        if: always()
-        run: |
-          echo "🏁 Anchor Link Check Complete"
-          echo "================================"
-          echo "Quick check exit code: ${{ steps.quick_check.outputs.quick_exit_code }}"
-          echo "Full check exit code: ${{ steps.full_check.outputs.full_exit_code }}"
-          
-          if [[ "${{ steps.full_check.outputs.full_exit_code }}" == "0" ]]; then
-            echo "✅ All anchor links are working correctly!"
-          elif [[ "${{ steps.full_check.outputs.full_exit_code }}" == "1" ]]; then
-            echo "❌ Critical issues found - check the report for details"
-          else
-            echo "⚠️ Warnings or suggestions available - check the report"
-          fi
-
-

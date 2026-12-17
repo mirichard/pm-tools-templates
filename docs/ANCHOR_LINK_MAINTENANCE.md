@@ -1,325 +1,56 @@
 # Anchor Link Maintenance System
 
-**Systematic approach to identifying and fixing broken internal anchor links across README files**
+Internal Markdown fragments such as `[Planning](#project-planning)` should reach the intended rendered section, not merely match a string in a source file. There are two distinct checks: link-existence suggestions and explicit bookmark destination validation.
 
-This document describes the automated system for checking and maintaining anchor links within the PM Tools Templates repository.
+## Read-only tools
 
----
+### Rendered destination regression check (CI gate)
 
-## 🎯 Overview
+Use Python 3.12 and the same pinned renderer versions as CI:
 
-Internal anchor links in Markdown files (like `[text](#common-problems)`) are crucial for navigation within documents, but they can easily break when headers change or when emojis/special characters interfere with GitHub's automatic anchor generation.
-
-Our maintenance system provides:
-- **Automated detection** of broken anchor links
-- **Smart suggestions** for fixes
-- **Auto-fixing** of common issues
-- **CI/CD integration** for continuous monitoring
-
----
-
-## 🛠️ Tools Available
-
-### 1. Comprehensive Python Checker
-**File:** `scripts/check_anchor_links.py`
-
-**Features:**
-- Analyzes all README.md files in the repository
-- Extracts anchor links, headers, and HTML anchors
-- Predicts GitHub's anchor generation rules
-- Provides intelligent suggestions for fixes
-- Can auto-fix common issues
-
-**Usage:**
 ```bash
-# Basic check
-python3 scripts/check_anchor_links.py
+python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+python3 scripts/check_anchor_links_filtered.py --report anchor_report.json
+python3 scripts/check_anchor_links_filtered.py --base origin/main --report anchor_report.json
+python3 -m unittest discover -s tests -p test_anchor_destinations.py -v
+```
 
-# Detailed output
+The first command after installation audits all tracked Markdown files, including paths with spaces. The base comparison rejects new confident placement, duplicate and malformed-anchor findings, increases in duplicate count, and removal of previously correct explicit targets when the corresponding unique heading remains. `--strict` rejects all confident findings, including historical debt; without `--base` or `--strict`, the tool audits and reports without a regression verdict. Failed scans or invalid bases are errors, not passes.
+
+The scanner renders CommonMark with HTML, tables and strikethrough enabled, then parses actual HTML elements. It distinguishes comments, fenced/indented/inline code from rendered targets. Explicit IDs are case-sensitive, can be quoted or unquoted, and must not collide with another rendered element. An explicit anchor whose fragment uniquely matches a visible heading under the historical normalized-slug convention must identify that heading: on/in the heading or directly before it outside the preceding list/paragraph. Consecutive compatibility anchors may share one heading.
+
+The historical normalization rule is **not** an exact implementation of GitHub's sanitizer, emoji or duplicate-heading slug algorithm. Nonmatching and ambiguous aliases are reported as counts for interpretation rather than assigned to arbitrary headings. In particular, legacy navigation aliases can intentionally differ from their heading; do not delete them based on the report. Test changed fragments on the rendered GitHub README. The destination guard is not a complete cross-file link or generated-slug checker.
+
+### Legacy link-existence checks (advisory)
+
+```bash
+bash scripts/quick_anchor_check.sh
 python3 scripts/check_anchor_links.py --verbose
-
-# Auto-fix common issues
-python3 scripts/check_anchor_links.py --fix
-
-# Check specific directory
-python3 scripts/check_anchor_links.py --root ./docs
+python3 check_anchor_links.py
+python3 check_anchor_links_filtered.py
 ```
 
-### 2. Quick Shell Script Checker
-**File:** `scripts/quick_anchor_check.sh`
+These read-only checks provide complementary approximations and suggestions. They do not prove a matching anchor lands at the intended heading; raw Markdown examples can also be misleading. Review results rather than accepting every suggestion as a defect.
 
-**Features:**
-- Fast shell-based checking
-- Identifies obvious issues quickly
-- Good for quick validation
-- Minimal dependencies
+## Correct a bookmark
 
-**Usage:**
-```bash
-# Check current directory
-./scripts/quick_anchor_check.sh
+Place an explicit anchor immediately above its heading, separated from preceding list content by a blank line:
 
-# Check specific directory
-./scripts/quick_anchor_check.sh ./docs
-```
-
-### 3. GitHub Actions Integration
-**File:** `.github/workflows/anchor-link-check.yml`
-
-**Features:**
-- Automatic checking on pull requests
-- Comments on PRs with detailed issue reports
-- Fails CI for critical issues
-- Runs on all Markdown file changes
-
----
-
-## 🔍 How It Works
-
-### Anchor Link Detection
-The system identifies internal anchor links using pattern matching:
 ```markdown
-[Link Text](#macos-brew-install-python3)
+- Previous list item
+
+<a id="project-planning"></a>
+## 📋 Project Planning
 ```
 
-### Header Analysis
-It extracts all Markdown headers and predicts GitHub's anchor generation:
-```markdown
-## 🎓 Example Header  →  #example-header
-```
+Preserve stable fragment IDs. If a repeated heading has multiple identical explicit IDs, retain the original fragment at its intended first destination when that intention is established; avoid creating duplicate IDs. Determine the actual intended destination from navigation links, historical changes and the document context. If it remains ambiguous, do not guess.
 
-### GitHub Anchor Rules
-The system implements GitHub's anchor generation rules:
-1. Convert to lowercase
-2. Replace spaces with hyphens
-3. Remove special characters and emojis
-4. Remove leading/trailing hyphens
-5. Collapse multiple hyphens
+Never add tags inside comments, shell/YAML examples, or fenced/indented code blocks to make a bookmark. Use reviewed pull requests for corrections. The historical `--fix` and `--auto-fix` mutation modes and workflow automatic source commits are intentionally disabled because sequential insertions and raw-Markdown heading detection previously corrupted anchor placements and some code examples. The tools still provide read-only checks.
 
-### Issue Detection
-Common issues detected:
-- **Broken anchors:** Links to non-existent anchors
-- **Emoji headers:** Headers with special characters that need explicit anchors
-- **Case mismatches:** Anchor case doesn't match generated anchor
-- **Missing targets:** Anchors without corresponding headers
+## GitHub Actions
 
----
+`.github/workflows/anchor-link-check.yml` keeps the existing Markdown push, pull-request and manual triggers and the advisory quick check. It runs the rendered-destination tests and the repository-wide comparison against the PR base or previous push commit. The JSON and command outputs are retained in the `anchor-link-report` artifact; the same-repository PR comment distinguishes new regressions, existing debt, incomplete checks and unclassified aliases. Manual dispatch audits by default; select `strict` to fail on all confident findings. The old `auto_fix` dispatch input is deprecated and fails explicitly if selected. No workflow step writes Markdown or pushes commits.
 
-## 🔧 Common Issues & Solutions
+## Historical recovery
 
-### Issue 1: Emoji in Headers
-**Problem:**
-```markdown
-## 🎓 New PM Quick Start
-[Link](#new-pm-quick-start)  <!-- May not work -->
-```
-
-**Solution:**
-```markdown
-<a id="new-pm-quick-start"></a>
-## 🎓 New PM Quick Start
-[Link](#new-pm-quick-start)  <!-- Works reliably -->
-```
-
-### Issue 2: Special Characters
-**Problem:**
-```markdown
-## Project Q&A
-[Link](#project-qa)  <!-- Doesn't match -->
-```
-
-**Solution:**
-```markdown
-<a id="project-qa"></a>
-## Project Q&A
-[Link](#project-qa)  <!-- Works reliably -->
-```
-
-### Issue 3: Case Sensitivity
-**Problem:**
-```markdown
-## Project Management
-[Link](#best-practices)  <!-- Wrong case -->
-```
-
-**Solution:**
-```markdown
-## Project Management
-[Link](#project-management)  <!-- Correct case -->
-```
-
----
-
-## 🚀 Auto-Fix Capabilities
-
-The Python checker can automatically fix:
-
-### Emoji Headers
-Adds explicit HTML anchors before headers with special characters:
-```bash
-# Before
-## 🎓 New PM Quick Start
-
-# After (auto-fixed)
-<a id="new-pm-quick-start"></a>
-## 🎓 New PM Quick Start
-```
-
-### Future Enhancements
-Planned auto-fixes:
-- Case correction for anchor links
-- Suggestion application for similar anchors
-- Dead link removal or commenting
-
----
-
-## 📋 Best Practices
-
-### For Document Authors
-
-1. **Use Simple Headers When Possible**
-   ```markdown
-   ## Project Planning  <!-- Good -->
-   ## 🚀 Project Planning  <!-- Needs explicit anchor -->
-   ```
-
-2. **Add Explicit Anchors for Complex Headers**
-   ```markdown
-   <a id="project-planning"></a>
-   ## 🚀 Project Planning & Execution
-   ```
-
-3. **Test Anchor Links Locally**
-   ```bash
-   python3 scripts/check_anchor_links.py --verbose
-   ```
-
-4. **Use Consistent Naming**
-   ```markdown
-   ## Project Planning
-   [Go to planning](#project-planning)  <!-- Match exactly -->
-   ```
-
-### For Repository Maintainers
-
-1. **Run Checks Before Major Releases**
-   ```bash
-   python3 scripts/check_anchor_links.py --fix
-   ```
-
-2. **Monitor CI/CD Results**
-   - Review GitHub Actions failures
-   - Address issues promptly
-
-3. **Update Tools as Needed**
-   - Enhance GitHub anchor rule matching
-   - Add new auto-fix capabilities
-
----
-
-## 🔄 Workflow Integration
-
-### Local Development
-```bash
-# Before committing changes
-python3 scripts/check_anchor_links.py
-
-# Fix issues automatically
-python3 scripts/check_anchor_links.py --fix
-
-# Quick verification
-./scripts/quick_anchor_check.sh
-```
-
-### Pull Request Process
-1. **Automatic checking** on PR creation
-2. **Comments added** with detailed issue reports
-3. **CI fails** if critical issues found
-4. **Manual review** for suggestions and recommendations
-
-### Continuous Integration
-The GitHub Actions workflow:
-- Triggers on Markdown file changes
-- Provides detailed issue reports
-- Suggests fixes in PR comments
-- Prevents merging with critical issues
-
----
-
-## 📊 Monitoring & Reporting
-
-### Issue Categories
-
-**Critical (Fails CI):**
-- Broken anchor links
-- Missing target headers
-
-**Suggestions (Warning):**
-- Headers with emojis needing explicit anchors
-- Similar anchor name suggestions
-- Potential case mismatches
-
-### Reporting Format
-```
-📄 docs/getting-started/README.md
-   ❌ Line 12: Anchor 'new-pm-start' not found
-      Link: [New PM Quick Start](#troubleshooting)
-   💡 Line 25: Header with special chars may need explicit anchor
-      Suggested: <a id="new-pm-quick-start"></a>
-```
-
----
-
-## 🔧 Troubleshooting
-
-### Common Problems
-
-**Python script fails:**
-```bash
-# Check Python version (needs 3.6+)
-python3 --version
-
-# Install if missing
-# macOS: brew install python3
-# Ubuntu: apt-get install python3
-```
-
-**Shell script permission denied:**
-```bash
-chmod +x scripts/quick_anchor_check.sh
-```
-
-**GitHub Actions failing:**
-- Check workflow file syntax
-- Verify script paths are correct
-- Review repository permissions
-
-### Manual Fixes
-
-If auto-fix doesn't work:
-1. **Review the detailed output** from the Python checker
-2. **Add explicit HTML anchors** for problematic headers
-3. **Update anchor links** to match available targets
-4. **Test locally** before committing
-
----
-
-## 🎯 Future Enhancements
-
-### Planned Features
-- **Cross-file anchor checking** for links between documents
-- **Anchor link optimization** suggestions
-- **Integration with existing link checker**
-- **Performance improvements** for large repositories
-
-### Contributing
-To improve the anchor link system:
-1. Review `scripts/check_anchor_links.py` for enhancement opportunities
-2. Add new GitHub anchor generation rules as discovered
-3. Expand auto-fix capabilities
-4. Improve error reporting and suggestions
-
----
-
-*The anchor link maintenance system ensures reliable internal navigation across all documentation, making the PM Tools Templates repository more user-friendly and professionally maintained.*
-
+The 2025-06-19 [anchor maintenance commit](https://github.com/mirichard/pm-tools-templates/commit/90774713116562e8a54387d3c52caff9e68d643d) added 767 explicit anchor occurrences across 46 READMEs. Inspection at main commit `02cf9683108125b41afc1a31e17d71043a469b26` confirmed the defect was widespread and predates the 2026 migration. The starter-kit fix is independently tracked in [PR #1736](https://github.com/mirichard/pm-tools-templates/pull/1736). The broader repair relocates verified targets, preserves valid destination IDs, resolves repeated IDs where the intended target can be established and removes literal code corruption. Removed files, removed headings and unmatched compatibility aliases are not blindly restored. The regression gate prevents new confident defects without blocking all changes on unrelated pre-existing debt.
