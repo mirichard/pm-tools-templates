@@ -7,6 +7,9 @@ on:
       - 'templates/**'
       - 'docs/**'
       - '**/*.md'
+      - '.github/workflows/enhanced-template-validation.yml'
+      - 'scripts/validate-starter-bookmarks.py'
+      - 'tests/test_starter_bookmarks.py'
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -44,6 +47,20 @@ jobs:
           
           echo "✅ Template validation completed successfully"
           
+      - name: Set up Python for bookmark validation
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+
+      - name: Install bookmark renderer
+        run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+
+      - name: Validate starter kit bookmark destinations
+        run: python3 scripts/validate-starter-bookmarks.py
+
+      - name: Test bookmark validation
+        run: python3 -m unittest discover -s tests -p test_starter_bookmarks.py -v
+
       - name: 📊 Generate Validation Report
         run: |
           echo "📊 Generating validation report..."
