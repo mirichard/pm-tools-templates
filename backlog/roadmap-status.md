@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-02T00:28:52.721Z (UTC).
+Snapshot updated at: 2026-12-18T16:34:57.850Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `805786e3859003c31eb63ee6988895e0d9b418481692583ac96b51ae4591568f`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `566edf51a63d664f3b55714bf76563988d4c8dc044db7c730d27bfa5ff7a7762`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -23,6 +23,7 @@ Snapshot fingerprint: `805786e3859003c31eb63ee6988895e0d9b418481692583ac96b51ae4
 - #1629: missing Outcome or Horizon
 - #1669: expected exactly one type label
 - #1702: missing Outcome or Horizon
+- #1740: missing Outcome or Horizon
 
 ## Issue and Project values
 
@@ -118,3 +119,4 @@ Snapshot fingerprint: `805786e3859003c31eb63ee6988895e0d9b418481692583ac96b51ae4
 | [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | — | — | Todo |  | — | — |
 | [#1669](https://github.com/mirichard/pm-tools-templates/issues/1669) — Dependabot user-facing updates — squash-merge checkpoint | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | — | — | Todo |  | — | — |
+| [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
