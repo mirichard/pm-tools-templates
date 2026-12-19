@@ -112,11 +112,11 @@ Legacy recovery remains documented under [#1329](https://github.com/mirichard/pm
 The editorial date above applies to human-reviewed narrative. Snapshot capture time is maintained separately by synchronization; older snapshots without a recorded time gain one on the next reconciliation. [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) show run times and outcomes, including checks that found no changes.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-02T00:28:52.721Z (UTC).
+Snapshot updated at: 2026-12-18T16:34:57.850Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `805786e3859003c31eb63ee6988895e0d9b418481692583ac96b51ae4591568f`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `566edf51a63d664f3b55714bf76563988d4c8dc044db7c730d27bfa5ff7a7762`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ Snapshot fingerprint: `805786e3859003c31eb63ee6988895e0d9b418481692583ac96b51ae4
 | Sprint 6 | [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Open | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 6 | [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Open | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 
-[Full status and drift report](backlog/roadmap-status.md). 13 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 14 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 
