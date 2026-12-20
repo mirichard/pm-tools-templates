@@ -112,11 +112,11 @@ Legacy recovery remains documented under [#1329](https://github.com/mirichard/pm
 The editorial date above applies to human-reviewed narrative. Snapshot capture time is maintained separately by synchronization; older snapshots without a recorded time gain one on the next reconciliation. [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) show run times and outcomes, including checks that found no changes.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-20T10:41:01.049Z (UTC).
+Snapshot updated at: 2026-12-20T14:05:39.843Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `152b6e88664e2c999db2d90da4e4ca6c965788ad919d867d9debd2ec3c8d8aaa`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `77b262cb8e0d95f11585d7cd319d485a2afb010be91773065e2a53a5799ca960`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
