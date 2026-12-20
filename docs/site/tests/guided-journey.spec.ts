@@ -61,6 +61,10 @@ test('editor route is served under the Pages base with working assets and a retu
   page.on('response', response => { if (response.status() >= 400) failures.push(response.url()); });
   await page.goto(`${HOME}customize/?template=unknown`);
   await expect(page.getByRole('heading', { name: 'Guided link not recognized' })).toBeVisible();
+  await expect(page).toHaveTitle('Customize a template · PM Template Library');
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(icon).toBe('/pm-tools-templates/favicon.svg');
+  expect((await page.request.get(icon!)).status()).toBe(200);
   expect(failures).toEqual([]);
   await page.getByRole('link', { name: 'Return to the Template Library' }).click();
   await expect(page).toHaveURL(/\/pm-tools-templates\/$/);

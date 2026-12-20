@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 const BASE = '/pm-tools-templates/customize/';
+// The deployed route shares the site's title suffix and icon; the standalone v2.4 editor page is unchanged.
+const SITE_ICON = '/pm-tools-templates/favicon.svg';
+const PAGE_TITLE = 'Customize a template · PM Template Library';
 const outDir = process.argv[2];
 if (!outDir) throw new Error('Usage: node scripts/build-pages.mjs <output directory>');
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -13,9 +16,14 @@ const target = path.resolve(outDir);
 
 await build({ root, base: BASE, logLevel: 'warn', build: { outDir: target, emptyOutDir: true } });
 
-const html = fs.readFileSync(path.join(target, 'index.html'), 'utf8');
+const indexPath = path.join(target, 'index.html');
+const built = fs.readFileSync(indexPath, 'utf8');
+const html = built.replace(/<title>[^<]*<\/title>/, `<title>${PAGE_TITLE}</title>\n    <link rel="icon" href="${SITE_ICON}" type="image/svg+xml" />`);
+if (html === built) throw new Error('Editor HTML has no <title> to replace');
+fs.writeFileSync(indexPath, html);
+if (!fs.existsSync(path.join(target, '..', 'favicon.svg'))) throw new Error(`Site icon ${SITE_ICON} is missing from the parent site build`);
 const refs = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]);
-const assets = refs.filter(ref => !/^(?:https?:)?\/\//.test(ref));
+const assets = refs.filter(ref => !/^(?:https?:)?\/\//.test(ref) && ref !== SITE_ICON);
 if (!assets.length || assets.some(ref => !ref.startsWith(`${BASE}assets/`))) {
   throw new Error(`Editor HTML references outside ${BASE}assets/: ${assets.join(', ')}`);
 }

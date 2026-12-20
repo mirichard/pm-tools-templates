@@ -53,7 +53,13 @@ def main():
 def verify_customize_route(output):
     base = '/pm-tools-templates/customize/'
     html = (output / 'customize' / 'index.html').read_text()
-    refs = [ref for ref in re.findall(r'(?:src|href)="([^"#]+)"', html) if not re.match(r'(?:https?:)?//', ref)]
+    icon = '/pm-tools-templates/favicon.svg'
+    if '<title>Customize a template · PM Template Library</title>' not in html or f'<link rel="icon" href="{icon}"' not in html:
+        raise ValueError('customize route lacks the site title or icon')
+    if not (output / 'favicon.svg').is_file():
+        raise ValueError(f'customize route icon missing: {icon}')
+    refs = [ref for ref in re.findall(r'(?:src|href)="([^"#]+)"', html)
+            if not re.match(r'(?:https?:)?//', ref) and ref != icon]
     if not refs or any(not ref.startswith(base + 'assets/') for ref in refs):
         raise ValueError(f'customize route references assets outside {base}assets/: {refs}')
     for ref in refs:
