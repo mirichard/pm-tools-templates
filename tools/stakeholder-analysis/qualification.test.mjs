@@ -141,6 +141,9 @@ test('rejects invalid batches and never passes held-out labels to inference', ()
   assert.throws(() => validateExamples([{ ...example, date: '2026-02-30' }]), /Invalid observation date/);
   assert.throws(() => validateExamples([{ ...example, sentiment: 'positive' }]), /Unexpected excerpt field/);
   assert.throws(() => validateExamples([{ ...example, id: 'S01', mustAbstain: ['stance'] }]), /development examples only/);
+  assert.throws(() => validateExamples([{ ...example, id: 'X01', mustAbstain: ['stance'] }]), /development examples only/);
+  validateExamples([{ ...example, id: 'X01' }, { ...example, id: 'S64' }]);
+  assert.throws(() => validateExamples([{ ...example, id: 'Y01' }]));
 });
 
 test('a failed batch leaves no result; retry records exact evidence without overwriting a previous run', async () => {

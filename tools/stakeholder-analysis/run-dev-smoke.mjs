@@ -258,7 +258,8 @@ export function validateExamples(examples) {
     assert(example && typeof example === 'object' && !Array.isArray(example), 'Expected an excerpt object.');
     assert(Object.keys(example).every(key => ['id', 'date', 'target', 'excerpt', 'mustAbstain'].includes(key)),
       'Unexpected excerpt field; never pass adjudicated labels to inference.');
-    assert.match(example.id, /^(?:DEV|S)\d{2}$/);
+    // DEV: development; S: frozen 64-excerpt set; X: separately frozen supplement.
+    assert.match(example.id, /^(?:DEV|S|X)\d{2}$/);
     assert(!ids.has(example.id), 'Duplicate example ID.');
     ids.add(example.id);
     assert.match(example.date, /^\d{4}-\d{2}-\d{2}$/);
