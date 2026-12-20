@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { StaleSearchIndexError, createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
 
 const RESULT_LIMIT = 20;
 const search = createSearchClient(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/search-index`);
@@ -9,15 +9,35 @@ type SearchState =
   | ({ status: 'ready'; query: string } & SearchResponse)
   | { status: 'error'; query: string };
 
-const Snippet: React.FC<{ hit: SearchHit; snippetFor: SearchResponse['snippetFor'] }> = ({ hit, snippetFor }) => {
-  const [segments, setSegments] = useState<SnippetSegment[] | 'error'>([]);
+type SnippetProps = {
+  hit: SearchHit;
+  snippetFor: SearchResponse['snippetFor'];
+  // Returns true when the whole result set is already being refreshed.
+  onStale: (snippetFor: SearchResponse['snippetFor']) => boolean;
+  onRefresh: () => void;
+};
+
+const Snippet: React.FC<SnippetProps> = ({ hit, snippetFor, onStale, onRefresh }) => {
+  const [segments, setSegments] = useState<SnippetSegment[] | 'error' | 'stale'>([]);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
     setSegments([]);
-    snippetFor(hit, retry > 0).then(value => { if (active) setSegments(value); }, () => { if (active) setSegments('error'); });
+    snippetFor(hit, retry > 0).then(value => { if (active) setSegments(value); }, error => {
+      if (!active) return;
+      if (!(error instanceof StaleSearchIndexError)) setSegments('error');
+      else if (!onStale(snippetFor)) setSegments('stale');
+    });
     return () => { active = false; };
-  }, [hit, snippetFor, retry]);
+  }, [hit, snippetFor, retry, onStale]);
+  if (segments === 'stale') return (
+    <div>
+      <p className="template-description">{hit.doc.description}</p>
+      <span>The site was updated since these results loaded. </span>
+      <button className="btn btn-secondary" aria-label={`Refresh results (${hit.doc.title} excerpt is out of date)`}
+        onClick={onRefresh}>Refresh results</button>
+    </div>
+  );
   if (segments === 'error') return (
     <div>
       <p className="template-description">{hit.doc.description}</p>
@@ -54,6 +74,9 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [searchState, setSearchState] = useState<SearchState>({ status: 'idle' });
   const [retry, setRetry] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const staleRefresh = useRef<{ query: string; count: number; response?: SearchResponse['snippetFor']; scheduled: boolean }>(
+    { query: '', count: 0, scheduled: false });
   const [limit, setLimit] = useState(RESULT_LIMIT);
   const focusNext = useRef<number | null>(null);
   const resultsList = useRef<HTMLOListElement>(null);
@@ -87,7 +110,26 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
       () => { if (active) setSearchState({ status: 'error', query }); }
     );
     return () => { active = false; };
-  }, [query, retry]);
+  }, [query, retry, refresh]);
+
+  // One automatic whole-result refresh per query when a deploy replaces the index
+  // generation; afterwards the user refreshes explicitly. Never mix generations.
+  const onStale = useCallback((snippetFor: SearchResponse['snippetFor']) => {
+    const state = staleRefresh.current;
+    if (state.query !== query) Object.assign(state, { query, count: 0, response: undefined, scheduled: false });
+    if (state.response === snippetFor) return state.scheduled;
+    state.response = snippetFor;
+    state.scheduled = state.count < 1;
+    if (state.scheduled) {
+      state.count += 1;
+      setRefresh(n => n + 1);
+    }
+    return state.scheduled;
+  }, [query]);
+  const onRefresh = useCallback(() => {
+    Object.assign(staleRefresh.current, { count: 0, response: undefined, scheduled: false });
+    setRetry(n => n + 1);
+  }, []);
 
   const visibleHits = useMemo(() => {
     if (searchState.status !== 'ready') return [];
@@ -240,7 +282,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                       </button>
                     )}
                   </div>
-                  {searchState.status === 'ready' && <Snippet hit={hit} snippetFor={searchState.snippetFor} />}
+                  {searchState.status === 'ready' && <Snippet hit={hit} snippetFor={searchState.snippetFor} onStale={onStale} onRefresh={onRefresh} />}
                   <div className="template-meta">
                     <span className="methodology-badge">{hit.doc.kind === 'template' ? '📄 Template' : '📘 Guide (GitHub source)'}</span>
                     <span className="search-path">{hit.doc.path}</span>

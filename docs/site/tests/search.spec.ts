@@ -198,6 +198,73 @@ test('a redeploy that removes the cached index version is recovered transparentl
   expect(metaRequests).toBe(2);
 });
 
+async function routePreviousDeploy(page: Page, log: string[]) {
+  const oldVersion = 'f'.repeat(16);
+  const oldRevision = '1'.repeat(40);
+  let real: { version: string; revision: string } | undefined;
+  let metaRequests = 0;
+  await page.route('**/search-index/**', async route => {
+    const url = route.request().url();
+    log.push(url);
+    if (url.endsWith('/meta.json')) {
+      metaRequests += 1;
+      const response = await route.fetch();
+      const meta = await response.json();
+      real = { version: meta.version, revision: meta.revision };
+      if (metaRequests > 1) return route.fulfill({ response, json: meta });
+      // The previous deploy: different generation and source revision, with consistent guide links.
+      const old = JSON.parse(JSON.stringify(meta).replaceAll(meta.revision, oldRevision));
+      old.version = oldVersion;
+      return route.fulfill({ response, json: old });
+    }
+    if (url.includes(`/${oldVersion}/`)) {
+      // Rankings from the previous deploy remain cached; its excerpts were removed by the new deploy.
+      if (/\/c\d+\.json$/.test(url)) return route.fulfill({ status: 404, body: '' });
+      return route.continue({ url: url.replace(oldVersion, real!.version) });
+    }
+    return route.continue();
+  });
+  return { oldRevision, real: () => real!, metaRequests: () => metaRequests };
+}
+
+test('a deploy that removes displayed excerpts refreshes the whole result set from one generation', async ({ page }) => {
+  const log: string[] = [];
+  const deploy = await routePreviousDeploy(page, log);
+  await page.goto(HOME);
+  await timedQuery(page, 'Stakeholder Register Simple');
+  const results = page.getByRole('list', { name: 'Search results' });
+  await expect(results.locator('.search-snippet mark').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Refresh results/ })).toHaveCount(0);
+  expect(deploy.metaRequests()).toBe(2);
+  const hrefs = await results.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href') || ''));
+  const guides = hrefs.filter(href => href.startsWith('https://github.com/'));
+  expect(guides.length).toBeGreaterThan(0);
+  expect(guides.every(href => href.includes(`/blob/${deploy.real().revision}/`))).toBe(true);
+  expect(hrefs.some(href => href.includes(deploy.oldRevision))).toBe(false);
+  // No excerpt of the new generation was requested while the previous deploy's results were displayed.
+  const refreshed = log.findIndex((url, i) => i > 0 && url.endsWith('/meta.json'));
+  expect(log.slice(0, refreshed).some(url => url.includes(`/${deploy.real().version}/c`))).toBe(false);
+});
+
+test('a persistently stale excerpt offers an explicit refresh instead of looping', async ({ page }) => {
+  const snippets = /\/search-index\/[^/]+\/c\d+\.json$/;
+  let metaRequests = 0;
+  page.on('request', request => { if (request.url().endsWith('/search-index/meta.json')) metaRequests += 1; });
+  await page.route(snippets, route => route.fulfill({ status: 404, body: '' }));
+  await page.goto(HOME);
+  await timedQuery(page, 'project charter template');
+  const charter = page.getByRole('list', { name: 'Search results' }).getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'Project Charter Template', exact: true }) });
+  await expect(charter.getByRole('button', { name: /Refresh results/ })).toBeVisible();
+  const settled = metaRequests;
+  expect(settled).toBeLessThanOrEqual(3);
+  await page.waitForTimeout(500);
+  expect(metaRequests).toBe(settled);
+  await page.unroute(snippets);
+  await charter.getByRole('button', { name: /Refresh results/ }).click();
+  await expect(charter.locator('.search-snippet mark').first()).toBeVisible();
+});
+
 test('existing browse, methodology and favorites behaviour is preserved with search', async ({ page }) => {
   await page.goto(HOME);
   await expect(status(page)).toContainText('148 of 148 templates');

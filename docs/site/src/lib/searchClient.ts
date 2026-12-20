@@ -40,6 +40,16 @@ class SearchRequestError extends Error {
     super(`Search index request failed (${status})`);
   }
 }
+/**
+ * The index generation behind a displayed result set was replaced by a deploy.
+ * Callers must rerun the search so excerpts, links and revisions stay in one generation.
+ */
+export class StaleSearchIndexError extends Error {
+  constructor() {
+    super('The search index changed; refresh the results');
+    this.name = 'StaleSearchIndexError';
+  }
+}
 const weights = new Set<number>(Object.values(FIELD_WEIGHTS)
   .flatMap(weight => [weight, weight * PHRASE_BONUS]));
 const isString = (value: unknown): value is string => typeof value === 'string';
@@ -139,8 +149,7 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
 
   async function searchWith(
     generation: Generation,
-    parsed: ReturnType<typeof parseQuery>,
-    query: string
+    parsed: ReturnType<typeof parseQuery>
   ): Promise<SearchResponse> {
     const { meta, shards } = await generation.index;
     const ids = [...new Set([...parsed.terms, ...parsed.pairs].map(shardOf))];
@@ -151,29 +160,23 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
     const hits: SearchHit[] = rankDocuments(parsed, (key: string) => byId.get(shardOf(key))?.get(key), meta.docs);
     return {
       hits, terms: parsed.terms,
-      // Snippets must match the generation that produced the ranked links.
+      // Snippets must come from the generation that produced the ranked links. A
+      // missing generation is never patched with another generation's excerpt.
       async snippetFor(hit, retry = false) {
-        const refresh = async () => {
-          const fresh = load(true);
-          const response = await run(fresh, parsed, query);
-          const freshHit = response.hits.find(candidate => candidate.doc.id === hit.doc.id);
-          if (!freshHit) throw new Error('Search result is no longer available after refreshing the index');
-          return makeSnippet(await loadSnippetText(fresh, freshHit.index, true), parsed.terms);
-        };
-        if (retry) return refresh();
         try {
-          return makeSnippet(await loadSnippetText(generation, hit.index), parsed.terms);
+          return makeSnippet(await loadSnippetText(generation, hit.index, retry), parsed.terms);
         } catch (error) {
-          if (error instanceof SearchRequestError && error.status === 404) return refresh();
-          throw error;
+          if (!(error instanceof SearchRequestError && error.status === 404)) throw error;
+          if (current === generation) load(true);
+          throw new StaleSearchIndexError();
         }
       }
     };
   }
 
-  async function run(generation: Generation, parsed: ReturnType<typeof parseQuery>, query: string) {
+  async function run(generation: Generation, parsed: ReturnType<typeof parseQuery>) {
     generation.inFlight++;
-    try { return await searchWith(generation, parsed, query); }
+    try { return await searchWith(generation, parsed); }
     finally { generation.inFlight--; }
   }
 
@@ -182,13 +185,13 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
     if (!parsed.terms.length) return { hits: [], terms: [], snippetFor: async () => [] };
     const start = retry && !(current?.reload && current.inFlight) ? load(true) : current ?? load();
     try {
-      const result = await run(start, parsed, query);
+      const result = await run(start, parsed);
       if (current === start || !current) return result;
     } catch (error) {
       // Explicit retry already revalidated. Automatic recovery gets one attempt.
       if (retry && current === start) throw error;
       if (current === start) load(true);
     }
-    return run(current ?? load(), parsed, query);
+    return run(current ?? load(), parsed);
   };
 }
