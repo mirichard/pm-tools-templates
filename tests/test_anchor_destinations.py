@@ -141,6 +141,14 @@ class RegressionGateTests(unittest.TestCase):
         (self.root / 'debt.md').write_text(BAD + '\n[old](gone.md)\n[again](gone.md)\n')
         self.assertEqual(self.run_check(base=base)[0], 1)
 
+    def test_link_health_counts_links_not_files(self):
+        (self.root / 'target.md').write_text('# Target\n')
+        (self.root / 'debt.md').write_text(BAD + '\n[ok](target.md) [gone](gone.md) [gone](gone.md) [x](#nowhere)\n'
+                                           '[web](https://example.com) [root](/abs)\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'links')
+        summary = self.run_check()[1]['summary']
+        self.assertEqual((summary['links_checked'], summary['broken_link_occurrences'], summary['broken_links']), (4, 3, 2))
+
     def test_deleting_a_linked_target_fails_the_unchanged_source(self):
         (self.root / 'target.md').write_text('# Target\n')
         self.file.write_text(GOOD + '\n[link](target.md)\n')

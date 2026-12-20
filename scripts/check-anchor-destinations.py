@@ -248,16 +248,21 @@ class Tree:
         return self.cache[path]
 
 
-def link_findings(path, doc, tree):
+def link_findings(path, doc, tree, totals=None):
+    """Count unresolved repository-relative destinations; tally checked ones in totals."""
     findings = Counter()
     for href in link_destinations(doc):
         try:
             url = urlsplit(href)
         except ValueError:
             findings[(href, "link-malformed")] += 1
+            if totals is not None:
+                totals["links_checked"] += 1
             continue
         if url.scheme or url.netloc or url.path.startswith("/"):
             continue
+        if totals is not None:
+            totals["links_checked"] += 1
         target = path
         if url.path:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(url.path)))
@@ -308,6 +313,10 @@ def base_paths(root, base):
     return set(result.decode("utf-8").split("\0"))
 
 
+def totals_broken(link_issues):
+    return (row["count"] for row in link_issues)
+
+
 def check(root, base=None, strict=False, report=None):
     paths = tracked_markdown(root)
     if not paths:
@@ -320,16 +329,17 @@ def check(root, base=None, strict=False, report=None):
     issues = []
     regressions = []
     ambiguous = Counter()
+    totals = Counter()
     for path in paths:
         markdown = (root / path).read_text(encoding="utf-8")
         headings, ids, status, current = analyze(markdown)
-        links = link_findings(path, rendered(markdown), current_tree)
+        links = link_findings(path, rendered(markdown), current_tree, totals)
         old_links = Counter()
         origin = path if path in previous else renames.get(path)
         if base and links and origin in previous:
             old_links = link_findings(origin, rendered(git_read(root, base, origin)), base_tree)
         for (href, kind), count in links.items():
-            finding = {"path": path, "id": href, "kind": kind,
+            finding = {"path": path, "id": href, "kind": kind, "count": count,
                        "detail": f"{count} rendered link(s) to an unresolved tracked destination"}
             link_issues.append(finding)
             if strict or (base and count > old_links[(href, kind)]):
@@ -359,7 +369,8 @@ def check(root, base=None, strict=False, report=None):
                 regressions.append(finding)
     summary = {"files_checked": len(paths), "issues": len(issues), "regressions": len(regressions),
                "unmatched_aliases": ambiguous["unmatched"], "ambiguous_aliases": ambiguous["ambiguous"],
-               "broken_links": len(link_issues)}
+               "broken_links": len(link_issues), "links_checked": totals["links_checked"],
+               "broken_link_occurrences": sum(links_count for links_count in totals_broken(link_issues))}
     print(json.dumps(summary, ensure_ascii=False))
     for row in regressions:
         target = row["id"] if row["kind"].startswith("link-") else f"#{row['id']}"
