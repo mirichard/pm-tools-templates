@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-20T16:28:50.117Z (UTC).
+Snapshot updated at: 2026-12-20T21:38:45.699Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `af428b45ee29c5cbee98fc03b8d89874863ddf4c15c6d002988e8700db5fd064`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `0b1229c6f6b66eaf4156ab8f6867b4c252708d19e59901162294b794cca90313`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -80,9 +80,9 @@ Snapshot fingerprint: `af428b45ee29c5cbee98fc03b8d89874863ddf4c15c6d002988e8700d
 | [#386](https://github.com/mirichard/pm-tools-templates/issues/386) — Task: &#91;#290&#93; Field Mapping + Delta Sync (Jira/Asana) with Idempotency | Closed (not_planned) | [#290](https://github.com/mirichard/pm-tools-templates/issues/290) | O3 - Use supported integrations | Later | Done |  | Done | — |
 | [#523](https://github.com/mirichard/pm-tools-templates/issues/523) — EPIC: AI Data Science Enhancements - Phase 2 | Open | Standalone | O7 - Use trustworthy AI insights | Later | In Progress |  | — | — |
 | [#1159](https://github.com/mirichard/pm-tools-templates/issues/1159) — &#91;Research candidate&#93;&#91;Requirements&#93; Bidirectional consistency and process-state validation | Closed (not_planned) | Standalone | O2 - Apply practical PM guidance | Unscheduled | Done |  | — | — |
-| [#1160](https://github.com/mirichard/pm-tools-templates/issues/1160) — &#91;v2.5.0&#93; Requirements extraction from elicitation transcripts | Open | Standalone | O2 - Apply practical PM guidance | Unscheduled | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1160](https://github.com/mirichard/pm-tools-templates/issues/1160) — &#91;v2.5.0&#93; Requirements extraction from elicitation transcripts | Open | Standalone | O2 - Apply practical PM guidance | Next | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1161](https://github.com/mirichard/pm-tools-templates/issues/1161) — &#91;Research candidate&#93;&#91;Risk&#93; Risk register with deterministic scoring engine | Open | Standalone | O5 - Make traceable value decisions | Unscheduled | In Progress |  | — | — |
-| [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — &#91;v2.5.0&#93; Stakeholder register with optional sentiment and stance analysis | Open | Standalone | O7 - Use trustworthy AI insights | Unscheduled | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — &#91;v2.5.0&#93; Stakeholder register with optional sentiment and stance analysis | Open | Standalone | O7 - Use trustworthy AI insights | Next | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1293](https://github.com/mirichard/pm-tools-templates/issues/1293) — Bug: AI insights lacks effective lint configuration | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | In Progress | — |
 | [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) — Bug: AI insights build configuration and remaining test failures | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | In Progress | — |
 | [#1313](https://github.com/mirichard/pm-tools-templates/issues/1313) — 📊 Template Analytics Report | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
@@ -101,7 +101,7 @@ Snapshot fingerprint: `af428b45ee29c5cbee98fc03b8d89874863ddf4c15c6d002988e8700d
 | [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | In Progress |  | — | — |
 | [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Open | Standalone | — | — | Todo |  | — | — |
 | [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Open | Standalone | — | — | Todo |  | — | — |
-| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Open | Standalone | M1 - Maintain repository reliability | Next | Todo |  | — | — |
+| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Open | Standalone | M1 - Maintain repository reliability | Next | In Progress |  | — | — |
 | [#1474](https://github.com/mirichard/pm-tools-templates/issues/1474) — Design Thinking, Lean Startup and Innovation templates are uncatalogued and unclassified | Closed (completed) | Standalone | O1 - Find and customize templates | Next | Done |  | — | — |
 | [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480) — EPIC: Opt-in Template Usage Analytics | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
 | [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481) — EPIC: Community Participation Enhancements — Discovery and Selected Delivery | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
