@@ -47,7 +47,7 @@ jobs:
           tar --no-same-owner --no-same-permissions -xzf "$dir/runtime.tar.gz" -C "$dir"
           runtime=$(find "$dir" -type f -name llama-cli -print -quit)
           test -n "$runtime"
-          "$runtime" --version | tee "$dir/version.txt"
+          "$runtime" --version 2>&1 | tee "$dir/version.txt"
           grep -Fq 'build 13549, commit 3b72f5d93' "$dir/version.txt"
           curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
             https://raw.githubusercontent.com/ggml-org/llama.cpp/3b72f5d9390999bf31b2484505f71a2c08d704c5/LICENSE \
