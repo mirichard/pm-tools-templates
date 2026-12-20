@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { evidenceSchema, evaluateExamples, extractAssistantOutput, runOne, validateExamples, validateOutput, writeEvaluation } from './run-dev-smoke.mjs';
+import { evidenceSchema, evaluateExamples, extractAssistantOutput, parsePeakRss, runOne, validateExamples, validateOutput, writeEvaluation } from './run-dev-smoke.mjs';
 
 const example = {
   id: 'DEV99',
@@ -153,4 +153,11 @@ writeFileSync(args[args.indexOf('--output-file') + 1], 'User:\\n' + prompt + '\\
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('RSS sampling treats a released memory map as a zero sample, not an error', () => {
+  assert.equal(parsePeakRss('Name:\tllama-cli\nState:\tR (running)\nPid:\t9\n'), 0);
+  assert.equal(parsePeakRss('Name:\tllama-cli\nState:\tZ (zombie)\n'), 0);
+  assert.equal(parsePeakRss('Name:\tllama-cli\nState:\tS (sleeping)\nVmHWM:\t  2048 kB\n'), 2048 * 1024);
+  assert.throws(() => parsePeakRss('not a status file'), /Unexpected \/proc status format/);
 });

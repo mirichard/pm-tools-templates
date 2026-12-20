@@ -93,13 +93,16 @@ export function extractAssistantOutput(transcript, prompt) {
   return output.trim();
 }
 
+export function parsePeakRss(text) {
+  assert(/^State:\s/m.test(text), 'Unexpected /proc status format.');
+  const match = text.match(/^VmHWM:\s+(\d+)\s+kB$/m);
+  // An exiting process (any state) has released its memory map and omits Vm*
+  // lines. Such a sample adds nothing; every excerpt still needs one positive sample.
+  return match ? Number(match[1]) * 1024 : 0;
+}
+
 function peakRssBytes(pid) {
-  return readFile(`/proc/${pid}/status`, 'utf8').then(text => {
-    const match = text.match(/^VmHWM:\s+(\d+)\s+kB$/m);
-    if (!match && /^State:\s+[ZX]\b/m.test(text)) return 0;
-    assert(match, 'Local runtime peak RSS was not present in /proc status.');
-    return Number(match[1]) * 1024;
-  }).catch(error => {
+  return readFile(`/proc/${pid}/status`, 'utf8').then(parsePeakRss).catch(error => {
     if (error.code === 'ENOENT') return 0;
     throw error;
   });
