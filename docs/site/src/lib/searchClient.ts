@@ -1,5 +1,6 @@
 import {
-  SEARCH_FORMAT_VERSION, isSafeResultHref, makeSnippet, parseQuery, rankDocuments, shardOf
+  FIELD_WEIGHTS, GUIDE_SOURCE_PREFIX, GUIDED_TEMPLATES, PHRASE_BONUS, SEARCH_FORMAT_VERSION,
+  SHARD_COUNT, SITE_BASE, isSafeResultHref, makeSnippet, parseQuery, rankDocuments, shardOf
 } from '../../../../scripts/lib/site-search-core.mjs';
 
 export interface SearchDoc {
@@ -15,104 +16,152 @@ export interface SearchDoc {
 }
 
 interface SearchMeta {
-  format: number;
   version: string;
-  revision: string;
-  shardCount: number;
   docs: SearchDoc[];
 }
 
 export interface SnippetSegment { text: string; match: boolean }
 export interface SearchHit { doc: SearchDoc; score: number; index: number }
-export interface SearchResponse { hits: SearchHit[]; terms: string[] }
+export interface SearchResponse {
+  hits: SearchHit[];
+  terms: string[];
+  snippetFor: (hit: SearchHit, retry?: boolean) => Promise<SnippetSegment[]>;
+}
 
 type Postings = Record<string, number[]>;
+type Index = {
+  meta: SearchMeta;
+  shards: Map<number, Promise<Postings>>;
+  snippets: Map<number, Promise<string>>;
+};
+type Generation = { index: Promise<Index>; reload: boolean; inFlight: number };
+const weights = new Set<number>(Object.values(FIELD_WEIGHTS)
+  .flatMap(weight => [weight, weight * PHRASE_BONUS]));
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const root = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/search-index`;
-let metaPromise: Promise<SearchMeta> | undefined;
-const shardCache = new Map<number, Promise<Postings>>();
-const contentCache = new Map<number, Promise<string>>();
+function isDoc(value: unknown, revision: string): value is SearchDoc {
+  if (!isRecord(value) || !isString(value.id) || !isString(value.path) ||
+      !/^[^\\?#]+\.md$/u.test(value.path) ||
+      value.path.split('/').some(part => !part || part === '.' || part === '..') ||
+      !isString(value.title) || !value.title.trim() || !isString(value.description) ||
+      !Array.isArray(value.tags) || !value.tags.every(isString) ||
+      !isString(value.methodology) || !value.methodology.trim() ||
+      !isString(value.href) || !isSafeResultHref(value.href)) return false;
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
-  if (!response.ok) throw new Error(`Search index request failed (${response.status})`);
-  return response.json() as Promise<T>;
+  if (value.kind === 'template') {
+    const guided = Object.hasOwn(GUIDED_TEMPLATES, value.id)
+      ? GUIDED_TEMPLATES[value.id as keyof typeof GUIDED_TEMPLATES] : undefined;
+    return /^[A-Za-z0-9_-]+$/u.test(value.id) && value.href === `${SITE_BASE}/templates/${value.id}/` &&
+      (value.guided === undefined || value.guided === guided);
+  }
+  return value.kind === 'guide' && value.id === `guide:${value.path}` && value.guided === undefined &&
+    value.href === `${GUIDE_SOURCE_PREFIX}${revision}/${value.path.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+function parseMeta(value: unknown): SearchMeta {
+  if (!isRecord(value) || value.format !== SEARCH_FORMAT_VERSION || value.shardCount !== SHARD_COUNT ||
+      !isString(value.version) || !/^[0-9a-f]{16}$/u.test(value.version) ||
+      !isString(value.revision) || !/^[0-9a-f]{40}$/u.test(value.revision) ||
+      !Array.isArray(value.docs) || !value.docs.length) throw new Error('Invalid search index metadata');
+  const { docs, revision, version } = value;
+  if (!docs.every(doc => isDoc(doc, revision))) throw new Error('Invalid search document metadata');
+  if ((['id', 'path', 'href'] as const).some(field =>
+    new Set(docs.map(doc => doc[field])).size !== docs.length)) throw new Error('Duplicate search documents');
+  return { version, docs };
+}
+
+function parsePostings(value: unknown, shard: number, count: number): Postings {
+  if (!isRecord(value)) throw new Error('Invalid search index shard');
+  const postings: Postings = Object.create(null);
+  for (const [key, list] of Object.entries(value)) {
+    if (shardOf(key) !== shard || !Array.isArray(list) || !list.length ||
+        list.length % 2 !== 0 || list.length > count * 2) {
+      throw new Error('Invalid search posting');
+    }
+    let previous = -1;
+    for (let i = 0; i < list.length; i += 2) {
+      const doc = list[i];
+      if (!Number.isInteger(doc) || doc <= previous || doc >= count || !weights.has(list[i + 1])) {
+        throw new Error('Invalid search posting');
+      }
+      previous = doc;
+    }
+    postings[key] = list;
+  }
+  return postings;
 }
 
 function cached<T>(cache: Map<number, Promise<T>>, key: number, load: () => Promise<T>): Promise<T> {
-  let value = cache.get(key);
-  if (!value) {
-    value = load();
-    cache.set(key, value);
-    value.catch(() => cache.delete(key));
-  }
-  return value;
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const pending = load();
+  cache.set(key, pending);
+  pending.catch(() => { if (cache.get(key) === pending) cache.delete(key); });
+  return pending;
 }
 
-export function loadMeta(): Promise<SearchMeta> {
-  if (!metaPromise) {
-    // meta.json has a fixed URL; revalidate so a deploy never pairs stale meta with deleted shards.
-    const pending = fetchJson<SearchMeta>(`${root}/meta.json`, { cache: 'no-cache' }).then(meta => {
-      if (meta.format !== SEARCH_FORMAT_VERSION || !/^[0-9a-f]{16}$/.test(meta.version)) {
-        throw new Error('Unsupported search index format');
+export function createSearchClient(root: string, request: typeof fetch = fetch) {
+  let current: Generation | undefined;
+
+  async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
+    const response = await request(url, init);
+    if (!response.ok) throw new Error(`Search index request failed (${response.status})`);
+    return response.json();
+  }
+
+  function load(reload = false): Generation {
+    // Every generation owns its own caches, even if a revalidation keeps the same version.
+    const generation: Generation = {
+      reload, inFlight: 0,
+      index: fetchJson(`${root}/meta.json`, { cache: reload ? 'reload' : 'no-cache' })
+        .then(value => ({ meta: parseMeta(value), shards: new Map(), snippets: new Map() })),
+    };
+    current = generation;
+    return generation;
+  }
+
+  async function searchWith(generation: Generation, parsed: ReturnType<typeof parseQuery>): Promise<SearchResponse> {
+    const { meta, shards, snippets } = await generation.index;
+    const ids = [...new Set([...parsed.terms, ...parsed.pairs].map(shardOf))];
+    const loaded = await Promise.all(ids.map(id => cached(shards, id,
+      () => fetchJson(`${root}/${meta.version}/p${id}.json`, generation.reload ? { cache: 'reload' } : undefined)
+        .then(value => parsePostings(value, id, meta.docs.length)))));
+    const byId = new Map(ids.map((id, i) => [id, loaded[i]]));
+    const hits: SearchHit[] = rankDocuments(parsed, (key: string) => byId.get(shardOf(key))?.[key], meta.docs);
+    return {
+      hits, terms: parsed.terms,
+      // Snippets must match the generation that produced the ranked links.
+      async snippetFor(hit, retry = false) {
+        const text = await cached(snippets, hit.index, () =>
+          fetchJson(`${root}/${meta.version}/c${hit.index}.json`, retry ? { cache: 'reload' } : undefined).then(value => {
+            if (!isString(value)) throw new Error('Invalid search snippet');
+            return value;
+          }));
+        return makeSnippet(text, parsed.terms);
       }
-      // Indices must stay aligned with postings, so unsafe links are blanked rather than removed.
-      meta.docs = meta.docs.map(doc => (isSafeResultHref(doc.href) ? doc : { ...doc, href: '' }));
-      return meta;
-    });
-    pending.catch(() => { if (metaPromise === pending) metaPromise = undefined; });
-    metaPromise = pending;
+    };
   }
-  return metaPromise;
-}
 
-function resetIndex() {
-  metaPromise = undefined;
-  shardCache.clear();
-  contentCache.clear();
-}
+  async function run(generation: Generation, parsed: ReturnType<typeof parseQuery>) {
+    generation.inFlight++;
+    try { return await searchWith(generation, parsed); }
+    finally { generation.inFlight--; }
+  }
 
-/** Versioned files disappear after a redeploy; reload meta once and retry with the new version. */
-async function withCurrentVersion<T>(run: (meta: SearchMeta) => Promise<T>): Promise<T> {
-  const meta = await loadMeta();
-  try {
-    return await run(meta);
-  } catch {
-    if (metaPromise) {
-      const current = await metaPromise.catch(() => undefined);
-      if (current && current.version !== meta.version) return run(current);
+  return async function search(query: string, retry = false): Promise<SearchResponse> {
+    const parsed = parseQuery(query);
+    if (!parsed.terms.length) return { hits: [], terms: [], snippetFor: async () => [] };
+    const start = retry && !(current?.reload && current.inFlight) ? load(true) : current ?? load();
+    try {
+      const result = await run(start, parsed);
+      if (current === start || !current) return result;
+    } catch (error) {
+      // Explicit retry already revalidated. Automatic recovery gets one attempt.
+      if (retry && current === start) throw error;
+      if (current === start) load(true);
     }
-    resetIndex();
-    return run(await loadMeta());
-  }
-}
-
-export async function search(query: string): Promise<SearchResponse> {
-  const parsed = parseQuery(query);
-  if (!parsed.terms.length) return { hits: [], terms: [] };
-  return withCurrentVersion(meta => searchWith(meta, parsed));
-}
-
-async function searchWith(meta: SearchMeta, parsed: ReturnType<typeof parseQuery>): Promise<SearchResponse> {
-  const keys = [...parsed.terms, ...parsed.pairs];
-  const shardIds = [...new Set(keys.map(shardOf))];
-  const loaded = await Promise.all(shardIds.map(id => cached(shardCache, id,
-    () => fetchJson<Postings>(`${root}/${meta.version}/p${id}.json`))));
-  const shards = new Map(shardIds.map((id, i) => [id, loaded[i]]));
-  const lookup = (key: string) => {
-    const postings = shards.get(shardOf(key));
-    return postings && Object.hasOwn(postings, key) ? postings[key] : undefined;
+    return run(current ?? load(), parsed);
   };
-  const hits: SearchHit[] = rankDocuments(parsed, lookup, meta.docs);
-  return { hits: hits.filter(hit => hit.doc.href), terms: parsed.terms };
-}
-
-export async function snippetFor(docId: string, terms: string[]): Promise<SnippetSegment[]> {
-  return withCurrentVersion(async meta => {
-    // Document positions can change between versions, so resolve by stable ID.
-    const index = meta.docs.findIndex(doc => doc.id === docId);
-    if (index < 0) return [];
-    const text = await cached(contentCache, index, () => fetchJson<string>(`${root}/${meta.version}/c${index}.json`));
-    return makeSnippet(text, terms);
-  });
 }

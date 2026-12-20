@@ -1,22 +1,32 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { search, snippetFor, type SearchHit, type SnippetSegment } from '../lib/searchClient';
+import { createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
 
 const RESULT_LIMIT = 20;
+const search = createSearchClient(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/search-index`);
 type SearchState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; query: string; hits: SearchHit[]; terms: string[] }
+  | ({ status: 'ready'; query: string } & SearchResponse)
   | { status: 'error'; query: string };
 
-const Snippet: React.FC<{ hit: SearchHit; terms: string[] }> = ({ hit, terms }) => {
-  const [segments, setSegments] = useState<SnippetSegment[] | null>(null);
+const Snippet: React.FC<{ hit: SearchHit; snippetFor: SearchResponse['snippetFor'] }> = ({ hit, snippetFor }) => {
+  const [segments, setSegments] = useState<SnippetSegment[] | 'error'>([]);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setSegments(null);
-    snippetFor(hit.doc.id, terms).then(value => { if (active) setSegments(value); }, () => { if (active) setSegments([]); });
+    setSegments([]);
+    snippetFor(hit, retry > 0).then(value => { if (active) setSegments(value); }, () => { if (active) setSegments('error'); });
     return () => { active = false; };
-  }, [hit.doc.id, terms]);
-  if (!segments?.length) return <p className="template-description">{hit.doc.description}</p>;
+  }, [hit, snippetFor, retry]);
+  if (segments === 'error') return (
+    <div>
+      <p className="template-description">{hit.doc.description}</p>
+      <span>Search excerpt unavailable. </span>
+      <button className="btn btn-secondary" aria-label={`Retry excerpt for ${hit.doc.title}`}
+        onClick={() => setRetry(n => n + 1)}>Retry excerpt</button>
+    </div>
+  );
+  if (!segments.length) return <p className="template-description">{hit.doc.description}</p>;
   return (
     <p className="template-description search-snippet">
       {segments.map((segment, i) => (segment.match ? <mark key={i}>{segment.text}</mark> : <React.Fragment key={i}>{segment.text}</React.Fragment>))}
@@ -44,7 +54,10 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [searchState, setSearchState] = useState<SearchState>({ status: 'idle' });
   const [retry, setRetry] = useState(0);
-  const latestQuery = useRef(0);
+  const [limit, setLimit] = useState(RESULT_LIMIT);
+  const focusNext = useRef<number | null>(null);
+  const resultsList = useRef<HTMLOListElement>(null);
+  const lastRetry = useRef(retry);
   const query = searchTerm.trim();
 
   useEffect(() => {
@@ -61,16 +74,19 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   };
 
   useEffect(() => {
-    const ticket = ++latestQuery.current;
+    let active = true;
+    const retryRequested = lastRetry.current !== retry;
+    lastRetry.current = retry;
     if (!query) {
       setSearchState({ status: 'idle' });
       return;
     }
     setSearchState(state => (state.status === 'ready' ? state : { status: 'loading' }));
-    search(query).then(
-      result => { if (ticket === latestQuery.current) setSearchState({ status: 'ready', query, ...result }); },
-      () => { if (ticket === latestQuery.current) setSearchState({ status: 'error', query }); }
+    search(query, retryRequested).then(
+      result => { if (active) setSearchState({ status: 'ready', query, ...result }); },
+      () => { if (active) setSearchState({ status: 'error', query }); }
     );
+    return () => { active = false; };
   }, [query, retry]);
 
   const visibleHits = useMemo(() => {
@@ -81,6 +97,12 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
       return true;
     });
   }, [searchState, showFavorites, favorites, methodologyFilter]);
+
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    resultsList.current?.children[focusNext.current]?.querySelector('a')?.focus();
+    focusNext.current = null;
+  }, [limit]);
 
   const filteredTemplates = useMemo(() => {
     return templates
@@ -127,7 +149,10 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             <span className="results-count" role="status" aria-live="polite" aria-atomic="true">
               {searchState.status === 'idle' && `${filteredTemplates.length} of ${templates.length} templates`}
               {searchState.status === 'loading' && 'Searching…'}
-              {searchState.status === 'ready' && `${visibleHits.length} ${visibleHits.length === 1 ? 'result' : 'results'} for “${searchState.query}”`}
+              {searchState.status === 'ready' && (
+                `${visibleHits.length} ${visibleHits.length === 1 ? 'result' : 'results'} for “${searchState.query}”` +
+                (visibleHits.length > RESULT_LIMIT ? ` — showing ${Math.min(limit, visibleHits.length)}` : '')
+              )}
               {searchState.status === 'error' && 'Full search unavailable — showing title and description matches'}
             </span>
           </div>
@@ -145,7 +170,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                 maxLength={200}
                 autoComplete="off"
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                onChange={e => { setLimit(RESULT_LIMIT); setSearchTerm(e.target.value); }}
               />
             </div>
             
@@ -157,7 +182,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                 id="methodology-filter"
                 className="form-select"
                 value={methodologyFilter}
-                onChange={e => setMethodologyFilter(e.target.value)}
+                onChange={e => { setLimit(RESULT_LIMIT); setMethodologyFilter(e.target.value); }}
               >
                 {methodologies.map(m => (
                   <option key={m} value={m}>
@@ -171,7 +196,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
               <label className="form-label">Filter</label>
               <button
                 className={`btn ${showFavorites ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setShowFavorites(!showFavorites)}
+                onClick={() => { setLimit(RESULT_LIMIT); setShowFavorites(!showFavorites); }}
               >
                 {showFavorites ? '⭐ Favorites Only' : '📚 Show All'}
               </button>
@@ -194,8 +219,9 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
               <p>Every search word must appear in a template or guide. Try fewer or different words{showFavorites || methodologyFilter !== 'all' ? ', or clear the methodology and favorites filters' : ''}.</p>
             </div>
           ) : (
-            <ol className="search-results" aria-label="Search results">
-              {visibleHits.slice(0, RESULT_LIMIT).map(hit => (
+            <>
+            <ol id="search-results" ref={resultsList} className="search-results" aria-label="Search results">
+              {visibleHits.slice(0, limit).map(hit => (
                 <li key={hit.doc.id} className="template-card search-result">
                   <div className="template-card-header">
                     <h3 className="template-title">
@@ -214,7 +240,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                       </button>
                     )}
                   </div>
-                  {searchState.status === 'ready' && <Snippet hit={hit} terms={searchState.terms} />}
+                  {searchState.status === 'ready' && <Snippet hit={hit} snippetFor={searchState.snippetFor} />}
                   <div className="template-meta">
                     <span className="methodology-badge">{hit.doc.kind === 'template' ? '📄 Template' : '📘 Guide (GitHub source)'}</span>
                     <span className="search-path">{hit.doc.path}</span>
@@ -222,6 +248,13 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                 </li>
               ))}
             </ol>
+            {visibleHits.length > limit && (
+              <button className="btn btn-secondary" aria-controls="search-results" onClick={() => {
+                focusNext.current = limit;
+                setLimit(limit + RESULT_LIMIT);
+              }}>Show more results</button>
+            )}
+            </>
           )
         ) : filteredTemplates.length === 0 ? (
           <div style={{

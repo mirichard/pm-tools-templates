@@ -129,6 +129,58 @@ test('index load failure falls back to title search and recovers on retry', asyn
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('wrong-shape JSON shows fallback, then a repaired index distinguishes hits from no results', async ({ page }) => {
+  const postings = /\/search-index\/[^/]+\/p\d+\.json$/;
+  await page.route(postings, route => route.fulfill({ json: { risk: 'not-a-posting-array' } }));
+  await page.goto(HOME);
+  await page.getByLabel(/Search templates and guides/).fill('risk register');
+  await expect(page.getByRole('alert')).toContainText('Showing title and description matches');
+  await expect(page.locator('.template-grid').getByRole('link', { name: /risk register/i }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /No results/ })).toHaveCount(0);
+  await page.unroute(postings);
+  await page.getByRole('button', { name: 'Retry full search' }).click();
+  await expect(page.getByRole('list', { name: 'Search results' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await timedQuery(page, 'zzqnoneword');
+  await expect(page.getByRole('heading', { name: /No results/ })).toBeVisible();
+});
+
+test('invalid snippet displays a description and can be retried without losing ranked results', async ({ page }) => {
+  const snippets = /\/search-index\/[^/]+\/c\d+\.json$/;
+  await page.route(snippets, route => route.fulfill({ json: { invalid: 'not plain text' } }));
+  await page.goto(HOME);
+  await timedQuery(page, 'project charter template');
+  const charter = page.getByRole('list', { name: 'Search results' }).getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'Project Charter Template', exact: true }) });
+  await expect(charter.getByText('Search excerpt unavailable.')).toBeVisible();
+  await page.unroute(snippets);
+  await charter.getByRole('button', { name: /Retry excerpt/ }).click();
+  await expect(charter.locator('.search-snippet mark').first()).toBeVisible();
+});
+
+test('broad searches expose remaining results by keyboard without fetching hidden excerpts', async ({ page }) => {
+  const snippets = new Set<string>();
+  page.on('request', request => {
+    if (/\/search-index\/[^/]+\/c\d+\.json$/.test(request.url())) snippets.add(request.url());
+  });
+  await page.goto(HOME);
+  await timedQuery(page, 'project');
+  const rows = page.getByRole('list', { name: 'Search results' }).getByRole('listitem');
+  await expect(status(page)).toContainText('showing 20');
+  await expect(rows).toHaveCount(20);
+  await expect.poll(() => snippets.size).toBe(20);
+  const button = page.getByRole('button', { name: 'Show more results' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(40);
+  await expect(status(page)).toContainText('showing 40');
+  await expect(rows.nth(20).getByRole('heading').getByRole('link')).toBeFocused();
+  await page.getByLabel(/Methodology/).selectOption('agile');
+  expect(await rows.count()).toBeLessThanOrEqual(20);
+  await page.getByLabel(/Methodology/).selectOption('all');
+  await expect(rows).toHaveCount(20);
+});
+
 test('a redeploy that removes the cached index version is recovered transparently', async ({ page }) => {
   let metaRequests = 0;
   await page.route('**/search-index/meta.json', async route => {
