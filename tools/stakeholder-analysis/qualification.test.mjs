@@ -34,34 +34,34 @@ test('reports malformed output shape without exposing model text', () => {
     assert(!error.message.includes(output));
     return true;
   });
+});
 
-  test('limits generated quotes to bounded, verbatim source spans', () => {
-    const excerpt = 'Zoë supports the pilot; no changes.';
-    const choices = evidenceSchema(excerpt).properties.quote.enum;
-    assert(choices.includes('Zoë supports'));
-    assert(choices.includes('pilot; no changes.'));
-    assert(!choices.includes('Zoe supports'));
-    assert(!choices.includes('pilot no changes'));
-    assert(choices.every(quote => excerpt.includes(quote) && Buffer.byteLength(quote) <= 160));
-  });
+test('limits generated quotes to bounded, verbatim source spans', () => {
+  const excerpt = 'Zoë supports the pilot; no changes.';
+  const choices = evidenceSchema(excerpt).properties.quote.enum;
+  assert(choices.includes('Zoë supports'));
+  assert(choices.includes('pilot; no changes.'));
+  assert(!choices.includes('Zoe supports'));
+  assert(!choices.includes('pilot no changes'));
+  assert(choices.every(quote => excerpt.includes(quote) && Buffer.byteLength(quote) <= 160));
+});
 
-  test('output validation enforces the same 12-word, 160-byte, whole-word quote bounds', () => {
-    const words = Array.from({ length: 13 }, (_, i) => `w${i}`);
-    const long = { ...example, excerpt: words.join(' ') };
-    const pass = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), long);
-    assert.equal(pass(words.slice(0, 12).join(' ')).quote, words.slice(0, 12).join(' '));
-    assert.throws(() => pass(words.join(' ')), /exceeds 12 words \(13\)/);
+test('output validation enforces the same 12-word, 160-byte, whole-word quote bounds', () => {
+  const words = Array.from({ length: 13 }, (_, i) => `w${i}`);
+  const long = { ...example, excerpt: words.join(' ') };
+  const pass = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), long);
+  assert.equal(pass(words.slice(0, 12).join(' ')).quote, words.slice(0, 12).join(' '));
+  assert.throws(() => pass(words.join(' ')), /exceeds 12 words \(13\)/);
 
-    const wide = { ...example, excerpt: `${'é'.repeat(70)} ${'ü'.repeat(11)} end` };
-    const bytes = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), wide);
-    assert.equal(Buffer.byteLength(`${'é'.repeat(70)} ${'ü'.repeat(9)}`), 159);
-    assert.throws(() => bytes(`${'é'.repeat(70)} ${'ü'.repeat(11)}`), /exceeds 160 UTF-8 bytes \(163\)/);
-    assert.throws(() => bytes(`${'é'.repeat(70)} ${'ü'.repeat(5)}`), /whole-word/);
+  const wide = { ...example, excerpt: `${'é'.repeat(70)} ${'ü'.repeat(11)} end` };
+  const bytes = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), wide);
+  assert.equal(Buffer.byteLength(`${'é'.repeat(70)} ${'ü'.repeat(9)}`), 159);
+  assert.throws(() => bytes(`${'é'.repeat(70)} ${'ü'.repeat(11)}`), /exceeds 160 UTF-8 bytes \(163\)/);
+  assert.throws(() => bytes(`${'é'.repeat(70)} ${'ü'.repeat(5)}`), /whole-word/);
 
-    const partial = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), example);
-    assert.throws(() => partial('oë supports'), /whole-word/);
-    assert.throws(() => partial('Zoë supports '), /whole-word/);
-  });
+  const partial = q => validateOutput(JSON.stringify({ sentiment: 'neutral', stance: 'none', quote: q }), example);
+  assert.throws(() => partial('oë supports'), /whole-word/);
+  assert.throws(() => partial('Zoë supports '), /whole-word/);
 });
 
 test('extracts only assistant content from the pinned runtime transcript envelope', () => {
