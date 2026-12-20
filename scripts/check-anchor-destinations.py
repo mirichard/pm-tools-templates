@@ -5,6 +5,11 @@ A heading-like anchor is an explicit ID/name that uniquely matches a visible
 heading using the repository's historical normalized slug convention. Other
 aliases (including compatibility anchors) require human interpretation. This
 uses CommonMark plus selected GFM extensions, not GitHub's exact sanitizer.
+
+Relative link destinations (href/src) are also resolved against tracked files:
+a missing file or directory, a path escaping the repository, or a fragment that
+matches no heading or explicit ID in a Markdown target is reported. Scheme,
+protocol-relative and root-absolute links are not resolved.
 """
 
 import argparse
@@ -13,9 +18,11 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import posixpath
 import re
 import subprocess
 import sys
+from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
@@ -181,6 +188,82 @@ def analyze(markdown):
     return headings, ids, status, issues
 
 
+def github_slug(title):
+    # GitHub keeps word characters, hyphens and spaces, then maps spaces to hyphens.
+    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+
+
+def rendered(markdown):
+    return RenderedDocument(RENDERER.render(markdown))
+
+
+def link_destinations(doc):
+    for node in doc.elements:
+        attr = {"a": "href", "img": "src"}.get(node.tag)
+        value = dict(node.attrs).get(attr) if attr else None
+        if value and value.strip() and not hidden(node):
+            yield value.strip()
+
+
+def fragment_ids(doc):
+    """Case-insensitive targets: explicit IDs plus GitHub and historic heading slugs."""
+    found, seen = set(), Counter()
+    for node in doc.elements:
+        if hidden(node):
+            continue
+        found.update(value.lower() for value in explicit_ids(node))
+        if node.tag in HEADINGS:
+            title = heading_text(node)
+            for base in {github_slug(title), slug(title)} - {""}:
+                found.add(base if not seen[base] else f"{base}-{seen[base]}")
+                seen[base] += 1
+    return found
+
+
+class Tree:
+    """Tracked files in the working tree, or in a base commit."""
+    def __init__(self, root, base=None):
+        self.root, self.base, self.cache = root, base, {}
+        command = ["ls-tree", "-r", "--name-only", "-z", base] if base else ["ls-files", "-z"]
+        listing = subprocess.check_output(["git", "-C", str(root), *command]).decode("utf-8")
+        self.files = set(listing.split("\0")) - {""}
+        self.dirs = {""}
+        for path in self.files:
+            while (path := posixpath.dirname(path)) not in self.dirs:
+                self.dirs.add(path)
+
+    def read(self, path):
+        return git_read(self.root, self.base, path) if self.base else (self.root / path).read_text(encoding="utf-8")
+
+    def fragments(self, path):
+        if path not in self.cache:
+            self.cache[path] = fragment_ids(rendered(self.read(path)))
+        return self.cache[path]
+
+
+def link_findings(path, doc, tree):
+    findings = Counter()
+    for href in link_destinations(doc):
+        url = urlsplit(href)
+        if url.scheme or url.netloc or url.path.startswith("/"):
+            continue
+        target = path
+        if url.path:
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), unquote(url.path)))
+            if target == ".." or target.startswith("../"):
+                findings[(href, "link-outside-repository")] += 1
+                continue
+            target = "" if target == "." else target
+            if target not in tree.files and target not in tree.dirs:
+                findings[(href, "link-missing-target")] += 1
+                continue
+        fragment = unquote(url.fragment).lower().removeprefix("user-content-")
+        if (fragment and target in tree.files and target.lower().endswith(".md")
+                and "plain=1" not in url.query and fragment not in tree.fragments(target)):
+            findings[(href, "link-missing-fragment")] += 1
+    return findings
+
+
 def tracked_markdown(root):
     result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], check=True, capture_output=True)
     paths = set(result.stdout.decode("utf-8").split("\0"))
@@ -204,12 +287,25 @@ def check(root, base=None, strict=False, report=None):
     if not paths:
         raise ValueError("no tracked Markdown files found")
     previous = base_paths(root, base) if base else set()
+    current_tree = Tree(root)
+    base_tree = Tree(root, base) if base else None
+    link_issues = []
     issues = []
     regressions = []
     ambiguous = Counter()
     for path in paths:
         markdown = (root / path).read_text(encoding="utf-8")
         headings, ids, status, current = analyze(markdown)
+        links = link_findings(path, rendered(markdown), current_tree)
+        old_links = Counter()
+        if base and links and path in previous:
+            old_links = link_findings(path, rendered(git_read(root, base, path)), base_tree)
+        for (href, kind), count in links.items():
+            finding = {"path": path, "id": href, "kind": kind,
+                       "detail": f"{count} rendered link(s) to an unresolved tracked destination"}
+            link_issues.append(finding)
+            if strict or (base and count > old_links[(href, kind)]):
+                regressions.append(finding)
         ambiguous.update(s for s in status.values() if s in {"unmatched", "ambiguous"})
         old = {}
         if base and path in previous:
@@ -234,15 +330,18 @@ def check(root, base=None, strict=False, report=None):
             if strict or (base and (prior is None or worsened_duplicate)):
                 regressions.append(finding)
     summary = {"files_checked": len(paths), "issues": len(issues), "regressions": len(regressions),
-               "unmatched_aliases": ambiguous["unmatched"], "ambiguous_aliases": ambiguous["ambiguous"]}
+               "unmatched_aliases": ambiguous["unmatched"], "ambiguous_aliases": ambiguous["ambiguous"],
+               "broken_links": len(link_issues)}
     print(json.dumps(summary, ensure_ascii=False))
     for row in regressions:
-        print(f"FAIL {row['path']} #{row['id']}: {row['kind']}; {row['detail']}")
+        target = row["id"] if row["kind"].startswith("link-") else f"#{row['id']}"
+        print(f"FAIL {row['path']} {target}: {row['kind']}; {row['detail']}")
     if report:
-        report.write_text(json.dumps({"summary": summary, "issues": issues, "regressions": regressions},
+        report.write_text(json.dumps({"summary": summary, "issues": issues, "link_issues": link_issues,
+                                     "regressions": regressions},
                                      ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if not base and not strict:
-        print("Audit-only: existing placement findings reported; no regression comparison performed.")
+        print("Audit-only: existing placement and link findings reported; no regression comparison performed.")
     return int(bool(regressions))
 
 
