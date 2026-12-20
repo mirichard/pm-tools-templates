@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { runOne, validateOutput } from './run-dev-smoke.mjs';
+
+const example = {
+  id: 'DEV99',
+  date: '2026-07-14',
+  target: 'community pilot',
+  excerpt: 'Zoë supports the community pilot.'
+};
+
+test('requires supported labels and anchors an exact UTF-8 quote to its source bytes', () => {
+  const result = validateOutput(JSON.stringify({
+    sentiment: 'positive', stance: 'support', quote: 'Zoë supports'
+  }), example);
+  assert.deepEqual([result.startByte, result.endByte], [0, Buffer.byteLength('Zoë supports')]);
+  assert.throws(() => validateOutput('{"sentiment":"positive","stance":"support","quote":"Zoë supports","invented":"x"}', example),
+    /Unexpected model output fields/);
+  assert.throws(() => validateOutput('{"sentiment":"positive","stance":"unknown","quote":"Zoë"}', example),
+    /Invalid stance label/);
+  assert.throws(() => validateOutput('{"sentiment":"positive","stance":"support","quote":"Zoë agrees"}', example),
+    /not an exact source substring/);
+  assert.throws(() => validateOutput('not JSON', example), /not valid JSON/);
+});
+
+test('rejects a failed local runtime without returning a success-shaped result', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-fail-'));
+  const runtime = join(directory, 'fail');
+  try {
+    await writeFile(runtime, '#!/bin/sh\nexit 17\n', { mode: 0o700 });
+    await assert.rejects(runOne({ runtime, model: '/synthetic/model.gguf', example }), /Local inference exited/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('accepts a valid synthetic runtime response and records source-derived metadata', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-valid-'));
+  const runtime = join(directory, 'emit');
+  try {
+    const source = `#!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+const target = args[args.indexOf('--output-file') + 1];
+writeFileSync(target, JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}));
+`;
+    await writeFile(runtime, source, { mode: 0o700 });
+    const result = await runOne({ runtime, model: '/synthetic/model.gguf', example });
+    assert.deepEqual([result.startByte, result.endByte], [0, Buffer.byteLength('Zoë supports')]);
+    assert.equal(result.date, example.date);
+    assert.equal(result.target, example.target);
+    assert.equal(result.sentiment, 'positive');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('kills a timed-out inference process and reports failure', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-timeout-'));
+  const runtime = join(directory, 'sleep');
+  try {
+    await writeFile(runtime, '#!/bin/sh\nsleep 2\n', { mode: 0o700 });
+    await assert.rejects(runOne({ runtime, model: '/synthetic/model.gguf', example, timeoutMs: 50 }),
+      /Local inference exited/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

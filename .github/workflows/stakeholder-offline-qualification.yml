@@ -1,0 +1,103 @@
+name: Stakeholder Offline Model Qualification
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/stakeholder-offline-qualification.yml"
+      - "tools/stakeholder-analysis/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stakeholder-offline-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-model-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Require the documented qualification hardware
+        shell: bash
+        run: |
+          set -euo pipefail
+          cpus=$(nproc)
+          memory_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+          free_kib=$(df --output=avail -k "$RUNNER_TEMP" | tail -n 1 | tr -d ' ')
+          printf 'CPU cores: %s\nRAM: %s KiB\nFree disk: %s KiB\n' "$cpus" "$memory_kib" "$free_kib"
+          test "$cpus" -ge 4
+          test "$memory_kib" -ge 8388608
+          test "$free_kib" -ge 2097152
+
+      - name: Test the qualification harness
+        run: node --test tools/stakeholder-analysis/*.test.mjs
+
+      - name: Download and verify pinned local CPU runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/llama-b13549"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 180 \
+            https://github.com/ggml-org/llama.cpp/releases/download/b13549/llama-b13549-bin-ubuntu-x64.tar.gz \
+            -o "$dir/runtime.tar.gz"
+          echo "048e3f1e8403502d3086d53c08e55ecde4bbe07d3ca92f891af8829be355db97  $dir/runtime.tar.gz" | sha256sum --check
+          tar --no-same-owner --no-same-permissions -xzf "$dir/runtime.tar.gz" -C "$dir"
+          runtime=$(find "$dir" -type f -name llama-cli -print -quit)
+          test -n "$runtime"
+          "$runtime" --version | tee "$dir/version.txt"
+          grep -Fq 'build 13549, commit 3b72f5d93' "$dir/version.txt"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            https://raw.githubusercontent.com/ggml-org/llama.cpp/3b72f5d9390999bf31b2484505f71a2c08d704c5/LICENSE \
+            -o "$dir/LICENSE"
+          grep -Fq 'MIT License' "$dir/LICENSE"
+          echo "LLAMA_CLI=$runtime" >> "$GITHUB_ENV"
+
+      - name: Download and verify the approved Qwen model and license
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qwen2.5-pinned"
+          mkdir -p "$dir"
+          revision=dd26da440ef0330c47919d1ecae0966d24022222
+          model="$dir/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+          base="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/$revision"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 900 \
+            "$base/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true" -o "$model"
+          test "$(stat --format=%s "$model")" = 1117320736
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $model" | sha256sum --check
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$base/LICENSE" -o "$dir/LICENSE"
+          grep -Fq 'Apache License' "$dir/LICENSE"
+          grep -Fq 'Version 2.0' "$dir/LICENSE"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$base/README.md" -o "$dir/README.md"
+          grep -Eiq 'license:.*apache-2\.0' "$dir/README.md"
+          echo "QUALIFICATION_MODEL=$model" >> "$GITHUB_ENV"
+
+      - name: Run synthetic development smoke inference with networking disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE \
+            unshare --net -- bash -euo pipefail -c '
+            ip link set lo up
+            test "$(ip -o link show up | awk -F": " "{print \$2}" | sed "s/@.*//")" = lo
+            test -z "$(ip route show)"
+            test -z "$(ip -6 route show)"
+            printf "Inference network namespace: loopback only; IPv4 and IPv6 routes absent.\n"
+            node tools/stakeholder-analysis/run-dev-smoke.mjs \
+              --runtime "$LLAMA_CLI" \
+              --model "$QUALIFICATION_MODEL" \
+              --output "$RUNNER_TEMP/dev-smoke-results.json"
+          '
+
+      - name: Verify the runner has no test artifact to publish
+        run: |
+          test -s "$RUNNER_TEMP/dev-smoke-results.json"
+          echo "Synthetic development smoke completed. Model bytes, prompts and predictions are not uploaded or cached."

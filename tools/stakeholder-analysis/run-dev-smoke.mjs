@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const examplesPath = join(root, 'tools/stakeholder-analysis/development-excerpts.json');
+const labels = {
+  sentiment: ['positive', 'neutral', 'negative', 'mixed', 'uncertain'],
+  stance: ['support', 'oppose', 'conditional', 'none', 'uncertain']
+};
+const schema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sentiment', 'stance', 'quote'],
+  properties: {
+    sentiment: { type: 'string', enum: labels.sentiment },
+    stance: { type: 'string', enum: labels.stance },
+    quote: { type: 'string', minLength: 1 }
+  }
+};
+const systemPrompt = [
+  'Classify only the stated target in the supplied synthetic excerpt.',
+  'Sentiment labels: positive, neutral, negative, mixed, uncertain.',
+  'Stance labels: support, oppose, conditional, none, uncertain.',
+  'Use uncertain when the excerpt is ambiguous, sarcastic, hearsay, insufficient, or has no clear author position.',
+  'Do not infer a position from quoted third-party speech. Conditional support is conditional.',
+  'Return a short exact, contiguous source quotation. Do not invent dates, targets, evidence, identities, or facts.',
+  'This is a non-actionable development smoke check, not an assessment of any real person.'
+].join(' ');
+
+export function validateOutput(text, example) {
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch {
+    throw new Error('Model output is not valid JSON.');
+  }
+  assert(result && typeof result === 'object' && !Array.isArray(result), 'Expected one JSON object.');
+  assert.deepEqual(Object.keys(result).sort(), ['quote', 'sentiment', 'stance'], 'Unexpected model output fields.');
+  assert(labels.sentiment.includes(result.sentiment), 'Invalid sentiment label.');
+  assert(labels.stance.includes(result.stance), 'Invalid stance label.');
+  assert.equal(typeof result.quote, 'string', 'Source quote must be text.');
+  assert(result.quote.length > 0 && example.excerpt.includes(result.quote), 'Quoted evidence is not an exact source substring.');
+  const start = example.excerpt.indexOf(result.quote);
+  const startByte = Buffer.byteLength(example.excerpt.slice(0, start), 'utf8');
+  const endByte = startByte + Buffer.byteLength(result.quote, 'utf8');
+  assert(Buffer.from(result.quote).equals(Buffer.from(example.excerpt).subarray(startByte, endByte)),
+    'UTF-8 source byte anchors do not match the quote.');
+  return { ...result, date: example.date, target: example.target, startByte, endByte };
+}
+
+function peakRssBytes(pid) {
+  return readFile(`/proc/${pid}/status`, 'utf8').then(text => {
+    const match = text.match(/^VmRSS:\s+(\d+)\s+kB$/m);
+    return match ? Number(match[1]) * 1024 : 0;
+  }).catch(() => 0);
+}
+
+export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-dev-smoke-'));
+  const promptFile = join(directory, 'prompt.txt');
+  const outputFile = join(directory, 'result.json');
+  const prompt = [
+    `Target: ${example.target}`,
+    `Observation date: ${example.date}`,
+    `Synthetic excerpt: ${JSON.stringify(example.excerpt)}`,
+    'Return exactly one JSON object that matches the required schema.'
+  ].join('\n');
+  await writeFile(promptFile, prompt, { mode: 0o600 });
+  const args = [
+    '--model', model,
+    '--file', promptFile,
+    '--system-prompt', systemPrompt,
+    '--json-schema', JSON.stringify(schema),
+    '--seed', '42',
+    '--temperature', '0',
+    '--threads', '4',
+    '--ctx-size', '2048',
+    '--predict', '192',
+    '--no-display-prompt',
+    '--no-show-timings',
+    '--log-disable',
+    '--simple-io',
+    '--single-turn',
+    '--output-file', outputFile
+  ];
+  const started = performance.now();
+  let maxRss = 0;
+  try {
+    const { code, signal, stderr } = await new Promise((resolvePromise, rejectPromise) => {
+      const child = spawn(runtime, args, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        detached: process.platform !== 'win32',
+        env: { ...process.env, HF_HUB_OFFLINE: '1' }
+      });
+      let errorText = '';
+      let sampler;
+      let timer;
+      let forceTimer;
+      const cleanup = () => {
+        clearInterval(sampler);
+        clearTimeout(timer);
+        clearTimeout(forceTimer);
+      };
+      const terminateGroup = signal => {
+        try {
+          if (process.platform !== 'win32') process.kill(-child.pid, signal);
+          else child.kill(signal);
+        } catch (error) {
+          if (error.code !== 'ESRCH') throw error;
+        }
+      };
+      child.stderr.on('data', chunk => {
+        errorText += chunk.toString();
+        if (errorText.length > 8192) errorText = errorText.slice(-8192);
+      });
+      sampler = setInterval(async () => { maxRss = Math.max(maxRss, await peakRssBytes(child.pid)); }, 200);
+      timer = setTimeout(() => {
+        terminateGroup('SIGTERM');
+        forceTimer = setTimeout(() => terminateGroup('SIGKILL'), 2_000);
+      }, timeoutMs);
+      child.once('error', error => {
+        cleanup();
+        rejectPromise(new Error(`Unable to start the pinned local runtime: ${error.message}`));
+      });
+      child.once('close', (code, signal) => {
+        cleanup();
+        resolvePromise({ code, signal, stderr: errorText });
+      });
+    });
+    const elapsedMs = Math.round(performance.now() - started);
+    if (code !== 0) throw new Error(`Local inference exited (${signal || code}); diagnostics: ${stderr.slice(-1000)}`);
+    const raw = await readFile(outputFile, 'utf8');
+    const result = validateOutput(raw.trim(), example);
+    return { id: example.id, ...result, elapsedMs, maxRssBytes: maxRss };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+function parseArgs(argv) {
+  const result = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const key = argv[i];
+    if (!['--runtime', '--model', '--output'].includes(key) || !argv[i + 1] || argv[i + 1].startsWith('--')) {
+      throw new Error(`Invalid arguments near ${key}.`);
+    }
+    result[key.slice(2)] = argv[++i];
+  }
+  for (const key of ['runtime', 'model', 'output']) assert(result[key], `Missing --${key}.`);
+  return result;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const examples = JSON.parse(await readFile(examplesPath, 'utf8'));
+  assert(Array.isArray(examples) && examples.length >= 8, 'Expected the frozen development smoke set.');
+  const ids = new Set();
+  for (const example of examples) {
+    assert.match(example.id, /^DEV\d{2}$/);
+    assert(!ids.has(example.id), 'Duplicate development example ID.');
+    ids.add(example.id);
+    assert.match(example.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert(example.target && example.excerpt && Buffer.byteLength(example.excerpt, 'utf8') <= 4096);
+  }
+  const results = [];
+  for (const example of examples) results.push(await runOne({ ...args, example }));
+  const times = results.map(row => row.elapsedMs).sort((a, b) => a - b);
+  const p95Ms = times[Math.ceil(times.length * 0.95) - 1];
+  const summary = {
+    examples: results.length,
+    validStructuredOutputs: results.length,
+    exactSourceQuotes: results.filter(row => row.startByte >= 0 && row.endByte > row.startByte).length,
+    p95Ms,
+    maxMs: times.at(-1),
+    peakChildRssBytes: Math.max(...results.map(row => row.maxRssBytes)),
+    developmentLabels: Object.fromEntries(Object.keys(labels).map(axis =>
+      [axis, Object.fromEntries([...new Set(results.map(row => row[axis]))].map(label =>
+        [label, results.filter(row => row[axis] === label).length]))]))
+  };
+  assert(summary.validStructuredOutputs === examples.length, 'Incomplete model outputs.');
+  assert(summary.exactSourceQuotes === examples.length, 'Some model outputs lack exact source quotes.');
+  assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Development inference exceeded the proposed latency gates.');
+  await writeFile(args.output, `${JSON.stringify({ summary, results }, null, 2)}\n`, { mode: 0o600 });
+  process.stdout.write(`${JSON.stringify(summary)}\n`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => {
+    process.stderr.write(`Offline synthetic qualification smoke failed: ${error.message}\n`);
+    process.exitCode = 1;
+  });
+}
