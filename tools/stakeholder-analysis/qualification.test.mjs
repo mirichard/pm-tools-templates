@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { extractAssistantOutput, runOne, validateOutput } from './run-dev-smoke.mjs';
 
 const example = {
@@ -46,20 +44,6 @@ test('extracts only assistant content from the pinned runtime transcript envelop
     error => !error.message.includes(prompt));
   assert.throws(() => extractAssistantOutput(`User:\n${prompt}\n\nAssistant:\n[Start thinking]\nprivate text`, prompt),
     error => !error.message.includes('private text'));
-});
-
-test('fails closed when the private qualification prompt secret is missing', () => {
-  const env = { ...process.env };
-  delete env.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT;
-  const result = spawnSync(process.execPath, [
-    fileURLToPath(new URL('./run-dev-smoke.mjs', import.meta.url)),
-    '--runtime', '/missing/runtime',
-    '--model', '/missing/model',
-    '--output', '/tmp/unused-qualification-output.json'
-  ], { encoding: 'utf8', env });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Missing required STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT secret/);
-  assert.doesNotMatch(result.stderr, /\/missing\/runtime|\/missing\/model/);
 });
 
 test('requires uncertainty on the axes marked for mandatory abstention', () => {

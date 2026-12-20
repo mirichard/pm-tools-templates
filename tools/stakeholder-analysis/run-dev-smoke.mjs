@@ -22,6 +22,24 @@ const schema = {
     quote: { type: 'string', minLength: 1 }
   }
 };
+const systemPrompt = [
+  'Classify only the stated author\'s own sentiment and stance toward the supplied target, using only the supplied synthetic excerpt.',
+  'Sentiment: positive is clearly favorable; neutral is clearly neither favorable nor unfavorable; negative is clearly unfavorable; mixed is clearly both; uncertain means the excerpt does not establish the author\'s evaluative tone.',
+  'Stance: support is clear favor; oppose is clear rejection; conditional is support or opposition only if a stated condition holds; none means the author explicitly has no position; uncertain means the excerpt does not establish the author\'s position.',
+  'Classify sentiment and stance independently. Negative emotion is not automatically opposition, and support is not automatically positive sentiment.',
+  'Apply abstention overrides before selecting other labels. Sarcasm, irony, rhetorical wording, or a rhetorical tag question without clarifying context requires uncertain sentiment and uncertain stance; never infer support from sarcastic praise.',
+  'A quoted or reported third-party opinion is not the author\'s position. Without clear author endorsement or rejection, stance is uncertain. Without a clear author reaction, sentiment is uncertain.',
+  'Explicit indecision, not knowing, or needing more information requires uncertain stance. It also requires uncertain sentiment unless the author separately expresses clear favorable or unfavorable emotion.',
+  'Do not use neutral or none to mean missing evidence. If the excerpt does not clearly establish the axis, use uncertain.',
+  'Synthetic examples; follow the labels and use only a quote from the current input:',
+  'Target: evening service. Excerpt: "That timetable is simply marvelous, isn\'t it?" Output: {"sentiment":"uncertain","stance":"uncertain","quote":"marvelous, isn\'t it?"}',
+  'Target: library hours. Excerpt: "A neighbor opposes the change. I have not decided what I think." Output: {"sentiment":"uncertain","stance":"uncertain","quote":"I have not decided"}',
+  'Target: repair plan. Excerpt: "I do not know whether it will work; we need the inspection first." Output: {"sentiment":"uncertain","stance":"uncertain","quote":"I do not know"}',
+  'Target: garden access. Excerpt: "I dislike the noise, but I support keeping the garden open." Output: {"sentiment":"mixed","stance":"support","quote":"I support keeping the garden open"}',
+  'Never reuse example quotations. For the current excerpt, return one short, exact, contiguous source quotation. Do not invent dates, targets, evidence, identities, or facts.',
+  'Return exactly one JSON object matching the required schema; no reasoning, extra fields, markdown, or commentary. This is a non-actionable development check, not an assessment of any real person.'
+].join('\n');
+
 export function validateOutput(text, example) {
   let result;
   try {
@@ -195,9 +213,6 @@ function parseArgs(argv) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const systemPrompt = process.env.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT;
-  assert(typeof systemPrompt === 'string' && systemPrompt.trim(),
-    'Missing required STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT secret.');
   const examples = JSON.parse(await readFile(examplesPath, 'utf8'));
   assert(Array.isArray(examples) && examples.length >= 8, 'Expected the frozen development smoke set.');
   const ids = new Set();
