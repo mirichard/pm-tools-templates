@@ -65,6 +65,18 @@ export function validateOutput(text, example) {
   return { ...result, date: example.date, target: example.target, startByte, endByte };
 }
 
+export function extractAssistantOutput(transcript, prompt) {
+  const prefix = `User:\n${prompt}\n\nAssistant:\n`;
+  if (!transcript.startsWith(prefix)) {
+    throw new Error(`Runtime transcript did not match the expected assistant boundary (bytes=${Buffer.byteLength(transcript)}).`);
+  }
+  const output = transcript.slice(prefix.length);
+  if (output.includes('[Start thinking]') || output.includes('[End thinking]')) {
+    throw new Error(`Model output included a reasoning block (bytes=${Buffer.byteLength(output)}).`);
+  }
+  return output.trim();
+}
+
 function peakRssBytes(pid) {
   return readFile(`/proc/${pid}/status`, 'utf8').then(text => {
     const match = text.match(/^VmRSS:\s+(\d+)\s+kB$/m);
@@ -106,13 +118,13 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
   const started = performance.now();
   let maxRss = 0;
   try {
-    const { code, signal, stderr } = await new Promise((resolvePromise, rejectPromise) => {
+    const { code, signal, stderrBytes } = await new Promise((resolvePromise, rejectPromise) => {
       const child = spawn(runtime, args, {
         stdio: ['ignore', 'ignore', 'pipe'],
         detached: process.platform !== 'win32',
         env: { ...process.env, HF_HUB_OFFLINE: '1' }
       });
-      let errorText = '';
+      let stderrBytes = 0;
       let sampler;
       let timer;
       let forceTimer;
@@ -130,8 +142,7 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
         }
       };
       child.stderr.on('data', chunk => {
-        errorText += chunk.toString();
-        if (errorText.length > 8192) errorText = errorText.slice(-8192);
+        stderrBytes += chunk.length;
       });
       sampler = setInterval(async () => { maxRss = Math.max(maxRss, await peakRssBytes(child.pid)); }, 200);
       timer = setTimeout(() => {
@@ -144,13 +155,13 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
       });
       child.once('close', (code, signal) => {
         cleanup();
-        resolvePromise({ code, signal, stderr: errorText });
+        resolvePromise({ code, signal, stderrBytes });
       });
     });
     const elapsedMs = Math.round(performance.now() - started);
-    if (code !== 0) throw new Error(`Local inference exited (${signal || code}); diagnostics: ${stderr.slice(-1000)}`);
-    const raw = await readFile(outputFile, 'utf8');
-    const result = validateOutput(raw.trim(), example);
+    if (code !== 0) throw new Error(`Local inference exited (${signal || code}); captured stderr bytes: ${stderrBytes}.`);
+    const transcript = await readFile(outputFile, 'utf8');
+    const result = validateOutput(extractAssistantOutput(transcript, prompt), example);
     return { id: example.id, ...result, elapsedMs, maxRssBytes: maxRss };
   } finally {
     await rm(directory, { recursive: true, force: true });

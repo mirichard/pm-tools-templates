@@ -3,7 +3,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { runOne, validateOutput } from './run-dev-smoke.mjs';
+import { extractAssistantOutput, runOne, validateOutput } from './run-dev-smoke.mjs';
 
 const example = {
   id: 'DEV99',
@@ -34,6 +34,16 @@ test('reports malformed output shape without exposing model text', () => {
     assert(!error.message.includes(output));
     return true;
   });
+});
+
+test('extracts only assistant content from the pinned runtime transcript envelope', () => {
+  const prompt = 'synthetic-only-prompt';
+  const response = '{"sentiment":"positive","stance":"support","quote":"Zoë supports"}';
+  assert.equal(extractAssistantOutput(`User:\n${prompt}\n\nAssistant:\n${response}\n\n`, prompt), response);
+  assert.throws(() => extractAssistantOutput(`User:\nother prompt\n\nAssistant:\n${response}`, prompt),
+    error => !error.message.includes(prompt));
+  assert.throws(() => extractAssistantOutput(`User:\n${prompt}\n\nAssistant:\n[Start thinking]\nprivate text`, prompt),
+    error => !error.message.includes('private text'));
 });
 
 test('requires uncertainty on the axes marked for mandatory abstention', () => {
@@ -69,8 +79,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const schema = JSON.parse(readFileSync(args[args.indexOf('--json-schema-file') + 1], 'utf8'));
 if (schema.type !== 'object' || !schema.required.includes('quote')) process.exit(19);
+const prompt = readFileSync(args[args.indexOf('--file') + 1], 'utf8');
 const target = args[args.indexOf('--output-file') + 1];
-writeFileSync(target, JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}));
+writeFileSync(target, 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
+  JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}) + '\\n\\n');
 `;
     await writeFile(runtime, source, { mode: 0o700 });
     const result = await runOne({ runtime, model: '/synthetic/model.gguf', example });
