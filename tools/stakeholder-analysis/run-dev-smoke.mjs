@@ -95,13 +95,27 @@ export function extractAssistantOutput(transcript, prompt) {
 
 function peakRssBytes(pid) {
   return readFile(`/proc/${pid}/status`, 'utf8').then(text => {
-    const match = text.match(/^VmRSS:\s+(\d+)\s+kB$/m);
-    assert(match, 'Local runtime RSS was not present in /proc status.');
+    const match = text.match(/^VmHWM:\s+(\d+)\s+kB$/m);
+    if (!match && /^State:\s+[ZX]\b/m.test(text)) return 0;
+    assert(match, 'Local runtime peak RSS was not present in /proc status.');
     return Number(match[1]) * 1024;
   }).catch(error => {
     if (error.code === 'ENOENT') return 0;
     throw error;
   });
+}
+
+export function evidenceSchema(excerpt) {
+  const words = [...excerpt.matchAll(/\S+/gu)];
+  const quotes = new Set();
+  for (const [index, first] of words.entries()) {
+    for (const last of words.slice(index, index + 12)) {
+      const quote = excerpt.slice(first.index, last.index + last[0].length);
+      if (Buffer.byteLength(quote) <= 160) quotes.add(quote);
+    }
+  }
+  assert(quotes.size, 'Source excerpt has no bounded quotation candidates.');
+  return { ...schema, properties: { ...schema.properties, quote: { type: 'string', enum: [...quotes] } } };
 }
 
 export async function runOne({ runtime, model, example, systemPrompt, timeoutMs = 60_000 }) {
@@ -116,8 +130,6 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
     `Synthetic excerpt: ${JSON.stringify(example.excerpt)}`,
     'Return exactly one JSON object that matches the required schema.'
   ].join('\n');
-  await writeFile(promptFile, prompt, { mode: 0o600 });
-  await writeFile(schemaFile, JSON.stringify(schema), { mode: 0o600 });
   const args = [
     '--model', model,
     '--file', promptFile,
@@ -136,10 +148,12 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
     '--single-turn',
     '--output-file', outputFile
   ];
-  const started = performance.now();
   let maxRss = 0;
   let timedOut = false;
   try {
+    await writeFile(promptFile, prompt, { mode: 0o600 });
+    await writeFile(schemaFile, JSON.stringify(evidenceSchema(example.excerpt)), { mode: 0o600 });
+    const started = performance.now();
     const { code, signal, stderrBytes, sampleError } = await new Promise((resolvePromise, rejectPromise) => {
       const child = spawn(runtime, args, {
         stdio: ['ignore', 'ignore', 'pipe'],
@@ -151,6 +165,7 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
       let timer;
       let forceTimer;
       let sampleError;
+      let sample;
       const cleanup = () => {
         clearInterval(sampler);
         clearTimeout(timer);
@@ -164,13 +179,16 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
           if (error.code !== 'ESRCH') throw error;
         }
       };
+      const forceStop = () => {
+        terminateGroup('SIGTERM');
+        forceTimer ??= setTimeout(() => terminateGroup('SIGKILL'), 2_000);
+      };
       child.stderr.on('data', chunk => {
         stderrBytes += chunk.length;
       });
       timer = setTimeout(() => {
         timedOut = true;
-        terminateGroup('SIGTERM');
-        forceTimer = setTimeout(() => terminateGroup('SIGKILL'), 2_000);
+        forceStop();
       }, timeoutMs);
       child.once('error', error => {
         cleanup();
@@ -178,15 +196,17 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
       });
       child.once('close', (code, signal) => {
         cleanup();
-        resolvePromise({ code, signal, stderrBytes, sampleError });
+        Promise.resolve(sample).then(() => resolvePromise({ code, signal, stderrBytes, sampleError }));
       });
       sampler = setInterval(() => {
-        if (sampleError) return;
-        peakRssBytes(child.pid).then(bytes => {
+        if (sample || sampleError) return;
+        sample = peakRssBytes(child.pid).then(bytes => {
           maxRss = Math.max(maxRss, bytes);
         }).catch(error => {
           sampleError = error;
-          terminateGroup('SIGTERM');
+          if (child.exitCode === null && child.signalCode === null) forceStop();
+        }).finally(() => {
+          sample = undefined;
         });
       }, 200);
     });
@@ -277,7 +297,7 @@ export async function evaluateExamples(examples, { runtime, model, timeoutMs }) 
   };
   assert(summary.validStructuredOutputs === examples.length, 'Incomplete model outputs.');
   assert(summary.exactSourceQuotes === examples.length, 'Some model outputs lack exact source quotes.');
-  assert(summary.peakChildRssBytes > 0, 'Unable to record peak child RSS.');
+  assert(results.every(row => row.maxRssBytes > 0), 'Unable to record peak child RSS for every excerpt.');
   assert(summary.requiredAbstentionsPassed === summary.requiredAbstentionsTotal, 'A mandatory synthetic abstention failed.');
   assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Inference exceeded the latency gates.');
   assert(Number.isSafeInteger(summary.hostMemoryBytes) && summary.peakChildRssBytes < summary.hostMemoryBytes,

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { evaluateExamples, extractAssistantOutput, runOne, validateExamples, validateOutput, writeEvaluation } from './run-dev-smoke.mjs';
+import { evidenceSchema, evaluateExamples, extractAssistantOutput, runOne, validateExamples, validateOutput, writeEvaluation } from './run-dev-smoke.mjs';
 
 const example = {
   id: 'DEV99',
@@ -33,6 +33,16 @@ test('reports malformed output shape without exposing model text', () => {
     assert.match(error.message, new RegExp(`bytes=${Buffer.byteLength(output)}`));
     assert(!error.message.includes(output));
     return true;
+  });
+
+  test('limits generated quotes to bounded, verbatim source spans', () => {
+    const excerpt = 'Zoë supports the pilot; no changes.';
+    const choices = evidenceSchema(excerpt).properties.quote.enum;
+    assert(choices.includes('Zoë supports'));
+    assert(choices.includes('pilot; no changes.'));
+    assert(!choices.includes('Zoe supports'));
+    assert(!choices.includes('pilot no changes'));
+    assert(choices.every(quote => excerpt.includes(quote) && Buffer.byteLength(quote) <= 160));
   });
 });
 
@@ -77,7 +87,7 @@ test('accepts a valid synthetic runtime response and records source-derived meta
 import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const schema = JSON.parse(readFileSync(args[args.indexOf('--json-schema-file') + 1], 'utf8'));
-if (schema.type !== 'object' || !schema.required.includes('quote')) process.exit(19);
+if (schema.type !== 'object' || !schema.properties.quote.enum.includes('Zoë supports')) process.exit(19);
 const prompt = readFileSync(args[args.indexOf('--file') + 1], 'utf8');
 const target = args[args.indexOf('--output-file') + 1];
 writeFileSync(target, 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
