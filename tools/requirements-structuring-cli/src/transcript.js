@@ -9,11 +9,31 @@ const FLOWS = ['Basic Flow', 'Alternative Flows', 'Exception Flows'];
 const ACTIONS = new Set(['approve', 'edit-and-approve', 'reject', 'needs-context']);
 const CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/u;
 const VERBS = 'show|display|export|include|exclude|notify|list|send|require|allow|record|keep|remove|block|support|provide|limit|accept|reject|refuse|save|return|enable|disable|validate|release|open|close|queue|archive|cancel|generate';
-const IMPERATIVE = new RegExp(`^(?:${VERBS})\\b`, 'i');
+// Explicit preservation duties and the changes a prohibition can forbid. Kept as closed
+// lists so ordinary conversation ("don't worry", "never mind") is not extracted.
+const PRESERVE_VERBS = 'preserve|retain|maintain|protect|encrypt|persist|store|log(?! (?:in|out|on)\\b)|audit|track|back up|mask|redact|lock|ensure';
+const CHANGE_VERBS = 'delete|erase|purge|overwrite|modify|change|alter|edit|share|disclose|transmit|copy|truncate|drop|discard|lose|reset|rename|move|publish|print|email|upload|download|sync|cache|reuse|bypass|override|expire|unlock';
+const NOUN_USE = /^\S+(?: \S+)?\s+(?:is|was|are|were|has|had|seems|looks|works|worked|takes|took)\b/i;
+const BASE_IMPERATIVE = new RegExp(`^(?:${VERBS})\\b`, 'i');
+const BASE_VERB = new RegExp(`^(?:${VERBS})$`, 'i');
+const ADDED_IMPERATIVE = new RegExp(`^(?:${PRESERVE_VERBS}|${CHANGE_VERBS})\\b\\s*(.*)$`, 'i');
+const IDIOM = /^(?:change the (?:subject|topic)|lose (?:track|sleep|time|hope|heart)|drop (?:it|the (?:subject|topic))|move on|copy that|share (?:your|my) screen|track record)\b/i;
+// New verbs and stripped lead-ins also require verb (not noun) use: "Also, export is slow".
+// A new-verb command aimed at a person or an unresolved "it/that" is not extracted.
+const imperative = (text, leadIn = false) => {
+  if (BASE_IMPERATIVE.test(text)) return !(leadIn && NOUN_USE.test(text));
+  const added = text.match(ADDED_IMPERATIVE);
+  return Boolean(added) && !NOUN_USE.test(text) && !IDIOM.test(text) &&
+    !PERSONAL_OBJECT.test(added[1]) && !DEICTIC_OBJECT.test(added[1]);
+};
+const LEAD_IN = /^(?:(?:please|also|and also|and please|so please)[,]?\s+)+/i;
+const REMINDER = /^(?:please\s+)?(?:do not|don't) forget to\s+/i;
+const PERSONAL_OBJECT = /^(?:me|us|you|your|my|our|him|her)\b/i;
+const DEICTIC_OBJECT = /^(?:it|this|that|these|those|them)\b/i;
 const CONDITIONAL = /^(?:(?:only )?(?:if|after|before|when|once|while|until|upon)|unless|provided that|as soon as|in case)\s+[^,]+,\s*(.+)$/i;
 const MODAL = /\b(?:shall|must|should|needs? to)\b/i;
-const NEGATIVE_COMMAND = new RegExp(`^(?:do not|don't|never)\\s+(?:${VERBS})\\b`, 'i');
-const NEGATIVE_REQUIREMENT = /\b(?:must|shall|should)\s+(?:not|never)\b|^no\s+[^,.;]+\s+(?:may|can|shall|must)\b|^no\s+[^,.;]+,\s*please\b/i;
+const NEGATIVE_COMMAND = new RegExp(`^(?:do not|don't|never|under no circumstances,?(?: should (?:you|we|the \\w+))?)\\s+(?:ever\\s+)?(${VERBS}|${PRESERVE_VERBS}|${CHANGE_VERBS})\\b\\s*(.*)$`, 'i');
+const NEGATIVE_REQUIREMENT = /\b(?:must|shall|should)\s+(?:not|never)\b|^no\s+[^,.;]+\s+(?:may|can|shall|must)\b|^no\s+[^,.;]+,\s*please\b|^(?:no one|nobody)\s+(?:may|shall|must|should)\b|\b(?:is|are)\s+(?:not\s+(?:allowed|permitted)|prohibited|forbidden)\b/i;
 const EPISTEMIC = /\b(?:(?:do not|don't|does not|doesn't|cannot|can't|did not|didn't)\s+(?:know|tell|remember|confirm|say|think|believe)|not\s+(?:sure|certain|clear)|unclear|uncertain)\b/i;
 const PROPOSED = /\b(?:maybe|perhaps|could (?:we|you|the|it|they))\b/i;
 const UNRESOLVED_REFERENCE = /^(?:it|they|this|that)\s/i;
@@ -82,11 +102,20 @@ function classify(text) {
   if (text.endsWith('?')) return null;
   // Classify the action, not the condition; the candidate and anchor keep both.
   const normalized = text.replace(/\u2019/g, "'");
-  const action = normalized.match(CONDITIONAL)?.[1] ?? normalized;
+  const clause = normalized.match(CONDITIONAL)?.[1] ?? normalized;
+  let action = clause.replace(LEAD_IN, '');
+  const leadIn = action !== clause;
   if (EPISTEMIC.test(action)) return EXPLICIT_CUE.test(action) ? 'uncertain' : null;
   if (/\b(conflicts?|not decided)\b/i.test(action)) return 'conflict';
-  const negative = NEGATIVE_COMMAND.test(action) || NEGATIVE_REQUIREMENT.test(action);
-  const explicit = MODAL.test(action) || IMPERATIVE.test(action);
+  const reminder = REMINDER.test(action);
+  if (reminder) action = action.replace(REMINDER, '');
+  const command = reminder ? null : action.match(NEGATIVE_COMMAND);
+  // A prohibition aimed at a person in the room is conversation, not a product requirement.
+  const added = command && !BASE_VERB.test(command[1]);
+  if (added && (PERSONAL_OBJECT.test(command[2]) || IDIOM.test(`${command[1]} ${command[2]}`))) return null;
+  if (added && DEICTIC_OBJECT.test(command[2])) return 'uncertain';
+  const negative = Boolean(command) || NEGATIVE_REQUIREMENT.test(action);
+  const explicit = MODAL.test(action) || imperative(action, leadIn || reminder);
   if ((UNRESOLVED_REFERENCE.test(action) && (explicit || negative)) ||
       (PROPOSED.test(action) && EXPLICIT_CUE.test(action))) return 'uncertain';
   if (negative) return 'negative';
@@ -94,10 +123,62 @@ function classify(text) {
   return null;
 }
 
-// Exact normalized duplicates and explicit same-action opposition are review hints,
-// not semantic equivalence. Index the first witness for each key, not every pair.
+const STOP = new Set(['a', 'an', 'the', 'any', 'all', 'every', 'each', 'to', 'of', 'for', 'and', 'or', 'be', 'been',
+  'is', 'are', 'please', 'also', 'ever', 'always', 'even', 'just', 'still', 'our', 'their', 'its', 'system']);
+const stem = word => word.replace(/'s$/u, '').replace(/(?:ing|ed|es|e|s|d)$/u, '');
+const terms = text => (text.match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) ?? []).map(word => word.toLowerCase()).filter(word => !STOP.has(word));
+const PROHIBITED = /\b(?:is|are)\s+(?:not\s+(?:allowed|permitted)|prohibited|forbidden)\b/u;
+const MODAL_CLAUSE = /^(.*?)\b(?:must|shall|should|needs? to|has to|have to)\s+(not\s+|never\s+)?(?:always\s+)?(.+)$/u;
+
+// Parse an explicit requirement into a comparable action: who, verb, object terms and
+// condition. Opposite polarity of the same action is a possible conflict for review.
+function proposition(item) {
+  if (item.label !== 'candidate' && item.label !== 'negative') return null;
+  let text = item.text.toLowerCase().replace(/\u2019/gu, "'").replace(/[.!]+$/u, '');
+  const conditional = text.match(CONDITIONAL);
+  const condition = conditional ? terms(text.slice(0, text.length - conditional[1].length)).join(' ') : '';
+  text = (conditional?.[1] ?? text).replace(LEAD_IN, '').replace(REMINDER, '');
+  let subject = '', polarity = item.label === 'negative' ? 'against' : 'for', action;
+  let match;
+  if ((match = text.match(/^(\w+ing)\s+(.+?)\s+(?:is|are)\s+(?:not\s+(?:allowed|permitted)|prohibited|forbidden)\b/u))) {
+    action = `${match[1]} ${match[2]}`;
+  } else if ((match = text.match(/^(.*?)\s*\b(?:is|are)\s+(?:not\s+(?:allowed|permitted)|prohibited|forbidden)\s+(?:to|from)\s+(.+)$/u))) {
+    [subject, action] = [match[1], match[2]];
+  } else if ((match = text.match(/^(?:no one|nobody)\s+(?:may|can|shall|must|should)\s+(.+)$/u))) {
+    action = match[1];
+  } else if ((match = text.match(/^no\s+(.+?)\s+(?:may|can|shall|must|should)\s+(.+)$/u))) {
+    [subject, action] = [match[1], match[2]];
+  } else if ((match = text.match(MODAL_CLAUSE))) {
+    [subject, action] = [match[1], match[3]];
+  } else if ((match = text.match(/^(?:do not|don't|never|under no circumstances,?(?: should (?:you|we|the \w+))?)\s+(?:ever\s+)?(.+)$/u))) {
+    action = match[1];
+  } else if (imperative(text)) {
+    action = text;
+  } else if (PROHIBITED.test(text)) {
+    action = text.replace(PROHIBITED, '');
+  } else {
+    return null;
+  }
+  // Passive voice moves the acted-on subject into the object: "logs must not be deleted".
+  const passive = action.match(/^(?:be|get)\s+(\w+)\s*(.*)$/u);
+  const [verb, ...object] = passive ? [passive[1], ...terms(`${subject} ${passive[2]}`)] : terms(action);
+  if (!verb) return null;
+  if (passive) subject = '';
+  return { subject: terms(subject).map(stem).join(' '), verb: stem(verb), object: new Set(object.map(stem)), condition, polarity };
+}
+
+function opposed(a, b) {
+  if (!a || !b || a.polarity === b.polarity || a.verb !== b.verb) return false;
+  if (a.subject && b.subject && a.subject !== b.subject) return false;
+  if (a.condition && b.condition && a.condition !== b.condition) return false;
+  const [small, large] = a.object.size <= b.object.size ? [a.object, b.object] : [b.object, a.object];
+  return [...small].every(word => large.has(word));
+}
+
+// Exact normalized duplicates and explicit opposition of the same action are review hints,
+// not semantic equivalence. Each candidate links to the first witness of each kind.
 function relate(candidates) {
-  const statements = new Map(), actions = new Map();
+  const statements = new Map(), byVerb = new Map();
   for (const item of candidates) {
     const normalized = item.text.toLowerCase().replace(/[.!]+$/u, '');
     const duplicate = statements.get(normalized);
@@ -109,22 +190,36 @@ function relate(candidates) {
     } else {
       statements.set(normalized, item);
     }
-    if (item.label !== 'candidate' && item.label !== 'negative') continue;
-    const clause = normalized.match(/^(.*?)\b(?:must|shall|should|needs? to)\s+(?:(?:not|never)\s+)?(.+)$/u);
-    const action = clause?.[2] ?? normalized.replace(/^(?:do not |don't |never )/u, '');
-    if (!IMPERATIVE.test(action)) continue;
-    const key = `${clause?.[1].trim() ?? ''}:${action}`;
-    const polarity = item.label === 'negative' ? 'against' : 'for';
-    const group = actions.get(key) ?? {};
-    group[polarity] ??= item;
-    actions.set(key, group);
-    const opposite = group[polarity === 'for' ? 'against' : 'for'];
+    const current = proposition(item);
+    if (!current) continue;
+    const earlier = byVerb.get(current.verb) ?? [];
+    const opposite = earlier.find(other => opposed(current, other.proposition));
     if (opposite) {
-      item.relations.push({ kind: 'possible-conflict', id: opposite.id });
-      if (!opposite.relations.some(({ kind }) => kind === 'possible-conflict')) {
-        opposite.relations.push({ kind: 'possible-conflict', id: item.id });
+      item.relations.push({ kind: 'possible-conflict', id: opposite.item.id });
+      if (!opposite.item.relations.some(({ kind }) => kind === 'possible-conflict')) {
+        opposite.item.relations.push({ kind: 'possible-conflict', id: item.id });
       }
     }
+    earlier.push({ item, proposition: current });
+    byVerb.set(current.verb, earlier);
+  }
+}
+
+// Two unedited approvals of opposing requirements would export a contradiction.
+function assertNoApprovedConflict(candidates, reviews) {
+  const latest = new Map(reviews.flatMap(batch => batch.decisions.map(row => [row.id, row])));
+  const approved = [...candidates.values()].filter(item => latest.get(item.id)?.action === 'approve')
+    .map(item => ({ item, proposition: proposition(item) })).filter(row => row.proposition);
+  const byVerb = new Map();
+  for (const row of approved) {
+    const earlier = byVerb.get(row.proposition.verb) ?? [];
+    const other = earlier.find(candidate => opposed(row.proposition, candidate.proposition));
+    if (other) {
+      throw new Error(`Resolve the possible conflict between ${other.item.id} and ${row.item.id}: approve at most one, ` +
+        'or use edit-and-approve to state the reconciled requirement.');
+    }
+    earlier.push(row);
+    byVerb.set(row.proposition.verb, earlier);
   }
 }
 
@@ -227,6 +322,7 @@ function review(workset, bytes, batch) {
   const reviews = history(workset, candidates);
   if (reviews.length === MAX_REVIEWS) throw new Error('Review limit reached; prepare a separate workset.');
   reviews.push(normalizeReview(batch, workset.source.sha256, reviews.length, workset.reviewDigest, candidates));
+  assertNoApprovedConflict(candidates, reviews);
   return { ...workset, reviewDigest: reviewDigest(reviews), reviews };
 }
 
@@ -237,6 +333,7 @@ function literal(text) {
 function exportReviewed(workset, bytes) {
   const candidates = verify(workset, bytes);
   const reviews = history(workset, candidates);
+  assertNoApprovedConflict(candidates, reviews);
   const latest = new Map(reviews.flatMap(batch => batch.decisions.map(row => [row.id, row])));
   const approved = [...candidates.values()].flatMap(candidate => {
     const decision = latest.get(candidate.id);

@@ -122,8 +122,14 @@ npm start -- transcript export sanitized.txt reviewed.json approved-output
 In the workset, review each proposed `FR-*` row alongside its referenced turns.
 Each turn preserves its exact excerpt, optional speaker/time, one-based inclusive
 line bounds, and zero-based, end-exclusive UTF-8 byte bounds. Rules can miss
-requirements or suggest false positives. Related rows flag possible duplicates or
-explicit disagreement; they are not merged or resolved automatically. Conditions
+requirements or suggest false positives. Explicit prohibitions ("Never delete
+audit logs", "Deleting signed contracts is prohibited") and preservation duties
+("Retain invoices for seven years") are proposed alongside other requirements.
+Related rows flag possible duplicates or explicit disagreement, such as the same
+action required by one row and prohibited by another (including passive forms like
+"Signed contracts must not be deleted"); they are not merged or resolved
+automatically. Two opposing rows cannot both be approved unchanged: approve at most
+one, or use `edit-and-approve` to record the reconciled requirement. Conditions
 stay with the proposed requirement. Unclear claims about what is required and
 unresolved references such as "It must…" need context, not inferred attribution.
 

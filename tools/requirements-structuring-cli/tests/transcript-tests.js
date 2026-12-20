@@ -109,6 +109,84 @@ module.exports = async runner => {
     assert.match(result.markdown, /FR-0001: Only after approval, send the receipt\./);
     assert(!result.markdown.includes('incomplete forms'));
   });
+  await test('extracts explicit prohibitions and preservation duties beyond the base verb list without conversational false positives', () => {
+    const required = [
+      ['Ana: Never delete audit logs.', 'negative'],
+      ['Ben: Do not overwrite the original file.', 'negative'],
+      ['Under no circumstances, share customer emails with vendors.', 'negative'],
+      ['Deleting signed contracts is prohibited.', 'negative'],
+      ['Contractors are not allowed to export payroll data.', 'negative'],
+      ['Nobody may modify an approved invoice.', 'negative'],
+      ['Preserve the original upload timestamps.', 'candidate'],
+      ['Retain invoices for seven years.', 'candidate'],
+      ['Please keep the original file names.', 'candidate'],
+      ['Don\u2019t forget to encrypt backups.', 'candidate'],
+      ['Also, archive closed tickets after 90 days.', 'candidate'],
+      ['Delete drafts after 30 days.', 'candidate'],
+      ['Never delete it.', 'uncertain'],
+    ];
+    const conversation = [
+      'Don\'t worry about the slides.', 'Never mind, let us move on.', 'Don\'t share your screen yet.',
+      'Don\'t change the subject, Jo.', 'Store hours are nine to five.', 'Log in with your badge first.',
+      'Also, export is slow today.', 'Ensure you grab coffee.', 'Print it out for me.', 'Move on to the next item.',
+      'Track record matters here.', 'Lock is broken again.', 'Copy that.', 'I will email the notes.',
+    ];
+    const source = Buffer.from([...required.map(([line]) => line), ...conversation].join('\n'));
+    const data = prepare(source);
+    assert.deepEqual(data.candidates.map(item => [item.anchors[0], item.label]),
+      required.map(([, label], index) => [`T${String(index + 1).padStart(4, '0')}`, label]));
+    for (const item of data.candidates) {
+      const turn = data.turns.find(row => row.id === item.anchors[0]);
+      assert.equal(source.subarray(turn.startByte, turn.endByte).toString('utf8'), turn.quote);
+      assert.equal(item.text, turn.quote.replace(/\s+/gu, ' ').trim());
+    }
+    assert.deepEqual(data.turns.slice(0, 2).map(turn => turn.speaker), ['Ana', 'Ben']);
+    assert.equal(data.turns[2].speaker, null);
+  });
+  await test('links contradictory explicit requirements for any action verb, voice or subject form', () => {
+    const pairs = [
+      ['The system must store card numbers.', 'The system must not store card numbers.', true],
+      ['Contractors must export payroll data weekly.', 'Contractors are not allowed to export payroll data.', true],
+      ['Delete signed contracts after one year.', 'Signed contracts must not be deleted.', true],
+      ['Delete audit logs after 90 days.', 'Never delete audit logs.', true],
+      ['Deleting signed contracts is prohibited.', 'Delete signed contracts after one year.', true],
+      ['Nobody may modify an approved invoice.', 'Finance must modify approved invoices on request.', true],
+      ['Retain invoices for seven years.', 'Do not retain invoices.', true],
+      ['Export the report to PDF.', 'Do not export the report to Excel.', false],
+      ['If the user is an admin, show the delete button.', 'If the user is a guest, do not show the delete button.', false],
+      ['Managers must approve refunds.', 'Clerks must not approve refunds.', false],
+      ['Preserve the original upload timestamps.', 'Do not overwrite the original upload timestamps.', false],
+    ];
+    for (const [first, second, conflict] of pairs) {
+      const data = prepare(Buffer.from(`${first}\n${second}`));
+      assert.equal(data.candidates.length, 2, `${first} | ${second}`);
+      const expected = conflict ? [[{ kind: 'possible-conflict', id: 'FR-0002' }], [{ kind: 'possible-conflict', id: 'FR-0001' }]] : [[], []];
+      assert.deepEqual(data.candidates.map(item => item.relations), expected, `${first} | ${second}`);
+    }
+  });
+  await test('never exports two unedited approvals of opposing requirements, including through a forged history', () => {
+    const source = Buffer.from('Ana: The system must store card numbers.\nBen: The system must not store card numbers.\n');
+    const data = prepare(source);
+    const noted = id => ({ ...approve(id), note: 'Checked with the sponsor.' });
+    assert.throws(() => review(data, source, batch(data, [noted('FR-0001'), noted('FR-0002')])),
+      /Resolve the possible conflict between FR-0001 and FR-0002/);
+    const first = review(data, source, batch(data, [noted('FR-0001')]));
+    assert.throws(() => review(first, source, batch(first, [noted('FR-0002')])), /Resolve the possible conflict/);
+    const edited = review(first, source, batch(first, [{
+      id: 'FR-0002', action: 'edit-and-approve', flow: 'Exception Flows', note: 'Card data is tokenized instead.',
+      replacement: 'The system must not store unencrypted card numbers.',
+    }]));
+    assert.match(exportReviewed(edited, source).markdown, /FR-0002: The system must not store unencrypted card numbers\./);
+    const rejected = review(first, source, batch(first, [{ id: 'FR-0002', action: 'reject', note: 'Superseded.' }]));
+    assert.deepEqual(exportReviewed(rejected, source).evidence.requirements.map(row => row.id), ['FR-0001']);
+
+    const { createHash } = require('node:crypto');
+    const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const forgedBatch = { sourceDigest: data.source.sha256, reviewVersion: 0, baseReviewDigest: digest([]), metadata,
+      decisions: ['FR-0001', 'FR-0002'].map(id => ({ id, action: 'approve', flow: 'Basic Flow', note: 'Checked with the sponsor.' })) };
+    const forged = { ...data, reviews: [forgedBatch], reviewDigest: digest([forgedBatch]) };
+    assert.throws(() => exportReviewed(forged, source), /Resolve the possible conflict between FR-0001 and FR-0002/);
+  });
   await test('only current approvals export; preserves explicit edits and exact source and refuses stale evidence', async () => {
     const data = prepare(bytes);
     const first = review(data, bytes, batch(data, [approve('FR-0001'),
