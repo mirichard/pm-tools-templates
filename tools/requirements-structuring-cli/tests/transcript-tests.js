@@ -65,6 +65,50 @@ module.exports = async runner => {
       assert.throws(() => review(data, bytes, batch(data, [approve(id)])), /Explain the uncertainty or related evidence/);
     }
   });
+  await test('keeps explicit conditions and distinguishes prohibitions from uncertain or unrelated speech', () => {
+    const source = Buffer.from([
+      '[00:09:17] Jo: Only after approval, send the receipt.',
+      'Reviewer: Once the counter reopens, display the queue.',
+      'Guide: Until the ticket is scanned, do not release the locker.',
+      'If the visitor does not enter a code, show the help screen.',
+      'Steward: Send a receipt only after the clerk approves.',
+      'Operator: The reader must refuse expired badges.',
+      'Analyst: No blocked request may enter the queue.',
+      'Recorder: I do not know if the feature is required.',
+      'Jo: We can\u2019t tell whether alerts are mandatory.',
+      'Operator: It must reject incomplete forms.',
+      'Analyst: This should not expose the maintenance code.',
+      'Manager: I refuse to take a second lunch shift.',
+      'Recorder: I do not know where lunch is.',
+      'Facilitator: No, I do not have the minutes.',
+      'Jo: Could we read that again?',
+      'It rained last week.',
+      'Jo: Upon receipt of the item, record its location.',
+      'Guide: I don\u2019t think the kiosk must send another receipt.',
+    ].join('\r\n'));
+    const data = prepare(source);
+    assert.deepEqual(data.candidates.map(item => [item.id, item.label]), [
+      ['FR-0001', 'candidate'], ['FR-0002', 'candidate'], ['FR-0003', 'negative'],
+      ['FR-0004', 'candidate'], ['FR-0005', 'candidate'], ['FR-0006', 'candidate'], ['FR-0007', 'negative'],
+      ['FR-0008', 'uncertain'], ['FR-0009', 'uncertain'], ['FR-0010', 'uncertain'], ['FR-0011', 'uncertain'],
+      ['FR-0017', 'candidate'], ['FR-0018', 'uncertain'],
+    ]);
+    assert.deepEqual(data.candidates[0].anchors, ['T0001']);
+    const first = data.turns[0];
+    assert.equal(first.speaker, 'Jo');
+    assert.equal(first.timestamp, '00:09:17');
+    assert.equal(source.subarray(first.startByte, first.endByte).toString('utf8'), 'Only after approval, send the receipt.');
+    const unknown = data.turns[3];
+    assert.equal(unknown.speaker, null);
+    assert.equal(source.subarray(unknown.startByte, unknown.endByte).toString('utf8'), 'If the visitor does not enter a code, show the help screen.');
+    assert.equal(data.candidates[9].text, 'It must reject incomplete forms.');
+    assert.throws(() => review(data, source, batch(data, [approve('FR-0008')])), /Explain the uncertainty/);
+    assert.throws(() => review(data, source, batch(data, [approve('FR-0010')])), /Explain the uncertainty/);
+    const approved = review(data, source, batch(data, [approve('FR-0001')]));
+    const result = exportReviewed(approved, source);
+    assert.match(result.markdown, /FR-0001: Only after approval, send the receipt\./);
+    assert(!result.markdown.includes('incomplete forms'));
+  });
   await test('only current approvals export; preserves explicit edits and exact source and refuses stale evidence', async () => {
     const data = prepare(bytes);
     const first = review(data, bytes, batch(data, [approve('FR-0001'),

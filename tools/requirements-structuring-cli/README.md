@@ -123,7 +123,9 @@ In the workset, review each proposed `FR-*` row alongside its referenced turns.
 Each turn preserves its exact excerpt, optional speaker/time, one-based inclusive
 line bounds, and zero-based, end-exclusive UTF-8 byte bounds. Rules can miss
 requirements or suggest false positives. Related rows flag possible duplicates or
-explicit disagreement; they are not merged or resolved automatically.
+explicit disagreement; they are not merged or resolved automatically. Conditions
+stay with the proposed requirement. Unclear claims about what is required and
+unresolved references such as "It must…" need context, not inferred attribution.
 
 Create `decisions.json` with the exact `source.sha256` and `reviewDigest` from the
 workset, and the current review version (the number of saved reviews, initially `0`):

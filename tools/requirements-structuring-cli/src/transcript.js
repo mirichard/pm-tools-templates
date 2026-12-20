@@ -8,10 +8,16 @@ const MAX_REVIEWS = 20;
 const FLOWS = ['Basic Flow', 'Alternative Flows', 'Exception Flows'];
 const ACTIONS = new Set(['approve', 'edit-and-approve', 'reject', 'needs-context']);
 const CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/u;
-const VERBS = 'show|display|export|include|exclude|notify|list|send|require|allow|record|keep|remove|block|support|provide|limit';
+const VERBS = 'show|display|export|include|exclude|notify|list|send|require|allow|record|keep|remove|block|support|provide|limit|accept|reject|refuse|save|return|enable|disable|validate|release|open|close|queue|archive|cancel|generate';
 const IMPERATIVE = new RegExp(`^(?:${VERBS})\\b`, 'i');
-const CONDITIONAL = new RegExp(`^if .+,\\s+(?:${VERBS})\\b`, 'i');
-const NEGATION = /\b(?:(?:must|shall|should)\s+(?:not|never)|do not|don't|never)\b|^no\b/i;
+const CONDITIONAL = /^(?:(?:only )?(?:if|after|before|when|once|while|until|upon)|unless|provided that|as soon as|in case)\s+[^,]+,\s*(.+)$/i;
+const MODAL = /\b(?:shall|must|should|needs? to)\b/i;
+const NEGATIVE_COMMAND = new RegExp(`^(?:do not|don't|never)\\s+(?:${VERBS})\\b`, 'i');
+const NEGATIVE_REQUIREMENT = /\b(?:must|shall|should)\s+(?:not|never)\b|^no\s+[^,.;]+\s+(?:may|can|shall|must)\b|^no\s+[^,.;]+,\s*please\b/i;
+const EPISTEMIC = /\b(?:(?:do not|don't|does not|doesn't|cannot|can't|did not|didn't)\s+(?:know|tell|remember|confirm|say|think|believe)|not\s+(?:sure|certain|clear)|unclear|uncertain)\b/i;
+const PROPOSED = /\b(?:maybe|perhaps|could (?:we|you|the|it|they))\b/i;
+const UNRESOLVED_REFERENCE = /^(?:it|they|this|that)\s/i;
+const EXPLICIT_CUE = new RegExp(`\\b(?:${VERBS}|required|mandatory|requirement|shall|must|should|need(?:s|ed)?)\\b`, 'i');
 
 const reviewDigest = batches => createHash('sha256').update(JSON.stringify(batches)).digest('hex');
 
@@ -74,10 +80,17 @@ function parseTurns(bytes) {
 
 function classify(text) {
   if (text.endsWith('?')) return null;
-  if (/\b(conflicts?|not decided)\b/i.test(text)) return 'conflict';
-  if (/^(?:it\s|.*\b(?:perhaps|maybe|could)\b)/i.test(text)) return 'uncertain';
-  if (NEGATION.test(text)) return 'negative';
-  if (/\b(?:shall|must|should|needs? to)\b/i.test(text) || IMPERATIVE.test(text) || CONDITIONAL.test(text)) return 'candidate';
+  // Classify the action, not the condition; the candidate and anchor keep both.
+  const normalized = text.replace(/\u2019/g, "'");
+  const action = normalized.match(CONDITIONAL)?.[1] ?? normalized;
+  if (EPISTEMIC.test(action)) return EXPLICIT_CUE.test(action) ? 'uncertain' : null;
+  if (/\b(conflicts?|not decided)\b/i.test(action)) return 'conflict';
+  const negative = NEGATIVE_COMMAND.test(action) || NEGATIVE_REQUIREMENT.test(action);
+  const explicit = MODAL.test(action) || IMPERATIVE.test(action);
+  if ((UNRESOLVED_REFERENCE.test(action) && (explicit || negative)) ||
+      (PROPOSED.test(action) && EXPLICIT_CUE.test(action))) return 'uncertain';
+  if (negative) return 'negative';
+  if (explicit) return 'candidate';
   return null;
 }
 
