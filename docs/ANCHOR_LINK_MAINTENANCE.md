@@ -32,9 +32,10 @@ The guard is not a GitHub-exact renderer or a check of external URLs.
 ```bash
 bash scripts/quick_anchor_check.sh
 python3 scripts/check_anchor_links.py --verbose
-python3 check_anchor_links.py
-python3 check_anchor_links_filtered.py
 ```
+
+The former repository-root copies of `check_anchor_links.py` and
+`check_anchor_links_filtered.py` were removed (#1472); use the `scripts/` paths above.
 
 These read-only checks provide complementary approximations and suggestions. They do not prove a matching anchor lands at the intended heading; raw Markdown examples can also be misleading. Review results rather than accepting every suggestion as a defect.
 
