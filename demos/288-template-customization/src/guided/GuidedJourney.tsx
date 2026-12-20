@@ -21,10 +21,11 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
   const [storageOk, setStorageOk] = useState(initial.ok);
   const [announcement, setAnnouncement] = useState('');
   const [draftError, setDraftError] = useState('');
-  const [obtained, setObtained] = useState<'' | 'downloaded' | 'copied'>('');
+  const [downloadedDraft, setDownloadedDraft] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [copyError, setCopyError] = useState('');
+  const [downloadError, setDownloadError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -38,6 +39,10 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
   };
   const go = (next: StepKey, message?: string) => {
     moved.current = true;
+    setDownloadedDraft(null);
+    setConfirmed(false);
+    setCopyError('');
+    setDownloadError('');
     setStep(next);
     setResumeFrom(null);
     setDraftError('');
@@ -65,30 +70,42 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
     }
   };
   const restart = () => {
-    setFinished(false); setObtained(''); setConfirmed(false);
+    setFinished(false);
     go('select', 'Restarted at step 1 of 4: Select. Your fields were kept.');
   };
   const reset = () => {
     moved.current = true;
-    setFinished(false); setObtained(''); setConfirmed(false); setResumeFrom(null); setDraftError(''); setStep('select');
+    setFinished(false); setDownloadedDraft(null); setConfirmed(false); setResumeFrom(null); setDraftError(''); setStep('select');
+    setCopyError(''); setDownloadError('');
     persist(null);
     setAnnouncement('Tutorial progress cleared. Your fields and saved versions were not changed.');
   };
   const download = () => {
-    onDownload();
-    setObtained('downloaded');
-    setAnnouncement('Markdown download started. Open the file to continue.');
+    if (!validation.valid) return;
+    setConfirmed(false);
+    setDownloadError('');
+    try {
+      onDownload();
+      setDownloadedDraft(markdown);
+      setAnnouncement('Markdown download started. Open the file to continue.');
+    } catch {
+      setDownloadedDraft(null);
+      setDownloadError('The Markdown download could not start. Try again or copy the draft for recovery.');
+      setAnnouncement('');
+    }
   };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(markdown);
-      setObtained('copied'); setCopyError('');
-      setAnnouncement('Markdown copied. Paste it into a new .md file and open it to continue.');
+      setCopyError('');
+      setAnnouncement('Markdown copied for recovery. Retry the download to finish the guided steps.');
     } catch {
       setCopyError('Copy was blocked by the browser. Select the text in “Show Markdown to copy manually” instead.');
     }
   };
+  const hasCurrentDownload = validation.valid && downloadedDraft === markdown;
   const finish = () => {
+    if (!hasCurrentDownload || !confirmed) return;
     moved.current = true;
     setFinished(true);
     persist(null);
@@ -112,7 +129,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
       {!storageOk && (
         <p className="notice">Progress cannot be kept in this browser tab, so it will not survive a reload. You can still finish the steps and download your charter.</p>
       )}
-      {resumeFrom && (
+      {charterActive && resumeFrom && (
         <div className="notice" role="group" aria-label="Resume guided steps">
           <p>You were on step {indexOf(resumeFrom) + 1} ({STEPS[indexOf(resumeFrom)].label}) earlier in this visit.</p>
           <button type="button" onClick={resume}>Resume</button>{' '}
@@ -163,23 +180,25 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
             <h3 ref={heading} tabIndex={-1}>Step 4 of 4: Download & use</h3>
             <p>Download the charter, open the file, and find its purpose, scope and first action.</p>
             <div className="toolbar">
-              <button type="button" onClick={download}>Download charter (.md)</button>
+              <button type="button" disabled={!validation.valid} onClick={download}>Download charter (.md)</button>
               <button type="button" onClick={copy}>Copy Markdown</button>
             </div>
             {copyError && <p className="error" role="alert">{copyError}</p>}
+            {downloadError && <p className="error" role="alert">{downloadError}</p>}
+            {!validation.valid && <p className="error">A required field is missing. Complete the draft before downloading it to finish.</p>}
             <details>
               <summary>Show Markdown to copy manually</summary>
               <label htmlFor="guided-markdown">Charter Markdown</label>
               <textarea id="guided-markdown" readOnly rows={10} value={markdown} />
             </details>
-            <p>If the download does not appear, try again, use Copy Markdown, or download from the editor toolbar.</p>
+            <p>If the download does not appear, try again. Copy Markdown or use the editor toolbar to keep a backup; a backup alone does not finish the guided steps.</p>
             <label className="inline">
-              <input type="checkbox" checked={confirmed} disabled={!obtained} onChange={e => setConfirmed(e.target.checked)} />
+              <input type="checkbox" checked={hasCurrentDownload && confirmed} disabled={!hasCurrentDownload} onChange={e => setConfirmed(e.target.checked)} />
               I opened the file and found the purpose, scope and first action
             </label>
             <div className="toolbar">
               <button type="button" onClick={() => go('review')}>Back</button>
-              <button type="button" disabled={!obtained || !confirmed} onClick={finish}>Finish</button>
+              <button type="button" disabled={!hasCurrentDownload || !confirmed} onClick={finish}>Finish</button>
             </div>
           </>}
         </div>

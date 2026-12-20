@@ -173,17 +173,51 @@ test('malformed stored progress is ignored with a notice', async ({ page }) => {
 
 test('copy fallback and manual Markdown are available when download is blocked', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) throw new DOMException('Denied', 'SecurityError');
+      click.call(this);
+    };
+  });
   await page.goto(GUIDED);
   await page.getByRole('button', { name: 'Start drafting' }).click();
   await fillCharter(page);
   await page.getByRole('button', { name: 'Next: Review' }).click();
   await page.getByRole('button', { name: 'Next: Download & use' }).click();
+  await page.getByRole('button', { name: 'Download charter (.md)' }).click();
+  await expect(page.getByRole('alert')).toContainText('The Markdown download could not start');
   await page.getByRole('button', { name: 'Copy Markdown' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(FIXTURE.scope);
   await page.getByText('Show Markdown to copy manually').click();
   await expect(page.getByLabel('Charter Markdown')).toHaveValue(new RegExp(FIXTURE.name));
-  await page.getByLabel('I opened the file and found the purpose, scope and first action').check();
-  await expect(page.getByRole('button', { name: 'Finish' })).toBeEnabled();
+  await expect(page.getByLabel('I opened the file and found the purpose, scope and first action')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Finish' })).toBeDisabled();
+});
+
+test('changing the draft after download requires a fresh valid download and confirmation', async ({ page }) => {
+  await page.goto(GUIDED);
+  await page.getByRole('button', { name: 'Start drafting' }).click();
+  await fillCharter(page);
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  await page.getByRole('button', { name: 'Next: Download & use' }).click();
+  const download = page.getByRole('button', { name: 'Download charter (.md)' });
+  const confirmation = page.getByLabel('I opened the file and found the purpose, scope and first action');
+  const finish = page.getByRole('button', { name: 'Finish' });
+  await Promise.all([page.waitForEvent('download'), download.click()]);
+  await confirmation.check();
+  await expect(finish).toBeEnabled();
+
+  await page.getByLabel('Project Name').fill('');
+  await expect(download).toBeDisabled();
+  await expect(finish).toBeDisabled();
+  await page.getByLabel('Project Name').fill('Revised project');
+  await expect(confirmation).toBeDisabled();
+  const [artifact] = await Promise.all([page.waitForEvent('download'), download.click()]);
+  expect(fs.readFileSync((await artifact.path())!, 'utf8')).toContain('Revised project');
+  await expect(confirmation).not.toBeChecked();
+  await confirmation.check();
+  await expect(finish).toBeEnabled();
 });
 
 test('keyboard-only journey with visible step state and announcements', async ({ page }) => {

@@ -50,6 +50,8 @@ stored there or sent anywhere. After a reload the user can **Resume** or
 valid charter. **Reset tutorial progress** clears only that step record. Any other,
 duplicate or extra `template` parameter shows a "Guided link not recognized" notice
 with links instead of starting the tutorial; no parameter leaves the editor as is.
+Copying Markdown is a recovery option, not guided completion. After changing a
+downloaded draft, download the revised valid charter and confirm opening it again.
 
 For GitHub Pages the editor is built under `/pm-tools-templates/customize/` with
 `npm run build:pages -- <output directory>`, which verifies every asset URL uses that
