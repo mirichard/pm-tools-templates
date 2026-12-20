@@ -150,6 +150,17 @@ class RegressionGateTests(unittest.TestCase):
         code, result = self.run_check(base=base)
         self.assertEqual(code, 1); self.assertEqual(result['regressions'][0]['path'], 'file with spaces.md')
 
+    def test_renamed_file_keeps_existing_link_debt(self):
+        (self.root / 'docs').mkdir()
+        (self.root / 'docs/a.md').write_text('# A\n\n[gone](missing.md)\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'debt in a')
+        base = self.git('rev-parse', 'HEAD').strip()
+        self.git('mv', 'docs/a.md', 'docs/b.md')
+        self.assertEqual(self.run_check(base=base)[0], 0)
+        (self.root / 'docs/b.md').write_text('# A\n\n[gone](missing.md)\n[new](also-missing.md)\n')
+        code, result = self.run_check(base=base)
+        self.assertEqual(code, 1); self.assertEqual(result['regressions'][0]['id'], 'also-missing.md')
+
     def test_strict_mode_and_audit_mode(self):
         self.assertEqual(self.run_check(strict=True)[0], 1)
         self.assertEqual(self.run_check()[0], 0)
@@ -200,6 +211,14 @@ class LinkDestinationTests(unittest.TestCase):
                                  ('#nowhere', 'link-missing-fragment'): 1,
                                  ('missing.png', 'link-missing-target'): 1,
                                  ('Docs/target.md', 'link-missing-target'): 1})
+
+    def test_github_slug_keeps_spacing_and_ignores_image_alt(self):
+        (self.root / 'docs/target.md').write_text('# T\n\n## Step 1:  Setup\n\n## ![icon](i.png) Overview\n')
+        self.tree = CHECK.Tree(self.root)
+        self.assertEqual(self.findings('[a](docs/target.md#step-1--setup) [b](docs/target.md#-overview)\n'), {})
+
+    def test_malformed_url_is_a_finding_not_an_aborted_audit(self):
+        self.assertEqual(self.findings('<a href="https://[foo">x</a>\n'), {('https://[foo', 'link-malformed'): 1})
 
     def test_untracked_target_is_not_a_valid_destination(self):
         (self.root / 'local-only.md').write_text('# Local\n')

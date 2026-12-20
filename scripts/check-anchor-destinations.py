@@ -189,8 +189,14 @@ def analyze(markdown):
 
 
 def github_slug(title):
-    # GitHub keeps word characters, hyphens and spaces, then maps spaces to hyphens.
+    # GitHub keeps word characters, hyphens and spaces, then maps each space to a hyphen.
     return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+
+
+def literal_text(node):
+    """Heading text as GitHub slugs it: uncollapsed whitespace, no image alt text."""
+    return "".join(item if isinstance(item, str) else "" if item.tag == "img" else literal_text(item)
+                   for item in node.children)
 
 
 def rendered(markdown):
@@ -214,7 +220,8 @@ def fragment_ids(doc):
         found.update(value.lower() for value in explicit_ids(node))
         if node.tag in HEADINGS:
             title = heading_text(node)
-            for base in {github_slug(title), slug(title)} - {""}:
+            literal = literal_text(node)
+            for base in {github_slug(literal), github_slug(literal.strip()), github_slug(title), slug(title)} - {""}:
                 found.add(base if not seen[base] else f"{base}-{seen[base]}")
                 seen[base] += 1
     return found
@@ -244,7 +251,11 @@ class Tree:
 def link_findings(path, doc, tree):
     findings = Counter()
     for href in link_destinations(doc):
-        url = urlsplit(href)
+        try:
+            url = urlsplit(href)
+        except ValueError:
+            findings[(href, "link-malformed")] += 1
+            continue
         if url.scheme or url.netloc or url.path.startswith("/"):
             continue
         target = path
@@ -262,6 +273,21 @@ def link_findings(path, doc, tree):
                 and "plain=1" not in url.query and fragment not in tree.fragments(target)):
             findings[(href, "link-missing-fragment")] += 1
     return findings
+
+
+def renamed_from(root, base):
+    """Map current path -> base path for files Git detects as renamed since base."""
+    out = subprocess.check_output(["git", "-C", str(root), "diff", "--find-renames", "--name-status", "-z", base, "--"])
+    fields, renames = out.decode("utf-8").split("\0"), {}
+    index = 0
+    while index < len(fields) - 1:
+        status = fields[index]
+        if status.startswith(("R", "C")):
+            renames[fields[index + 2]] = fields[index + 1]
+            index += 3
+        else:
+            index += 2
+    return renames
 
 
 def tracked_markdown(root):
@@ -289,6 +315,7 @@ def check(root, base=None, strict=False, report=None):
     previous = base_paths(root, base) if base else set()
     current_tree = Tree(root)
     base_tree = Tree(root, base) if base else None
+    renames = renamed_from(root, base) if base else {}
     link_issues = []
     issues = []
     regressions = []
@@ -298,8 +325,9 @@ def check(root, base=None, strict=False, report=None):
         headings, ids, status, current = analyze(markdown)
         links = link_findings(path, rendered(markdown), current_tree)
         old_links = Counter()
-        if base and links and path in previous:
-            old_links = link_findings(path, rendered(git_read(root, base, path)), base_tree)
+        origin = path if path in previous else renames.get(path)
+        if base and links and origin in previous:
+            old_links = link_findings(origin, rendered(git_read(root, base, origin)), base_tree)
         for (href, kind), count in links.items():
             finding = {"path": path, "id": href, "kind": kind,
                        "detail": f"{count} rendered link(s) to an unresolved tracked destination"}
