@@ -47,11 +47,13 @@ editor's charter fields, validation, preview and download. Only the current step
 and template are kept in `sessionStorage` (`pmtools:guided:v1`); answers are never
 stored there or sent anywhere. After a reload the user can **Resume** or
 **Restart**; Review and Download resume at Draft unless a saved version restores a
-valid charter. **Reset tutorial progress** clears only that step record. Any other,
-duplicate or extra `template` parameter shows a "Guided link not recognized" notice
-with links instead of starting the tutorial; no parameter leaves the editor as is.
+valid charter. **Reset tutorial progress** clears only that step record. Other,
+duplicate, malformed or wrong-case query parameters show a "Guided link not
+recognized" notice without starting the tutorial. Opening the editor without a query
+leaves it unchanged.
 Copying Markdown is a recovery option, not guided completion. After changing a
-downloaded draft, download the revised valid charter and confirm opening it again.
+completed charter, guidance returns to Draft until the current valid revision is
+reviewed, downloaded, and confirmed. Switching templates pauses the charter guidance.
 
 For GitHub Pages the editor is built under `/pm-tools-templates/customize/` with
 `npm run build:pages -- <output directory>`, which verifies every asset URL uses that

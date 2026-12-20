@@ -39,6 +39,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
   };
   const go = (next: StepKey, message?: string) => {
     moved.current = true;
+    setFinished(false);
     setDownloadedDraft(null);
     setConfirmed(false);
     setCopyError('');
@@ -70,7 +71,6 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
     }
   };
   const restart = () => {
-    setFinished(false);
     go('select', 'Restarted at step 1 of 4: Select. Your fields were kept.');
   };
   const reset = () => {
@@ -104,28 +104,38 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
     }
   };
   const hasCurrentDownload = validation.valid && downloadedDraft === markdown;
+  const completedCurrentDraft = finished && hasCurrentDownload;
+  const revisedAfterCompletion = finished && !hasCurrentDownload;
+  const visibleStep = revisedAfterCompletion ? 'draft' : step;
+  useEffect(() => {
+    if (finished && !writeProgress(sessionStore(), revisedAfterCompletion ? 'draft' : null)) setStorageOk(false);
+  }, [finished, revisedAfterCompletion]);
+
   const finish = () => {
     if (!hasCurrentDownload || !confirmed) return;
     moved.current = true;
     setFinished(true);
-    persist(null);
     setAnnouncement('Guided Project Charter complete.');
   };
 
-  const current = indexOf(step);
+  const current = indexOf(visibleStep);
   const charterActive = activeTemplate === 'charter';
+  const status = !charterActive ? 'Guided Project Charter paused.'
+    : revisedAfterCompletion && !draftError ? 'The charter has changed. Review and download the current draft to finish.'
+    : announcement;
 
   return (
     <section className="panel guided" aria-labelledby="guided-h">
       <h2 id="guided-h">Guided Project Charter</h2>
-      <ol className="steps" aria-label="Progress">
+      {charterActive && <ol className="steps" aria-label="Progress">
         {STEPS.map((s, i) => (
-          <li key={s.key} aria-current={!finished && i === current ? 'step' : undefined} className={i < current || finished ? 'done' : i === current ? 'current' : ''}>
-            {s.label}<span className="visually-hidden">{finished || i < current ? ' (completed)' : i === current ? ' (current step)' : ''}</span>
+          <li key={s.key} aria-current={!completedCurrentDraft && i === current ? 'step' : undefined}
+            className={i < current || completedCurrentDraft ? 'done' : i === current ? 'current' : ''}>
+            {s.label}<span className="visually-hidden">{completedCurrentDraft || i < current ? ' (completed)' : i === current ? ' (current step)' : ''}</span>
           </li>
         ))}
-      </ol>
-      <p role="status" className="guided-status">{announcement}</p>
+      </ol>}
+      <p role="status" className="guided-status">{status}</p>
       {!storageOk && (
         <p className="notice">Progress cannot be kept in this browser tab, so it will not survive a reload. You can still finish the steps and download your charter.</p>
       )}
@@ -141,22 +151,23 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
           <p>The guided steps apply to the Project Charter. Your charter answers are kept.</p>
           <button type="button" onClick={onReturnToCharter}>Return to Project Charter</button>
         </div>
-      ) : finished ? (
+      ) : completedCurrentDraft ? (
         <div>
           <h3 ref={heading} tabIndex={-1}>Your first charter draft is ready</h3>
-          <p>You have a Markdown charter you can share for discussion. It is a first draft, not an approved charter. Use <strong>Save Version</strong> below to keep a named copy in this browser.</p>
+          <p>You confirmed opening the Markdown download of this exact draft. You can share it for discussion; it is not an approved charter. Use <strong>Save Version</strong> below to keep a named copy in this browser.</p>
           <button type="button" onClick={restart}>Start again</button>
         </div>
       ) : (
         <div>
-          {step === 'select' && <>
+          {visibleStep === 'select' && <>
             <h3 ref={heading} tabIndex={-1}>Step 1 of 4: Project Charter selected</h3>
             <p>In a few minutes you will create a useful first draft of a project charter. It is a starting point for discussion, not project approval.</p>
             <p>You will need a project name, its purpose and its scope. Your answers stay in this browser and are not sent anywhere.</p>
             <button type="button" onClick={() => go('draft')}>Start drafting</button>
           </>}
-          {step === 'draft' && <>
+          {visibleStep === 'draft' && <>
             <h3 ref={heading} tabIndex={-1}>Step 2 of 4: Draft</h3>
+            {revisedAfterCompletion && <p>The earlier download does not contain your current changes.</p>}
             <p>Fill in <strong>Project Name</strong>, <strong>Purpose</strong> and <strong>Scope</strong> in the editor below. Success Criteria is optional. In Scope, include the first action the team should take.</p>
             {draftError && <p className="error" role="alert">{draftError}</p>}
             <div className="toolbar">
@@ -164,7 +175,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
               <button type="button" onClick={advanceFromDraft}>Next: Review</button>
             </div>
           </>}
-          {step === 'review' && <>
+          {visibleStep === 'review' && <>
             <h3 ref={heading} tabIndex={-1}>Step 3 of 4: Review</h3>
             <p>Read the <strong>Live Preview</strong>. Check that the purpose explains why the project exists and the scope says what is included and the first action.</p>
             <p>{validation.valid
@@ -176,7 +187,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
               <button type="button" onClick={() => (validation.valid ? go('download') : advanceFromDraft())}>Next: Download & use</button>
             </div>
           </>}
-          {step === 'download' && <>
+          {visibleStep === 'download' && <>
             <h3 ref={heading} tabIndex={-1}>Step 4 of 4: Download & use</h3>
             <p>Download the charter, open the file, and find its purpose, scope and first action.</p>
             <div className="toolbar">

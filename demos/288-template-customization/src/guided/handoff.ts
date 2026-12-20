@@ -6,15 +6,9 @@ export const GUIDED_EDITOR_TEMPLATE = 'charter' as const;
 export type Handoff = { status: 'none' } | { status: 'valid' } | { status: 'invalid'; reason: string };
 
 export function parseHandoff(search: string): Handoff {
-  const params = new URLSearchParams(search);
-  const keys = [...params.keys()];
-  if (keys.length === 0) return { status: 'none' };
-  const values = params.getAll('template');
-  if (values.length === 0) return { status: 'none' };
-  if (values.length > 1) return { status: 'invalid', reason: 'more than one template was requested' };
-  if (keys.length !== 1) return { status: 'invalid', reason: 'the link contains unexpected parameters' };
-  if (values[0] !== GUIDED_PUBLIC_KEY) return { status: 'invalid', reason: 'the requested template has no guided journey' };
-  return { status: 'valid' };
+  if (!search) return { status: 'none' };
+  if (search === `?template=${GUIDED_PUBLIC_KEY}`) return { status: 'valid' };
+  return { status: 'invalid', reason: 'the link does not match the supported Project Charter link' };
 }
 
 export const STEPS = [

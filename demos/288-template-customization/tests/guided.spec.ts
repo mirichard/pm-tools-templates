@@ -122,8 +122,13 @@ test('resume at Review is allowed when a saved version restores a valid draft', 
 
 for (const [label, query] of [
   ['unknown template', '?template=risk'],
+  ['unknown parameter', '?mode=guided'],
+  ['wrong-case key', '?Template=project-charter'],
+  ['wrong-case value', '?template=Project-Charter'],
   ['duplicate template', '?template=project-charter&template=project-charter'],
   ['extra parameter', '?template=project-charter&next=https://example.com'],
+  ['malformed separator', '?template=project-charter&'],
+  ['malformed escape', '?template=project-charter%ZZ'],
   ['empty value', '?template=']
 ] as const) {
   test(`invalid handoff (${label}) shows the chooser and does not start the tutorial`, async ({ page }) => {
@@ -151,6 +156,41 @@ test('switching to another template pauses guidance without losing charter answe
   await page.getByRole('button', { name: 'Return to Project Charter' }).click();
   await expect(page.getByLabel('Project Name')).toHaveValue(FIXTURE.name);
   await expect(current(page)).toHaveText(/Draft/);
+});
+
+test('completed guidance is specific to the downloaded revision and pauses on other templates', async ({ page }) => {
+  await page.goto(GUIDED);
+  const first = await completeJourney(page);
+  const confirmation = page.getByLabel('I opened the file and found the purpose, scope and first action');
+  await confirmation.check();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  const ready = page.getByRole('heading', { name: 'Your first charter draft is ready' });
+  await expect(ready).toBeVisible();
+  await page.getByRole('radio', { name: 'Risk Register' }).check();
+  await expect(page.getByRole('status').filter({ hasText: 'Guided Project Charter paused' })).toBeVisible();
+  await expect(ready).toHaveCount(0);
+  await page.getByRole('button', { name: 'Return to Project Charter' }).click();
+  await expect(ready).toBeVisible();
+
+  const purpose = page.getByLabel('Purpose');
+  await purpose.fill('');
+  await expect(purpose).toBeFocused();
+  await expect(ready).toHaveCount(0);
+  await expect(page.getByText('The earlier download does not contain your current changes.')).toBeVisible();
+  await expect(current(page)).toHaveText(/Draft/);
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  await expect(page.getByRole('alert')).toContainText('Purpose');
+  expect(fs.readFileSync((await first.path())!, 'utf8')).toContain(FIXTURE.purpose);
+  const revised = 'Revised purpose: verify walk-up booking.';
+  await purpose.fill(revised);
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  await page.getByRole('button', { name: 'Next: Download & use' }).click();
+  await expect(confirmation).toBeDisabled();
+  const [newDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download charter (.md)' }).click()]);
+  expect(fs.readFileSync((await newDownload.path())!, 'utf8')).toContain(revised);
+  await confirmation.check();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(ready).toBeVisible();
 });
 
 test('blocked session storage shows a notice and the journey still completes in memory', async ({ page }) => {

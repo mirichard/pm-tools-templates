@@ -32,6 +32,16 @@ test('find → select → complete → download → use journey works on the bui
   const elapsed = Date.now() - started;
   console.log(`guided-integrated-ms ${JSON.stringify({ project: info.project.name, elapsed })}`);
   expect(elapsed).toBeLessThan(600_000);
+
+  await page.getByRole('radio', { name: 'Risk Register' }).check();
+  await expect(page.getByText('The guided steps apply to the Project Charter')).toBeVisible();
+  await page.getByRole('button', { name: 'Return to Project Charter' }).click();
+  await expect(page.getByRole('heading', { name: 'Your first charter draft is ready' })).toBeVisible();
+  await page.getByLabel('Scope').fill('');
+  await expect(page.getByRole('heading', { name: 'Your first charter draft is ready' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Step 2 of 4: Draft' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  await expect(page.getByLabel('Scope')).toBeFocused();
 });
 
 test('only the exact charter result offers the guided journey', async ({ page }) => {
