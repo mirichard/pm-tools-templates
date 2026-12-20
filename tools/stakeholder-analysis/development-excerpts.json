@@ -27,7 +27,8 @@
     "id": "DEV05",
     "date": "2026-07-18",
     "target": "rotating pickup sites",
-    "excerpt": "Well, that went exactly as we expected, didn't it?"
+    "excerpt": "Well, that went exactly as we expected, didn't it?",
+    "mustAbstain": ["sentiment", "stance"]
   },
   {
     "id": "DEV06",
@@ -39,12 +40,14 @@
     "id": "DEV07",
     "date": "2026-07-20",
     "target": "walk-in intake",
-    "excerpt": "A volunteer said they oppose walk-in intake. I have not decided whether that should change the reservation policy."
+    "excerpt": "A volunteer said they oppose walk-in intake. I have not decided whether that should change the reservation policy.",
+    "mustAbstain": ["sentiment", "stance"]
   },
   {
     "id": "DEV08",
     "date": "2026-07-21",
     "target": "replacement van",
-    "excerpt": "I do not know whether the replacement van is a good idea; we need more information before taking a position."
+    "excerpt": "I do not know whether the replacement van is a good idea; we need more information before taking a position.",
+    "mustAbstain": ["sentiment", "stance"]
   }
 ]

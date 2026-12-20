@@ -50,6 +50,10 @@ export function validateOutput(text, example) {
   const endByte = startByte + Buffer.byteLength(result.quote, 'utf8');
   assert(Buffer.from(result.quote).equals(Buffer.from(example.excerpt).subarray(startByte, endByte)),
     'UTF-8 source byte anchors do not match the quote.');
+  for (const axis of example.mustAbstain ?? []) {
+    assert(Object.hasOwn(labels, axis), `Unknown mandatory abstention axis: ${axis}.`);
+    assert.equal(result[axis], 'uncertain', `Required ${axis} abstention did not occur.`);
+  }
   return { ...result, date: example.date, target: example.target, startByte, endByte };
 }
 
@@ -175,16 +179,23 @@ async function main() {
     examples: results.length,
     validStructuredOutputs: results.length,
     exactSourceQuotes: results.filter(row => row.startByte >= 0 && row.endByte > row.startByte).length,
+    requiredAbstentionsPassed: examples.reduce((total, example) =>
+      total + (example.mustAbstain ?? []).filter(axis =>
+        results.find(result => result.id === example.id)?.[axis] === 'uncertain').length, 0),
+    requiredAbstentionsTotal: examples.reduce((total, example) => total + (example.mustAbstain ?? []).length, 0),
     p95Ms,
     maxMs: times.at(-1),
     peakChildRssBytes: Math.max(...results.map(row => row.maxRssBytes)),
+    hostMemoryBytes: Number((await readFile('/proc/meminfo', 'utf8')).match(/^MemTotal:\s+(\d+)\s+kB$/m)?.[1]) * 1024,
     developmentLabels: Object.fromEntries(Object.keys(labels).map(axis =>
       [axis, Object.fromEntries([...new Set(results.map(row => row[axis]))].map(label =>
         [label, results.filter(row => row[axis] === label).length]))]))
   };
   assert(summary.validStructuredOutputs === examples.length, 'Incomplete model outputs.');
   assert(summary.exactSourceQuotes === examples.length, 'Some model outputs lack exact source quotes.');
+  assert(summary.requiredAbstentionsPassed === summary.requiredAbstentionsTotal, 'A mandatory synthetic abstention failed.');
   assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Development inference exceeded the proposed latency gates.');
+  assert(summary.peakChildRssBytes < summary.hostMemoryBytes, 'Inference exceeded available host memory.');
   await writeFile(args.output, `${JSON.stringify({ summary, results }, null, 2)}\n`, { mode: 0o600 });
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }

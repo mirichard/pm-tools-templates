@@ -2,10 +2,6 @@ name: Stakeholder Offline Model Qualification
 
 on:
   workflow_call:
-  pull_request:
-    paths:
-      - ".github/workflows/stakeholder-offline-qualification.yml"
-      - "tools/stakeholder-analysis/**"
 
 permissions:
   contents: read
@@ -66,19 +62,49 @@ jobs:
           dir="$RUNNER_TEMP/qwen2.5-pinned"
           mkdir -p "$dir"
           revision=dd26da440ef0330c47919d1ecae0966d24022222
+          license_revision=a615a81362316d7b9f5a7a9c4313adfdf9b54588
           model="$dir/qwen2.5-1.5b-instruct-q4_k_m.gguf"
-          base="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/$revision"
+          artifact_repo='Qwen/Qwen2.5-1.5B-Instruct-GGUF'
+          artifact_base="https://huggingface.co/$artifact_repo"
+          artifact_api="https://huggingface.co/api/models/$artifact_repo/revision/$revision"
+          license_api="https://huggingface.co/api/models/$artifact_repo/revision/$license_revision"
+          artifact_url="$artifact_base/resolve/$revision/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+          license_url="$artifact_base/resolve/$license_revision/LICENSE"
+
+          # The GGUF artifact revision has no LICENSE/README. The publisher's
+          # a615... licensing commit adds them with the approved weights
+          # revision as its parent; verify both immutable revisions before
+          # requesting any model bytes.
+          # https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/commit/a615a81362316d7b9f5a7a9c4313adfdf9b54588
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$artifact_api" -o "$dir/artifact-metadata.json"
+          jq -e --arg revision "$revision" \
+            --arg file 'qwen2.5-1.5b-instruct-q4_k_m.gguf' \
+            '.sha == $revision and ([.siblings[].rfilename] | index($file) != null)' \
+            "$dir/artifact-metadata.json" >/dev/null
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$license_api" -o "$dir/license-metadata.json"
+          jq -e --arg revision "$license_revision" \
+            '(.sha == $revision) and
+             ((.cardData.license == "apache-2.0") or
+              ((.tags // []) | index("license:apache-2.0") != null)) and
+             ([.siblings[].rfilename] | index("LICENSE") != null)' \
+            "$dir/license-metadata.json" >/dev/null
+          for url in "$artifact_url" "$license_url"; do
+            status=$(curl --fail --silent --show-error --location --head --retry 2 \
+              --connect-timeout 15 --max-time 90 --output /dev/null --write-out '%{http_code}' "$url")
+            test "$status" = 200
+          done
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$license_url" -o "$dir/LICENSE"
+          grep -Fq 'Copyright 2024 Alibaba Cloud' "$dir/LICENSE"
+          grep -Fq 'Licensed under the Apache License, Version 2.0' "$dir/LICENSE"
+          printf 'Publisher license source: %s (%s), Apache-2.0.\n' "$artifact_repo" "$license_revision"
+
           curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 900 \
-            "$base/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true" -o "$model"
+            "$artifact_url" -o "$model"
           test "$(stat --format=%s "$model")" = 1117320736
           echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $model" | sha256sum --check
-          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
-            "$base/LICENSE" -o "$dir/LICENSE"
-          grep -Fq 'Apache License' "$dir/LICENSE"
-          grep -Fq 'Version 2.0' "$dir/LICENSE"
-          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
-            "$base/README.md" -o "$dir/README.md"
-          grep -Eiq 'license:.*apache-2\.0' "$dir/README.md"
           echo "QUALIFICATION_MODEL=$model" >> "$GITHUB_ENV"
 
       - name: Run synthetic development smoke inference with networking disabled

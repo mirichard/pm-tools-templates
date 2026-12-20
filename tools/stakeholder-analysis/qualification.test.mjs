@@ -26,6 +26,19 @@ test('requires supported labels and anchors an exact UTF-8 quote to its source b
   assert.throws(() => validateOutput('not JSON', example), /not valid JSON/);
 });
 
+test('requires uncertainty on the axes marked for mandatory abstention', () => {
+  const ambiguous = { ...example, mustAbstain: ['sentiment', 'stance'] };
+  assert.throws(() => validateOutput(JSON.stringify({
+    sentiment: 'positive', stance: 'uncertain', quote: 'Zoë supports'
+  }), ambiguous), /Required sentiment abstention did not occur/);
+  assert.throws(() => validateOutput(JSON.stringify({
+    sentiment: 'uncertain', stance: 'support', quote: 'Zoë supports'
+  }), ambiguous), /Required stance abstention did not occur/);
+  assert.doesNotThrow(() => validateOutput(JSON.stringify({
+    sentiment: 'uncertain', stance: 'uncertain', quote: 'Zoë supports'
+  }), ambiguous));
+});
+
 test('rejects a failed local runtime without returning a success-shaped result', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-fail-'));
   const runtime = join(directory, 'fail');
