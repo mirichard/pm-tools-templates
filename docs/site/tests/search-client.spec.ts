@@ -75,3 +75,31 @@ test('late stale failures cannot evict fresh postings or mix snippet positions d
   expect(freshShards).toBe(1);
   expect(snippets).toEqual([`/index/${newVersion}/c1.json`]);
 });
+
+test('refreshes metadata when a deploy removes the version backing an open result snippet', async () => {
+  let metadata = 0;
+  const requests: { url: string; cache: RequestCache | undefined }[] = [];
+  const search = createSearchClient('/index', async (input, init) => {
+    const url = String(input);
+    requests.push({ url, cache: init?.cache });
+    if (url.endsWith('meta.json')) return Response.json(meta(++metadata === 1 ? oldVersion : newVersion));
+    if (url.includes(`/${oldVersion}/`) && /\/p\d+\.json$/.test(url)) {
+      return Response.json({ charter: [0, 9] });
+    }
+    if (url.endsWith(`/${oldVersion}/c0.json`)) return new Response(null, { status: 404 });
+    if (url.includes(`/${newVersion}/`) && /\/p\d+\.json$/.test(url)) {
+      return Response.json({ charter: [1, 9] });
+    }
+    if (url.endsWith(`/${newVersion}/c1.json`)) return Response.json('Charter of the new version');
+    throw new Error(`Unexpected request: ${url}`);
+  });
+
+  const result = await search('charter');
+  const hit = result.hits.find(candidate => candidate.doc.id === 'charter');
+  expect(hit).toBeDefined();
+  if (!hit) throw new Error('Expected the charter search result.');
+  await expect(result.snippetFor(hit)).resolves.toContainEqual({ text: 'Charter', match: true });
+  expect(metadata).toBe(2);
+  expect(requests.map(request => request.url)).toContain(`/index/${newVersion}/c1.json`);
+  expect(requests.find(request => request.url.endsWith('meta.json') && request.cache === 'reload')).toBeDefined();
+});

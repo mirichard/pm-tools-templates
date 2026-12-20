@@ -35,6 +35,11 @@ type Index = {
   snippets: Map<number, Promise<string>>;
 };
 type Generation = { index: Promise<Index>; reload: boolean; inFlight: number };
+class SearchRequestError extends Error {
+  constructor(readonly status: number) {
+    super(`Search index request failed (${status})`);
+  }
+}
 const weights = new Set<number>(Object.values(FIELD_WEIGHTS)
   .flatMap(weight => [weight, weight * PHRASE_BONUS]));
 const isString = (value: unknown): value is string => typeof value === 'string';
@@ -107,7 +112,7 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
 
   async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
     const response = await request(url, init);
-    if (!response.ok) throw new Error(`Search index request failed (${response.status})`);
+    if (!response.ok) throw new SearchRequestError(response.status);
     return response.json();
   }
 
@@ -122,8 +127,22 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
     return generation;
   }
 
-  async function searchWith(generation: Generation, parsed: ReturnType<typeof parseQuery>): Promise<SearchResponse> {
-    const { meta, shards, snippets } = await generation.index;
+  async function loadSnippetText(generation: Generation, index: number, retry = false) {
+    const { meta, snippets } = await generation.index;
+    return cached(snippets, index, () =>
+      fetchJson(`${root}/${meta.version}/c${index}.json`,
+        retry || generation.reload ? { cache: 'reload' } : undefined).then(value => {
+        if (!isString(value)) throw new Error('Invalid search snippet');
+        return value;
+      }));
+  }
+
+  async function searchWith(
+    generation: Generation,
+    parsed: ReturnType<typeof parseQuery>,
+    query: string
+  ): Promise<SearchResponse> {
+    const { meta, shards } = await generation.index;
     const ids = [...new Set([...parsed.terms, ...parsed.pairs].map(shardOf))];
     const loaded = await Promise.all(ids.map(id => cached(shards, id,
       () => fetchJson(`${root}/${meta.version}/p${id}.json`, generation.reload ? { cache: 'reload' } : undefined)
@@ -134,19 +153,27 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
       hits, terms: parsed.terms,
       // Snippets must match the generation that produced the ranked links.
       async snippetFor(hit, retry = false) {
-        const text = await cached(snippets, hit.index, () =>
-          fetchJson(`${root}/${meta.version}/c${hit.index}.json`, retry ? { cache: 'reload' } : undefined).then(value => {
-            if (!isString(value)) throw new Error('Invalid search snippet');
-            return value;
-          }));
-        return makeSnippet(text, parsed.terms);
+        const refresh = async () => {
+          const fresh = load(true);
+          const response = await run(fresh, parsed, query);
+          const freshHit = response.hits.find(candidate => candidate.doc.id === hit.doc.id);
+          if (!freshHit) throw new Error('Search result is no longer available after refreshing the index');
+          return makeSnippet(await loadSnippetText(fresh, freshHit.index, true), parsed.terms);
+        };
+        if (retry) return refresh();
+        try {
+          return makeSnippet(await loadSnippetText(generation, hit.index), parsed.terms);
+        } catch (error) {
+          if (error instanceof SearchRequestError && error.status === 404) return refresh();
+          throw error;
+        }
       }
     };
   }
 
-  async function run(generation: Generation, parsed: ReturnType<typeof parseQuery>) {
+  async function run(generation: Generation, parsed: ReturnType<typeof parseQuery>, query: string) {
     generation.inFlight++;
-    try { return await searchWith(generation, parsed); }
+    try { return await searchWith(generation, parsed, query); }
     finally { generation.inFlight--; }
   }
 
@@ -155,13 +182,13 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
     if (!parsed.terms.length) return { hits: [], terms: [], snippetFor: async () => [] };
     const start = retry && !(current?.reload && current.inFlight) ? load(true) : current ?? load();
     try {
-      const result = await run(start, parsed);
+      const result = await run(start, parsed, query);
       if (current === start || !current) return result;
     } catch (error) {
       // Explicit retry already revalidated. Automatic recovery gets one attempt.
       if (retry && current === start) throw error;
       if (current === start) load(true);
     }
-    return run(current ?? load(), parsed);
+    return run(current ?? load(), parsed, query);
   };
 }
