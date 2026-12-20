@@ -2,23 +2,23 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-18T16:34:57.850Z (UTC).
+Snapshot updated at: 2026-12-20T21:38:45.699Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `566edf51a63d664f3b55714bf76563988d4c8dc044db7c730d27bfa5ff7a7762`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `0b1229c6f6b66eaf4156ab8f6867b4c252708d19e59901162294b794cca90313`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
 - #1454: missing Outcome or Horizon
 - #1454: expected exactly one type label
 - #1469: missing Outcome or Horizon
-- #1559: missing Outcome or Horizon
-- #1560: missing Outcome or Horizon
-- #1561: missing Outcome or Horizon
-- #1562: missing Outcome or Horizon
-- #1563: missing Outcome or Horizon
-- #1564: missing Outcome or Horizon
+- #1559: board statuses differ (In Progress / In Review / Validation)
+- #1560: board statuses differ (In Progress / In Review / Validation)
+- #1561: board statuses differ (In Progress / In Review / Validation)
+- #1562: board statuses differ (In Progress / In Review / Validation)
+- #1563: board statuses differ (In Progress / Blocked)
+- #1564: board statuses differ (In Progress / Blocked)
 - #1566: missing Outcome or Horizon
 - #1629: missing Outcome or Horizon
 - #1669: expected exactly one type label
@@ -80,9 +80,9 @@ Snapshot fingerprint: `566edf51a63d664f3b55714bf76563988d4c8dc044db7c730d27bfa5f
 | [#386](https://github.com/mirichard/pm-tools-templates/issues/386) — Task: &#91;#290&#93; Field Mapping + Delta Sync (Jira/Asana) with Idempotency | Closed (not_planned) | [#290](https://github.com/mirichard/pm-tools-templates/issues/290) | O3 - Use supported integrations | Later | Done |  | Done | — |
 | [#523](https://github.com/mirichard/pm-tools-templates/issues/523) — EPIC: AI Data Science Enhancements - Phase 2 | Open | Standalone | O7 - Use trustworthy AI insights | Later | In Progress |  | — | — |
 | [#1159](https://github.com/mirichard/pm-tools-templates/issues/1159) — &#91;Research candidate&#93;&#91;Requirements&#93; Bidirectional consistency and process-state validation | Closed (not_planned) | Standalone | O2 - Apply practical PM guidance | Unscheduled | Done |  | — | — |
-| [#1160](https://github.com/mirichard/pm-tools-templates/issues/1160) — &#91;v2.5.0&#93; Requirements extraction from elicitation transcripts | Open | Standalone | O2 - Apply practical PM guidance | Unscheduled | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1160](https://github.com/mirichard/pm-tools-templates/issues/1160) — &#91;v2.5.0&#93; Requirements extraction from elicitation transcripts | Open | Standalone | O2 - Apply practical PM guidance | Next | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1161](https://github.com/mirichard/pm-tools-templates/issues/1161) — &#91;Research candidate&#93;&#91;Risk&#93; Risk register with deterministic scoring engine | Open | Standalone | O5 - Make traceable value decisions | Unscheduled | In Progress |  | — | — |
-| [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — &#91;v2.5.0&#93; Stakeholder register with optional sentiment and stance analysis | Open | Standalone | O7 - Use trustworthy AI insights | Unscheduled | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — &#91;v2.5.0&#93; Stakeholder register with optional sentiment and stance analysis | Open | Standalone | O7 - Use trustworthy AI insights | Next | In Progress |  | — | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1293](https://github.com/mirichard/pm-tools-templates/issues/1293) — Bug: AI insights lacks effective lint configuration | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | In Progress | — |
 | [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) — Bug: AI insights build configuration and remaining test failures | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | In Progress | — |
 | [#1313](https://github.com/mirichard/pm-tools-templates/issues/1313) — 📊 Template Analytics Report | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
@@ -101,22 +101,23 @@ Snapshot fingerprint: `566edf51a63d664f3b55714bf76563988d4c8dc044db7c730d27bfa5f
 | [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | In Progress |  | — | — |
 | [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Open | Standalone | — | — | Todo |  | — | — |
 | [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Open | Standalone | — | — | Todo |  | — | — |
-| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Open | Standalone | M1 - Maintain repository reliability | Next | Todo |  | — | — |
+| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Open | Standalone | M1 - Maintain repository reliability | Next | In Progress |  | — | — |
 | [#1474](https://github.com/mirichard/pm-tools-templates/issues/1474) — Design Thinking, Lean Startup and Innovation templates are uncatalogued and unclassified | Closed (completed) | Standalone | O1 - Find and customize templates | Next | Done |  | — | — |
 | [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480) — EPIC: Opt-in Template Usage Analytics | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
 | [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481) — EPIC: Community Participation Enhancements — Discovery and Selected Delivery | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
 | [#1482](https://github.com/mirichard/pm-tools-templates/issues/1482) — Validate contributor and maintainer journeys after unit testing and before UAT | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1483](https://github.com/mirichard/pm-tools-templates/issues/1483) — Validate reusable-plan imports into Jira and Asana before custom development | Closed (not_planned) | [#325](https://github.com/mirichard/pm-tools-templates/issues/325) | — | — | Done | Sprint 3 | Done | [None](https://github.com/mirichard/pm-tools-templates/milestone/37) |
 | [#1546](https://github.com/mirichard/pm-tools-templates/issues/1546) — Task: Establish restricted-original intake and handling (deferred beyond v2.4) | Open | Standalone | O4 - Contribute and influence priorities | Later | Todo |  | — | — |
-| [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) — Task: Plan, validate and release v2.5.0 — Find and apply a template | Open | Standalone | O1 - Find and customize templates | Next | Todo | Sprint 6 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1559](https://github.com/mirichard/pm-tools-templates/issues/1559) — Task: Define unified-search corpus, query fixtures and acceptance measures | Open | Standalone | — | — | Todo | Sprint 4 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1560](https://github.com/mirichard/pm-tools-templates/issues/1560) — Task: Implement and validate unified documentation and template search | Open | Standalone | — | — | Todo | Sprint 4 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1561](https://github.com/mirichard/pm-tools-templates/issues/1561) — Task: Define first-use tutorial, progress behavior and acceptance measures | Open | Standalone | — | — | Todo | Sprint 5 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1562](https://github.com/mirichard/pm-tools-templates/issues/1562) — Task: Implement and validate the guided first-template journey | Open | Standalone | — | — | Todo | Sprint 5 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Open | Standalone | — | — | Todo | Sprint 6 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Open | Standalone | — | — | Todo | Sprint 6 | Todo | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) — Task: Plan, validate and release v2.5.0 — Find and apply a template | Open | Standalone | O1 - Find and customize templates | Next | In Progress | Sprint 6 | In Progress | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1559](https://github.com/mirichard/pm-tools-templates/issues/1559) — Task: Define unified-search corpus, query fixtures and acceptance measures | Open | [#104](https://github.com/mirichard/pm-tools-templates/issues/104) | O1 - Find and customize templates | Next | In Progress | Sprint 4 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1560](https://github.com/mirichard/pm-tools-templates/issues/1560) — Task: Implement and validate unified documentation and template search | Open | [#104](https://github.com/mirichard/pm-tools-templates/issues/104) | O1 - Find and customize templates | Next | In Progress | Sprint 4 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1561](https://github.com/mirichard/pm-tools-templates/issues/1561) — Task: Define first-use tutorial, progress behavior and acceptance measures | Open | [#103](https://github.com/mirichard/pm-tools-templates/issues/103) | O1 - Find and customize templates | Next | In Progress | Sprint 5 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1562](https://github.com/mirichard/pm-tools-templates/issues/1562) — Task: Implement and validate the guided first-template journey | Open | [#103](https://github.com/mirichard/pm-tools-templates/issues/103) | O1 - Find and customize templates | Next | In Progress | Sprint 5 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Open | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | In Progress | Sprint 6 | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Open | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | In Progress | Sprint 6 | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1566](https://github.com/mirichard/pm-tools-templates/issues/1566) — Task: Advance discovery portfolio alongside v2.5 — Sprints 4–6 | Open | Standalone | — | — | In Progress |  | — | — |
 | [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | — | — | Todo |  | — | — |
 | [#1669](https://github.com/mirichard/pm-tools-templates/issues/1669) — Dependabot user-facing updates — squash-merge checkpoint | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | — | — | Todo |  | — | — |
 | [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
+| [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Closed (not_planned) | Standalone | — | — | Done |  | — | — |
