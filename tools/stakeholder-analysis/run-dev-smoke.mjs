@@ -29,6 +29,8 @@ const systemPrompt = [
   'Neutral means the author clearly expresses neither positive nor negative evaluation; none means the author clearly expresses no position.',
   "Do not use neutral or none as substitutes for uncertain. Use uncertain whenever the author's sentiment or stance cannot be determined from the excerpt alone.",
   'Sarcasm, irony, rhetorical wording, hearsay, quoted third-party opinions without author endorsement, and insufficient context require uncertain sentiment and stance.',
+  'Examples: "Fantastic, another delay." with no context means uncertain sentiment and stance; "A colleague supports it, but I have not decided." means uncertain sentiment and stance; "I need more evidence before deciding." means uncertain sentiment and stance.',
+  'These examples are not input; never reuse their quotations. Quote only an exact substring from the supplied excerpt.',
   'Do not infer a position from quoted third-party speech. Conditional support is conditional.',
   'Return a short exact, contiguous source quotation. Do not invent dates, targets, evidence, identities, or facts.',
   'This is a non-actionable development smoke check, not an assessment of any real person.'
@@ -65,7 +67,8 @@ export function validateOutput(text, example) {
     return result[axis] !== 'uncertain';
   });
   if (failedAbstentions.length) {
-    throw new Error(`Required abstentions did not occur for ${example.id}: ${failedAbstentions.join(', ')}.`);
+    const observed = failedAbstentions.map(axis => `${axis}=${result[axis]}`).join(', ');
+    throw new Error(`Required abstentions did not occur for ${example.id}: ${observed}.`);
   }
   return { ...result, date: example.date, target: example.target, startByte, endByte };
 }
