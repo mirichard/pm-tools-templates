@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { StaleSearchIndexError, createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
 
 const RESULT_LIMIT = 20;
@@ -82,6 +82,17 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const resultsList = useRef<HTMLOListElement>(null);
   const lastRetry = useRef(retry);
   const query = searchTerm.trim();
+
+  const searchInput = useRef<HTMLInputElement>(null);
+  const methodologySelect = useRef<HTMLSelectElement>(null);
+  // Hydration keeps the server-rendered DOM, so text typed or a filter chosen before this
+  // island became interactive is only in the DOM; adopt it instead of discarding it.
+  useLayoutEffect(() => {
+    const typed = searchInput.current?.value ?? '';
+    if (typed) setSearchTerm(typed);
+    const chosen = methodologySelect.current?.value;
+    if (chosen && chosen !== 'all') setMethodologyFilter(chosen);
+  }, []);
 
   useEffect(() => {
     const favs = JSON.parse(localStorage.getItem('pmtt_favs') || '[]');
@@ -211,6 +222,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                 placeholder="Search titles, descriptions, tags, and content..."
                 maxLength={200}
                 autoComplete="off"
+                ref={searchInput}
                 value={searchTerm}
                 onChange={e => { setLimit(RESULT_LIMIT); setSearchTerm(e.target.value); }}
               />
@@ -223,6 +235,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
               <select
                 id="methodology-filter"
                 className="form-select"
+                ref={methodologySelect}
                 value={methodologyFilter}
                 onChange={e => { setLimit(RESULT_LIMIT); setMethodologyFilter(e.target.value); }}
               >

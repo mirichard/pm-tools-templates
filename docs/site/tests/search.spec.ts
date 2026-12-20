@@ -117,6 +117,21 @@ test('negative queries show a helpful empty state', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'No results for “zzqnoneword”' })).toBeVisible();
 });
 
+test('a query typed before the page becomes interactive is kept and searched', async ({ page }) => {
+  let release!: () => void;
+  const hydrated = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/assets/*.js', async route => { await hydrated; await route.continue(); });
+  await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+  const input = page.getByLabel(/Search templates and guides/);
+  const methodology = page.getByLabel(/Methodology/);
+  await input.fill('risk register');
+  await methodology.selectOption('agile');
+  release();
+  await expect(status(page)).toContainText('for “risk register”');
+  await expect(input).toHaveValue('risk register');
+  await expect(methodology).toHaveValue('agile');
+});
+
 test('index load failure falls back to title search and recovers on retry', async ({ page }) => {
   await page.route('**/search-index/**', route => route.abort());
   await page.goto(HOME);
