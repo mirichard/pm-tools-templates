@@ -49,11 +49,8 @@ test('extracts only assistant content from the pinned runtime transcript envelop
 test('requires uncertainty on the axes marked for mandatory abstention', () => {
   const ambiguous = { ...example, mustAbstain: ['sentiment', 'stance'] };
   assert.throws(() => validateOutput(JSON.stringify({
-    sentiment: 'positive', stance: 'uncertain', quote: 'Zoë supports'
-  }), ambiguous), /Required sentiment abstention did not occur for DEV99/);
-  assert.throws(() => validateOutput(JSON.stringify({
-    sentiment: 'uncertain', stance: 'support', quote: 'Zoë supports'
-  }), ambiguous), /Required stance abstention did not occur/);
+    sentiment: 'neutral', stance: 'none', quote: 'Zoë supports'
+  }), ambiguous), /Required abstentions did not occur for DEV99: sentiment, stance/);
   assert.doesNotThrow(() => validateOutput(JSON.stringify({
     sentiment: 'uncertain', stance: 'uncertain', quote: 'Zoë supports'
   }), ambiguous));

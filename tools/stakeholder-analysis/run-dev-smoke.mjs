@@ -26,7 +26,9 @@ const systemPrompt = [
   'Classify only the stated target in the supplied synthetic excerpt.',
   'Sentiment labels: positive, neutral, negative, mixed, uncertain.',
   'Stance labels: support, oppose, conditional, none, uncertain.',
-  'Use uncertain when the excerpt is ambiguous, sarcastic, hearsay, insufficient, or has no clear author position.',
+  'Neutral means the author clearly expresses neither positive nor negative evaluation; none means the author clearly expresses no position.',
+  "Do not use neutral or none as substitutes for uncertain. Use uncertain whenever the author's sentiment or stance cannot be determined from the excerpt alone.",
+  'Sarcasm, irony, rhetorical wording, hearsay, quoted third-party opinions without author endorsement, and insufficient context require uncertain sentiment and stance.',
   'Do not infer a position from quoted third-party speech. Conditional support is conditional.',
   'Return a short exact, contiguous source quotation. Do not invent dates, targets, evidence, identities, or facts.',
   'This is a non-actionable development smoke check, not an assessment of any real person.'
@@ -58,9 +60,12 @@ export function validateOutput(text, example) {
   const endByte = startByte + Buffer.byteLength(result.quote, 'utf8');
   assert(Buffer.from(result.quote).equals(Buffer.from(example.excerpt).subarray(startByte, endByte)),
     'UTF-8 source byte anchors do not match the quote.');
-  for (const axis of example.mustAbstain ?? []) {
+  const failedAbstentions = (example.mustAbstain ?? []).filter(axis => {
     assert(Object.hasOwn(labels, axis), `Unknown mandatory abstention axis: ${axis}.`);
-    assert.equal(result[axis], 'uncertain', `Required ${axis} abstention did not occur for ${example.id}.`);
+    return result[axis] !== 'uncertain';
+  });
+  if (failedAbstentions.length) {
+    throw new Error(`Required abstentions did not occur for ${example.id}: ${failedAbstentions.join(', ')}.`);
   }
   return { ...result, date: example.date, target: example.target, startByte, endByte };
 }
