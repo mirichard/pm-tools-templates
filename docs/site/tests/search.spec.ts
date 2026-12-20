@@ -1,0 +1,152 @@
+import fs from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const HOME = '/pm-tools-templates/';
+const locked = JSON.parse(fs.readFileSync(new URL('./fixtures/search-locked-queries.json', import.meta.url), 'utf8'));
+const answerable: { query: string; primary: string }[] = locked.queries.filter((q: { primary: string | null }) => q.primary);
+// Proposed #1560 gates: warm p95 is approved (<500 ms); cold p95 is the proposed target recorded for owner review.
+const WARM_P95_MS = 500;
+const COLD_P95_MS = 1500;
+// Throttled cold profile (~Fast 3G: 150 ms RTT, 1.6 Mbps down) — proposed target, Chromium CDP emulation only.
+const THROTTLED_COLD_MAX_MS = 3000;
+
+const percentile = (values: number[], p: number) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * p) - 1];
+const status = (page: Page) => page.getByRole('status');
+
+async function timedQuery(page: Page, query: string) {
+  const input = page.getByLabel(/Search templates and guides/);
+  await input.fill('');
+  await expect(status(page)).toContainText('templates');
+  const started = Date.now();
+  await input.fill(query);
+  await expect(status(page)).toContainText(`for “${query.trim()}”`);
+  return Date.now() - started;
+}
+
+test('cold and warm input-to-results latency meet the performance gates', async ({ page, browser }, info) => {
+  const cold: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const context = await browser.newContext({ ...info.project.use });
+    const fresh = await context.newPage();
+    await fresh.goto(HOME);
+    await expect(fresh.getByLabel(/Search templates and guides/)).toBeEditable();
+    cold.push(await timedQuery(fresh, answerable[i].query));
+    await context.close();
+  }
+  const throttled: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const context = await browser.newContext({ ...info.project.use });
+    const fresh = await context.newPage();
+    await fresh.goto(HOME);
+    await expect(fresh.getByLabel(/Search templates and guides/)).toBeEditable();
+    const cdp = await context.newCDPSession(fresh);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 93_750 });
+    throttled.push(await timedQuery(fresh, answerable[i + 15].query));
+    await context.close();
+  }
+  await page.goto(HOME);
+  await timedQuery(page, 'project charter');
+  const warm: number[] = [];
+  for (let round = 0; round < 2; round++) for (const { query } of answerable) warm.push(await timedQuery(page, query));
+  const result = {
+    project: info.project.name,
+    cold: { n: cold.length, p50: percentile(cold, 0.5), p95: percentile(cold, 0.95) },
+    throttledCold: { n: throttled.length, max: Math.max(...throttled) },
+    warm: { n: warm.length, p50: percentile(warm, 0.5), p95: percentile(warm, 0.95) }
+  };
+  console.log(`search-performance ${JSON.stringify(result)}`);
+  await info.attach('search-performance.json', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });
+  expect(result.warm.p95).toBeLessThan(WARM_P95_MS);
+  expect(result.cold.p95).toBeLessThan(COLD_P95_MS);
+  expect(result.throttledCold.max).toBeLessThan(THROTTLED_COLD_MAX_MS);
+});
+
+test('index is fetched lazily in shards, never as a monolith', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => { if (request.url().includes('/search-index/')) requests.push(new URL(request.url()).pathname); });
+  await page.goto(HOME);
+  await page.waitForLoadState('networkidle');
+  expect(requests).toEqual([]);
+  await timedQuery(page, 'risk register');
+  await expect(page.locator('.search-snippet mark').first()).toBeVisible();
+  const postings = requests.filter(path => /\/p\d+\.json$/.test(path));
+  expect(requests.some(path => path.endsWith('/meta.json'))).toBe(true);
+  expect(postings.length).toBeGreaterThan(0);
+  expect(postings.length).toBeLessThanOrEqual(3);
+});
+
+test('keyboard users can search, hear the result count, and open a canonical result', async ({ page }) => {
+  await page.goto(HOME);
+  const input = page.getByLabel(/Search templates and guides/);
+  await input.focus();
+  await page.keyboard.type('Project Charter Template');
+  await expect(status(page)).toHaveAttribute('aria-live', 'polite');
+  await expect(status(page)).toContainText(/\d+ results? for “Project Charter Template”/);
+  const first = page.getByRole('list', { name: 'Search results' }).getByRole('link').first();
+  await expect(first).toHaveText('Project Charter Template');
+  await expect(first).toHaveAttribute('href', '/pm-tools-templates/templates/project_charter_template/');
+  // Tab order: search input → methodology filter → favorites toggle → first result.
+  for (const name of ['methodology-filter', null]) {
+    await page.keyboard.press('Tab');
+    if (name) await expect(page.locator(`#${name}`)).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/pm-tools-templates\/templates\/project_charter_template\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Charter/i);
+});
+
+test('guide results link to revision-pinned sources and snippets are safe text', async ({ page }) => {
+  await page.goto(HOME);
+  await timedQuery(page, 'Stakeholder Register Simple');
+  const hrefs = await page.getByRole('list', { name: 'Search results' }).getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href')));
+  expect(hrefs.some(href => /^https:\/\/github\.com\/mirichard\/pm-tools-templates\/blob\/[0-9a-f]{40}\/quick-start-kits\//.test(href || ''))).toBe(true);
+  await page.evaluate(() => { (window as unknown as { __xss?: number }).__xss = 0; });
+  await timedQuery(page, '<img src=x onerror=window.__xss=1>');
+  await expect(page.locator('.search-results img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBe(0);
+});
+
+test('negative queries show a helpful empty state', async ({ page }) => {
+  await page.goto(HOME);
+  await timedQuery(page, 'zzqnoneword');
+  await expect(status(page)).toContainText('0 results for “zzqnoneword”');
+  await expect(page.getByRole('heading', { name: 'No results for “zzqnoneword”' })).toBeVisible();
+});
+
+test('index load failure falls back to title search and recovers on retry', async ({ page }) => {
+  await page.route('**/search-index/**', route => route.abort());
+  await page.goto(HOME);
+  await page.getByLabel(/Search templates and guides/).fill('risk register');
+  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.locator('.template-grid .template-card').first()).toBeVisible();
+  await page.unroute('**/search-index/**');
+  await page.getByRole('button', { name: 'Retry full search' }).click();
+  await expect(status(page)).toContainText('for “risk register”');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('existing browse, methodology and favorites behaviour is preserved with search', async ({ page }) => {
+  await page.goto(HOME);
+  await expect(status(page)).toContainText('148 of 148 templates');
+  await timedQuery(page, 'sprint');
+  const favorite = page.getByRole('button', { name: /Add Sprint Planning Template to favorites/ });
+  await favorite.click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pmtt_favs') || '[]'))).toContain('sprint_planning_template');
+  await page.getByRole('button', { name: /Show All/ }).click();
+  await expect(page.getByRole('list', { name: 'Search results' }).getByRole('link')).toHaveText(['Sprint Planning Template']);
+  await page.getByLabel(/Search templates and guides/).fill('');
+  await expect(status(page)).toContainText('1 of 148 templates');
+});
+
+test('search states have no automatically detectable WCAG A/AA violations', async ({ page }) => {
+  await page.goto(HOME);
+  await timedQuery(page, 'risk mitigation');
+  await expect(page.locator('.search-snippet mark').first()).toBeVisible();
+  const results = await new AxeBuilder({ page }).include('.search-section').include('.search-results')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(results.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});

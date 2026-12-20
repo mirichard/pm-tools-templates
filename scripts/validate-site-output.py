@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify built catalog previews and downloads against canonical repository bytes."""
+"""Verify built catalog previews, downloads and the unified search index."""
 from html.parser import HTMLParser
 from pathlib import Path
 import json
@@ -45,6 +45,26 @@ def main():
         if f'/pm-tools-templates/downloads/{identity}.md' not in preview.downloads:
             raise ValueError(f'{identity}: canonical download link missing')
     print(f"Verified {len(catalog['templates'])} canonical previews and downloads.")
+    verify_search_index(output, catalog)
+
+
+def verify_search_index(output, catalog):
+    index = output / 'search-index'
+    meta = json.loads((index / 'meta.json').read_text())
+    docs = meta['docs']
+    templates = [doc for doc in docs if doc['kind'] == 'template']
+    if len(templates) != len(catalog['templates']):
+        raise ValueError('search index does not cover every catalog template')
+    for doc in templates:
+        if doc['href'] != f"/pm-tools-templates/templates/{doc['id']}/":
+            raise ValueError(f"{doc['id']}: non-canonical search destination")
+        if not (output / 'templates' / doc['id'] / 'index.html').is_file():
+            raise ValueError(f"{doc['id']}: search destination not built")
+    shards = index / meta['version']
+    expected = {f'p{i}.json' for i in range(meta['shardCount'])} | {f'c{i}.json' for i in range(len(docs))}
+    if {path.name for path in shards.iterdir()} != expected:
+        raise ValueError('search index shard set is incomplete or has unexpected files')
+    print(f"Verified search index {meta['version']}: {len(docs)} documents, {meta['shardCount']} postings shards.")
 
 
 if __name__ == '__main__':

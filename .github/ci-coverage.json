@@ -171,7 +171,12 @@
       "checks": {
         "lint": { "command": null, "required": false, "status": "not_implemented" },
         "build": { "command": "npm run build", "required": true },
-        "test": { "command": null, "required": false, "status": "not_implemented" },
+        "test": {
+          "command": "npm test",
+          "required": true,
+          "setup": "npx playwright install --with-deps chromium",
+          "note": "Unified search browser suite (#1560): relevance UI, cold/warm latency gates on desktop and mobile emulation, keyboard, axe, failure recovery. Builds to the ignored .test-dist directory."
+        },
         "audit": { "required": true }
       }
     },
