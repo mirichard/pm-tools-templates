@@ -12,6 +12,7 @@ const labels = {
   sentiment: ['positive', 'neutral', 'negative', 'mixed', 'uncertain'],
   stance: ['support', 'oppose', 'conditional', 'none', 'uncertain']
 };
+export const quoteLimits = { maxWords: 12, maxBytes: 160 };
 const schema = {
   type: 'object',
   additionalProperties: false,
@@ -65,6 +66,12 @@ export function validateOutput(text, example) {
   assert(labels.stance.includes(result.stance), 'Invalid stance label.');
   assert.equal(typeof result.quote, 'string', 'Source quote must be text.');
   assert(result.quote.length > 0 && example.excerpt.includes(result.quote), 'Quoted evidence is not an exact source substring.');
+  const quoteWords = result.quote.match(/\S+/gu)?.length ?? 0;
+  assert(quoteWords <= quoteLimits.maxWords, `Quoted evidence exceeds ${quoteLimits.maxWords} words (${quoteWords}).`);
+  const quoteBytes = Buffer.byteLength(result.quote, 'utf8');
+  assert(quoteBytes <= quoteLimits.maxBytes, `Quoted evidence exceeds ${quoteLimits.maxBytes} UTF-8 bytes (${quoteBytes}).`);
+  assert(boundedQuotes(example.excerpt).has(result.quote),
+    'Quoted evidence is not a whole-word, whitespace-trimmed source span.');
   const start = example.excerpt.indexOf(result.quote);
   const startByte = Buffer.byteLength(example.excerpt.slice(0, start), 'utf8');
   const endByte = startByte + Buffer.byteLength(result.quote, 'utf8');
@@ -108,15 +115,20 @@ function peakRssBytes(pid) {
   });
 }
 
-export function evidenceSchema(excerpt) {
+export function boundedQuotes(excerpt) {
   const words = [...excerpt.matchAll(/\S+/gu)];
   const quotes = new Set();
   for (const [index, first] of words.entries()) {
-    for (const last of words.slice(index, index + 12)) {
+    for (const last of words.slice(index, index + quoteLimits.maxWords)) {
       const quote = excerpt.slice(first.index, last.index + last[0].length);
-      if (Buffer.byteLength(quote) <= 160) quotes.add(quote);
+      if (Buffer.byteLength(quote, 'utf8') <= quoteLimits.maxBytes) quotes.add(quote);
     }
   }
+  return quotes;
+}
+
+export function evidenceSchema(excerpt) {
+  const quotes = boundedQuotes(excerpt);
   assert(quotes.size, 'Source excerpt has no bounded quotation candidates.');
   return { ...schema, properties: { ...schema.properties, quote: { type: 'string', enum: [...quotes] } } };
 }
