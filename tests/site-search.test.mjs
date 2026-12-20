@@ -135,6 +135,24 @@ test('Project Charter handoff metadata matches the #1561 selection contract', ()
   assert.equal(top('Project Charter Template')[0], 'project_charter_template');
 });
 
+test('natural-language questions find the guided charter without requiring question words', () => {
+  for (const query of ['how do I start a project charter', 'how do i create a project charter', 'start a project charter']) {
+    assert.ok(top(query).includes('project_charter_template'), query);
+  }
+  assert.ok(top('how to write a risk register').includes('risk-register-template'));
+  const parsed = parseQuery('How do I start a Project Charter?');
+  assert.deepEqual(parsed.required, ['project', 'charter']);
+  assert.deepEqual(parsed.terms, ['how', 'do', 'i', 'start', 'a', 'project', 'charter']);
+  // Content words stay mandatory, and a query of only optional words still requires all of them.
+  assert.deepEqual(top('how do I start a zzqnoneword'), []);
+  assert.deepEqual(parseQuery('how to').required, ['how', 'to']);
+  const hits = rankDocuments(parseQuery('how do I start a project charter'), lookup, meta.docs);
+  for (const hit of hits) {
+    const text = [content[hit.index], hit.doc.title, hit.doc.description, hit.doc.tags.join(' ')].join(' ').toLowerCase();
+    assert.ok(text.includes('project') && text.includes('charter'), hit.doc.id);
+  }
+});
+
 test('prototype-named terms are indexed as plain postings without touching Object.prototype', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'search-proto-'));
   try {

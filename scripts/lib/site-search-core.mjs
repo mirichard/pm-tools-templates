@@ -35,9 +35,19 @@ export function adjacentPairs(tokens) {
   return pairs;
 }
 
+// Function words in natural-language questions ("how do I start a project charter") are optional:
+// they still score and form phrase pairs when present, but a result need not contain them.
+export const OPTIONAL_QUERY_WORDS = new Set((
+  'a an the and or of to in on for with as at by from into about is are be do does did can could ' +
+  'should would will i me my we our you your it its this that these those how what where when which who why ' +
+  'start create write make build prepare draft use need want new get find'
+).split(' '));
+
 export function parseQuery(query) {
   const tokens = tokenize(String(query ?? '').slice(0, MAX_QUERY_LENGTH)).slice(0, MAX_QUERY_TERMS);
-  return { terms: [...new Set(tokens)], pairs: [...adjacentPairs(tokens)], phrase: tokens.join(' ') };
+  const terms = [...new Set(tokens)];
+  const content = terms.filter(term => !OPTIONAL_QUERY_WORDS.has(term));
+  return { terms, required: content.length ? content : terms, pairs: [...adjacentPairs(tokens)], phrase: tokens.join(' ') };
 }
 
 // FNV-1a; stable across build and browser.
@@ -52,24 +62,29 @@ export function shardOf(key) {
 
 /**
  * Rank documents. `lookup(key)` returns a flat [docIndex, weight, ...] posting
- * array (or undefined). All query terms must match; adjacent query pairs that
+ * array (or undefined). Every required query term must match (optional question and intent words
+ * add score when present); adjacent query pairs that
  * also appear adjacent in the document add their field weight times PHRASE_BONUS;
  * an exact normalized title match adds EXACT_TITLE_BONUS. Ties break on stable ID.
  */
-export function rankDocuments({ terms, pairs, phrase }, lookup, docs) {
+export function rankDocuments({ terms, required = terms, pairs, phrase }, lookup, docs) {
   if (!terms.length) return [];
+  const needed = new Set(required);
   const scores = new Map();
   for (const term of terms) {
     const postings = lookup(term);
-    if (!Array.isArray(postings) || !postings.length) return [];
+    if (!Array.isArray(postings) || !postings.length) {
+      if (needed.has(term)) return [];
+      continue;
+    }
     for (let i = 0; i < postings.length; i += 2) {
       const entry = scores.get(postings[i]) || { matched: 0, score: 0 };
-      entry.matched += 1;
+      if (needed.has(term)) entry.matched += 1;
       entry.score += postings[i + 1];
       scores.set(postings[i], entry);
     }
   }
-  for (const [doc, entry] of scores) if (entry.matched !== terms.length) scores.delete(doc);
+  for (const [doc, entry] of scores) if (entry.matched !== needed.size) scores.delete(doc);
   for (const pair of pairs) {
     const postings = lookup(pair);
     if (!Array.isArray(postings)) continue;
