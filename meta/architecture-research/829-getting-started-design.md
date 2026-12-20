@@ -68,9 +68,9 @@ Walkthrough:
 **Content:** Three progressive paths based on experience level
 **Source:** `docs/getting-started/progressive-complexity.md` (adapt)
 
-- **Beginner:** Continue with the [First-Time PM Starter Kit](quick-start-kits/first-time-pm-starter/) — 9 simplified templates covering charter, risks, budget, status, and stakeholders
+- **Beginner:** Continue with the [First-Time PM Starter Kit](../../quick-start-kits/first-time-pm-starter/) — 9 simplified templates covering charter, risks, budget, status, and stakeholders
 - **Intermediate:** Explore your [Role Toolkit](role-based-toolkits/) for comprehensive templates tailored to your position
-- **Advanced:** Browse the [Template Index](TEMPLATE_INDEX.md) for the full collection of 154+ templates, or check [Industry Specializations](industry-specializations/) for your sector
+- **Advanced:** Browse the [Template Index](../../TEMPLATE_INDEX.md) for the full collection of 154+ templates, or check [Industry Specializations](industry-specializations/) for your sector
 
 **Existing content used:** Progressive complexity guide + role-based-toolkits/README.md Getting Started section
 **Gap:** Need to write the "what next" section connecting these paths. Minor effort.
