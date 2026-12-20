@@ -22,20 +22,6 @@ const schema = {
     quote: { type: 'string', minLength: 1 }
   }
 };
-const systemPrompt = [
-  'Classify only the stated target in the supplied synthetic excerpt.',
-  'Sentiment labels: positive, neutral, negative, mixed, uncertain.',
-  'Stance labels: support, oppose, conditional, none, uncertain.',
-  'Neutral means the author clearly expresses neither positive nor negative evaluation; none means the author clearly expresses no position.',
-  "Do not use neutral or none as substitutes for uncertain. Use uncertain whenever the author's sentiment or stance cannot be determined from the excerpt alone.",
-  'Sarcasm, irony, rhetorical wording, hearsay, quoted third-party opinions without author endorsement, and insufficient context require uncertain sentiment and stance.',
-  'Examples: "Fantastic, another delay." with no context means uncertain sentiment and stance; "A colleague supports it, but I have not decided." means uncertain sentiment and stance; "I need more evidence before deciding." means uncertain sentiment and stance.',
-  'These examples are not input; never reuse their quotations. Quote only an exact substring from the supplied excerpt.',
-  'Do not infer a position from quoted third-party speech. Conditional support is conditional.',
-  'Return a short exact, contiguous source quotation. Do not invent dates, targets, evidence, identities, or facts.',
-  'This is a non-actionable development smoke check, not an assessment of any real person.'
-].join(' ');
-
 export function validateOutput(text, example) {
   let result;
   try {
@@ -88,11 +74,16 @@ export function extractAssistantOutput(transcript, prompt) {
 function peakRssBytes(pid) {
   return readFile(`/proc/${pid}/status`, 'utf8').then(text => {
     const match = text.match(/^VmRSS:\s+(\d+)\s+kB$/m);
-    return match ? Number(match[1]) * 1024 : 0;
-  }).catch(() => 0);
+    assert(match, 'Local runtime RSS was not present in /proc status.');
+    return Number(match[1]) * 1024;
+  }).catch(error => {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  });
 }
 
-export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
+export async function runOne({ runtime, model, example, systemPrompt, timeoutMs = 60_000 }) {
+  assert.equal(typeof systemPrompt, 'string', 'System prompt must be supplied at runtime.');
   const directory = await mkdtemp(join(tmpdir(), 'stakeholder-dev-smoke-'));
   const promptFile = join(directory, 'prompt.txt');
   const schemaFile = join(directory, 'schema.json');
@@ -125,8 +116,9 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
   ];
   const started = performance.now();
   let maxRss = 0;
+  let timedOut = false;
   try {
-    const { code, signal, stderrBytes } = await new Promise((resolvePromise, rejectPromise) => {
+    const { code, signal, stderrBytes, sampleError } = await new Promise((resolvePromise, rejectPromise) => {
       const child = spawn(runtime, args, {
         stdio: ['ignore', 'ignore', 'pipe'],
         detached: process.platform !== 'win32',
@@ -136,6 +128,7 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
       let sampler;
       let timer;
       let forceTimer;
+      let sampleError;
       const cleanup = () => {
         clearInterval(sampler);
         clearTimeout(timer);
@@ -152,8 +145,8 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
       child.stderr.on('data', chunk => {
         stderrBytes += chunk.length;
       });
-      sampler = setInterval(async () => { maxRss = Math.max(maxRss, await peakRssBytes(child.pid)); }, 200);
       timer = setTimeout(() => {
+        timedOut = true;
         terminateGroup('SIGTERM');
         forceTimer = setTimeout(() => terminateGroup('SIGKILL'), 2_000);
       }, timeoutMs);
@@ -163,10 +156,21 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
       });
       child.once('close', (code, signal) => {
         cleanup();
-        resolvePromise({ code, signal, stderrBytes });
+        resolvePromise({ code, signal, stderrBytes, sampleError });
       });
+      sampler = setInterval(() => {
+        if (sampleError) return;
+        peakRssBytes(child.pid).then(bytes => {
+          maxRss = Math.max(maxRss, bytes);
+        }).catch(error => {
+          sampleError = error;
+          terminateGroup('SIGTERM');
+        });
+      }, 200);
     });
     const elapsedMs = Math.round(performance.now() - started);
+    if (sampleError) throw new Error(`Unable to measure local runtime RSS: ${sampleError.message}.`);
+    if (timedOut) throw new Error(`Local inference exceeded timeout (${timeoutMs} ms).`);
     if (code !== 0) throw new Error(`Local inference exited (${signal || code}); captured stderr bytes: ${stderrBytes}.`);
     const transcript = await readFile(outputFile, 'utf8');
     const result = validateOutput(extractAssistantOutput(transcript, prompt), example);
@@ -191,6 +195,9 @@ function parseArgs(argv) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const systemPrompt = process.env.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT;
+  assert(typeof systemPrompt === 'string' && systemPrompt.trim(),
+    'Missing required STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT secret.');
   const examples = JSON.parse(await readFile(examplesPath, 'utf8'));
   assert(Array.isArray(examples) && examples.length >= 8, 'Expected the frozen development smoke set.');
   const ids = new Set();
@@ -205,7 +212,7 @@ async function main() {
   const failures = [];
   for (const example of examples) {
     try {
-      results.push(await runOne({ ...args, example }));
+      results.push(await runOne({ ...args, example, systemPrompt }));
     } catch (error) {
       failures.push({ id: example.id, reason: error.message });
     }
@@ -238,6 +245,7 @@ async function main() {
   };
   assert(summary.validStructuredOutputs === examples.length, 'Incomplete model outputs.');
   assert(summary.exactSourceQuotes === examples.length, 'Some model outputs lack exact source quotes.');
+  assert(summary.peakChildRssBytes > 0, 'Unable to record peak child RSS.');
   assert(summary.requiredAbstentionsPassed === summary.requiredAbstentionsTotal, 'A mandatory synthetic abstention failed.');
   assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Development inference exceeded the proposed latency gates.');
   assert(summary.peakChildRssBytes < summary.hostMemoryBytes, 'Inference exceeded available host memory.');

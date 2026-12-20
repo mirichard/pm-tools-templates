@@ -187,6 +187,8 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.stakeholder_qualification == 'true'
     uses: ./.github/workflows/stakeholder-offline-qualification.yml
+    secrets:
+      STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT: ${{ secrets.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT }}
     permissions:
       contents: read
 

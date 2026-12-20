@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { extractAssistantOutput, runOne, validateOutput } from './run-dev-smoke.mjs';
 
 const example = {
@@ -46,6 +48,20 @@ test('extracts only assistant content from the pinned runtime transcript envelop
     error => !error.message.includes('private text'));
 });
 
+test('fails closed when the private qualification prompt secret is missing', () => {
+  const env = { ...process.env };
+  delete env.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT;
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL('./run-dev-smoke.mjs', import.meta.url)),
+    '--runtime', '/missing/runtime',
+    '--model', '/missing/model',
+    '--output', '/tmp/unused-qualification-output.json'
+  ], { encoding: 'utf8', env });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Missing required STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT secret/);
+  assert.doesNotMatch(result.stderr, /\/missing\/runtime|\/missing\/model/);
+});
+
 test('requires uncertainty on the axes marked for mandatory abstention', () => {
   const ambiguous = { ...example, mustAbstain: ['sentiment', 'stance'] };
   assert.throws(() => validateOutput(JSON.stringify({
@@ -61,7 +77,9 @@ test('rejects a failed local runtime without returning a success-shaped result',
   const runtime = join(directory, 'fail');
   try {
     await writeFile(runtime, '#!/bin/sh\nexit 17\n', { mode: 0o700 });
-    await assert.rejects(runOne({ runtime, model: '/synthetic/model.gguf', example }), /Local inference exited/);
+    await assert.rejects(runOne({
+      runtime, model: '/synthetic/model.gguf', example, systemPrompt: ''
+    }), /Local inference exited/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -82,7 +100,7 @@ writeFileSync(target, 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
   JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}) + '\\n\\n');
 `;
     await writeFile(runtime, source, { mode: 0o700 });
-    const result = await runOne({ runtime, model: '/synthetic/model.gguf', example });
+    const result = await runOne({ runtime, model: '/synthetic/model.gguf', example, systemPrompt: '' });
     assert.deepEqual([result.startByte, result.endByte], [0, Buffer.byteLength('Zoë supports')]);
     assert.equal(result.date, example.date);
     assert.equal(result.target, example.target);
@@ -97,8 +115,10 @@ test('kills a timed-out inference process and reports failure', async () => {
   const runtime = join(directory, 'sleep');
   try {
     await writeFile(runtime, '#!/bin/sh\nsleep 2\n', { mode: 0o700 });
-    await assert.rejects(runOne({ runtime, model: '/synthetic/model.gguf', example, timeoutMs: 50 }),
-      /Local inference exited/);
+    await assert.rejects(runOne({
+      runtime, model: '/synthetic/model.gguf', example, systemPrompt: '', timeoutMs: 50
+    }),
+      /Local inference exceeded timeout/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

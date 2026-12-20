@@ -2,6 +2,9 @@ name: Stakeholder Offline Model Qualification
 
 on:
   workflow_call:
+    secrets:
+      STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT:
+        required: true
 
 permissions:
   contents: read
@@ -109,9 +112,11 @@ jobs:
 
       - name: Run synthetic development smoke inference with networking disabled
         shell: bash
+        env:
+          STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT: ${{ secrets.STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT }}
         run: |
           set -euo pipefail
-          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE \
+          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE,STAKEHOLDER_QUALIFICATION_SYSTEM_PROMPT \
             unshare --net -- bash -euo pipefail -c '
             ip link set lo up
             test "$(ip -o link show up | awk -F": " "{print \$2}" | sed "s/@.*//")" = lo
