@@ -129,6 +129,23 @@ test('index load failure falls back to title search and recovers on retry', asyn
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a redeploy that removes the cached index version is recovered transparently', async ({ page }) => {
+  let metaRequests = 0;
+  await page.route('**/search-index/meta.json', async route => {
+    metaRequests += 1;
+    const response = await route.fetch();
+    const meta = await response.json();
+    // First response simulates meta from a previous deploy whose shard directory no longer exists.
+    if (metaRequests === 1) meta.version = '0000000000000000';
+    await route.fulfill({ response, json: meta });
+  });
+  await page.goto(HOME);
+  await timedQuery(page, 'risk register');
+  await expect(page.locator('.search-snippet mark').first()).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(metaRequests).toBe(2);
+});
+
 test('existing browse, methodology and favorites behaviour is preserved with search', async ({ page }) => {
   await page.goto(HOME);
   await expect(status(page)).toContainText('148 of 148 templates');

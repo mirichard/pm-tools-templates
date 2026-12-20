@@ -13,9 +13,9 @@ const Snippet: React.FC<{ hit: SearchHit; terms: string[] }> = ({ hit, terms }) 
   useEffect(() => {
     let active = true;
     setSegments(null);
-    snippetFor(hit.index, terms).then(value => { if (active) setSegments(value); }, () => { if (active) setSegments([]); });
+    snippetFor(hit.doc.id, terms).then(value => { if (active) setSegments(value); }, () => { if (active) setSegments([]); });
     return () => { active = false; };
-  }, [hit.index, terms]);
+  }, [hit.doc.id, terms]);
   if (!segments?.length) return <p className="template-description">{hit.doc.description}</p>;
   return (
     <p className="template-description search-snippet">
