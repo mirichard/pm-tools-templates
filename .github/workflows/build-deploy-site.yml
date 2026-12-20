@@ -57,6 +57,7 @@ jobs:
               - 'tests/site-template-catalog.test.mjs'
               - 'tests/site-search.test.mjs'
               - 'site/**'
+              - 'demos/288-template-customization/**'
               - '.github/workflows/build-deploy-site.yml'
 
   build:
@@ -102,7 +103,13 @@ jobs:
         working-directory: ./docs/site
         run: ../../scripts/measure_step.sh "site build" -- npm run build --silent
 
-      - name: Verify built previews, downloads and search index
+      - name: Build guided editor into the Pages artifact (customize/)
+        working-directory: ./demos/288-template-customization
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:pages -- ../../docs/site/dist/customize
+
+      - name: Verify built previews, downloads, search index and editor route
         run: python3 scripts/validate-site-output.py
 
       - name: Upload artifact

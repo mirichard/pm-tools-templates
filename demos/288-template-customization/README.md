@@ -38,10 +38,30 @@ or malformed stored versions are not silently replaced. Download the current dra
 then restore storage access or repair the stored data and select **Retry**. There
 is no destructive automatic reset.
 
+## Guided Project Charter (v2.5, #1562)
+
+Opening the editor with exactly `?template=project-charter` (the link offered next
+to the Project Charter search result on the Template Library) starts a four-step
+guided journey: **Select → Draft → Review → Download & use**. It reuses this
+editor's charter fields, validation, preview and download. Only the current step
+and template are kept in `sessionStorage` (`pmtools:guided:v1`); answers are never
+stored there or sent anywhere. After a reload the user can **Resume** or
+**Restart**; Review and Download resume at Draft unless a saved version restores a
+valid charter. **Reset tutorial progress** clears only that step record. Any other,
+duplicate or extra `template` parameter shows a "Guided link not recognized" notice
+with links instead of starting the tutorial; no parameter leaves the editor as is.
+
+For GitHub Pages the editor is built under `/pm-tools-templates/customize/` with
+`npm run build:pages -- <output directory>`, which verifies every asset URL uses that
+base. `build-deploy-site.yml` writes it into the site artifact.
+
 ## Acceptance checks
 
 `npm run test:uat` covers all five editors, download contents, reload/restore,
 template isolation, draft switching, list types, invalid stored records, and storage
 read/write failures. `npm run test:a11y` covers initial, validation, narrow-screen,
-keyboard and storage-error states. These automated checks supplement maintainer
+keyboard and storage-error states. `tests/guided.spec.ts` covers the guided journey:
+handoff validation, step validation and focus, Back/Restart/Reset/Resume, storage
+denial, copy fallback, downloaded file contents, small, landscape and zoomed viewports, and
+scripted timing. These automated checks supplement maintainer
 user acceptance; they do not establish full assistive-technology compatibility.
