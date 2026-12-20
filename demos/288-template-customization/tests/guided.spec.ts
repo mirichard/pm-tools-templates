@@ -47,6 +47,15 @@ test('valid handoff runs Select → Draft → Review → Download & use and prod
   expect(await page.evaluate(() => sessionStorage.getItem('pmtools:guided:v1'))).toBeNull();
 });
 
+test('validation messages use the field names people see, not schema jargon', async ({ page }) => {
+  await page.goto(GUIDED);
+  await expect(page.getByText('Project Name is required.').first()).toBeVisible();
+  await expect(page.getByText('Purpose is required.').first()).toBeVisible();
+  await expect(page.getByText(/must have required property|projectName:/)).toHaveCount(0);
+  await page.getByLabel('Project Name').fill(FIXTURE.name);
+  await expect(page.getByText('Project Name is required.')).toHaveCount(0);
+});
+
 test('attempting to advance with missing required fields explains and focuses the first invalid field', async ({ page }) => {
   await page.goto(GUIDED);
   await page.getByRole('button', { name: 'Start drafting' }).click();
