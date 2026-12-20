@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-19T21:20:36.920Z (UTC).
+Snapshot updated at: 2026-12-20T10:41:01.049Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `7c127a8f0d515e528c8d822ceb5235aae4aab6c41fc9fe266ee084a69bae486a`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `152b6e88664e2c999db2d90da4e4ca6c965788ad919d867d9debd2ec3c8d8aaa`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -24,7 +24,6 @@ Snapshot fingerprint: `7c127a8f0d515e528c8d822ceb5235aae4aab6c41fc9fe266ee084a69
 - #1669: expected exactly one type label
 - #1702: missing Outcome or Horizon
 - #1740: missing Outcome or Horizon
-- #1743: missing Outcome or Horizon
 
 ## Issue and Project values
 
@@ -121,4 +120,4 @@ Snapshot fingerprint: `7c127a8f0d515e528c8d822ceb5235aae4aab6c41fc9fe266ee084a69
 | [#1669](https://github.com/mirichard/pm-tools-templates/issues/1669) — Dependabot user-facing updates — squash-merge checkpoint | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | — | — | Todo |  | — | — |
 | [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
-| [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Open | Standalone | — | — | Todo |  | — | — |
+| [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Closed (not_planned) | Standalone | — | — | Done |  | — | — |
