@@ -24,6 +24,8 @@ const prereqJobs = {
   'build-test': process.env.BUILD_TEST_RESULT,
   'sub-app-checks': process.env.SUB_APP_CHECKS_RESULT,
 };
+const stakeholderQualificationRequired = process.env.STAKEHOLDER_QUALIFICATION_REQUIRED === 'true';
+const stakeholderQualificationResult = process.env.STAKEHOLDER_QUALIFICATION_RESULT || 'skipped';
 
 const problems = [];
 const summaryLines = ['# CI gate', ''];
@@ -44,6 +46,12 @@ for (const [job, result] of Object.entries(prereqJobs)) {
   if (!ok) {
     problems.push(`Prerequisite job "${job}" did not succeed (result: ${result || 'missing'}).`);
   }
+}
+summaryLines.push(`- **stakeholder offline qualification**: ${
+  stakeholderQualificationRequired ? stakeholderQualificationResult : 'not required (no relevant files changed)'
+}`);
+if (stakeholderQualificationRequired && stakeholderQualificationResult !== 'success') {
+  problems.push(`Stakeholder offline qualification did not succeed (result: ${stakeholderQualificationResult}).`);
 }
 
 summaryLines.push('', '## Per-app required checks', '');

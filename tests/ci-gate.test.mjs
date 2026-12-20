@@ -70,6 +70,23 @@ test('happy path: no selected apps, all prerequisite jobs succeeded, passes', ()
   assert.match(stdout, /CI gate passed/);
 });
 
+test('stakeholder qualification is required only when its guarded path filter matches', () => {
+  assert.equal(run({ selectedApps: [], env: { STAKEHOLDER_QUALIFICATION_REQUIRED: 'false' } }).status, 0);
+  const missing = run({ selectedApps: [], env: { STAKEHOLDER_QUALIFICATION_REQUIRED: 'true' } });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Stakeholder offline qualification did not succeed \(result: skipped\)/);
+  const failed = run({ selectedApps: [], env: {
+    STAKEHOLDER_QUALIFICATION_REQUIRED: 'true',
+    STAKEHOLDER_QUALIFICATION_RESULT: 'failure',
+  } });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Stakeholder offline qualification did not succeed \(result: failure\)/);
+  assert.equal(run({ selectedApps: [], env: {
+    STAKEHOLDER_QUALIFICATION_REQUIRED: 'true',
+    STAKEHOLDER_QUALIFICATION_RESULT: 'success',
+  } }).status, 0);
+});
+
 test('a prerequisite job that did not succeed fails the gate', () => {
   const { status, stderr } = run({ selectedApps: [], env: { BUILD_TEST_RESULT: 'failure' } });
   assert.equal(status, 1);

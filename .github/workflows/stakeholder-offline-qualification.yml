@@ -1,6 +1,7 @@
 name: Stakeholder Offline Model Qualification
 
 on:
+  workflow_call:
   pull_request:
     paths:
       - ".github/workflows/stakeholder-offline-qualification.yml"

@@ -65,6 +65,7 @@ jobs:
     outputs:
       changes: ${{ steps.filter.outputs.changes }}
       selected_apps: ${{ steps.select.outputs.selected }}
+      stakeholder_qualification: ${{ steps.filter.outputs.stakeholder_qualification }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -77,6 +78,10 @@ jobs:
           {
             echo 'filters<<CIFILTERSEOF'
             node scripts/ci-coverage.mjs gen-path-filters
+            printf '%s\n' \
+              'stakeholder_qualification:' \
+              "  - '.github/workflows/stakeholder-offline-qualification.yml'" \
+              "  - 'tools/stakeholder-analysis/**'"
             echo 'CIFILTERSEOF'
             echo "all_apps=$(node scripts/ci-coverage.mjs list-apps)"
           } >> "$GITHUB_OUTPUT"
@@ -178,12 +183,19 @@ jobs:
             health-reports/check-logs/
           if-no-files-found: warn
 
+  stakeholder-qualification:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.stakeholder_qualification == 'true'
+    uses: ./.github/workflows/stakeholder-offline-qualification.yml
+    permissions:
+      contents: read
+
   # The one required status check: fails on a prerequisite job that didn't
   # succeed, a required check with no recorded result (missing, cancelled, or
   # timed out mid-run), a required check that genuinely failed, or a
   # tolerated exception that has expired. See scripts/ci-gate.mjs.
   ci-gate:
-    needs: [changes, inventory, build-test, sub-app-checks]
+    needs: [changes, inventory, build-test, sub-app-checks, stakeholder-qualification]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -205,5 +217,7 @@ jobs:
           INVENTORY_RESULT: ${{ needs.inventory.result }}
           BUILD_TEST_RESULT: ${{ needs.build-test.result }}
           SUB_APP_CHECKS_RESULT: ${{ needs.changes.outputs.selected_apps == '[]' && 'success' || needs.sub-app-checks.result }}
+          STAKEHOLDER_QUALIFICATION_REQUIRED: ${{ needs.changes.outputs.stakeholder_qualification }}
+          STAKEHOLDER_QUALIFICATION_RESULT: ${{ needs.stakeholder-qualification.result }}
           SELECTED_APPS: ${{ needs.changes.outputs.selected_apps || '[]' }}
         run: node scripts/ci-gate.mjs
