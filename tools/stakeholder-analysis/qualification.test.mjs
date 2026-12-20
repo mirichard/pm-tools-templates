@@ -26,6 +26,16 @@ test('requires supported labels and anchors an exact UTF-8 quote to its source b
   assert.throws(() => validateOutput('not JSON', example), /not valid JSON/);
 });
 
+test('reports malformed output shape without exposing model text', () => {
+  const output = 'synthetic-only-model-text';
+  assert.throws(() => validateOutput(output, example), error => {
+    assert.match(error.message, /shape=non-object-prefix/);
+    assert.match(error.message, new RegExp(`bytes=${Buffer.byteLength(output)}`));
+    assert(!error.message.includes(output));
+    return true;
+  });
+});
+
 test('requires uncertainty on the axes marked for mandatory abstention', () => {
   const ambiguous = { ...example, mustAbstain: ['sentiment', 'stance'] };
   assert.throws(() => validateOutput(JSON.stringify({
@@ -55,8 +65,10 @@ test('accepts a valid synthetic runtime response and records source-derived meta
   const runtime = join(directory, 'emit');
   try {
     const source = `#!/usr/bin/env node
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
+const schema = JSON.parse(readFileSync(args[args.indexOf('--json-schema-file') + 1], 'utf8'));
+if (schema.type !== 'object' || !schema.required.includes('quote')) process.exit(19);
 const target = args[args.indexOf('--output-file') + 1];
 writeFileSync(target, JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}));
 `;

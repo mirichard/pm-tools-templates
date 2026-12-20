@@ -37,7 +37,15 @@ export function validateOutput(text, example) {
   try {
     result = JSON.parse(text);
   } catch {
-    throw new Error('Model output is not valid JSON.');
+    const trimmed = text.trim();
+    const shape = !trimmed
+      ? 'empty'
+      : !trimmed.startsWith('{')
+        ? 'non-object-prefix'
+        : !trimmed.endsWith('}')
+          ? 'incomplete-or-extra-suffix'
+          : 'malformed-object';
+    throw new Error(`Model output is not valid JSON (shape=${shape}, bytes=${Buffer.byteLength(text)}).`);
   }
   assert(result && typeof result === 'object' && !Array.isArray(result), 'Expected one JSON object.');
   assert.deepEqual(Object.keys(result).sort(), ['quote', 'sentiment', 'stance'], 'Unexpected model output fields.');
@@ -67,6 +75,7 @@ function peakRssBytes(pid) {
 export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
   const directory = await mkdtemp(join(tmpdir(), 'stakeholder-dev-smoke-'));
   const promptFile = join(directory, 'prompt.txt');
+  const schemaFile = join(directory, 'schema.json');
   const outputFile = join(directory, 'result.json');
   const prompt = [
     `Target: ${example.target}`,
@@ -75,16 +84,18 @@ export async function runOne({ runtime, model, example, timeoutMs = 60_000 }) {
     'Return exactly one JSON object that matches the required schema.'
   ].join('\n');
   await writeFile(promptFile, prompt, { mode: 0o600 });
+  await writeFile(schemaFile, JSON.stringify(schema), { mode: 0o600 });
   const args = [
     '--model', model,
     '--file', promptFile,
     '--system-prompt', systemPrompt,
-    '--json-schema', JSON.stringify(schema),
+    '--json-schema-file', schemaFile,
     '--seed', '42',
     '--temperature', '0',
     '--threads', '4',
     '--ctx-size', '2048',
     '--predict', '192',
+    '--color', 'off',
     '--no-display-prompt',
     '--no-show-timings',
     '--log-disable',
