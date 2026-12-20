@@ -48,7 +48,7 @@ for (const [job, result] of Object.entries(prereqJobs)) {
   }
 }
 summaryLines.push(`- **stakeholder offline qualification**: ${
-  stakeholderQualificationRequired ? stakeholderQualificationResult : 'not required (no relevant files changed)'
+  stakeholderQualificationRequired ? stakeholderQualificationResult : 'not required (not a pull request, or no relevant files changed)'
 }`);
 if (stakeholderQualificationRequired && stakeholderQualificationResult !== 'success') {
   problems.push(`Stakeholder offline qualification did not succeed (result: ${stakeholderQualificationResult}).`);

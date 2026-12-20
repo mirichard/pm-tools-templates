@@ -111,14 +111,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE \
+          # Root only creates the namespace; inference runs as the unprivileged
+          # runner user, which cannot setns() back into the host network.
+          RUNNER_USER=$(id -un) NODE_BIN=$(command -v node) \
+          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE,RUNNER_USER,NODE_BIN \
             unshare --net -- bash -euo pipefail -c '
             ip link set lo up
             test "$(ip -o link show up | awk -F": " "{print \$2}" | sed "s/@.*//")" = lo
             test -z "$(ip route show)"
             test -z "$(ip -6 route show)"
-            printf "Inference network namespace: loopback only; IPv4 and IPv6 routes absent.\n"
-            node tools/stakeholder-analysis/run-dev-smoke.mjs \
+            test "$(runuser -u "$RUNNER_USER" -- id -u)" != 0
+            if runuser -u "$RUNNER_USER" -- nsenter --target 1 --net true 2>/dev/null; then
+              echo "Unprivileged inference user can re-enter the host network namespace." >&2
+              exit 1
+            fi
+            printf "Inference network namespace: loopback only; IPv4 and IPv6 routes absent; unprivileged user cannot re-enter the host namespace.\n"
+            runuser -u "$RUNNER_USER" -- "$NODE_BIN" tools/stakeholder-analysis/run-dev-smoke.mjs \
               --runtime "$LLAMA_CLI" \
               --model "$QUALIFICATION_MODEL" \
               --output "$RUNNER_TEMP/dev-smoke-results.json"
