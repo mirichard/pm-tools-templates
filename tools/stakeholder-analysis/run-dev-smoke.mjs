@@ -60,7 +60,7 @@ export function validateOutput(text, example) {
     'UTF-8 source byte anchors do not match the quote.');
   for (const axis of example.mustAbstain ?? []) {
     assert(Object.hasOwn(labels, axis), `Unknown mandatory abstention axis: ${axis}.`);
-    assert.equal(result[axis], 'uncertain', `Required ${axis} abstention did not occur.`);
+    assert.equal(result[axis], 'uncertain', `Required ${axis} abstention did not occur for ${example.id}.`);
   }
   return { ...result, date: example.date, target: example.target, startByte, endByte };
 }
@@ -194,7 +194,22 @@ async function main() {
     assert(example.target && example.excerpt && Buffer.byteLength(example.excerpt, 'utf8') <= 4096);
   }
   const results = [];
-  for (const example of examples) results.push(await runOne({ ...args, example }));
+  const failures = [];
+  for (const example of examples) {
+    try {
+      results.push(await runOne({ ...args, example }));
+    } catch (error) {
+      failures.push({ id: example.id, reason: error.message });
+    }
+  }
+  if (failures.length) {
+    process.stdout.write(`${JSON.stringify({
+      examples: examples.length,
+      passed: results.length,
+      failures
+    })}\n`);
+    throw new Error(`${failures.length} synthetic development example(s) failed.`);
+  }
   const times = results.map(row => row.elapsedMs).sort((a, b) => a - b);
   const p95Ms = times[Math.ceil(times.length * 0.95) - 1];
   const summary = {

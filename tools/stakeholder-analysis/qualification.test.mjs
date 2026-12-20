@@ -50,7 +50,7 @@ test('requires uncertainty on the axes marked for mandatory abstention', () => {
   const ambiguous = { ...example, mustAbstain: ['sentiment', 'stance'] };
   assert.throws(() => validateOutput(JSON.stringify({
     sentiment: 'positive', stance: 'uncertain', quote: 'Zoë supports'
-  }), ambiguous), /Required sentiment abstention did not occur/);
+  }), ambiguous), /Required sentiment abstention did not occur for DEV99/);
   assert.throws(() => validateOutput(JSON.stringify({
     sentiment: 'uncertain', stance: 'support', quote: 'Zoë supports'
   }), ambiguous), /Required stance abstention did not occur/);
