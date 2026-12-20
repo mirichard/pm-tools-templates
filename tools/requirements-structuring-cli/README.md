@@ -102,6 +102,65 @@ npm start pipeline requirements-input.md -o ./output
 
 ## CLI Commands
 
+### Prepare and review a sanitized transcript locally
+
+The `transcript` commands need Node.js 22+ and the installed CLI, **not** a
+provider or API key. Start with a sanitized `.txt` or `.md` file in UTF-8. Use one
+utterance per line (`Operator: Show open lockers.`), optionally preceded by
+`[00:02:05] `. Put continuations on immediately following indented lines; separate
+turns with new unindented lines. Unlabeled turns have no attributed speaker.
+Limits: 1 MiB, 5,000 turns, and 4 KiB per turn. Remove unnecessary or identifying
+text before supplying the file. Audio, live feeds, uploads, and telemetry are not
+supported.
+
+```bash
+npm start -- transcript prepare sanitized.txt workset.json
+npm start -- transcript review sanitized.txt workset.json decisions.json reviewed.json
+npm start -- transcript export sanitized.txt reviewed.json approved-output
+```
+
+In the workset, review each proposed `FR-*` row alongside its referenced turns.
+Each turn preserves its exact excerpt, optional speaker/time, one-based inclusive
+line bounds, and zero-based, end-exclusive UTF-8 byte bounds. Rules can miss
+requirements or suggest false positives. Related rows flag possible duplicates or
+explicit disagreement; they are not merged or resolved automatically.
+
+Create `decisions.json` with the exact `source.sha256` and `reviewDigest` from the
+workset, and the current review version (the number of saved reviews, initially `0`):
+
+```json
+{
+  "sourceDigest": "copy from workset.source.sha256",
+  "reviewVersion": 0,
+  "baseReviewDigest": "copy from workset.reviewDigest",
+  "metadata": {
+    "useCaseId": "UC-LOCKERS",
+    "useCaseName": "Open a locker",
+    "actors": ["Operator", "Kiosk"]
+  },
+  "decisions": [
+    { "id": "FR-0001", "action": "approve", "flow": "Basic Flow" }
+  ]
+}
+```
+
+Supply confirmed use-case metadata, including explicit actors. Use `approve`,
+`edit-and-approve` (with a single-line `replacement`), `reject`, or
+`needs-context`. For approvals choose `Basic Flow`, `Alternative Flows`, or
+`Exception Flows`. Approving uncertainty or a related row requires a `note` on
+the evidence and resolution. A candidate with no decision remains pending. Apply
+further decisions to the latest reviewed workset and save to a new file, rather
+than editing the evidence. A changed input requires fresh preparation and review.
+
+Export creates a new directory without replacing existing files. It writes
+`requirements.md` for the existing parser and `evidence.json` with the source
+mapping and review history for exported items. No rejected or pending requirement
+is included. The Markdown can be used as input to the existing `pipeline` command;
+that separate command has its own provider setup and data-handling implications.
+Do not pass the transcript, workset, or evidence sidecar to a provider. All these
+files are local and may contain source excerpts: keep them outside the repository,
+restrict access, and delete them and any backups when no longer needed.
+
 ### `init`
 
 Copy the blank requirements input template to the current directory.
