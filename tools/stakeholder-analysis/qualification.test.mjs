@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { extractAssistantOutput, runOne, validateOutput } from './run-dev-smoke.mjs';
+import { evaluateExamples, extractAssistantOutput, runOne, validateExamples, validateOutput, writeEvaluation } from './run-dev-smoke.mjs';
 
 const example = {
   id: 'DEV99',
@@ -103,6 +103,43 @@ test('kills a timed-out inference process and reports failure', async () => {
       runtime, model: '/synthetic/model.gguf', example, systemPrompt: '', timeoutMs: 50
     }),
       /Local inference exceeded timeout/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('rejects invalid batches and never passes held-out labels to inference', () => {
+  assert.throws(() => validateExamples([example, example]), /Duplicate example ID/);
+  assert.throws(() => validateExamples([{ ...example, date: '2026-02-30' }]), /Invalid observation date/);
+  assert.throws(() => validateExamples([{ ...example, sentiment: 'positive' }]), /Unexpected excerpt field/);
+  assert.throws(() => validateExamples([{ ...example, id: 'S01', mustAbstain: ['stance'] }]), /development examples only/);
+});
+
+test('a failed batch leaves no result; retry records exact evidence without overwriting a previous run', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-evaluation-'));
+  const runtime = join(directory, 'emit');
+  const output = join(directory, 'evaluation.json');
+  const options = { runtime, model: '/synthetic/model.gguf' };
+  try {
+    await writeFile(runtime, '#!/bin/sh\nexit 17\n', { mode: 0o700 });
+    await assert.rejects(evaluateExamples([example], options), /1 synthetic example.*Local inference exited/);
+    await assert.rejects(readFile(output), { code: 'ENOENT' });
+    await writeFile(runtime, `#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout } from 'node:timers/promises';
+const args = process.argv;
+await setTimeout(350);
+const prompt = readFileSync(args[args.indexOf('--file') + 1], 'utf8');
+writeFileSync(args[args.indexOf('--output-file') + 1], 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
+  JSON.stringify({sentiment:'positive',stance:'support',quote:'Zoë supports'}));
+`);
+    const result = await evaluateExamples([example], options);
+    await writeEvaluation(output, result);
+    assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), result);
+    assert.equal(result.summary.exactSourceQuotes, 1);
+    assert(result.summary.peakChildRssBytes > 0);
+    await assert.rejects(writeEvaluation(output, { results: [] }), { code: 'EEXIST' });
+    assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), result);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

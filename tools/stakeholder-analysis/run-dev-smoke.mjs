@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { link, readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -215,34 +215,47 @@ function parseArgs(argv) {
   return result;
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const examples = JSON.parse(await readFile(examplesPath, 'utf8'));
-  assert(Array.isArray(examples) && examples.length >= 8, 'Expected the frozen development smoke set.');
+export function validateExamples(examples) {
+  assert(Array.isArray(examples) && examples.length > 0 && examples.length <= 64,
+    'Expected between 1 and 64 synthetic excerpts.');
   const ids = new Set();
   for (const example of examples) {
-    assert.match(example.id, /^DEV\d{2}$/);
-    assert(!ids.has(example.id), 'Duplicate development example ID.');
+    assert(example && typeof example === 'object' && !Array.isArray(example), 'Expected an excerpt object.');
+    assert(Object.keys(example).every(key => ['id', 'date', 'target', 'excerpt', 'mustAbstain'].includes(key)),
+      'Unexpected excerpt field; never pass adjudicated labels to inference.');
+    assert.match(example.id, /^(?:DEV|S)\d{2}$/);
+    assert(!ids.has(example.id), 'Duplicate example ID.');
     ids.add(example.id);
     assert.match(example.date, /^\d{4}-\d{2}-\d{2}$/);
-    assert(example.target && example.excerpt && Buffer.byteLength(example.excerpt, 'utf8') <= 4096);
+    const date = new Date(`${example.date}T00:00:00.000Z`);
+    assert(Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === example.date,
+      'Invalid observation date.');
+    for (const [field, limit] of [['target', 256], ['excerpt', 4096]]) {
+      const text = example[field];
+      assert(typeof text === 'string' && text.trim() && Buffer.byteLength(text) <= limit &&
+        !/[\u0000-\u001f\u007f]/u.test(text), `Invalid ${field}.`);
+    }
+    if (Object.hasOwn(example, 'mustAbstain')) {
+      const axes = example.mustAbstain;
+      assert(example.id.startsWith('DEV') && Array.isArray(axes) && new Set(axes).size === axes.length &&
+        axes.every(axis => Object.hasOwn(labels, axis)), 'Mandatory labels are for development examples only.');
+    }
   }
+}
+
+export async function evaluateExamples(examples, { runtime, model, timeoutMs }) {
+  validateExamples(examples);
   const results = [];
   const failures = [];
   for (const example of examples) {
     try {
-      results.push(await runOne({ ...args, example, systemPrompt }));
+      results.push(await runOne({ runtime, model, timeoutMs, example, systemPrompt }));
     } catch (error) {
       failures.push({ id: example.id, reason: error.message });
     }
   }
   if (failures.length) {
-    process.stdout.write(`${JSON.stringify({
-      examples: examples.length,
-      passed: results.length,
-      failures
-    })}\n`);
-    throw new Error(`${failures.length} synthetic development example(s) failed.`);
+    throw new Error(`${failures.length} synthetic example(s) failed. ${JSON.stringify(failures)}`);
   }
   const times = results.map(row => row.elapsedMs).sort((a, b) => a - b);
   const p95Ms = times[Math.ceil(times.length * 0.95) - 1];
@@ -266,9 +279,31 @@ async function main() {
   assert(summary.exactSourceQuotes === examples.length, 'Some model outputs lack exact source quotes.');
   assert(summary.peakChildRssBytes > 0, 'Unable to record peak child RSS.');
   assert(summary.requiredAbstentionsPassed === summary.requiredAbstentionsTotal, 'A mandatory synthetic abstention failed.');
-  assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Development inference exceeded the proposed latency gates.');
-  assert(summary.peakChildRssBytes < summary.hostMemoryBytes, 'Inference exceeded available host memory.');
-  await writeFile(args.output, `${JSON.stringify({ summary, results }, null, 2)}\n`, { mode: 0o600 });
+  assert(summary.p95Ms <= 30_000 && summary.maxMs <= 60_000, 'Inference exceeded the latency gates.');
+  assert(Number.isSafeInteger(summary.hostMemoryBytes) && summary.peakChildRssBytes < summary.hostMemoryBytes,
+    'Inference exceeded available host memory or host memory could not be measured.');
+  return { summary, results };
+}
+
+export async function writeEvaluation(output, result) {
+  const destination = resolve(output);
+  const directory = await mkdtemp(join(dirname(destination), '.evaluation-'));
+  try {
+    const temporary = join(directory, 'results.json');
+    await writeFile(temporary, `${JSON.stringify(result, null, 2)}\n`, { mode: 0o600 });
+    await link(temporary, destination);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const examples = JSON.parse(await readFile(examplesPath, 'utf8'));
+  assert(Array.isArray(examples) && examples.length >= 8 && examples.every(row => /^DEV\d{2}$/.test(row?.id)),
+    'Expected the development smoke set.');
+  const { summary, results } = await evaluateExamples(examples, args);
+  await writeEvaluation(args.output, { summary, results });
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
