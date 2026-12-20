@@ -1,3 +1,11 @@
+---
+title: "Schedule Management Metrics Guide"
+methodology: "traditional"
+complexity: "advanced"
+owner: "mirichard"
+updated: "2026-12-20"
+---
+
 # Schedule Management Metrics Guide
 
 ## Overview
