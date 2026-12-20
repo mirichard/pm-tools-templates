@@ -27,7 +27,7 @@ function sourceRevision(root) {
 /** Plain text for indexing and snippets; output is never rendered as HTML. */
 export function markdownToText(markdown) {
   return String(markdown)
-    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/\x3C!--[\s\S]*?-->/g, ' ') // \x3C is '<'; avoids an HTML-like comment token in parsers
     .replace(/^---\n[\s\S]*?\n---\n/, ' ')
     .replace(/```[^\n]*\n?/g, ' ')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -84,11 +84,13 @@ export function buildSearchManifest(root) {
 /** Generate all static index files: { files: Map<relativePath, string>, meta }. */
 export function buildSearchIndex(root) {
   const { revision, sources } = buildSearchManifest(root);
-  const shards = Array.from({ length: SHARD_COUNT }, () => Object.create(null));
+  // Maps keep attacker-controlled terms such as `__proto__` from reaching object prototypes.
+  const shards = Array.from({ length: SHARD_COUNT }, () => new Map());
   const content = [];
   const post = (key, doc, weight) => {
     const shard = shards[shardOf(key)];
-    const list = (shard[key] ||= []);
+    let list = shard.get(key);
+    if (!list) shard.set(key, (list = []));
     if (list.length && list[list.length - 2] === doc) list[list.length - 1] = Math.max(list[list.length - 1], weight);
     else list.push(doc, weight);
   };
@@ -112,7 +114,7 @@ export function buildSearchIndex(root) {
     kind, id, path: file, title, description, tags, methodology, href, ...(guided ? { guided } : {})
   }));
   const body = new Map();
-  shards.forEach((shard, i) => body.set(`p${i}.json`, JSON.stringify(shard)));
+  shards.forEach((shard, i) => body.set(`p${i}.json`, JSON.stringify(Object.fromEntries(shard))));
   content.forEach((text, i) => body.set(`c${i}.json`, JSON.stringify(text)));
   const version = sha256(JSON.stringify([SEARCH_FORMAT_VERSION, revision, docs, [...body]])).slice(0, 16);
   const meta = { format: SEARCH_FORMAT_VERSION, version, revision, shardCount: SHARD_COUNT, docs };

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import {
@@ -130,4 +133,29 @@ test('Project Charter handoff metadata matches the #1561 selection contract', ()
   assert.equal(charter.guided, 'project-charter');
   assert.equal(meta.docs.filter(doc => doc.guided).length, 1);
   assert.equal(top('Project Charter Template')[0], 'project_charter_template');
+});
+
+test('prototype-named terms are indexed as plain postings without touching Object.prototype', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'search-proto-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'templates'));
+    fs.writeFileSync(path.join(dir, 'templates/templates.json'), JSON.stringify({ templates: [] }));
+    fs.writeFileSync(path.join(dir, 'README.md'), '# Guide\n\nconstructor toString hasOwnProperty valueOf\n');
+    const run = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    run('init', '-q');
+    run('add', '.');
+    run('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture');
+    const built = buildSearchIndex(dir);
+    const parsed = Array.from({ length: SHARD_COUNT }, (_, i) => JSON.parse(built.files.get(`${built.meta.version}/p${i}.json`)));
+    for (const term of ['constructor', 'tostring', 'hasownproperty', 'valueof', 'constructor tostring']) {
+      const shard = parsed[shardOf(term)];
+      assert.ok(Object.hasOwn(shard, term), `${term} must be an own posting key`);
+      assert.ok(Array.isArray(shard[term]) && shard[term].length === 2 && shard[term][0] === 0, `${term} must post document 0 once`);
+    }
+    assert.equal(Object.hasOwn(Object.prototype, 'tostring'), false);
+    assert.equal(typeof Object.prototype.constructor, 'function');
+    assert.equal(Object.prototype.toString.call([]), '[object Array]');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
