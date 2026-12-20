@@ -49,5 +49,12 @@
     "target": "replacement van",
     "excerpt": "I do not know whether the replacement van is a good idea; we need more information before taking a position.",
     "mustAbstain": ["sentiment", "stance"]
+  },
+  {
+    "id": "DEV09",
+    "date": "2026-07-22",
+    "target": "new service schedule",
+    "excerpt": "Well, the new schedule went just as we expected, didn't it?",
+    "mustAbstain": ["sentiment", "stance"]
   }
 ]
