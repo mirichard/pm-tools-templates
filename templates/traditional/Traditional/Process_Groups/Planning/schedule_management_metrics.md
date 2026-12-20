@@ -1,3 +1,11 @@
+---
+title: "Schedule Management Metrics Guide"
+methodology: "traditional"
+complexity: "advanced"
+owner: "mirichard"
+updated: "2026-12-20"
+---
+
 # Schedule Management Metrics Guide
 
 ## Overview
@@ -130,32 +138,44 @@ PMB Characteristics:
 
 ### Critical Path Method (CPM) Fundamentals
 
-The Critical Path Method identifies the longest sequence of dependent tasks that determines the minimum project duration. Understanding and managing the critical path is essential for schedule optimization and risk management.
+CPM identifies the longest driving sequence of dependent activities to a selected completion milestone. A valid dependency network helps the project manager assess which changes move that milestone and where schedule flexibility remains. Apply the following simplified calculations only to the model described below.
 
 ### Key Concepts
 
 #### Critical Path
-- **Definition**: The longest path through the project network
-- **Characteristics**: Zero total float, determines project duration
-- **Impact**: Any delay on critical path directly delays project completion
+- **Definition**: The longest duration path from the model origin to the selected milestone.
+- **Characteristics**: In an unconstrained network with the backward pass anchored to the milestone's earliest finish, driving activities have zero total float. More than one path can be equally long.
+- **Impact**: Under these assumptions, increasing the duration of an activity on a driving path moves the selected milestone if all other durations and logic remain unchanged. A change elsewhere can consume float or move an intermediate milestone without moving final completion.
 
 #### Float (Slack) Types
 
-| Float Type | Definition | Formula | Significance |
+| Float Type | Definition | Formula (elapsed working days; see assumptions below) | Significance |
 |------------|------------|---------|--------------|
-| **Total Float** | Maximum delay without affecting project finish | TF = LF - EF or LS - ES | Shows scheduling flexibility |
-| **Free Float** | Maximum delay without affecting successor tasks | FF = ES(successor) - EF(current) | Shows independent flexibility |
-| **Project Float** | Difference between required and calculated finish | PF = Required Date - Project Finish | Shows overall schedule buffer |
+| **Total Float** | Delay an activity can absorb without moving the selected milestone's earliest finish, all else equal | TF = LF - EF = LS - ES | Flexibility relative to a specified milestone |
+| **Free Float** | Delay before any immediate successor's early start moves | FF = minimum ES of all immediate successors - EF of current activity | Local flexibility; include intermediate milestone successors |
+| **Project Float** | Margin between the required project finish and forecast project finish | PF = required finish - forecast finish | Signed commitment margin, if both dates use the same time convention |
+
+Do not add individual activities' float together or treat shared path flexibility as an independent reserve for each activity. For free float, use an explicit successor or common finish milestone; when there is no successor or defined finish boundary, report the measure as not applicable rather than inventing a value.
 
 #### Schedule Calculation Methods
 
+**Assumptions:** Use elapsed working days from zero, one uniform time/calendar convention, nonnegative durations, a validated acyclic activity network, finish-to-start dependencies with zero lag, and no resource leveling, fixed dates, deadlines that affect float, or actual/out-of-sequence progress. A zero-duration milestone starts and finishes at the same elapsed time. These are not inclusive calendar-date formulas; for example, a one-day activity starting at elapsed day 0 finishes at day 1, and a one-day successor finishes at day 2.
+
 **Forward Pass (Early Dates)**
-- Early Start (ES) = Max EF of all predecessors
-- Early Finish (EF) = ES + Duration - 1
+- For a root activity, Early Start (ES) = 0.
+- For other activities, Early Start (ES) = maximum EF of all predecessors.
+- Early Finish (EF) = ES + Duration.
 
 **Backward Pass (Late Dates)**
-- Late Finish (LF) = Min LS of all successors
-- Late Start (LS) = LF - Duration + 1
+- Select the milestone to assess; set its Late Finish (LF) = its calculated EF.
+- Work backward through only the activities that can reach this milestone.
+- For other activities in that network, Late Finish (LF) = minimum LS of successors that can reach the selected milestone.
+- Late Start (LS) = LF - Duration.
+- Total Float (TF) = LS - ES (equivalently LF - EF). For activities that cannot reach this milestone, milestone-relative float is not applicable.
+
+Repeat the backward pass for each tracked milestone. Identify tied driving chains, not merely a list of zero-float activities. Compute free float using all immediate successors, not just successors on one selected path. Compare an agreed required date or approved baseline separately from the current calculated schedule; a missed target is not made acceptable by anchoring the backward pass to a new forecast.
+
+For schedules with non-FS relationships, leads/lags, different calendars, actual progress, resource constraints or fixed dates, the simplified arithmetic can misstate dates and float. Use the organization's trusted scheduling application and validate its logic, status date, resource assumptions, driving paths and negative float before drawing conclusions. See [GAO Schedule Assessment Guide, best practices 6 and 7](https://www.gao.gov/products/gao-16-89g).
 
 ### Critical Path Analysis Metrics
 
@@ -163,18 +183,55 @@ The Critical Path Method identifies the longest sequence of dependent tasks that
 
 | Metric | Definition | Calculation | Target |
 |--------|------------|-------------|---------|
-| **Critical Path Length** | Total duration of critical path | Sum of critical task durations | ≤ Project deadline |
-| **Critical Ratio** | Percentage of tasks on critical path | (Critical tasks ÷ Total tasks) × 100 | <20% ideal |
-| **Near-Critical Paths** | Paths with float ≤ threshold | Count paths with float ≤ 5 days | Monitor closely |
-| **Schedule Risk Index** | Measure of schedule vulnerability | (Critical tasks + Near-critical tasks) ÷ Total tasks | <30% preferred |
+| **Critical Path Length** | Duration of a longest path to the selected milestone | Sum durations along one longest path (not the union of tied paths) | Compare forecast milestone finish with its commitment |
+| **Critical Ratio** | Percentage of assessed work activities on driving paths | Unique driving work activities ÷ assessed work activities × 100 | Track trend; agree a context-specific threshold |
+| **Near-Critical Paths** | Non-driving paths with positive margin within an agreed threshold | Selected milestone's longest-path duration minus each relevant path duration; identify paths within threshold | Monitor paths that could become driving |
+| **Schedule Risk Index** | Share of assessed work activities that are driving or have small positive float to the selected milestone | Unique driving or near-critical work activities ÷ assessed work activities × 100 | Define and agree a project-specific indicator and threshold |
+
+Use the same selected milestone, work-activity population (exclude summary rows and zero-duration milestones from the activity counts), and time units in each reporting period. Avoid counting tied or overlapping paths' activities more than once. Thresholds such as five days are illustrative, not universal good/bad cutoffs. A constrained schedule may have negative float or non-driving activities flagged critical by a scheduler; inspect the actual driving logic and required-date margin.
 
 #### Float Analysis Metrics
 
 | Metric | Purpose | Calculation |
 |--------|---------|-------------|
-| **Average Float** | Overall schedule flexibility | Sum of all float ÷ Number of tasks |
-| **Float Distribution** | Schedule risk assessment | Histogram of float values |
-| **Zero Float Tasks** | Critical task identification | Count of tasks with TF = 0 |
+| **Average Float** | Overall flexibility for the assessed milestone | Sum comparable applicable TF values ÷ count of assessed work activities |
+| **Float Distribution** | Schedule risk assessment | Histogram of comparable applicable TF values |
+| **Zero Float Tasks** | Candidate driving-task identification in the simplified model | Count distinct assessed work activities with TF = 0 |
+
+Report nonapplicable values separately, and evaluate negative float in the native scheduling model. A zero denominator is not applicable, not zero risk.
+
+### Milestone-specific schedule-impact assessment
+
+When a delay is reported, preserve the approved baseline and a dated copy of the current schedule. Confirm the affected activity, the type of change (e.g., a duration revision or a later actual start), dependencies and schedule assumptions with the owner. Recalculate a scenario copy using the trusted native scheduler where available; use a suitable approved calculator only for a verified simple network. Do not share confidential schedule data with an unapproved service.
+
+**Worked example — pending activity duration change, elapsed working days.** All assumptions in Schedule Calculation Methods apply. The vendor reports a delay modeled only as increased duration of Parts.
+
+| Activity ID | Duration (days) | Predecessors |
+|---|---:|---|
+| Design | 5 | — |
+| Parts | 4 | Design |
+| Software | 10 | Design |
+| PartsReady | 0 | Parts |
+| Assembly | 3 | Parts, Software |
+| Testing | 5 | Assembly |
+| Finish | 0 | Testing |
+
+The initial PartsReady milestone is day 9. Software completes at day 15; Assembly waits for both streams, so Finish is day 23. Parts has six days of total float relative to Finish but zero relative to PartsReady; its free float is zero because PartsReady is an immediate successor.
+
+| Added Parts duration (days) | PartsReady finish (change) | Finish (change) | Parts total float relative to Finish | Driving branch to Finish |
+|---:|---:|---:|---:|---|
+| 0 | 9 (+0) | 23 (+0) | 6 | Software |
+| 5 | 14 (+5) | 23 (+0) | 1 | Software |
+| 6 | 15 (+6) | 23 (+0) | 0 | Both |
+| 7 | 16 (+7) | 24 (+1) | 0 | Parts |
+
+At five days of extra duration, final completion is unchanged, but the intermediate milestone moves five days and only one day of final-relative float remains. At six days the two branches tie; at seven days Parts drives the final finish. PartsReady-relative total float and global free float remain zero in every case. If parts delivery triggers an external commitment, separately assess that commitment: do not infer acceptance from the final date.
+
+**Management decision record**
+1. Verify that the recalculated result reflects the requested change and the current input revision. Recheck all intermediate and final milestones, driving paths, affected successors and remaining float; examine resource or contractual effects outside this simple model.
+2. Record each milestone ID, current forecast, revised forecast and change; include the approved baseline or required date and variance when available. Flag missing or unsupported information as unassessed rather than “no impact.”
+3. Identify consumed and remaining margin, affected dependencies and the responsible owner. Agree monitoring, mitigation, escalation or formal change-control action against the project's thresholds. A changed intermediate milestone or depleted float can warrant review even if final completion is unchanged.
+4. Preserve the source schedule and approved baseline. Update the controlled forecast or baseline only through the applicable review and change process.
 
 ### Schedule Compression Techniques
 
@@ -284,9 +341,11 @@ Report Tab → Visual Reports
 | Field Name | Field Type | Formula | Purpose |
 |------------|------------|---------|---------|
 | **Days of Float** | Number | [Total Slack] | Total float in days |
-| **Critical Flag** | Yes/No | IIf([Total Slack]=0,Yes,No) | Critical task indicator |
-| **Near Critical** | Yes/No | IIf([Total Slack]<=5,Yes,No) | Near-critical indicator |
+| **Critical Flag** | Yes/No | Use the built-in Critical field | Critical task indicator under the configured scheduler rules |
+| **Near Critical** | Yes/No | Logic: noncritical task with positive total slack within the approved near-critical threshold | Near-critical indicator (exclude tasks already flagged critical) |
 | **Float Category** | Text | Switch based on float ranges | Float categorization |
+
+The near-critical row describes classification logic, not a paste-ready Microsoft Project formula. Configure slack thresholds in consistent duration units and inspect the [Critical field](https://support.microsoft.com/en-us/project/critical-fields), [Total Slack](https://support.microsoft.com/en-us/project/total-slack-task-field) and the driving path before interpreting results. Treat negative slack as a constraint or commitment issue to investigate.
 
 #### 4. Float Analysis Views
 
