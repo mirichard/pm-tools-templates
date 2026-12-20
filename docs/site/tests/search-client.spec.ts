@@ -30,6 +30,10 @@ test('rejects invalid metadata and malformed posting values before ranking', asy
   const search = createSearchClient('/index', async input =>
     Response.json(String(input).endsWith('meta.json') ? meta() : {}));
   await expect(search('charter')).resolves.toMatchObject({ hits: [] });
+  await expect(search('constructor')).resolves.toMatchObject({ hits: [] });
+  const searchConstructor = createSearchClient('/index', async input =>
+    Response.json(String(input).endsWith('meta.json') ? meta() : { constructor: [0, 9] }));
+  await expect(searchConstructor('constructor')).resolves.toMatchObject({ hits: [{ doc: charter }] });
 });
 
 test('late stale failures cannot evict fresh postings or mix snippet positions during overlapping retries', async () => {

@@ -28,7 +28,7 @@ export interface SearchResponse {
   snippetFor: (hit: SearchHit, retry?: boolean) => Promise<SnippetSegment[]>;
 }
 
-type Postings = Record<string, number[]>;
+type Postings = Map<string, number[]>;
 type Index = {
   meta: SearchMeta;
   shards: Map<number, Promise<Postings>>;
@@ -74,7 +74,7 @@ function parseMeta(value: unknown): SearchMeta {
 
 function parsePostings(value: unknown, shard: number, count: number): Postings {
   if (!isRecord(value)) throw new Error('Invalid search index shard');
-  const postings: Postings = Object.create(null);
+  const postings: Postings = new Map();
   for (const [key, list] of Object.entries(value)) {
     if (shardOf(key) !== shard || !Array.isArray(list) || !list.length ||
         list.length % 2 !== 0 || list.length > count * 2) {
@@ -88,7 +88,7 @@ function parsePostings(value: unknown, shard: number, count: number): Postings {
       }
       previous = doc;
     }
-    postings[key] = list;
+    postings.set(key, list);
   }
   return postings;
 }
@@ -129,7 +129,7 @@ export function createSearchClient(root: string, request: typeof fetch = fetch) 
       () => fetchJson(`${root}/${meta.version}/p${id}.json`, generation.reload ? { cache: 'reload' } : undefined)
         .then(value => parsePostings(value, id, meta.docs.length)))));
     const byId = new Map(ids.map((id, i) => [id, loaded[i]]));
-    const hits: SearchHit[] = rankDocuments(parsed, (key: string) => byId.get(shardOf(key))?.[key], meta.docs);
+    const hits: SearchHit[] = rankDocuments(parsed, (key: string) => byId.get(shardOf(key))?.get(key), meta.docs);
     return {
       hits, terms: parsed.terms,
       // Snippets must match the generation that produced the ranked links.
