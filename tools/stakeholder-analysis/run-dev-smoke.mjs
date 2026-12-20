@@ -70,9 +70,8 @@ export function validateOutput(text, example) {
   assert(quoteWords <= quoteLimits.maxWords, `Quoted evidence exceeds ${quoteLimits.maxWords} words (${quoteWords}).`);
   const quoteBytes = Buffer.byteLength(result.quote, 'utf8');
   assert(quoteBytes <= quoteLimits.maxBytes, `Quoted evidence exceeds ${quoteLimits.maxBytes} UTF-8 bytes (${quoteBytes}).`);
-  assert(boundedQuotes(example.excerpt).has(result.quote),
-    'Quoted evidence is not a whole-word, whitespace-trimmed source span.');
-  const start = example.excerpt.indexOf(result.quote);
+  const start = findBoundedQuoteStart(example.excerpt, result.quote);
+  assert(start >= 0, 'Quoted evidence is not a whole-word, whitespace-trimmed source span.');
   const startByte = Buffer.byteLength(example.excerpt.slice(0, start), 'utf8');
   const endByte = startByte + Buffer.byteLength(result.quote, 'utf8');
   assert(Buffer.from(result.quote).equals(Buffer.from(example.excerpt).subarray(startByte, endByte)),
@@ -125,6 +124,17 @@ export function boundedQuotes(excerpt) {
     }
   }
   return quotes;
+}
+
+function findBoundedQuoteStart(excerpt, quote) {
+  const words = [...excerpt.matchAll(/\S+/gu)];
+  for (const [index, first] of words.entries()) {
+    for (const last of words.slice(index, index + quoteLimits.maxWords)) {
+      if (excerpt.slice(first.index, last.index + last[0].length) === quote &&
+        Buffer.byteLength(quote, 'utf8') <= quoteLimits.maxBytes) return first.index;
+    }
+  }
+  return -1;
 }
 
 export function evidenceSchema(excerpt) {
@@ -210,6 +220,7 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
         rejectPromise(new Error(`Unable to start the pinned local runtime: ${error.message}`));
       });
       child.once('close', (code, signal) => {
+        if (timedOut) terminateGroup('SIGKILL');
         cleanup();
         Promise.resolve(sample).then(() => resolvePromise({ code, signal, stderrBytes, sampleError }));
       });

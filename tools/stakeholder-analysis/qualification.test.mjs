@@ -64,6 +64,14 @@ test('output validation enforces the same 12-word, 160-byte, whole-word quote bo
   assert.throws(() => partial('Zoë supports '), /whole-word/);
 });
 
+test('anchors a repeated quote to the whole-word occurrence', () => {
+  const repeated = { ...example, excerpt: 'whether the option' };
+  const result = validateOutput(JSON.stringify({
+    sentiment: 'neutral', stance: 'none', quote: 'the'
+  }), repeated);
+  assert.deepEqual([result.startByte, result.endByte], [8, 11]);
+});
+
 test('extracts only assistant content from the pinned runtime transcript envelope', () => {
   const prompt = 'synthetic-only-prompt';
   const response = '{"sentiment":"positive","stance":"support","quote":"Zoë supports"}';
@@ -125,13 +133,47 @@ writeFileSync(target, 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
 test('kills a timed-out inference process and reports failure', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-timeout-'));
   const runtime = join(directory, 'sleep');
+  const descendantPidFile = join(directory, 'descendant.pid');
+  let descendantPid;
   try {
-    await writeFile(runtime, '#!/bin/sh\nsleep 2\n', { mode: 0o700 });
+    await writeFile(runtime, `#!/usr/bin/env node
+const { spawn } = require('node:child_process');
+const { writeFileSync } = require('node:fs');
+const descendant = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);"], { stdio: 'ignore' });
+writeFileSync(${JSON.stringify(descendantPidFile)}, String(descendant.pid));
+`, { mode: 0o700 });
     await assert.rejects(runOne({
-      runtime, model: '/synthetic/model.gguf', example, systemPrompt: '', timeoutMs: 50
+      runtime, model: '/synthetic/model.gguf', example, systemPrompt: '', timeoutMs: 100
     }),
       /Local inference exceeded timeout/);
+    descendantPid = Number(await readFile(descendantPidFile, 'utf8'));
+    const deadline = Date.now() + 2_000;
+    let descendantStopped = false;
+    while (Date.now() < deadline) {
+      try {
+        const status = await readFile(`/proc/${descendantPid}/status`, 'utf8');
+        if (/^State:\s+Z/m.test(status)) {
+          descendantStopped = true;
+          break;
+        }
+      } catch (error) {
+        if (error.code === 'ENOENT') {
+          descendantStopped = true;
+          break;
+        }
+        throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    assert(descendantStopped, 'Timed-out inference descendant is still running.');
   } finally {
+    if (descendantPid) {
+      try {
+        process.kill(descendantPid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+    }
     await rm(directory, { recursive: true, force: true });
   }
 });
