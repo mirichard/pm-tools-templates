@@ -91,6 +91,7 @@ jobs:
         id: commit
         if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false') }}
         env:
+          REPORT_TYPE: $REPORT_TYPE
           REPORT_BRANCH: status-report-${{ github.run_id }}
         run: |
           git config --local user.email "action@github.com"
@@ -106,7 +107,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "branch=$REPORT_BRANCH" >> "$GITHUB_OUTPUT"
-            git commit -m "📊 Generate ${{ github.event.inputs.report_type || 'weekly' }} status report - ${{ steps.metrics.outputs.completion_rate }}% issues closed"
+            git commit -m "📊 Generate $REPORT_TYPE status report - ${{ steps.metrics.outputs.completion_rate }}% issues closed"
             git push --force origin "HEAD:refs/heads/$REPORT_BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

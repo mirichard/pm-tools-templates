@@ -9,6 +9,7 @@ const { exec } = require('child_process');
 const util = require('util');
 const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
+const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
 
 /**
  * Enterprise Health Monitoring System
@@ -63,6 +64,7 @@ class HealthMonitor {
   }
 
   setupRoutes() {
+    this.app.use(localRequestGuard);
     this.app.use(express.json());
     
     // Health dashboard endpoints
@@ -858,7 +860,7 @@ class HealthMonitor {
   }
 
   start() {
-    this.app.listen(this.port, () => {
+    this.app.listen(this.port, LOOPBACK_HOST, () => {
       console.log(chalk.green(`🔍 Health Monitor running on port ${this.port}`));
       console.log(chalk.blue(`   Health Dashboard: http://localhost:${this.port}/health`));
       console.log(chalk.dim(`   API Overview: http://localhost:${this.port}/api/health/overview`));

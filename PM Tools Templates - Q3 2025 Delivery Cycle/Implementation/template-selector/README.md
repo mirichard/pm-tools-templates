@@ -65,6 +65,8 @@ A modern, accessible, and performant template selection interface for project ma
    docker-compose down
    ```
 
+The standalone production image runs as a non-root user and listens internally on port `8080`; publish it with a host mapping such as `-p 8080:8080`. The separate Compose development proxy and frontend ports are unchanged.
+
 ### Step 1: Start the Backend Server
 
 1. Navigate to the backend directory:
