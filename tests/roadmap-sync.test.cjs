@@ -12,14 +12,20 @@ test('all main pushes trigger reconciliation and pull requests only run validati
   assert.ok(push, 'expected a push trigger');
   assert.equal(push[1].trim(), 'branches: [main]');
   assert.match(workflow, /^  pull_request:\n    paths:\n/m);
-  assert.match(workflow, /^  reconcile:\n    if: github\.event_name != 'pull_request'\n    needs: test$/m);
+  assert.match(workflow, /^  reconcile:\n    if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'\n    needs: test\n    environment: roadmap-sync-writer$/m);
 });
 
 test('roadmap credentials and write permissions stay in the trusted reconcile job', () => {
   const [validation, reconcile] = workflow.split(/^  reconcile:$/m);
   assert.match(validation, /^permissions:\n  contents: read\n\n/m);
   assert.doesNotMatch(validation, /secrets\.|: write\b|write-all/);
-  assert.match(reconcile, /^    permissions:\n      contents: write\n      issues: read\n      pull-requests: write\n    steps:/m);
+  assert.match(reconcile, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
+  assert.match(reconcile, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
+  assert.match(reconcile, /private-key: \$\{\{ secrets\.ROADMAP_APP_PRIVATE_KEY \}\}/);
+  assert.match(reconcile, /permission-contents: write\n          permission-pull-requests: write/);
+  assert.match(reconcile, /github-token: \$\{\{ github\.token \}\}/);
+  assert.match(reconcile, /getOctokit\(process\.env\.ROADMAP_WRITE_TOKEN\)/);
+  assert.doesNotMatch(reconcile, /ROADMAP_PR_TOKEN|permission-issues: write/);
   assert.match(reconcile, /uses: actions\/checkout@[a-f0-9]{40}[^\n]*\n        with:\n(?:          #[^\n]*\n)*          ref: \$\{\{ github\.event\.repository\.default_branch \}\}\n          persist-credentials: false/);
 });
 
@@ -167,6 +173,14 @@ test('reconciliation retains identical output before and after snapshot merge', 
     Object.assign(original,pending);
     assert.equal((await run(args)).changed,false);
     assert.deepEqual(read(),pending);
+    // Closing an obsolete generated proposal must use only the dedicated writer.
+    const calls = [];
+    github.rest.pulls = {list:()=>{}, update:()=>{throw Error('Reader must not write');}};
+    github.paginate = async (method) => method === github.rest.pulls.list ?
+      [{number:42,body:'<!-- roadmap-sync:v1 -->'}] : [];
+    const writer = {rest:{pulls:{update:async args=>calls.push(args)}}};
+    assert.equal((await run({...args,writer,preview:false})).changed,false);
+    assert.deepEqual(calls.map(x=>[x.pull_number,x.state]),[[42,'closed']]);
   } finally { process.chdir(cwd); fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
@@ -195,7 +209,7 @@ test('invalid or unavailable manifest stops reconciliation before publication', 
   const {run}=require('../scripts/roadmap-sync.cjs');
   for (const content of ['{}', '{broken']) {
     const github={paginate:async()=>[],rest:{issues:{listForRepo:()=>{},get:async()=>({data:{title:'Issue',state:'open',labels:[]}})},repos:{getBranch:async()=>({data:{commit:{sha:'base'}}}),getContent:async()=>({data:{type:'file',encoding:'base64',content:Buffer.from(content).toString('base64')}})}}};
-    await assert.rejects(run({github,graphql:async(q,a)=>page(a.number),core:{},preview:false}));
+    await assert.rejects(run({github,writer:{},graphql:async(q,a)=>page(a.number),core:{},preview:false}));
   }
 });
 
@@ -216,4 +230,12 @@ test('release-specific calendar still checks milestones and exposes conflicting 
   assert.ok(result.warnings.some(x=>x.includes('assigned sprint has no release milestone')));
   assert.ok(result.warnings.some(x=>x.includes('multiple sprint calendars')));
   assert.match(result.summary, /Sprint 3 \/ Sprint 4/);
+});
+
+ test('publication fails closed without a distinct writer before any reads', async () => {
+  const {run} = require('../scripts/roadmap-sync.cjs');
+  const github = {};
+  for (const writer of [undefined, github]) {
+    await assert.rejects(run({github, writer, preview:false}), /Dedicated roadmap writer client required/);
+  }
 });
