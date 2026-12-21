@@ -171,6 +171,8 @@ jobs:
 
       - name: Commit Status Report
         if: ${{ !inputs.test_mode }}
+        env:
+          REPORT_TYPE: $REPORT_TYPE
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "Clean Status Automation"
@@ -182,7 +184,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Generate ${{ github.event.inputs.report_type || 'weekly' }} status report - ${{ steps.metrics.outputs.completion_rate }}% complete"
+            git commit -m "Generate $REPORT_TYPE status report - ${{ steps.metrics.outputs.completion_rate }}% complete"
             git push
           fi
 
