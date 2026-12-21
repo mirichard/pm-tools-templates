@@ -197,40 +197,57 @@ function sanitizeErrorPayload(value) {
 async function safeWriteText(filePath, content, encoding = 'utf8', options = {}) {
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedContent = validateDocumentContent(content);
-  await nativeFs.promises.mkdir(path.dirname(resolvedPath), { recursive: true });
-  await writeValidatedBytes(resolvedPath, Buffer.from(validatedContent, encoding));
+  const directory = await prepareOutputDirectory(resolvedPath, options.rootDir);
+  await writeValidatedBytes(resolvedPath, Buffer.from(validatedContent, encoding), directory);
   return resolvedPath;
 }
 
 async function safeWriteJSON(filePath, data, options = {}) {
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedJson = validateAndSerializeJSON(data, options);
-  await nativeFs.promises.mkdir(path.dirname(resolvedPath), { recursive: true });
-  await writeValidatedBytes(resolvedPath, Buffer.from(validatedJson, 'utf8'));
+  const directory = await prepareOutputDirectory(resolvedPath, options.rootDir);
+  await writeValidatedBytes(resolvedPath, Buffer.from(validatedJson, 'utf8'), directory);
   return resolvedPath;
 }
 
-async function writeValidatedBytes(filePath, bytes) {
+async function prepareOutputDirectory(filePath, generatedRoot) {
+  const io = nativeFs.promises;
+  const parent = path.dirname(filePath);
+  await io.mkdir(parent, { recursive: true });
+  if (!generatedRoot) return null; // Explicit user-selected outputs retain their normal semantics.
+  const stat = await io.lstat(parent);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error('Generated output directory must be a real directory.');
+  }
+  return { parent, stat, real: await io.realpath(parent) };
+}
+
+async function writeValidatedBytes(filePath, bytes, directory) {
   const io = nativeFs.promises;
   const { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = nativeFs.constants;
-  let before = null;
+  const flags = O_WRONLY | O_NOFOLLOW | O_NONBLOCK;
+  let handle;
   try {
-    before = await io.lstat(filePath);
+    handle = await io.open(filePath, flags);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+    handle = await io.open(filePath, flags | O_CREAT | O_EXCL, 0o666);
   }
-  // Reject symbolic links, hard links, directories and special files before
-  // opening. Never truncate until the opened inode has been verified.
-  const safe = (stat) => stat.isFile() && stat.nlink === 1;
-  const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
-  if (before && !safe(before)) throw new Error('Output must be a regular file without other links, or a new file.');
-  const flags = O_WRONLY | O_NOFOLLOW | O_NONBLOCK | (before ? 0 : O_CREAT | O_EXCL);
-  const handle = await io.open(filePath, flags, 0o666);
   try {
     const opened = await handle.stat();
     const current = await io.lstat(filePath);
-    if (!safe(opened) || !safe(current) || !same(opened, current) || (before && !same(before, opened))) {
-      throw new Error('Output changed while being opened.');
+    const safe = (stat) => stat.isFile() && stat.nlink === 1;
+    const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
+    if (!safe(opened) || !safe(current) || !same(opened, current)) {
+      throw new Error('Output changed while being opened or is not a regular single-link file.');
+    }
+    if (directory) {
+      const currentDir = await io.lstat(directory.parent);
+      if (!currentDir.isDirectory() || !same(directory.stat, currentDir) ||
+          await io.realpath(directory.parent) !== directory.real ||
+          await io.realpath(filePath) !== path.join(directory.real, path.basename(filePath))) {
+        throw new Error('Generated output directory changed while being opened.');
+      }
     }
     await handle.truncate(0);
     await handle.writeFile(bytes);

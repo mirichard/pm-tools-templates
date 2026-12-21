@@ -44,6 +44,15 @@ module.exports = [
     await assert.rejects(safeWriteJSON(dest, { content: 'unsafe' }, { rootDir: root }));
     await assert.rejects(fs.stat(absent), { code: 'ENOENT' });
   })],
+  ['Generated output refuses a symlinked root without writing outside', fixture(async (root, outside) => {
+    const external = path.dirname(outside);
+    await fs.rmdir(root);
+    await fs.symlink(external, root, 'dir');
+    await assert.rejects(safeWriteText(path.join(root, 'outside.txt'), 'unsafe', 'utf8', { rootDir: root }));
+    await assert.rejects(safeWriteJSON(path.join(root, 'new.json'), { content: 'unsafe' }, { rootDir: root }));
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+    await assert.rejects(fs.stat(path.join(external, 'new.json')), { code: 'ENOENT' });
+  })],
   ['New and existing regular outputs preserve content and support ordinary overwrites', fixture(async (root) => {
     const dest = path.join(root, 'report.md');
     await safeWriteText(dest, 'first multiline\nreport\n', 'utf8', { rootDir: root });
