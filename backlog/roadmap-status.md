@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T16:12:53.287Z (UTC).
+Snapshot updated at: 2026-12-21T16:15:01.389Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `3333d07855a71c9cc219221680d13d053cfea8b330dd9f58aabd9484e14f21ae`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `e7fadb76bfa5f562213d1d9c49db1f8588a72fde25fe422a015f770e7d1eb907`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -126,4 +126,4 @@ Snapshot fingerprint: `3333d07855a71c9cc219221680d13d053cfea8b330dd9f58aabd9484e
 | [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | — | — | Todo |  | — | — |
 | [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
 | [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Closed (not_planned) | Standalone | — | — | Done |  | — | — |
-| [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) — &#91;Release package&#93;&#91;Analytics&#93; Analytics Project Starter Kit | Open | Standalone | — | — | Todo |  | — | — |
+| [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) — &#91;v2.6.0&#93;&#91;Release package&#93; Analytics Project Starter Kit | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
