@@ -10,6 +10,7 @@ const util = require('util');
 const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
+const { sampleMarkdown, inspectAnalytics } = require('./health-file-checks');
 
 /**
  * Enterprise Health Monitoring System
@@ -426,10 +427,8 @@ class HealthMonitor {
 
   async checkLinkHealth(repoPath) {
     try {
-      // Run a subset of link checking
-      const { stdout } = await execAsync('find . -name "*.md" | head -10 | xargs grep -l "http" | wc -l', { cwd: repoPath });
-      const filesWithLinks = parseInt(stdout.trim());
-      
+      const { filesWithLinks } = sampleMarkdown(repoPath, 10);
+
       return {
         filesWithLinks,
         status: 'checked',
@@ -469,33 +468,7 @@ class HealthMonitor {
 
   async checkDataIntegrity() {
     try {
-      const analyticsPath = path.resolve(__dirname, '../analytics');
-      
-      if (!await fs.pathExists(analyticsPath)) {
-        return { status: 'no_data' };
-      }
-      
-      const files = await fs.readdir(analyticsPath);
-      const jsonFiles = files.filter(f => f.endsWith('.json'));
-      
-      let validFiles = 0;
-      let corruptFiles = 0;
-      
-      for (const file of jsonFiles) {
-        try {
-          await fs.readJSON(path.join(analyticsPath, file));
-          validFiles++;
-        } catch (error) {
-          corruptFiles++;
-        }
-      }
-      
-      return {
-        totalFiles: jsonFiles.length,
-        validFiles,
-        corruptFiles,
-        integrity: corruptFiles === 0 ? 'good' : 'degraded'
-      };
+      return inspectAnalytics(path.resolve(__dirname, '..'));
     } catch (error) {
       return { error: error.message };
     }
@@ -538,16 +511,11 @@ class HealthMonitor {
     try {
       // Measure template access time
       const templatesPath = path.resolve(__dirname, '../..');
-      const files = await fs.readdir(templatesPath, { recursive: true });
-      const mdFiles = files.filter(f => f.endsWith('.md')).slice(0, 5);
-      
-      for (const file of mdFiles) {
-        await fs.readFile(path.join(templatesPath, file), 'utf8');
-      }
-      
+      const { templatesAccessed } = sampleMarkdown(templatesPath, 5);
+
       return {
         responseTime: Date.now() - startTime,
-        templatesAccessed: mdFiles.length,
+        templatesAccessed,
         status: 'operational'
       };
     } catch (error) {

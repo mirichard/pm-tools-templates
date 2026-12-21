@@ -71,3 +71,35 @@ test('all executed migrations expose exactly their recorded current bodies', () 
       move.execution.pre_move_source_sha256, repairs), move.destination);
   }
 });
+
+for (const scenario of ['leaf-symlink', 'parent-symlink', 'hardlink', 'catalog-symlink', 'ordinary']) {
+  test(`catalog ${scenario} does not expose linked outside bytes`, () => {
+    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-containment-')));
+    try {
+      const repo = path.join(temp, 'repo');
+      const outside = path.join(temp, 'outside');
+      fs.mkdirSync(path.join(repo, 'templates'), { recursive: true });
+      fs.mkdirSync(outside);
+      fs.writeFileSync(path.join(outside, 'example.md'), 'synthetic outside bytes');
+      fs.writeFileSync(path.join(repo, 'templates', 'valid.md'), '# Valid');
+      let selected = 'templates/valid.md';
+      if (scenario === 'leaf-symlink' || scenario === 'hardlink') {
+        const link = scenario === 'leaf-symlink' ? fs.symlinkSync : fs.linkSync;
+        link(path.join(outside, 'example.md'), path.join(repo, 'templates', 'entry.md'));
+        selected = 'templates/entry.md';
+      } else if (scenario === 'parent-symlink') {
+        fs.symlinkSync(outside, path.join(repo, 'templates', 'linked'), 'dir');
+        selected = 'templates/linked/example.md';
+      }
+      const catalog = JSON.stringify({ templates: [{ path: selected }] });
+      if (scenario === 'catalog-symlink') {
+        fs.writeFileSync(path.join(outside, 'catalog.json'), catalog);
+        fs.symlinkSync(path.join(outside, 'catalog.json'), path.join(repo, 'templates', 'templates.json'));
+      } else {
+        fs.writeFileSync(path.join(repo, 'templates', 'templates.json'), catalog);
+      }
+      if (scenario === 'ordinary') assert.equal(loadSiteTemplates(repo)[0].content, '# Valid');
+      else assert.throws(() => loadSiteTemplates(repo));
+    } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+  });
+}
