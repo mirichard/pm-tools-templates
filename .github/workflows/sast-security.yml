@@ -1,438 +1,163 @@
-name: v2.5 six-draft security preview (no publication)
+name: v2.5 integrated three-outcome release rehearsal (no publication)
 'on':
   workflow_dispatch: {}
 permissions:
   contents: read
-  packages: read
-  actions: read
-env:
-  BASELINE_SHA: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-  SCANNER_SHA: 651a43cbae367da60638221979ed17a0d4f83a2e
 jobs:
-  detect-languages:
-    name: 🔍 Detect Languages & Frameworks
+  pages-journey:
     runs-on: ubuntu-latest
-    outputs:
-      languages: ${{ steps.detection.outputs.languages }}
-      frameworks: ${{ steps.detection.outputs.frameworks }}
-      has_javascript: ${{ steps.detection.outputs.has_javascript }}
-      has_typescript: ${{ steps.detection.outputs.has_typescript }}
-      has_python: ${{ steps.detection.outputs.has_python }}
-      has_java: ${{ steps.detection.outputs.has_java }}
-      has_csharp: ${{ steps.detection.outputs.has_csharp }}
-      has_go: ${{ steps.detection.outputs.has_go }}
-      has_rust: ${{ steps.detection.outputs.has_rust }}
-      has_php: ${{ steps.detection.outputs.has_php }}
-      has_ruby: ${{ steps.detection.outputs.has_ruby }}
-      matrix_languages: ${{ steps.detection.outputs.matrix_languages }}
-      matrix_languages_list: ${{ steps.detection.outputs.matrix_languages_list }}
+    timeout-minutes: 25
     steps:
-    - name: 📥 Checkout Repository
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        persist-credentials: false
-    - name: Verify exact unmodified preview and pinned validator
-      run: 'set -euo pipefail
-
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
-
-        git diff --quiet HEAD --
-
-        printf "Preview SHA: %s\n" "$(git rev-parse HEAD)"'
-    - name: 🔍 Comprehensive Language Detection
-      id: detection
-      run: "echo \"\U0001F50D Detecting languages and frameworks...\"\n\n# Initialize arrays\nLANGUAGES=()\nFRAMEWORKS=()\n\
-        MATRIX_LANGS=()\n\n# JavaScript/TypeScript Detection\nHAS_JS=\"false\"\nHAS_TS=\"false\"\nif find . -name \"*.js\"\
-        \ -o -name \"package.json\" | head -1 | grep -q .; then\n  HAS_JS=\"true\"\n  LANGUAGES+=(\"javascript\")\n  MATRIX_LANGS+=(\"\
-        javascript\")\nfi\nif find . -name \"*.ts\" -o -name \"tsconfig.json\" | head -1 | grep -q .; then\n  HAS_TS=\"true\"\
-        \n  LANGUAGES+=(\"typescript\")\n  MATRIX_LANGS+=(\"javascript\")  # CodeQL uses javascript for TypeScript\nfi\n\n\
-        # Framework Detection for JS/TS\nif [[ \"$HAS_JS\" == \"true\" || \"$HAS_TS\" == \"true\" ]]; then\n  if find . -name\
-        \ \"package.json\" -exec grep -l \"react\" {} \\;; then\n    FRAMEWORKS+=(\"react\")\n  fi\n  if find . -name \"package.json\"\
-        \ -exec grep -l \"vue\" {} \\;; then\n    FRAMEWORKS+=(\"vue\")\n  fi\n  if find . -name \"package.json\" -exec grep\
-        \ -l \"angular\" {} \\;; then\n    FRAMEWORKS+=(\"angular\")\n  fi\n  if find . -name \"package.json\" -exec grep\
-        \ -l \"express\" {} \\;; then\n    FRAMEWORKS+=(\"express\")\n  fi\n  if find . -name \"next.config.js\" -o -name\
-        \ \"package.json\" -exec grep -l \"next\" {} \\;; then\n    FRAMEWORKS+=(\"nextjs\")\n  fi\nfi\n\n# Python Detection\n\
-        HAS_PYTHON=\"false\"\nif find . -name \"*.py\" -o -name \"requirements.txt\" -o -name \"pyproject.toml\" -o -name\
-        \ \"Pipfile\" | head -1 | grep -q .; then\n  HAS_PYTHON=\"true\"\n  LANGUAGES+=(\"python\")\n  MATRIX_LANGS+=(\"python\"\
-        )\n  \n  # Python Framework Detection\n  if find . -name \"manage.py\" -o -name \"settings.py\" | head -1 | grep -q\
-        \ .; then\n    FRAMEWORKS+=(\"django\")\n  fi\n  if find . -name \"app.py\" -o -name \"requirements.txt\" -exec grep\
-        \ -l \"flask\" {} \\;; then\n    FRAMEWORKS+=(\"flask\")\n  fi\n  if find . -name \"requirements.txt\" -exec grep\
-        \ -l \"fastapi\" {} \\;; then\n    FRAMEWORKS+=(\"fastapi\")\n  fi\nfi\n\n# Java Detection\nHAS_JAVA=\"false\"\nif\
-        \ find . -name \"*.java\" -o -name \"pom.xml\" -o -name \"build.gradle\" | head -1 | grep -q .; then\n  HAS_JAVA=\"\
-        true\"\n  LANGUAGES+=(\"java\")\n  MATRIX_LANGS+=(\"java\")\n  \n  # Java Framework Detection\n  if find . -name \"\
-        pom.xml\" -exec grep -l \"spring\" {} \\;; then\n    FRAMEWORKS+=(\"spring\")\n  fi\n  if find . -name \"pom.xml\"\
-        \ -exec grep -l \"struts\" {} \\;; then\n    FRAMEWORKS+=(\"struts\")\n  fi\nfi\n\n# C# Detection\nHAS_CSHARP=\"false\"\
-        \nif find . -name \"*.cs\" -o -name \"*.csproj\" -o -name \"*.sln\" | head -1 | grep -q .; then\n  HAS_CSHARP=\"true\"\
-        \n  LANGUAGES+=(\"csharp\")\n  MATRIX_LANGS+=(\"csharp\")\n  \n  # .NET Framework Detection\n  if find . -name \"\
-        *.csproj\" -exec grep -l \"Microsoft.AspNetCore\" {} \\;; then\n    FRAMEWORKS+=(\"aspnetcore\")\n  fi\nfi\n\n# Go\
-        \ Detection\nHAS_GO=\"false\"\nif find . -name \"*.go\" -o -name \"go.mod\" | head -1 | grep -q .; then\n  HAS_GO=\"\
-        true\"\n  LANGUAGES+=(\"go\")\n  MATRIX_LANGS+=(\"go\")\n  \n  # Go Framework Detection\n  if find . -name \"go.mod\"\
-        \ -exec grep -l \"gin-gonic\" {} \\;; then\n    FRAMEWORKS+=(\"gin\")\n  fi\n  if find . -name \"go.mod\" -exec grep\
-        \ -l \"echo\" {} \\;; then\n    FRAMEWORKS+=(\"echo\")\n  fi\nfi\n\n# Rust Detection\nHAS_RUST=\"false\"\nif find\
-        \ . -name \"*.rs\" -o -name \"Cargo.toml\" | head -1 | grep -q .; then\n  HAS_RUST=\"true\"\n  LANGUAGES+=(\"rust\"\
-        )\n  # Note: CodeQL doesn't support Rust yet, but Semgrep does\nfi\n\n# PHP Detection\nHAS_PHP=\"false\"\nif find\
-        \ . -name \"*.php\" -o -name \"composer.json\" | head -1 | grep -q .; then\n  HAS_PHP=\"true\"\n  LANGUAGES+=(\"php\"\
-        )\n  # Note: CodeQL doesn't support PHP, but Semgrep does\n  \n  # PHP Framework Detection\n  if find . -name \"composer.json\"\
-        \ -exec grep -l \"laravel\" {} \\;; then\n    FRAMEWORKS+=(\"laravel\")\n  fi\n  if find . -name \"composer.json\"\
-        \ -exec grep -l \"symfony\" {} \\;; then\n    FRAMEWORKS+=(\"symfony\")\n  fi\nfi\n\n# Ruby Detection\nHAS_RUBY=\"\
-        false\"\nif find . -name \"*.rb\" -o -name \"Gemfile\" | head -1 | grep -q .; then\n  HAS_RUBY=\"true\"\n  LANGUAGES+=(\"\
-        ruby\")\n  MATRIX_LANGS+=(\"ruby\")\n  \n  # Ruby Framework Detection\n  if find . -name \"Gemfile\" -exec grep -l\
-        \ \"rails\" {} \\;; then\n    FRAMEWORKS+=(\"rails\")\n  fi\nfi\n\n# Create simple space-separated strings for outputs\
-        \ (no JSON)\nif [ ${#LANGUAGES[@]} -eq 0 ]; then\n  LANGUAGES_LIST=\"\"\nelse\n  LANGUAGES_LIST=$(IFS=' '; echo \"\
-        ${LANGUAGES[*]}\")\nfi\n\nif [ ${#FRAMEWORKS[@]} -eq 0 ]; then\n  FRAMEWORKS_LIST=\"\"\nelse\n  FRAMEWORKS_LIST=$(IFS='\
-        \ '; echo \"${FRAMEWORKS[*]}\")\nfi\n\n# Remove duplicates from matrix languages and create simple list\nUNIQUE_LANGS=()\n\
-        for lang in \"${MATRIX_LANGS[@]}\"; do\n  if [[ ! \" ${UNIQUE_LANGS[*]} \" =~ \" ${lang} \" ]]; then\n    UNIQUE_LANGS+=(\"\
-        $lang\")\n  fi\ndone\n\nif [ ${#UNIQUE_LANGS[@]} -eq 0 ]; then\n  MATRIX_LIST=\"\"\nelse\n  MATRIX_LIST=$(IFS=' ';\
-        \ echo \"${UNIQUE_LANGS[*]}\")\nfi\n\n# Set outputs using simple string values only (no JSON)\necho \"languages=$LANGUAGES_LIST\"\
-        \ >> $GITHUB_OUTPUT\necho \"frameworks=$FRAMEWORKS_LIST\" >> $GITHUB_OUTPUT\necho \"has_javascript=$HAS_JS\" >> $GITHUB_OUTPUT\n\
-        echo \"has_typescript=$HAS_TS\" >> $GITHUB_OUTPUT\necho \"has_python=$HAS_PYTHON\" >> $GITHUB_OUTPUT\necho \"has_java=$HAS_JAVA\"\
-        \ >> $GITHUB_OUTPUT\necho \"has_csharp=$HAS_CSHARP\" >> $GITHUB_OUTPUT\necho \"has_go=$HAS_GO\" >> $GITHUB_OUTPUT\n\
-        echo \"has_rust=$HAS_RUST\" >> $GITHUB_OUTPUT\necho \"has_php=$HAS_PHP\" >> $GITHUB_OUTPUT\necho \"has_ruby=$HAS_RUBY\"\
-        \ >> $GITHUB_OUTPUT\necho \"matrix_languages_list=$MATRIX_LIST\" >> $GITHUB_OUTPUT\n\necho \"\U0001F50D Detection\
-        \ Results:\"\necho \"Languages: ${LANGUAGES[*]}\"\necho \"Frameworks: ${FRAMEWORKS[*]}\"\necho \"CodeQL Matrix: ${MATRIX_LANGS[*]}\"\
-        \n"
-  codeql-analysis:
-    name: 🔎 CodeQL Analysis
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4dc3a3811906700052f022c84cece0565a932633
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify source and install exact dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
+          npm --prefix demos/288-template-customization ci
+          npm --prefix docs/site ci
+          node -e "if(require('./demos/288-template-customization/node_modules/semver/package.json').version!=='6.3.2') process.exit(1)"
+          git diff --quiet HEAD --
+      - name: Install recorded browser and build site
+        working-directory: docs/site
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          npm run build
+      - name: Run real non-root Pages search/download/end-to-end and performance tests
+        working-directory: docs/site
+        run: |
+          set -euo pipefail
+          npm test | tee "$RUNNER_TEMP/v25-site-test.log"
+          test -f .test-dist/index.html
+          test -f .test-dist/customize/index.html
+          git diff --quiet HEAD --
+          mkdir -p "$RUNNER_TEMP/v25-site-artifact"
+          cp -a .test-dist/. "$RUNNER_TEMP/v25-site-artifact/"
+          printf '%s\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/v25-candidate-sha.txt"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: v25-prestakeholder-pages-stage
+          path: ${{ runner.temp }}/v25-site-artifact
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: v25-prestakeholder-pages-evidence
+          path: |
+            ${{ runner.temp }}/v25-site-test.log
+            ${{ runner.temp }}/v25-candidate-sha.txt
+          retention-days: 7
+          if-no-files-found: error
+  editor:
     runs-on: ubuntu-latest
-    needs: detect-languages
-    if: ${{ needs.detect-languages.outputs.matrix_languages_list != '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        language:
-        - javascript
-        - python
+    timeout-minutes: 25
     steps:
-    - name: 📥 Checkout Repository
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        persist-credentials: false
-    - name: Verify exact unmodified preview and pinned validator
-      run: 'set -euo pipefail
-
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
-
-        git diff --quiet HEAD --
-
-        printf "Preview SHA: %s\n" "$(git rev-parse HEAD)"
-
-        curl -fsSL --retry 2 "https://raw.githubusercontent.com/mirichard/pm-tools-templates/651a43cbae367da60638221979ed17a0d4f83a2e/scripts/validate-security-scan.py"
-        -o "$RUNNER_TEMP/v25-validator.py"
-
-        echo "232a8a3dce978aa10485c35362daaa853305bebd53d120bded2cc4535d8b40b5  $RUNNER_TEMP/v25-validator.py" | sha256sum
-        -c -'
-    - name: 🚀 Initialize CodeQL
-      uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3
-      with:
-        languages: ${{ matrix.language }}
-        config: "name: \"Advanced Security Analysis\"\n\ndisable-default-queries: false\n\nqueries:\n  - name: security-and-quality\n\
-          \    uses: security-and-quality\n  - name: security-experimental\n    uses: security-experimental\n\nquery-filters:\n\
-          \  - exclude:\n      kind: path-problem\n      tags: [\"maintainability\"]\n      \npaths-ignore:\n  - \"**/*.test.*\"\
-          \n  - \"**/*.spec.*\"\n  - \"**/test/**\"\n  - \"**/tests/**\"\n  - \"**/node_modules/**\"\n  - \"**/vendor/**\"\
-          \n  - \"**/__pycache__/**\"\n  - \"**/target/**\"\n  - \"**/bin/**\"\n  - \"**/obj/**\"\n"
-    - name: 🔎 Perform CodeQL Analysis
-      id: analyze
-      uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
-      with:
-        category: /language:${{ matrix.language }}
-        upload: never
-        output: codeql-results
-    - name: Validate CodeQL evidence (no publication)
-      run: python3 "$RUNNER_TEMP/v25-validator.py" codeql --sarif-dir codeql-results
-    - name: Keep sanitized comparable baseline fingerprints
-      run: "set -euo pipefail\nmkdir -p baseline-evidence\npython3 - <<'PY2'\nimport glob,json,pathlib,os\nfiles=sorted(glob.glob('codeql-results/**/*.sarif',recursive=True)+glob.glob('semgrep.sarif')+glob.glob('checkov-results/*.sarif')+glob.glob('hadolint-results/*.sarif'))\n\
-        assert files, \"No SARIF generated\"\nout={\"commit\":os.environ[\"BASELINE_SHA\"],\"scanner_commit\":os.environ[\"\
-        SCANNER_SHA\"],\"files\":[]}\nfor f in files:\n d=json.load(open(f)); rows=[]; tools=[]\n for run in d.get(\"runs\"\
-        ,[]):\n  driver=run.get(\"tool\",{}).get(\"driver\",{})\n  tools.append({k:driver.get(k) for k in (\"name\",\"version\"\
-        ,\"semanticVersion\")})\n  for r in run.get(\"results\",[]):\n   loc=(r.get(\"locations\") or [{}])[0].get(\"physicalLocation\"\
-        ,{})\n   region=loc.get(\"region\",{})\n   rows.append({\"rule\":r.get(\"ruleId\"),\"level\":r.get(\"level\"),\"uri\"\
-        :loc.get(\"artifactLocation\",{}).get(\"uri\"),\"startLine\":region.get(\"startLine\"),\"startColumn\":region.get(\"\
-        startColumn\"),\"endLine\":region.get(\"endLine\"),\"endColumn\":region.get(\"endColumn\"),\"fingerprints\":r.get(\"\
-        partialFingerprints\",{}),\"fullFingerprints\":r.get(\"fingerprints\",{})})\n out[\"files\"].append({\"file\":f,\"\
-        tools\":tools,\"count\":len(rows),\"results\":rows})\nif pathlib.Path(\"semgrep.json\").exists():\n d=json.load(open(\"\
-        semgrep.json\"));out[\"semgrepCoverage\"]={\"scannedCount\":len(d.get(\"paths\",{}).get(\"scanned\",[])),\"errors\"\
-        :len(d.get(\"errors\",[])),\"findings\":len(d.get(\"results\",[]))}\nif pathlib.Path(\"checkov-results/results_json.json\"\
-        ).exists():\n d=json.load(open(\"checkov-results/results_json.json\"));d=[d] if isinstance(d,dict) else d\n out[\"\
-        checkovCoverage\"]=[{\"check_type\":i.get(\"check_type\"),\"summary\":i.get(\"summary\")} for i in d]\npathlib.Path(\"\
-        baseline-evidence/manifest.json\").write_text(json.dumps(out,sort_keys=True,indent=2))\nprint([(x[\"file\"],x[\"count\"\
-        ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
-    - uses: actions/upload-artifact@v7
-      with:
-        name: v25-security-preview-codeql-analysis-${{ matrix.language }}
-        path: baseline-evidence/manifest.json
-        retention-days: 30
-        if-no-files-found: error
-  semgrep-analysis:
-    name: 🛡️ Semgrep SAST Analysis
-    runs-on: ubuntu-latest
-    needs: detect-languages
-    steps:
-    - name: 📥 Checkout Repository
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        persist-credentials: false
-    - name: Verify exact unmodified preview and pinned validator
-      run: 'set -euo pipefail
-
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
-
-        git diff --quiet HEAD --
-
-        printf "Preview SHA: %s\n" "$(git rev-parse HEAD)"
-
-        curl -fsSL --retry 2 "https://raw.githubusercontent.com/mirichard/pm-tools-templates/651a43cbae367da60638221979ed17a0d4f83a2e/scripts/validate-security-scan.py"
-        -o "$RUNNER_TEMP/v25-validator.py"
-
-        echo "232a8a3dce978aa10485c35362daaa853305bebd53d120bded2cc4535d8b40b5  $RUNNER_TEMP/v25-validator.py" | sha256sum
-        -c -'
-    - name: 🛡️ Fetch pinned Semgrep rules
-      env:
-        RULES_SHA: 8e3789bcfc99d0a602e2a3537819476adeeca843
-      run: 'set -euo pipefail
-
-        rules="$RUNNER_TEMP/semgrep-rules"
-
-        git init -q "$rules"
-
-        git -C "$rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules.git "$RULES_SHA"
-
-        git -C "$rules" -c advice.detachedHead=false checkout -q FETCH_HEAD
-
-        test "$(git -C "$rules" rev-parse HEAD)" = "$RULES_SHA"
-
-        '
-    - name: 🛡️ Configure Semgrep Rules
-      id: configure
-      env:
-        HAS_JS: ${{ needs.detect-languages.outputs.has_javascript }}
-        HAS_TS: ${{ needs.detect-languages.outputs.has_typescript }}
-        HAS_PYTHON: ${{ needs.detect-languages.outputs.has_python }}
-        HAS_JAVA: ${{ needs.detect-languages.outputs.has_java }}
-        HAS_CSHARP: ${{ needs.detect-languages.outputs.has_csharp }}
-        HAS_GO: ${{ needs.detect-languages.outputs.has_go }}
-        HAS_RUST: ${{ needs.detect-languages.outputs.has_rust }}
-        HAS_PHP: ${{ needs.detect-languages.outputs.has_php }}
-        HAS_RUBY: ${{ needs.detect-languages.outputs.has_ruby }}
-      run: "set -euo pipefail\ncd \"$RUNNER_TEMP/semgrep-rules\"\n# Security rule families only; correctness and style packs\
-        \ are out of scope for SAST.\nroots=(bash yaml/github-actions)\n[[ \"$HAS_JS\" == true || \"$HAS_TS\" == true ]] &&\
-        \ roots+=(javascript typescript)\n[[ \"$HAS_PYTHON\" == true ]] && roots+=(python)\n[[ \"$HAS_JAVA\" == true ]] &&\
-        \ roots+=(java)\n[[ \"$HAS_CSHARP\" == true ]] && roots+=(csharp)\n[[ \"$HAS_GO\" == true ]] && roots+=(go)\n[[ \"\
-        $HAS_RUST\" == true ]] && roots+=(rust)\n[[ \"$HAS_PHP\" == true ]] && roots+=(php)\n[[ \"$HAS_RUBY\" == true ]] &&\
-        \ roots+=(ruby)\n{\n  find \"${roots[@]}\" -type d -name security\n  echo generic/secrets\n} | sort -u | sed 's#^#/rules/#'\
-        \ > \"$RUNNER_TEMP/semgrep-configs.txt\"\ncount=$(wc -l < \"$RUNNER_TEMP/semgrep-configs.txt\")\ntest \"$count\" -gt\
-        \ 1\necho \"Semgrep security rule directories: $count (${roots[*]} + generic/secrets)\"\n"
-    - name: 🛡️ Run Semgrep SAST (pinned engine)
-      env:
-        SEMGREP_IMAGE: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
-      run: "set -euo pipefail\nargs=()\nwhile read -r config; do args+=(--config \"$config\"); done < \"$RUNNER_TEMP/semgrep-configs.txt\"\
-        \ndocker run --rm --network none \\\n  -v \"$GITHUB_WORKSPACE:/src\" -v \"$RUNNER_TEMP/semgrep-rules:/rules:ro\" -w\
-        \ /src \\\n  \"$SEMGREP_IMAGE\" semgrep scan --metrics=off --disable-version-check --timeout 60 \\\n  \"${args[@]}\"\
-        \ --sarif-output=/src/semgrep.sarif --json-output=/src/semgrep.json --quiet .\n"
-    - name: ✅ Validate Semgrep evidence
-      run: python3 "$RUNNER_TEMP/v25-validator.py" semgrep --json semgrep.json --sarif semgrep.sarif --min-scanned 100
-    - name: Keep sanitized comparable baseline fingerprints
-      run: "set -euo pipefail\nmkdir -p baseline-evidence\npython3 - <<'PY2'\nimport glob,json,pathlib,os\nfiles=sorted(glob.glob('codeql-results/**/*.sarif',recursive=True)+glob.glob('semgrep.sarif')+glob.glob('checkov-results/*.sarif')+glob.glob('hadolint-results/*.sarif'))\n\
-        assert files, \"No SARIF generated\"\nout={\"commit\":os.environ[\"BASELINE_SHA\"],\"scanner_commit\":os.environ[\"\
-        SCANNER_SHA\"],\"files\":[]}\nfor f in files:\n d=json.load(open(f)); rows=[]; tools=[]\n for run in d.get(\"runs\"\
-        ,[]):\n  driver=run.get(\"tool\",{}).get(\"driver\",{})\n  tools.append({k:driver.get(k) for k in (\"name\",\"version\"\
-        ,\"semanticVersion\")})\n  for r in run.get(\"results\",[]):\n   loc=(r.get(\"locations\") or [{}])[0].get(\"physicalLocation\"\
-        ,{})\n   region=loc.get(\"region\",{})\n   rows.append({\"rule\":r.get(\"ruleId\"),\"level\":r.get(\"level\"),\"uri\"\
-        :loc.get(\"artifactLocation\",{}).get(\"uri\"),\"startLine\":region.get(\"startLine\"),\"startColumn\":region.get(\"\
-        startColumn\"),\"endLine\":region.get(\"endLine\"),\"endColumn\":region.get(\"endColumn\"),\"fingerprints\":r.get(\"\
-        partialFingerprints\",{}),\"fullFingerprints\":r.get(\"fingerprints\",{})})\n out[\"files\"].append({\"file\":f,\"\
-        tools\":tools,\"count\":len(rows),\"results\":rows})\nif pathlib.Path(\"semgrep.json\").exists():\n d=json.load(open(\"\
-        semgrep.json\"));out[\"semgrepCoverage\"]={\"scannedCount\":len(d.get(\"paths\",{}).get(\"scanned\",[])),\"errors\"\
-        :len(d.get(\"errors\",[])),\"findings\":len(d.get(\"results\",[]))}\nif pathlib.Path(\"checkov-results/results_json.json\"\
-        ).exists():\n d=json.load(open(\"checkov-results/results_json.json\"));d=[d] if isinstance(d,dict) else d\n out[\"\
-        checkovCoverage\"]=[{\"check_type\":i.get(\"check_type\"),\"summary\":i.get(\"summary\")} for i in d]\npathlib.Path(\"\
-        baseline-evidence/manifest.json\").write_text(json.dumps(out,sort_keys=True,indent=2))\nprint([(x[\"file\"],x[\"count\"\
-        ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
-    - uses: actions/upload-artifact@v7
-      with:
-        name: v25-security-preview-semgrep-analysis
-        path: baseline-evidence/manifest.json
-        retention-days: 30
-        if-no-files-found: error
-  advanced-security:
-    name: 🔒 Advanced Security Analysis
-    runs-on: ubuntu-latest
-    needs:
-    - detect-languages
-    steps:
-    - name: 📥 Checkout Repository
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        persist-credentials: false
-    - name: Verify exact unmodified preview and pinned validator
-      run: 'set -euo pipefail
-
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
-
-        git diff --quiet HEAD --
-
-        printf "Preview SHA: %s\n" "$(git rev-parse HEAD)"
-
-        curl -fsSL --retry 2 "https://raw.githubusercontent.com/mirichard/pm-tools-templates/651a43cbae367da60638221979ed17a0d4f83a2e/scripts/validate-security-scan.py"
-        -o "$RUNNER_TEMP/v25-validator.py"
-
-        echo "232a8a3dce978aa10485c35362daaa853305bebd53d120bded2cc4535d8b40b5  $RUNNER_TEMP/v25-validator.py" | sha256sum
-        -c -'
-    - name: 🔍 Secrets Scanning with TruffleHog
-      id: trufflehog
-      uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
-      with:
-        path: ./
-        version: 3.100.2@sha256:95a65156437eb1a8c5504806f2cea2052a2d0ca08d105a44eae22017fe979332
-        extra_args: --only-verified
-    - name: 🔐 Git-secrets Analysis
-      id: git_secrets
-      env:
-        GIT_SECRETS_SHA: 7d6b970cbd3c216353cb22b383b70c150140662e
-      run: 'set -euo pipefail
-
-        tool="$RUNNER_TEMP/git-secrets"
-
-        git init -q "$tool"
-
-        git -C "$tool" fetch -q --depth 1 https://github.com/awslabs/git-secrets.git "$GIT_SECRETS_SHA"
-
-        git -C "$tool" -c advice.detachedHead=false checkout -q FETCH_HEAD
-
-        test "$(git -C "$tool" rev-parse HEAD)" = "$GIT_SECRETS_SHA"
-
-        export PATH="$tool:$PATH"
-
-        git secrets --register-aws
-
-        status=0
-
-        # Never publish raw matched credential lines as workflow artifacts.
-
-        log="$(mktemp "$RUNNER_TEMP/git-secrets.XXXXXX")"
-
-        trap ''rm -f "$log"'' EXIT
-
-        git secrets --scan-history > "$log" 2>&1 || status=$?
-
-        python3 "$RUNNER_TEMP/v25-validator.py" git-secrets --log "$log" --exit-code "$status"
-
-        '
-    - name: 🔍 Container Security (if Dockerfile present)
-      if: hashFiles('**/Dockerfile*') != ''
-      env:
-        HADOLINT_VERSION: v2.17.0
-        HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
-      run: "set -euo pipefail\ncurl --fail --silent --show-error --location --retry 3 \\\n  \"https://github.com/hadolint/hadolint/releases/download/$HADOLINT_VERSION/hadolint-linux-x86_64\"\
-        \ \\\n  -o \"$RUNNER_TEMP/hadolint\"\necho \"$HADOLINT_SHA256  $RUNNER_TEMP/hadolint\" | sha256sum --check --quiet\n\
-        chmod +x \"$RUNNER_TEMP/hadolint\"\nmkdir -p hadolint-results\nreports=()\nindex=0\nwhile IFS= read -r -d '' dockerfile;\
-        \ do\n  index=$((index + 1))\n  echo \"\U0001F50D Scanning $dockerfile\"\n  # --no-fail: findings are published below;\
-        \ a crash or unreadable file still fails.\n  \"$RUNNER_TEMP/hadolint\" --no-fail --format sarif \"$dockerfile\" >\
-        \ \"hadolint-results/dockerfile-$index.sarif\"\n  reports+=(\"hadolint-results/dockerfile-$index.sarif\")\ndone <\
-        \ <(git ls-files -z -- '*Dockerfile*')\npython3 \"$RUNNER_TEMP/v25-validator.py\" hadolint \"${reports[@]}\"\n"
-    - name: 🔍 Infrastructure as Code Security
-      env:
-        CHECKOV_VERSION: 3.4.15
-      run: "set -euo pipefail\npython3 -m pip install --quiet \"checkov==$CHECKOV_VERSION\"\nrequired=(github_actions)\nif\
-        \ git ls-files -- '*Dockerfile*' | grep -q .; then required+=(dockerfile); fi\nif git ls-files -- '*.tf' | grep -q\
-        \ .; then required+=(terraform); fi\n# --soft-fail reports findings without failing; invocation errors and crashes\
-        \ still fail.\ncheckov -d . --framework github_actions dockerfile terraform kubernetes --soft-fail --compact --quiet\
-        \ \\\n  -o json -o sarif --output-file-path checkov-results\npython3 \"$RUNNER_TEMP/v25-validator.py\" checkov --json\
-        \ checkov-results/results_json.json \\\n  --sarif checkov-results/results_sarif.sarif --require \"${required[@]}\"\
-        \n"
-    - name: Keep sanitized comparable baseline fingerprints
-      run: "set -euo pipefail\nmkdir -p baseline-evidence\npython3 - <<'PY2'\nimport glob,json,pathlib,os\nfiles=sorted(glob.glob('codeql-results/**/*.sarif',recursive=True)+glob.glob('semgrep.sarif')+glob.glob('checkov-results/*.sarif')+glob.glob('hadolint-results/*.sarif'))\n\
-        assert files, \"No SARIF generated\"\nout={\"commit\":os.environ[\"BASELINE_SHA\"],\"scanner_commit\":os.environ[\"\
-        SCANNER_SHA\"],\"files\":[]}\nfor f in files:\n d=json.load(open(f)); rows=[]; tools=[]\n for run in d.get(\"runs\"\
-        ,[]):\n  driver=run.get(\"tool\",{}).get(\"driver\",{})\n  tools.append({k:driver.get(k) for k in (\"name\",\"version\"\
-        ,\"semanticVersion\")})\n  for r in run.get(\"results\",[]):\n   loc=(r.get(\"locations\") or [{}])[0].get(\"physicalLocation\"\
-        ,{})\n   region=loc.get(\"region\",{})\n   rows.append({\"rule\":r.get(\"ruleId\"),\"level\":r.get(\"level\"),\"uri\"\
-        :loc.get(\"artifactLocation\",{}).get(\"uri\"),\"startLine\":region.get(\"startLine\"),\"startColumn\":region.get(\"\
-        startColumn\"),\"endLine\":region.get(\"endLine\"),\"endColumn\":region.get(\"endColumn\"),\"fingerprints\":r.get(\"\
-        partialFingerprints\",{}),\"fullFingerprints\":r.get(\"fingerprints\",{})})\n out[\"files\"].append({\"file\":f,\"\
-        tools\":tools,\"count\":len(rows),\"results\":rows})\nif pathlib.Path(\"semgrep.json\").exists():\n d=json.load(open(\"\
-        semgrep.json\"));out[\"semgrepCoverage\"]={\"scannedCount\":len(d.get(\"paths\",{}).get(\"scanned\",[])),\"errors\"\
-        :len(d.get(\"errors\",[])),\"findings\":len(d.get(\"results\",[]))}\nif pathlib.Path(\"checkov-results/results_json.json\"\
-        ).exists():\n d=json.load(open(\"checkov-results/results_json.json\"));d=[d] if isinstance(d,dict) else d\n out[\"\
-        checkovCoverage\"]=[{\"check_type\":i.get(\"check_type\"),\"summary\":i.get(\"summary\")} for i in d]\npathlib.Path(\"\
-        baseline-evidence/manifest.json\").write_text(json.dumps(out,sort_keys=True,indent=2))\nprint([(x[\"file\"],x[\"count\"\
-        ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
-    - uses: actions/upload-artifact@v7
-      with:
-        name: v25-security-preview-advanced-security
-        path: baseline-evidence/manifest.json
-        retention-days: 30
-        if-no-files-found: error
-  dependency-audit-comparison:
-    name: Lockfile dependency vulnerability comparison (no installs)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4dc3a3811906700052f022c84cece0565a932633
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Recheck exact editor clean build and browser usability and accessibility
+        working-directory: demos/288-template-customization
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
+          npm ci
+          npm audit --package-lock-only --ignore-scripts --audit-level=low --json > "$RUNNER_TEMP/v25-editor-audit.json"
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:a11y | tee "$RUNNER_TEMP/v25-editor-a11y.log"
+          npm run test:uat | tee "$RUNNER_TEMP/v25-editor-uat.log"
+          git diff --quiet HEAD --
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: v25-prestakeholder-editor-evidence
+          path: ${{ runner.temp }}/v25-editor-*
+          retention-days: 7
+          if-no-files-found: error
+  transcript:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-    - name: Checkout baseline
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: 4a6f5ba826d4dffa360200e01cf97f587a6d115c
-        path: baseline
-        persist-credentials: false
-    - name: Checkout preview
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        path: preview
-        persist-credentials: false
-    - name: Setup Node
-      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-      with:
-        node-version: '24'
-        package-manager-cache: false
-    - name: Audit both lockfiles, validate evidence and compare affected packages
-      env:
-        MAIN_SHA: 4a6f5ba826d4dffa360200e01cf97f587a6d115c
-        PREVIEW_SHA: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
-        npm_config_registry: https://registry.npmjs.org
-      run: "set -euo pipefail\nnode --version\nnpm --version\npython3 - <<'PY2'\nimport json, subprocess, pathlib, os, sys\n\
-        out=pathlib.Path('dependency-evidence').resolve()\nout.mkdir()\napps=['.','docs/site','demos/288-template-customization','tools/requirements-structuring-cli']\n\
-        def run(args, root):\n    return subprocess.check_output(args,cwd=root,text=True).strip()\ndef inventory(root):\n\
-        \    paths=run(['git','ls-files'],root).splitlines()\n    def selected(p):\n        n=pathlib.PurePosixPath(p).name\n\
-        \        return n in ('package-lock.json','npm-shrinkwrap.json','yarn.lock','pnpm-lock.yaml','poetry.lock','Pipfile.lock','pyproject.toml','Dockerfile')\
-        \ or n.startswith(('requirements','Dockerfile.')) and (n.endswith('.txt') or n.startswith('Dockerfile'))\n    return\
-        \ {p:run(['git','hash-object',p],root) for p in paths if selected(p)}\ninv={}\nrecords={}\nsummary={}\nfor side,sha\
-        \ in [('baseline',os.environ['MAIN_SHA']),('preview',os.environ['PREVIEW_SHA'])]:\n    root=pathlib.Path(side).resolve()\n\
-        \    assert run(['git','rev-parse','HEAD'],root)==sha\n    subprocess.run(['git','diff','--quiet','HEAD','--'],cwd=root,check=True)\n\
-        \    inv[side]=inventory(root)\n    for app in apps:\n        app_root=root/app\n        lock=json.loads((app_root/'package-lock.json').read_text())\n\
-        \        manifest=json.loads((app_root/'package.json').read_text())\n        packages=lock.get('packages')\n     \
-        \   assert isinstance(packages,dict) and '' in packages,(side,app,'lockfile missing root')\n        for field in ['dependencies','devDependencies','optionalDependencies','peerDependencies']:\n\
-        \            assert manifest.get(field,{})==packages[''].get(field,{}),(side,app,field,'manifest-lock mismatch')\n\
-        \        for scope in ('all','runtime'):\n            args=['npm','audit','--package-lock-only','--ignore-scripts','--json','--audit-level=low']\n\
-        \            if scope=='runtime': args+=['--omit=dev']\n            proc=subprocess.run(args,cwd=app_root,text=True,capture_output=True)\n\
-        \            name=side+'__'+app.replace('/','_').replace('.','root')+'__'+scope\n            assert proc.returncode\
-        \ in (0,1),(name,'audit execution failure',proc.returncode)\n            data=json.loads(proc.stdout)\n          \
-        \  assert data.get('auditReportVersion')==2 and isinstance(data.get('vulnerabilities'),dict) and data['metadata']['dependencies']['total']>0\
-        \ and 'error' not in data,(name,'invalid audit response')\n            (out/(name+'.json')).write_text(json.dumps(data,indent=2))\n\
-        \            affected=set()\n            for pkg,v in data['vulnerabilities'].items():\n                advisories=tuple(sorted((str(x.get('source','')),str(x.get('url','')),str(x.get('severity','')))\
-        \ if isinstance(x,dict) else ('via',x,'') for x in v.get('via',[])))\n                assert v.get('nodes'),(name,pkg,'missing\
-        \ affected nodes')\n                for node in v['nodes']:\n                    assert node in packages,(name,pkg,node,'node\
-        \ absent from lock')\n                    affected.add((pkg,node,packages[node].get('version',''),v.get('severity'),advisories))\n\
-        \            records[(side,app,scope)]=affected\n            summary[name]=data['metadata']['vulnerabilities']\n \
-        \           print(name, json.dumps(summary[name]))\n    subprocess.run(['git','diff','--quiet','HEAD','--'],cwd=root,check=True)\n\
-        changed={p:{s:inv[s].get(p) for s in inv} for p in sorted(inv['baseline'].keys()|inv['preview'].keys()) if inv['baseline'].get(p)!=inv['preview'].get(p)}\n\
-        expected={'docs/site/package-lock.json'}\nassert set(changed)==expected, ('Unexpected lock, Python or container input\
-        \ change',changed)\nregressions={}\nfor app in apps:\n    for scope in ('all','runtime'):\n        new=records[('preview',app,scope)]-records[('baseline',app,scope)]\n\
-        \        if new: regressions[app+' '+scope]=sorted(new)\nresult={'baseline_sha':os.environ['MAIN_SHA'],'preview_sha':os.environ['PREVIEW_SHA'],'inventory':inv,'changed_inputs':changed,'severity_counts':summary,'new_affected_package_instances':regressions}\n\
-        (out/'comparison.json').write_text(json.dumps(result,indent=2))\nprint('New or changed affected package identities:',json.dumps(regressions))\n\
-        if regressions: sys.exit(1)\nPY2\n"
-    - name: Upload audit evidence even on regression
-      if: always()
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-      with:
-        name: v25-security-preview-npm-comparison
-        path: dependency-evidence
-        if-no-files-found: error
-        retention-days: 7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4dc3a3811906700052f022c84cece0565a932633
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Recheck full transcript CLI and regression tests
+        working-directory: tools/requirements-structuring-cli
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
+          npm ci
+          npm test | tee "$RUNNER_TEMP/v25-transcript-tests.log"
+          git diff --quiet HEAD --
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: v25-prestakeholder-cli-evidence
+          path: ${{ runner.temp }}/v25-transcript-tests.log
+          retention-days: 7
+          if-no-files-found: error
+  link-release-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4dc3a3811906700052f022c84cece0565a932633
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run combined link audit, regression rules, and prepublication-independent tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
+          git merge-base --is-ancestor 4a6f5ba826d4dffa360200e01cf97f587a6d115c HEAD
+          mkdir -p "$RUNNER_TEMP/v25-gate-evidence"
+          python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+          python3 -m unittest discover -s tests -p 'test_anchor_destinations.py' -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/link-regressions.log"
+          python3 scripts/check-anchor-destinations.py --root . --base 4a6f5ba826d4dffa360200e01cf97f587a6d115c --report "$RUNNER_TEMP/v25-gate-evidence/link-report.json"
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'v25-gate-evidence/link-report.json'
+          s=json.loads(p.read_text())['summary']
+          n=s['links_checked']; b=s['broken_link_occurrences']
+          assert n>0 and 0<=b<=n and (n-b)/n>=.85 and s['regressions']==0,s
+          print('Link health:',100*(n-b)/n,'No newly broken links or anchor regressions.')
+          PY
+          python3 -m unittest tests.test_security_scan_validation -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/security-controls.log"
+          python3 scripts/release_management.py | tee "$RUNNER_TEMP/v25-gate-evidence/release-preflight.log"
+          python3 -m unittest discover -s tests -p 'test_release_management.py' -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/release-tests.log"
+          npm ci
+          npm run test:ci-helpers | tee "$RUNNER_TEMP/v25-gate-evidence/ci-helpers.log"
+          git diff --quiet HEAD --
+          printf '%s\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/v25-gate-evidence/candidate-sha.txt"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: v25-prestakeholder-release-gates
+          path: ${{ runner.temp }}/v25-gate-evidence
+          retention-days: 7
+          if-no-files-found: error
