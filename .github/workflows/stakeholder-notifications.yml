@@ -26,6 +26,9 @@ on:
 env:
   STAKEHOLDER_GROUPS: "executives,project-managers,team-leads,business-users"
 
+permissions:
+  contents: read
+
 jobs:
   stakeholder-notifications:
     name: Stakeholder Notifications

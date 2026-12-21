@@ -6,6 +6,9 @@ on:
     - cron: '0 0 1 * *'  # First day of each month
   workflow_dispatch:  # Allow manual trigger
 
+permissions:
+  contents: read
+
 jobs:
   collect-metrics:
     name: Collect Repository Metrics
