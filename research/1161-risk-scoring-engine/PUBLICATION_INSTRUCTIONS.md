@@ -75,8 +75,8 @@ npm run test:markdown -- research/1161-risk-register/*.md
 ### Step 4: Verify Links
 
 ```bash
-# Check all markdown links in these files
-python3 check_anchor_links_filtered.py research/1161-risk-register/
+# Check anchors and repository link destinations; fails on new findings
+python3 scripts/check_anchor_links_filtered.py --base origin/main
 
 # Expected: All links valid (using GitHub URLs to issues #1107, #1160, #1162)
 ```

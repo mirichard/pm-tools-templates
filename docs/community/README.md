@@ -9,7 +9,7 @@ Community resources and guidelines for the PM Tools Templates project.
 - Community discussions
 
 ## Resources
-- [Contributing Guide](../contributing.md)
+- [Contributing Guide](../../CONTRIBUTING.md)
 - [Code of Conduct](../code-of-conduct.md)
 - [Support](../support.md)
 
