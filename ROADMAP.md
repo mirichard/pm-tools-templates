@@ -112,11 +112,11 @@ Legacy recovery remains documented under [#1329](https://github.com/mirichard/pm
 The editorial date above applies to human-reviewed narrative. Snapshot capture time is maintained separately by synchronization; older snapshots without a recorded time gain one on the next reconciliation. [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) show run times and outcomes, including checks that found no changes.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-21T16:23:09.087Z (UTC).
+Snapshot updated at: 2026-12-21T16:39:35.055Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `6800bf16b50ae45a48278c621235beed9f8200016eaf76d130cf3311f993cc4a`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `d91db77e912d50901bad218573f3c1f472bfed6d83dd8e97941fafa1d9b8b441`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Snapshot fingerprint: `6800bf16b50ae45a48278c621235beed9f8200016eaf76d130cf3311f
 | Sprint 4 | [#104](https://github.com/mirichard/pm-tools-templates/issues/104) — Story: UX-201: Unified Search Across All Documentation | Open | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 3 | [#319](https://github.com/mirichard/pm-tools-templates/issues/319) — EPIC: Community &amp; Feedback Ecosystem | Closed (completed) | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | Sprint 6 | [#1160](https://github.com/mirichard/pm-tools-templates/issues/1160) — &#91;v2.5.0&#93; Requirements extraction from elicitation transcripts | Open | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| Sprint 6 | [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — &#91;v2.5.0&#93; Stakeholder register with optional sentiment and stance analysis | Open | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| Sprint 6 | [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — Story: Stakeholder register with optional sentiment and stance analysis (deferred) | Open | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 1 | [#1367](https://github.com/mirichard/pm-tools-templates/issues/1367) — Bug: Resolve intake and validation gaps found in issue-management UAT | Closed (completed) | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | Sprint 1 | [#1384](https://github.com/mirichard/pm-tools-templates/issues/1384) — Story: Keep repository roadmap documentation and planning views synchronized | Closed (completed) | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | Sprint 6 | [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Open | In Review / Validation | — |
@@ -140,8 +140,14 @@ Snapshot fingerprint: `6800bf16b50ae45a48278c621235beed9f8200016eaf76d130cf3311f
 | Sprint 5 | [#1562](https://github.com/mirichard/pm-tools-templates/issues/1562) — Task: Implement and validate the guided first-template journey | Open | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 6 | [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Open | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 6 | [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Open | Blocked | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| v2.6 Sprint 2 | [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) — Story: &#91;v2.6.0&#93; Build editable analytics project plan and tailoring guidance | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| v2.6 Sprint 1 | [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759) — Story: &#91;v2.6.0&#93; Define analytics requirements and data design templates | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| v2.6 Sprint 3 | [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) — Story: &#91;v2.6.0&#93; Demonstrate analytics delivery journey and publish kit navigation | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| v2.6 Sprint 2 | [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) — Story: &#91;v2.6.0&#93; Produce evidence-linked data quality readiness report | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| v2.6 Sprint 1 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| v2.6 Sprint 1 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 
-[Full status and drift report](backlog/roadmap-status.md). 18 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 28 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 
