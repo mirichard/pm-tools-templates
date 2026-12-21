@@ -117,6 +117,15 @@ module.exports = async function testEvalClassification(runner) {
     assert.match(result.stderr, /15-call live-eval cap/);
   });
 
+  await test('CLI: rejects a path-like variant before module loading or live provider invocation', () => {
+    for (const flags of [[], ['--live']]) {
+      const result = runScript([...flags, '--variant', '../../package']);
+      assert.notStrictEqual(result.status, 0);
+      assert.match(result.stderr, /--variant must be one of/);
+      assert(!result.stderr.includes('making up to 10 real'));
+    }
+  });
+
   await test('CLI: rejects an unknown --variant value', () => {
     const result = runScript(['--variant', 'bogus']);
     assert.notStrictEqual(result.status, 0);
