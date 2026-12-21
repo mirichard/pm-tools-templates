@@ -2,14 +2,16 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T15:49:56.498Z (UTC).
+Snapshot updated at: 2026-12-21T15:51:00.965Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `0156777a040621bfa055d4faaaeb1858b592169083e0d930cdd654e69c6c5e3e`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `1c6e1bdc3b7589f0916eae4fe571a28747658caed32ba28984a353e780ef8bf0`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
+- #103: board statuses differ (In Progress / In Review / Validation)
+- #104: board statuses differ (In Progress / In Review / Validation)
 - #1160: board statuses differ (In Progress / In Review / Validation)
 - #1162: board statuses differ (In Progress / Blocked)
 - #1454: missing Outcome or Horizon
@@ -52,8 +54,8 @@ Snapshot fingerprint: `0156777a040621bfa055d4faaaeb1858b592169083e0d930cdd654e69
 | [#77](https://github.com/mirichard/pm-tools-templates/issues/77) — Story: Usage Analytics &amp; Feedback Loop Platform - Data-Driven Insights | Open | [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480) | O4 - Contribute and influence priorities | Later | In Progress |  | In Progress | — |
 | [#78](https://github.com/mirichard/pm-tools-templates/issues/78) — Story: Roadmap Publication &amp; Community Engagement Platform | Closed (completed) | [#319](https://github.com/mirichard/pm-tools-templates/issues/319) | O4 - Contribute and influence priorities | Now | Done | Sprint 1 | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | [#92](https://github.com/mirichard/pm-tools-templates/issues/92) — Story: AI-Driven Stakeholder Sentiment Monitor | Open | [#523](https://github.com/mirichard/pm-tools-templates/issues/523) | O7 - Use trustworthy AI insights | Later | In Progress |  | — | — |
-| [#103](https://github.com/mirichard/pm-tools-templates/issues/103) — Story: UX-101: Interactive Getting Started Tutorial | Open | [#284](https://github.com/mirichard/pm-tools-templates/issues/284) | O1 - Find and customize templates | Next | In Progress | Sprint 5 | In Progress | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#104](https://github.com/mirichard/pm-tools-templates/issues/104) — Story: UX-201: Unified Search Across All Documentation | Open | [#323](https://github.com/mirichard/pm-tools-templates/issues/323) | O1 - Find and customize templates | Next | In Progress | Sprint 4 | In Progress | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#103](https://github.com/mirichard/pm-tools-templates/issues/103) — Story: UX-101: Interactive Getting Started Tutorial | Open | [#284](https://github.com/mirichard/pm-tools-templates/issues/284) | O1 - Find and customize templates | Next | In Progress | Sprint 5 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
+| [#104](https://github.com/mirichard/pm-tools-templates/issues/104) — Story: UX-201: Unified Search Across All Documentation | Open | [#323](https://github.com/mirichard/pm-tools-templates/issues/323) | O1 - Find and customize templates | Next | In Progress | Sprint 4 | In Review / Validation | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#105](https://github.com/mirichard/pm-tools-templates/issues/105) — Story: AI-101: Monte Carlo Schedule Forecasting Engine | Open | [#523](https://github.com/mirichard/pm-tools-templates/issues/523) | O7 - Use trustworthy AI insights | Later | In Progress |  | — | — |
 | [#198](https://github.com/mirichard/pm-tools-templates/issues/198) — 💬 Community Feedback: Help Us Improve PM Tools &amp; Templates | Closed (completed) | Standalone | O4 - Contribute and influence priorities | Ongoing | Done |  | — | — |
 | [#284](https://github.com/mirichard/pm-tools-templates/issues/284) — EPIC: Interactive Template Onboarding System | Open | Standalone | O1 - Find and customize templates | Next | In Progress |  | — | — |
