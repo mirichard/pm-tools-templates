@@ -3,6 +3,9 @@ name: SAST Security Test
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test-json-generation:
     name: Test JSON Generation
