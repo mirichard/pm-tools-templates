@@ -1,5 +1,17 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { StaleSearchIndexError, createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
+import { GUIDED_TEMPLATES } from '../../../../scripts/lib/site-search-core.mjs';
+
+const guidedKey = (id: string): string | undefined => (GUIDED_TEMPLATES as Record<string, string>)[id];
+const GuidedLink: React.FC<{ id: string; title: string }> = ({ id, title }) => {
+  const key = guidedKey(id);
+  if (!key) return null;
+  return (
+    <a className="btn btn-primary guided-cta" href={`/pm-tools-templates/customize/?template=${encodeURIComponent(key)}`}>
+      Start guided {title.replace(/ Template$/, '')}
+    </a>
+  );
+};
 
 const RESULT_LIMIT = 20;
 const search = createSearchClient(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/search-index`);
@@ -300,6 +312,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                     <span className="methodology-badge">{hit.doc.kind === 'template' ? '📄 Template' : '📘 Guide (GitHub source)'}</span>
                     <span className="search-path">{hit.doc.path}</span>
                   </div>
+                  {hit.doc.kind === 'template' && <GuidedLink id={hit.doc.id} title={hit.doc.title} />}
                 </li>
               ))}
             </ol>
@@ -366,6 +379,8 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                   </span>
                 </div>
                 
+                <GuidedLink id={template.id} title={template.title} />
+
                 <div className="template-tags">
                   {template.tags.slice(0, 3).map(tag => (
                     <span key={tag} className="tag">{tag}</span>

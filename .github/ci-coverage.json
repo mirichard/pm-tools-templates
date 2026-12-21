@@ -174,8 +174,8 @@
         "test": {
           "command": "npm test",
           "required": true,
-          "setup": "npx playwright install --with-deps chromium",
-          "note": "Unified search browser suite (#1560): relevance UI, cold/warm latency gates on desktop and mobile emulation, keyboard, axe, failure recovery. Builds to the ignored .test-dist directory."
+          "setup": "npm ci --prefix ../../demos/288-template-customization --no-audit --no-fund && npx playwright install --with-deps chromium",
+          "note": "Unified search (#1560) and guided Project Charter (#1562) browser suites: relevance UI, latency gates on desktop and mobile emulation, keyboard, axe, failure recovery, search-to-download journey. Builds the deployment-equivalent artifact (site + customize/ editor) into the ignored .test-dist directory."
         },
         "audit": { "required": true }
       }

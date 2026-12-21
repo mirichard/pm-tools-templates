@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Verify built catalog previews, downloads and the unified search index."""
+"""Verify built catalog previews, downloads, the unified search index and the guided editor route."""
 from html.parser import HTMLParser
 from pathlib import Path
 import json
+import re
 
 
 class Preview(HTMLParser):
@@ -46,6 +47,25 @@ def main():
             raise ValueError(f'{identity}: canonical download link missing')
     print(f"Verified {len(catalog['templates'])} canonical previews and downloads.")
     verify_search_index(output, catalog)
+    verify_customize_route(output)
+
+
+def verify_customize_route(output):
+    base = '/pm-tools-templates/customize/'
+    html = (output / 'customize' / 'index.html').read_text()
+    icon = '/pm-tools-templates/favicon.svg'
+    if '<title>Customize a template · PM Template Library</title>' not in html or f'<link rel="icon" href="{icon}"' not in html:
+        raise ValueError('customize route lacks the site title or icon')
+    if not (output / 'favicon.svg').is_file():
+        raise ValueError(f'customize route icon missing: {icon}')
+    refs = [ref for ref in re.findall(r'(?:src|href)="([^"#]+)"', html)
+            if not re.match(r'(?:https?:)?//', ref) and ref != icon]
+    if not refs or any(not ref.startswith(base + 'assets/') for ref in refs):
+        raise ValueError(f'customize route references assets outside {base}assets/: {refs}')
+    for ref in refs:
+        if not (output / 'customize' / ref[len(base):]).is_file():
+            raise ValueError(f'customize asset missing: {ref}')
+    print(f'Verified guided editor route {base} ({len(refs)} assets).')
 
 
 def verify_search_index(output, catalog):
