@@ -1,0 +1,4861 @@
+{
+  "description": "Hand-enumerated synthetic expected values; not live data or flow results. Quality injection models acquisition gate, not connector simulation.",
+  "projectId": "P1",
+  "scopeRevision": "B1",
+  "reportAsOfUtc": "2026-12-18T21:00:00Z",
+  "periodStartUtc": "2026-12-11T21:00:00Z",
+  "dueWindowEndUtc": "2026-12-25T21:00:00Z",
+  "freshnessPolicy": "Synthetic complete fresh snapshots represent cutoff; stale/wrong_scope/truncated/failed/missing injected by test case; no tenant entitlement implied.",
+  "healthPolicy": null,
+  "cases": [
+    {
+      "id": "F01",
+      "reason": "Six of ten, completed across date windows, exact start/end, overdue and undated; 3 all-open risks vs 1 high impact; recently closed issue counts as new; older and cutoff issue count as open but not new.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "6 of 10 eligible tasks (60.0%)"
+    },
+    {
+      "id": "F02",
+      "reason": "Duplicate identical T1 and R1, cancelled work item, and rows from other project/scope excluded; counts unchanged.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            },
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "TC",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Cancelled",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "TC",
+              "assignedTo": null
+            },
+            {
+              "id": "X",
+              "projectId": "P2",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "X",
+              "assignedTo": null
+            },
+            {
+              "id": "Y",
+              "projectId": "P1",
+              "scopeRevision": "B0",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "Y",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F03",
+      "reason": "All unfinished and due at cutoff or just before upper bound. Valid 0% and 2 upcoming.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "A",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "A",
+              "assignedTo": null
+            },
+            {
+              "id": "B",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-25T20:59:59Z",
+              "title": "B",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "A",
+          "B"
+        ],
+        "overdueTasks": [],
+        "unscheduledTasks": [],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "0 of 2 eligible tasks (0.0%)"
+    },
+    {
+      "id": "F04",
+      "reason": "All complete including undated; valid 100%; no due views.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "A",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "A",
+              "assignedTo": null
+            },
+            {
+              "id": "B",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "B",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 100,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [],
+        "overdueTasks": [],
+        "unscheduledTasks": [],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "2 of 2 eligible tasks (100.0%)"
+    },
+    {
+      "id": "F05",
+      "reason": "Authoritatively empty lists; valid counts 0, percentage not assessed.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "not_assessed"
+        },
+        "upcomingTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [],
+        "overdueTasks": [],
+        "unscheduledTasks": [],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "0 of 0 eligible tasks; not assessed (no eligible tasks)"
+    },
+    {
+      "id": "F06",
+      "reason": "Cancelled only: no eligible work, not zero completion percent.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "A",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Cancelled",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "A",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "not_assessed"
+        },
+        "upcomingTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [],
+        "overdueTasks": [],
+        "unscheduledTasks": [],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "0 of 0 eligible tasks; not assessed (no eligible tasks)"
+    },
+    {
+      "id": "F07",
+      "reason": "1 of 3; preserve numeric precision and display 33.3%.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "A",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "A",
+              "assignedTo": null
+            },
+            {
+              "id": "B",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "B",
+              "assignedTo": null
+            },
+            {
+              "id": "C",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "C",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 33.333333333333336,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [],
+        "overdueTasks": [],
+        "unscheduledTasks": [
+          "B"
+        ],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "1 of 3 eligible tasks (33.3%)"
+    },
+    {
+      "id": "F08",
+      "reason": "Tasks missing; preserve independent risk/issue metrics; never coerce tasks to zero.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": null,
+          "quality": "missing",
+          "rows": null
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F09",
+      "reason": "Tasks stale; preserve independent risk/issue metrics; never coerce tasks to zero.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-10T21:00:00Z",
+          "quality": "stale",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F10",
+      "reason": "Tasks truncated; preserve independent risk/issue metrics; never coerce tasks to zero.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "truncated",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F11",
+      "reason": "Tasks wrong_scope; preserve independent risk/issue metrics; never coerce tasks to zero.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "wrong_scope",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F12",
+      "reason": "Tasks failed; preserve independent risk/issue metrics; never coerce tasks to zero.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "failed",
+          "rows": null
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F13",
+      "reason": "Conflicting duplicate task ID status invalidates task population.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            },
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F14",
+      "reason": "Unmapped task status invalidates task population.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            },
+            {
+              "id": "TX",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Mystery",
+              "dueAt": null,
+              "title": "TX",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F15",
+      "reason": "Malformed due date on unfinished row invalidates deadline results only.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "A",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "A",
+              "assignedTo": null
+            },
+            {
+              "id": "B",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "bad date",
+              "title": "B",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 50,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "1 of 2 eligible tasks (50.0%)"
+    },
+    {
+      "id": "F16",
+      "reason": "Impact missing on an open risk: all-open count valid; high-impact unavailable.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R5",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": null,
+              "title": "R5",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 4,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": null,
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F17",
+      "reason": "Closed high-impact only; valid zero for both risk metrics; no issue records.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 0,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [],
+        "newIssues": [],
+        "openIssues": []
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F18",
+      "reason": "Risk retrieval failed; counts unavailable, issue/task results valid.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "failed",
+          "rows": null
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openHighImpactRisks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": null,
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F19",
+      "reason": "Missing createdAt on open issue: open count valid; new count unavailable.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I6",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": null,
+              "title": "I6",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 4,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": null,
+          "quality": "unavailable"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": null,
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4",
+          "I6"
+        ]
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F20",
+      "reason": "Issues stale; both unavailable, other sources valid.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-10T21:00:00Z",
+          "quality": "stale",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "newIssues": {
+          "value": null,
+          "quality": "unavailable"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": null,
+        "openIssues": null
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F21",
+      "reason": "Exclusive period end; new issue exactly one second before cutoff, old just before start; closed new counts; no health policy.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": []
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-18T20:59:59Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T20:59:59Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "not_assessed"
+        },
+        "upcomingTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 0,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 2,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 1,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [],
+        "overdueTasks": [],
+        "unscheduledTasks": [],
+        "openHighImpactRisks": [],
+        "newIssues": [
+          "I1"
+        ],
+        "openIssues": [
+          "I2",
+          "I3"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummary": "0 of 0 eligible tasks; not assessed (no eligible tasks)"
+    },
+    {
+      "id": "F22",
+      "reason": "Future issue timestamp is an exception; suppress new count (strict example), retain open count.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I6",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-19T00:00:00Z",
+              "title": "I6",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": 10,
+          "quality": "valid"
+        },
+        "completedTasks": {
+          "value": 6,
+          "quality": "valid"
+        },
+        "taskCompletionPct": {
+          "value": 60,
+          "quality": "valid"
+        },
+        "upcomingTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "overdueTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "unscheduledTasks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 4,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": null,
+          "quality": "unavailable"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": [
+          "T7"
+        ],
+        "overdueTasks": [
+          "T8"
+        ],
+        "unscheduledTasks": [
+          "T10"
+        ],
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": null,
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4",
+          "I6"
+        ]
+      },
+      "expectedHealth": "not_assessed"
+    },
+    {
+      "id": "F23",
+      "reason": "Missing required stable task identifier invalidates the task population.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "T1",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-11T21:00:00Z",
+              "title": "T1",
+              "assignedTo": null
+            },
+            {
+              "id": "T2",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T2",
+              "assignedTo": null
+            },
+            {
+              "id": "T3",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-22T21:00:00Z",
+              "title": "T3",
+              "assignedTo": null
+            },
+            {
+              "id": "T4",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T4",
+              "assignedTo": null
+            },
+            {
+              "id": "T5",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": "T5",
+              "assignedTo": null
+            },
+            {
+              "id": "T6",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": "2027-01-03T00:00:00Z",
+              "title": "T6",
+              "assignedTo": null
+            },
+            {
+              "id": "T7",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": "2026-12-18T21:00:00Z",
+              "title": "T7",
+              "assignedTo": null
+            },
+            {
+              "id": "T8",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Blocked",
+              "dueAt": "2026-12-18T20:59:59Z",
+              "title": "T8",
+              "assignedTo": null
+            },
+            {
+              "id": "T9",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Not Started",
+              "dueAt": "2026-12-25T21:00:00Z",
+              "title": "T9",
+              "assignedTo": null
+            },
+            {
+              "id": "T10",
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "In Progress",
+              "dueAt": null,
+              "title": "T10",
+              "assignedTo": null
+            },
+            {
+              "id": null,
+              "projectId": "P1",
+              "scopeRevision": "B1",
+              "status": "Completed",
+              "dueAt": null,
+              "title": null,
+              "assignedTo": null
+            }
+          ]
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "R1",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "High",
+              "title": "R1",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R2",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Low",
+              "title": "R2",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R3",
+              "projectId": "P1",
+              "status": "Open",
+              "impact": "Medium",
+              "title": "R3",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            },
+            {
+              "id": "R4",
+              "projectId": "P1",
+              "status": "Closed",
+              "impact": "High",
+              "title": "R4",
+              "probability": null,
+              "owner": null,
+              "mitigation": null
+            }
+          ]
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "valid",
+          "rows": [
+            {
+              "id": "I1",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-11T21:00:00Z",
+              "title": "I1",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I2",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-12-15T12:00:00Z",
+              "title": "I2",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I3",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-01T00:00:00Z",
+              "title": "I3",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I4",
+              "projectId": "P1",
+              "status": "Open",
+              "createdAt": "2026-12-18T21:00:00Z",
+              "title": "I4",
+              "priority": null,
+              "assignedTo": null
+            },
+            {
+              "id": "I5",
+              "projectId": "P1",
+              "status": "Closed",
+              "createdAt": "2026-11-20T00:00:00Z",
+              "title": "I5",
+              "priority": null,
+              "assignedTo": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "openHighImpactRisks": {
+          "value": 1,
+          "quality": "valid"
+        },
+        "openIssues": {
+          "value": 3,
+          "quality": "valid"
+        },
+        "newIssues": {
+          "value": 2,
+          "quality": "valid"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": [
+          "R1"
+        ],
+        "newIssues": [
+          "I1",
+          "I2"
+        ],
+        "openIssues": [
+          "I1",
+          "I3",
+          "I4"
+        ]
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    },
+    {
+      "id": "F24",
+      "reason": "All three sources fail; no false healthy report.",
+      "sources": {
+        "tasks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "failed",
+          "rows": null
+        },
+        "risks": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "failed",
+          "rows": null
+        },
+        "issues": {
+          "sourceId": "synthetic",
+          "revision": "S1",
+          "capturedAt": "2026-12-18T21:00:00Z",
+          "quality": "failed",
+          "rows": null
+        }
+      },
+      "expected": {
+        "totalTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "completedTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "taskCompletionPct": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "upcomingTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "overdueTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "unscheduledTasks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openRisks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openHighImpactRisks": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "openIssues": {
+          "value": null,
+          "quality": "unavailable"
+        },
+        "newIssues": {
+          "value": null,
+          "quality": "unavailable"
+        }
+      },
+      "expectedLists": {
+        "upcomingTasks": null,
+        "overdueTasks": null,
+        "unscheduledTasks": null,
+        "openHighImpactRisks": null,
+        "newIssues": null,
+        "openIssues": null
+      },
+      "expectedHealth": "not_assessed",
+      "expectedTaskSummaryPrefix": "Unavailable"
+    }
+  ]
+}

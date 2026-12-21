@@ -316,60 +316,23 @@ jobs:
               - "**/bin/**"
               - "**/obj/**"
 
-      - name: 🏗️ Setup Language Environment
-        run: |
-          case "${{ matrix.language }}" in
-            "javascript")
-              echo "Setting up Node.js environment..."
-              if [ -f package.json ]; then
-                npm ci --ignore-scripts 2>/dev/null || npm install --ignore-scripts 2>/dev/null || true
-              fi
-              ;;
-            "python")
-              echo "Setting up Python environment..."
-              if [ -f requirements.txt ]; then
-                pip install -r requirements.txt 2>/dev/null || true
-              fi
-              ;;
-            "java")
-              echo "Setting up Java environment..."
-              if [ -f pom.xml ]; then
-                mvn compile -DskipTests 2>/dev/null || true
-              elif [ -f build.gradle ]; then
-                ./gradlew compileJava -x test 2>/dev/null || true
-              fi
-              ;;
-            "csharp")
-              echo "Setting up C# environment..."
-              if [ -f *.sln ]; then
-                dotnet build --no-restore 2>/dev/null || true
-              fi
-              ;;
-            "go")
-              echo "Setting up Go environment..."
-              if [ -f go.mod ]; then
-                go mod download 2>/dev/null || true
-              fi
-              ;;
-            "ruby")
-              echo "Setting up Ruby environment..."
-              if [ -f Gemfile ]; then
-                bundle install 2>/dev/null || true
-              fi
-              ;;
-          esac
-
       - name: 🔎 Perform CodeQL Analysis
+        id: analyze
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:${{ matrix.language }}"
-          upload: true
+          upload: always
+          wait-for-processing: true
           output: codeql-results
-          
-      - name: 📊 Process CodeQL Results
+
+      - name: ✅ Validate CodeQL evidence and publication
+        env:
+          SARIF_ID: ${{ steps.analyze.outputs.sarif-id }}
         run: |
-          echo "📊 CodeQL Analysis completed for ${{ matrix.language }}"
-          echo "Results uploaded to GitHub Security tab"
+          set -euo pipefail
+          python3 scripts/validate-security-scan.py codeql --sarif-dir codeql-results
+          test -n "$SARIF_ID" || { echo '::error::CodeQL SARIF was not published to code scanning'; exit 1; }
+          echo "Published SARIF id $SARIF_ID"
 
   # Semgrep SAST Analysis
   semgrep-analysis:
@@ -383,97 +346,84 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 🗂️ Cache Security Tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ~/.cache/semgrep
-            ~/.local/bin/semgrep
-            ~/.trivy
-          key: security-tools-${{ runner.os }}-v1
-          restore-keys: |
-            security-tools-${{ runner.os }}-
-            security-tools-
+      - name: 🛡️ Fetch pinned Semgrep rules
+        env:
+          # Published release of the open-source semgrep/semgrep-rules repository.
+          RULES_SHA: 8e3789bcfc99d0a602e2a3537819476adeeca843
+        run: |
+          set -euo pipefail
+          rules="$RUNNER_TEMP/semgrep-rules"
+          git init -q "$rules"
+          git -C "$rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules.git "$RULES_SHA"
+          git -C "$rules" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          test "$(git -C "$rules" rev-parse HEAD)" = "$RULES_SHA"
 
       - name: 🛡️ Configure Semgrep Rules
         id: configure
-        run: |
-          echo "🛡️ Configuring Semgrep rules based on detected languages..."
-          
-          RULES=()
-          
-          # Base security rules (always included)
-          RULES+=("p/security-audit")
-          RULES+=("p/secrets")
-          RULES+=("p/owasp-top-ten")
-          
-          # Language-specific rules
-          if [[ "${{ needs.detect-languages.outputs.has_javascript }}" == "true" || "${{ needs.detect-languages.outputs.has_typescript }}" == "true" ]]; then
-            RULES+=("p/javascript")
-            RULES+=("p/typescript")
-            RULES+=("p/react")
-            RULES+=("p/nodejs")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_python }}" == "true" ]]; then
-            RULES+=("p/python")
-            RULES+=("p/django")
-            RULES+=("p/flask")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_java }}" == "true" ]]; then
-            RULES+=("p/java")
-            RULES+=("p/spring")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_csharp }}" == "true" ]]; then
-            RULES+=("p/csharp")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_go }}" == "true" ]]; then
-            RULES+=("p/golang")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_rust }}" == "true" ]]; then
-            RULES+=("p/rust")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_php }}" == "true" ]]; then
-            RULES+=("p/php")
-          fi
-          
-          if [[ "${{ needs.detect-languages.outputs.has_ruby }}" == "true" ]]; then
-            RULES+=("p/ruby")
-          fi
-          
-          # Add experimental rules if requested
-          if [[ "${{ github.event.inputs.include_experimental }}" == "true" ]]; then
-            RULES+=("p/experimental")
-          fi
-          
-          # Convert to space-separated string
-          RULES_STRING=$(IFS=' '; echo "${RULES[*]}")
-          echo "rules=$RULES_STRING" >> $GITHUB_OUTPUT
-          
-          echo "🛡️ Configured rules: $RULES_STRING"
-
-      - name: 🛡️ Run Semgrep SAST
-        uses: semgrep/semgrep-action@v1
-        continue-on-error: true
-        with:
-          config: ${{ steps.configure.outputs.rules }}
         env:
-          SEMGREP_TIMEOUT: ${{ env.SEMGREP_TIMEOUT }}
-          SEMGREP_RULES: ${{ steps.configure.outputs.rules }}
-          # SEMGREP_APP_TOKEN is optional for basic usage
-          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+          HAS_JS: ${{ needs.detect-languages.outputs.has_javascript }}
+          HAS_TS: ${{ needs.detect-languages.outputs.has_typescript }}
+          HAS_PYTHON: ${{ needs.detect-languages.outputs.has_python }}
+          HAS_JAVA: ${{ needs.detect-languages.outputs.has_java }}
+          HAS_CSHARP: ${{ needs.detect-languages.outputs.has_csharp }}
+          HAS_GO: ${{ needs.detect-languages.outputs.has_go }}
+          HAS_RUST: ${{ needs.detect-languages.outputs.has_rust }}
+          HAS_PHP: ${{ needs.detect-languages.outputs.has_php }}
+          HAS_RUBY: ${{ needs.detect-languages.outputs.has_ruby }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/semgrep-rules"
+          # Security rule families only; correctness and style packs are out of scope for SAST.
+          roots=(bash yaml/github-actions)
+          [[ "$HAS_JS" == true || "$HAS_TS" == true ]] && roots+=(javascript typescript)
+          [[ "$HAS_PYTHON" == true ]] && roots+=(python)
+          [[ "$HAS_JAVA" == true ]] && roots+=(java)
+          [[ "$HAS_CSHARP" == true ]] && roots+=(csharp)
+          [[ "$HAS_GO" == true ]] && roots+=(go)
+          [[ "$HAS_RUST" == true ]] && roots+=(rust)
+          [[ "$HAS_PHP" == true ]] && roots+=(php)
+          [[ "$HAS_RUBY" == true ]] && roots+=(ruby)
+          {
+            find "${roots[@]}" -type d -name security
+            echo generic/secrets
+          } | sort -u | sed 's#^#/rules/#' > "$RUNNER_TEMP/semgrep-configs.txt"
+          count=$(wc -l < "$RUNNER_TEMP/semgrep-configs.txt")
+          test "$count" -gt 1
+          echo "Semgrep security rule directories: $count (${roots[*]} + generic/secrets)"
+
+      - name: 🛡️ Run Semgrep SAST (pinned engine)
+        env:
+          # semgrep/semgrep:1.189.0
+          SEMGREP_IMAGE: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r config; do args+=(--config "$config"); done < "$RUNNER_TEMP/semgrep-configs.txt"
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/semgrep-rules:/rules:ro" -w /src \
+            "$SEMGREP_IMAGE" semgrep scan --metrics=off --disable-version-check --timeout 60 \
+            "${args[@]}" --sarif-output=/src/semgrep.sarif --json-output=/src/semgrep.json --quiet .
+
+      - name: ✅ Validate Semgrep evidence
+        run: python3 scripts/validate-security-scan.py semgrep --json semgrep.json --sarif semgrep.sarif --min-scanned 100
 
       - name: 📤 Upload Semgrep SARIF
-        if: always() && hashFiles('semgrep.sarif') != ''
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+          wait-for-processing: true
+
+      - name: 📦 Keep Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: semgrep-results-${{ github.run_number }}
+          path: |
+            semgrep.sarif
+            semgrep.json
+          retention-days: 30
+          if-no-files-found: warn
 
   # Advanced Security Analysis
   advanced-security:
@@ -488,56 +438,86 @@ jobs:
           fetch-depth: 0
 
       - name: 🔍 Secrets Scanning with TruffleHog
-        continue-on-error: true
-        uses: trufflesecurity/trufflehog@main
+        id: trufflehog
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           path: ./
-          extra_args: --debug --only-verified --json
+          version: 3.100.2@sha256:95a65156437eb1a8c5504806f2cea2052a2d0ca08d105a44eae22017fe979332
+          extra_args: --only-verified
 
       - name: 🔐 Git-secrets Analysis
+        id: git_secrets
+        env:
+          GIT_SECRETS_SHA: 7d6b970cbd3c216353cb22b383b70c150140662e
         run: |
-          echo "🔐 Installing and running git-secrets..."
-          
-          # Install git-secrets
-          git clone https://github.com/awslabs/git-secrets.git
-          cd git-secrets && sudo make install && cd ..
-          
-          # Initialize git-secrets
+          set -euo pipefail
+          tool="$RUNNER_TEMP/git-secrets"
+          git init -q "$tool"
+          git -C "$tool" fetch -q --depth 1 https://github.com/awslabs/git-secrets.git "$GIT_SECRETS_SHA"
+          git -C "$tool" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          test "$(git -C "$tool" rev-parse HEAD)" = "$GIT_SECRETS_SHA"
+          export PATH="$tool:$PATH"
           git secrets --register-aws
-          git secrets --install
-          
-          # Scan entire repository history
-          git secrets --scan-history > git-secrets-results.txt 2>&1 || true
-          
-          echo "✅ Git-secrets scan completed"
+          status=0
+          # Never publish raw matched credential lines as workflow artifacts.
+          log="$(mktemp "$RUNNER_TEMP/git-secrets.XXXXXX")"
+          trap 'rm -f "$log"' EXIT
+          git secrets --scan-history > "$log" 2>&1 || status=$?
+          python3 scripts/validate-security-scan.py git-secrets --log "$log" --exit-code "$status"
 
       - name: 🔍 Container Security (if Dockerfile present)
         if: hashFiles('**/Dockerfile*') != ''
+        env:
+          HADOLINT_VERSION: v2.17.0
+          HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
         run: |
-          echo "🐳 Container security analysis..."
-          
-          # Install Hadolint for Dockerfile linting
-          wget -O hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
-          chmod +x hadolint
-          
-          # Scan all Dockerfiles
-          find . -name "Dockerfile*" -type f | while read -r dockerfile; do
-            echo "🔍 Scanning $dockerfile..."
-            ./hadolint "$dockerfile" --format json > "hadolint-$(basename "$dockerfile").json" || true
-          done
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/hadolint/hadolint/releases/download/$HADOLINT_VERSION/hadolint-linux-x86_64" \
+            -o "$RUNNER_TEMP/hadolint"
+          echo "$HADOLINT_SHA256  $RUNNER_TEMP/hadolint" | sha256sum --check --quiet
+          chmod +x "$RUNNER_TEMP/hadolint"
+          mkdir -p hadolint-results
+          reports=()
+          index=0
+          while IFS= read -r -d '' dockerfile; do
+            index=$((index + 1))
+            echo "🔍 Scanning $dockerfile"
+            # --no-fail: findings are published below; a crash or unreadable file still fails.
+            "$RUNNER_TEMP/hadolint" --no-fail --format sarif "$dockerfile" > "hadolint-results/dockerfile-$index.sarif"
+            reports+=("hadolint-results/dockerfile-$index.sarif")
+          done < <(git ls-files -z -- '*Dockerfile*')
+          python3 scripts/validate-security-scan.py hadolint "${reports[@]}"
+
+      - name: 📤 Upload Hadolint SARIF
+        if: hashFiles('**/Dockerfile*') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: hadolint-results
+          category: hadolint
+          wait-for-processing: true
 
       - name: 🔍 Infrastructure as Code Security
-        if: hashFiles('**/*.tf', '**/*.yaml', '**/*.yml') != ''
+        env:
+          CHECKOV_VERSION: 3.4.15
         run: |
-          echo "🏗️ Infrastructure security analysis..."
-          
-          # Install Checkov for IaC scanning
-          pip install checkov
-          
-          # Scan for various IaC files
-          checkov --framework terraform --output json --output-file terraform-security.json . || true
-          checkov --framework kubernetes --output json --output-file k8s-security.json . || true
-          checkov --framework github_actions --output json --output-file actions-security.json . || true
+          set -euo pipefail
+          python3 -m pip install --quiet "checkov==$CHECKOV_VERSION"
+          required=(github_actions)
+          if git ls-files -- '*Dockerfile*' | grep -q .; then required+=(dockerfile); fi
+          if git ls-files -- '*.tf' | grep -q .; then required+=(terraform); fi
+          # --soft-fail reports findings without failing; invocation errors and crashes still fail.
+          checkov -d . --framework github_actions dockerfile terraform kubernetes --soft-fail --compact --quiet \
+            -o json -o sarif --output-file-path checkov-results
+          python3 scripts/validate-security-scan.py checkov --json checkov-results/results_json.json \
+            --sarif checkov-results/results_sarif.sarif --require "${required[@]}"
+
+      - name: 📤 Upload Checkov SARIF
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: checkov-results/results_sarif.sarif
+          category: checkov
+          wait-for-processing: true
 
       - name: 📊 Generate Comprehensive Security Report
         if: always()
@@ -572,8 +552,8 @@ jobs:
           - ✅ **Semgrep** - Rule-based static analysis
           - ✅ **TruffleHog** - Secrets detection
           - ✅ **Git-secrets** - AWS credentials scanning
-          - $([ -f hadolint-Dockerfile.json ] && echo "✅ **Hadolint** - Dockerfile security" || echo "⏭️ **Hadolint** - No Dockerfiles found")
-          - $([ -f terraform-security.json ] && echo "✅ **Checkov** - Infrastructure as Code" || echo "⏭️ **Checkov** - No IaC files found")
+          - ✅ **Hadolint** - Dockerfile security (when Dockerfiles are tracked)
+          - ✅ **Checkov** - GitHub Actions, Dockerfile, Terraform and Kubernetes configuration
           
           ## 🔍 Security Findings Summary
           
@@ -587,19 +567,11 @@ jobs:
           EOF
           
           # Add secrets detection results
-          if [ -f trufflehog-results.json ] && [ -s trufflehog-results.json ]; then
-            echo "⚠️ **TruffleHog found potential secrets** - Review trufflehog-results.json" >> security-reports/sast-comprehensive-report.md
-          else
-            echo "✅ **No secrets detected by TruffleHog**" >> security-reports/sast-comprehensive-report.md
-          fi
+          echo "- **TruffleHog:** ${{ steps.trufflehog.outcome }} (any verified secret fails this job)" >> security-reports/sast-comprehensive-report.md
           
-          # Add git-secrets results
-          if [ -f git-secrets-results.txt ] && grep -q "ERROR" git-secrets-results.txt; then
-            echo "⚠️ **Git-secrets found potential AWS credentials** - Review git-secrets-results.txt" >> security-reports/sast-comprehensive-report.md
-          else
-            echo "✅ **No AWS credentials detected by git-secrets**" >> security-reports/sast-comprehensive-report.md
-          fi
-          
+          # Reflect validated step outcome; a missing or failed scan is not clean.
+          echo "- **Git-secrets:** ${{ steps.git_secrets.outcome }} (success means validated full-history scan; other outcomes do not establish cleanliness)" >> security-reports/sast-comprehensive-report.md
+
           cat >> security-reports/sast-comprehensive-report.md << 'EOF'
           
           ## 🔧 Remediation Guidelines
@@ -635,10 +607,8 @@ jobs:
           name: sast-security-results-${{ github.run_number }}
           path: |
             security-reports/
-            trufflehog-results.json
-            git-secrets-results.txt
-            hadolint-*.json
-            *-security.json
+            hadolint-results/
+            checkov-results/
           retention-days: 30
           if-no-files-found: warn
 
