@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T18:22:17.171Z (UTC).
+Snapshot updated at: 2026-12-21T18:23:25.176Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `08d2b8a85d946154b762e45202fe7f2c1ccb93b6c3082d7be843217d2d6d3379`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `13e87c193aeff8ccc1422d68217c7383e5b917ae80c46d2b9cd9b1f7905dd5bf`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -30,7 +30,6 @@ Snapshot fingerprint: `08d2b8a85d946154b762e45202fe7f2c1ccb93b6c3082d7be843217d2
 - #1762: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
 - #1763: board statuses differ (In Progress / In Review / Validation)
 - #1763: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1767: missing or archived roadmap item
 - #1767: missing Outcome or Horizon
 
 ## Issue and Project values
@@ -138,4 +137,4 @@ Snapshot fingerprint: `08d2b8a85d946154b762e45202fe7f2c1ccb93b6c3082d7be843217d2
 | [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) — Story: &#91;v2.6.0&#93; Produce evidence-linked data quality readiness report | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo | Sprint 8 | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo | Sprint 7 | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | In Progress | Sprint 7 | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1767](https://github.com/mirichard/pm-tools-templates/issues/1767) — Task: Rotate dedicated roadmap synchronization writer key and retain cutover evidence | Open | Standalone | — | — | — |  | — | — |
+| [#1767](https://github.com/mirichard/pm-tools-templates/issues/1767) — Task: Rotate dedicated roadmap synchronization writer key and retain cutover evidence | Open | Standalone | — | — | Todo |  | — | — |
