@@ -186,9 +186,9 @@ This comprehensive project initiation checklist ensures all critical activities 
 ## Templates & Resources
 
 ### Core Initiation Templates:
-- [Project Charter Simple](first-time-pm-starter/project-charter-simple.md)
-- [Stakeholder Register Simple](first-time-pm-starter/stakeholder-register-simple.md)
-- [Risk Register Simple](first-time-pm-starter/risk-register-simple.md)
+- [Project Charter Simple](../quick-start-kits/first-time-pm-starter/project-charter-simple.md)
+- [Stakeholder Register Simple](../quick-start-kits/first-time-pm-starter/stakeholder-register-simple.md)
+- [Risk Register Simple](../quick-start-kits/first-time-pm-starter/risk-register-simple.md)
 
 ### Advanced Planning Resources:
 - [Project Management Plan Template](../project-lifecycle/02-planning/project-management-plan/)

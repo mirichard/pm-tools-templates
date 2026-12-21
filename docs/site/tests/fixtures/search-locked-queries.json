@@ -1,0 +1,192 @@
+{
+  "note": "Locked #1559 regression fixtures. Primary IDs were predeclared before implementation; do not edit to fit output. Independent adjudication pending.",
+  "critical": [
+    "T01",
+    "B01",
+    "B02",
+    "B03",
+    "D01"
+  ],
+  "queries": [
+    {
+      "key": "T01",
+      "type": "T",
+      "query": "Project Charter Template",
+      "primary": "project_charter_template"
+    },
+    {
+      "key": "T02",
+      "type": "T",
+      "query": "Hybrid Project Charter Template",
+      "primary": "hybrid_project_charter_template"
+    },
+    {
+      "key": "T03",
+      "type": "T",
+      "query": "Program Charter Template",
+      "primary": "program_charter_template"
+    },
+    {
+      "key": "T04",
+      "type": "T",
+      "query": "Risk Register Template",
+      "primary": "risk-register-template"
+    },
+    {
+      "key": "T05",
+      "type": "T",
+      "query": "Stakeholder Register Template",
+      "primary": "stakeholder-register-template"
+    },
+    {
+      "key": "T06",
+      "type": "T",
+      "query": "Communication Plan Template",
+      "primary": "communication_plan_template"
+    },
+    {
+      "key": "T07",
+      "type": "T",
+      "query": "Sprint Planning Template",
+      "primary": "sprint_planning_template"
+    },
+    {
+      "key": "T08",
+      "type": "T",
+      "query": "Sprint Retrospective Template",
+      "primary": "sprint_retrospective_template"
+    },
+    {
+      "key": "T09",
+      "type": "T",
+      "query": "Budget Dashboard Template",
+      "primary": "budget-dashboard-template"
+    },
+    {
+      "key": "T10",
+      "type": "T",
+      "query": "Issue Log Template",
+      "primary": "issue_log_template"
+    },
+    {
+      "key": "T11",
+      "type": "T",
+      "query": "Business Requirements Document",
+      "primary": "business_requirements_document_template"
+    },
+    {
+      "key": "T12",
+      "type": "T",
+      "query": "Requirements Traceability Matrix",
+      "primary": "requirements_traceability_matrix_template"
+    },
+    {
+      "key": "T13",
+      "type": "T",
+      "query": "Portfolio Kanban Template",
+      "primary": "portfolio_kanban_template"
+    },
+    {
+      "key": "T14",
+      "type": "T",
+      "query": "Work Breakdown Structure",
+      "primary": "work_breakdown_structure_template"
+    },
+    {
+      "key": "T15",
+      "type": "T",
+      "query": "Project Execution Status Report",
+      "primary": "project_execution_status_report_template"
+    },
+    {
+      "key": "B01",
+      "type": "B",
+      "query": "collect contact details and role information",
+      "primary": "stakeholder-register-template"
+    },
+    {
+      "key": "B02",
+      "type": "B",
+      "query": "as a static contact list",
+      "primary": "stakeholder-register-template"
+    },
+    {
+      "key": "B03",
+      "type": "B",
+      "query": "information needs communication method frequency",
+      "primary": "stakeholder-register-template"
+    },
+    {
+      "key": "G01",
+      "type": "G",
+      "query": "Project Charter Simple",
+      "primary": "guide:quick-start-kits/first-time-pm-starter/project-charter-simple.md"
+    },
+    {
+      "key": "G02",
+      "type": "G",
+      "query": "Stakeholder Register Simple",
+      "primary": "guide:quick-start-kits/first-time-pm-starter/stakeholder-register-simple.md"
+    },
+    {
+      "key": "G03",
+      "type": "G",
+      "query": "First-Time PM Starter Kit",
+      "primary": "guide:quick-start-kits/first-time-pm-starter/README.md"
+    },
+    {
+      "key": "G04",
+      "type": "G",
+      "query": "Getting Started",
+      "primary": "guide:docs/getting-started/README.md"
+    },
+    {
+      "key": "G05",
+      "type": "G",
+      "query": "template customization",
+      "primary": "guide:docs/for-users/template-customization.md"
+    },
+    {
+      "key": "G06",
+      "type": "G",
+      "query": "progressive complexity",
+      "primary": "guide:docs/getting-started/progressive-complexity.md"
+    },
+    {
+      "key": "D01",
+      "type": "D",
+      "query": "project_charter_template",
+      "primary": "project_charter_template"
+    },
+    {
+      "key": "M01",
+      "type": "M",
+      "query": "risk probability impact mitigation",
+      "primary": "risk-register-template"
+    },
+    {
+      "key": "M02",
+      "type": "M",
+      "query": "requirements traceability test coverage",
+      "primary": "requirements_traceability_matrix_template"
+    },
+    {
+      "key": "N01",
+      "type": "N",
+      "query": "quantum orchard zzqsample",
+      "primary": null
+    },
+    {
+      "key": "N02",
+      "type": "N",
+      "query": "zzqnoneword",
+      "primary": null
+    },
+    {
+      "key": "N03",
+      "type": "N",
+      "query": "<img src=x onerror=zzqfixture>",
+      "primary": null
+    }
+  ]
+}

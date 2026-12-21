@@ -10,13 +10,13 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Define the project, get authorization, and identify who's involved.
 
-**Quick start:** [Project Charter (Simple)](quick-start-kits/first-time-pm-starter/project-charter-simple.md)
+**Quick start:** [Project Charter (Simple)](../quick-start-kits/first-time-pm-starter/project-charter-simple.md)
 
 **Complete set:**
 - [Project Charter](project-lifecycle/01-initiation/project-charter/) — Define purpose, scope, and authority
 - [Stakeholder Register](project-lifecycle/01-initiation/stakeholder-analysis/) — Identify and analyze key players
-- [Business Case](domains/planning/templates/traditional/Traditional/Templates/business_case_template.md) — Justify the investment
-- [Communication Plan](project-lifecycle/02-planning/communication-planning/) — Establish how you'll keep everyone informed
+- [Business Case](../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md) — Justify the investment
+- [Communication Plan](../project-lifecycle/02-planning/communication-planning/) — Establish how you'll keep everyone informed
 
 **Works for:** All methodologies (Traditional, Agile, Hybrid)
 
@@ -26,13 +26,13 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Identify what could go wrong, plan responses, and track risk over time.
 
-**Quick start:** [Risk Register (Simple)](quick-start-kits/first-time-pm-starter/risk-register-simple.md)
+**Quick start:** [Risk Register (Simple)](../quick-start-kits/first-time-pm-starter/risk-register-simple.md)
 
 **Complete set:**
 - [Risk Management Plan](project-lifecycle/02-planning/risk-management/) — Define your approach to risk
 - [Risk Register](templates/traditional/Traditional/Templates/risk_register_template.md) — Track risks, impacts, and responses
 - [Risk Assessment](../domains/measurement/project-assessment-suite/risk-management-assessment-template.md) — Evaluate risk management maturity
-- [Risk Metrics Dashboard](metrics/risk-data/) — Monitor risk trends over time
+- [Risk Metrics Dashboard](../metrics/risk-data/) — Monitor risk trends over time
 
 **Works for:** All methodologies — scale the formality to match your project's risk profile
 
@@ -42,13 +42,13 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Communicate project status, health, and progress to stakeholders and executives.
 
-**Quick start:** [Status Report (Simple)](quick-start-kits/first-time-pm-starter/status-report-simple.md)
+**Quick start:** [Status Report (Simple)](../quick-start-kits/first-time-pm-starter/status-report-simple.md)
 
 **Complete set:**
-- [Status Report Template](templates/traditional/Traditional/Templates/status_report_template.md) — Weekly/monthly progress updates
-- [Executive Dashboard](business-stakeholder-suite/executive-dashboards/performance-monitoring-analytics.md) — Leadership-level visibility
+- [Status Report Template](../templates/traditional/Traditional/Templates/status_report_template.md) — Weekly/monthly progress updates
+- [Executive Dashboard](../business-stakeholder-suite/executive-dashboards/performance-monitoring-analytics.md) — Leadership-level visibility
 - [Project Health Assessment](../domains/measurement/project-assessment-suite/project-health-assessment-template.md) — Comprehensive health check
-- [ROI Tracking Dashboard](business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md) — Financial performance
+- [ROI Tracking Dashboard](../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md) — Financial performance
 
 **Works for:** All methodologies — traditional uses formal reports, agile uses demos + lightweight updates
 
@@ -58,12 +58,12 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Reflect on what worked, what didn't, and what to improve.
 
-**Quick start:** [Sprint Retrospective Template](domains/team/templates/agile/sprint_retrospective_template.md)
+**Quick start:** [Sprint Retrospective Template](../domains/team/templates/agile/sprint_retrospective_template.md)
 
 **Complete set:**
-- [Sprint Retrospective](domains/team/templates/agile/sprint_retrospective_template.md) — Structured reflection framework
-- [Sprint Review](domains/team/templates/agile/sprint_review_template.md) — Demo and feedback session
-- [Lessons Learned](project-lifecycle/05-closure/lessons-learned/) — Formal knowledge capture
+- [Sprint Retrospective](../domains/team/templates/agile/sprint_retrospective_template.md) — Structured reflection framework
+- [Sprint Review](../domains/team/templates/agile/sprint_review_template.md) — Demo and feedback session
+- [Lessons Learned](../project-lifecycle/05-closure/lessons-learned/) — Formal knowledge capture
 
 **Works for:** Primarily Agile/Hybrid — Traditional projects use lessons learned at phase gates
 
@@ -76,10 +76,10 @@ Each pathway below gives you a **quick start** (single most important template) 
 **Quick start:** [Scrum Master Toolkit](role-based-toolkits/scrum-master/) (for agile teams) or [PM Essential Templates](role-based-toolkits/project-manager/) (for traditional teams)
 
 **Complete set:**
-- [Team Charter](project-lifecycle/03-execution/team-coordination/) — Define team purpose, norms, and ways of working
-- [Communication Plan](project-lifecycle/02-planning/communication-planning/) — Establish information flow
+- [Team Charter](../project-lifecycle/03-execution/team-coordination/) — Define team purpose, norms, and ways of working
+- [Communication Plan](../project-lifecycle/02-planning/communication-planning/) — Establish information flow
 - [Role-Based Toolkits](role-based-toolkits/) — Role-specific onboarding for PM, Scrum Master, PO, or Executive
-- [Stakeholder Onboarding Kit](quick-start-kits/stakeholder-onboarding-kit.md) — Get stakeholders up to speed
+- [Stakeholder Onboarding Kit](../quick-start-kits/stakeholder-onboarding-kit.md) — Get stakeholders up to speed
 
 **Works for:** All methodologies
 
@@ -89,13 +89,13 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Formally complete the project, capture lessons, and hand over to operations.
 
-**Quick start:** [Project Closure](project-lifecycle/05-closure/project-closure/)
+**Quick start:** [Project Closure](../project-lifecycle/05-closure/project-closure/)
 
 **Complete set:**
-- [Project Closure Report](project-lifecycle/05-closure/project-closure/) — Formal completion documentation
-- [Lessons Learned](project-lifecycle/05-closure/lessons-learned/) — Capture knowledge for future projects
-- [Knowledge Transfer](project-lifecycle/05-closure/knowledge-transfer/) — Hand over to operations
-- [Transition to Operations](project-lifecycle/05-closure/transition-to-operations/) — Ensure ongoing success
+- [Project Closure Report](../project-lifecycle/05-closure/project-closure/) — Formal completion documentation
+- [Lessons Learned](../project-lifecycle/05-closure/lessons-learned/) — Capture knowledge for future projects
+- [Knowledge Transfer](../project-lifecycle/05-closure/knowledge-transfer/) — Hand over to operations
+- [Transition to Operations](../project-lifecycle/05-closure/transition-to-operations/) — Ensure ongoing success
 
 **Works for:** All methodologies — agile uses iterative closure per release
 
@@ -111,7 +111,7 @@ Each pathway below gives you a **quick start** (single most important template) 
 - [Project Health Assessment](../domains/measurement/project-assessment-suite/project-health-assessment-template.md) — Overall health check
 - [Process Maturity Assessment](../domains/measurement/project-assessment-suite/process-maturity-assessment-template.md) — Evaluate process effectiveness
 - [Governance Assessment](../domains/measurement/project-assessment-suite/governance-assessment-template.md) — Review oversight and controls
-- [Stakeholder Engagement Assessment](domains/stakeholder/project-assessment-suite/stakeholder-engagement-assessment-template.md) — Evaluate stakeholder satisfaction
+- [Stakeholder Engagement Assessment](../domains/stakeholder/project-assessment-suite/stakeholder-engagement-assessment-template.md) — Evaluate stakeholder satisfaction
 
 **Works for:** All methodologies — use the agile or waterfall variant from `domains/stakeholder/project-assessment-suite/`
 
@@ -121,7 +121,7 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Decide whether to use Traditional, Agile, or Hybrid for your project.
 
-**Quick start:** [Methodology Selection Guide](quick-start-kits/methodology-selection-guide.md)
+**Quick start:** [Methodology Selection Guide](../quick-start-kits/methodology-selection-guide.md)
 
 **Decision criteria:**
 
@@ -142,10 +142,10 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Coordinate multiple related projects to achieve strategic objectives.
 
-**Quick start:** [Program Manager Toolkit](role-based-toolkits/program-manager/)
+**Quick start:** [Program Manager Toolkit](../role-based-toolkits/program-manager/)
 
 **Complete set:**
-- [Program Manager Toolkit](role-based-toolkits/program-manager/) — Governance, portfolio alignment, coordination
+- [Program Manager Toolkit](../role-based-toolkits/program-manager/) — Governance, portfolio alignment, coordination
 - [Project Assessment Suite](project-assessment-suite/) — Systematic health monitoring across projects
 - [Executive Dashboards](business-stakeholder-suite/executive-dashboards/) — Portfolio-level visibility
 - [Financial Governance](business-stakeholder-suite/financial-governance/) — Investment tracking and ROI
@@ -156,6 +156,6 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 ## 🔍 Can't Find What You Need?
 
-- **Browse everything:** [Template Index](TEMPLATE_INDEX.md) — All 154+ templates searchable
-- **Navigate by structure:** [System Architecture](docs/SYSTEM_ARCHITECTURE.md) — How the repo is organized
+- **Browse everything:** [Template Index](../TEMPLATE_INDEX.md) — All 154+ templates searchable
+- **Navigate by structure:** [System Architecture](SYSTEM_ARCHITECTURE.md) — How the repo is organized
 - **Ask for help:** [Open a discussion](https://github.com/mirichard/pm-tools-templates/discussions)

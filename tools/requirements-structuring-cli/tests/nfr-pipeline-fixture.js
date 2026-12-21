@@ -26,7 +26,13 @@ AmbiguityDetector.prototype.detect = async function () {
   return { findings: [], summary: { blockers: 0, warnings: 0,
     readinessScore: gate === 'not_ready' ? 'not_ready' : gate === 'clarification' ? 'needs_clarification' : 'ready' } };
 };
-RequirementsStructurer.prototype.structure = async function () {
+RequirementsStructurer.prototype.structure = async function (parsed) {
+  if (process.env.TRANSCRIPT_TEST_IDS) {
+    require('node:assert/strict').deepEqual(
+      [...parsed.basicFlow, ...parsed.alternativeFlows, ...parsed.exceptionFlows].map(row => row.id),
+      process.env.TRANSCRIPT_TEST_IDS.split(',')
+    );
+  }
   record('structure', { provider: this.llm.provider, model: this.llm.model });
   return { useCaseId: sample.useCaseId, useCaseName: sample.useCaseName, steps: sample.basicFlow.steps };
 };

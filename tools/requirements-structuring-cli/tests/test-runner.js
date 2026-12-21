@@ -39,6 +39,7 @@ class TestRunner {
     await this.testConsistencyChecker();
     await this.testParser();
     await require('./source-traceability-tests')(this);
+    await require('./transcript-tests')(this);
     await this.testAmbiguityDetector();
     await this.testGherkinGenerator();
     await require('./negative-scenario-trigger-tests')(this);

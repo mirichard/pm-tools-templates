@@ -1,0 +1,758 @@
+{
+  "frozenAt": "7bf0fc65b183c14e8898cc8c762cdd5d186c58a0",
+  "note": "Approved v2.5 search scope (#1559/#1556): 148 canonical catalog entries + 40 maintained guides. Changes require an explicit scope decision.",
+  "sources": [
+    {
+      "id": "Executive-Report-Templates",
+      "path": "domains/stakeholder/business-stakeholder-suite/executive-dashboards/Word/Executive-Report-Templates.md"
+    },
+    {
+      "id": "advanced-business-case-template",
+      "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md"
+    },
+    {
+      "id": "agile-project-assessment-template",
+      "path": "domains/delivery/project-assessment-suite/agile-project-assessment-template.md"
+    },
+    {
+      "id": "agile-release-plan-template",
+      "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/agile-release-plan-template.md"
+    },
+    {
+      "id": "agile-risk-board-template",
+      "path": "domains/delivery/project-lifecycle/02-planning/risk-management/agile-risk-board-template.md"
+    },
+    {
+      "id": "agile-stakeholder-map-template",
+      "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/agile-stakeholder-map-template.md"
+    },
+    {
+      "id": "agile-team-charter-template",
+      "path": "domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md"
+    },
+    {
+      "id": "api_documentation_template",
+      "path": "domains/delivery/industry-specializations/information-technology/software-development/api_documentation_template.md"
+    },
+    {
+      "id": "art_coordination_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/art_coordination_template.md"
+    },
+    {
+      "id": "assessment-report-template",
+      "path": "domains/uncertainty/project-assessment-suite/assessment-report-template.md"
+    },
+    {
+      "id": "backlog-management-template",
+      "path": "domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md"
+    },
+    {
+      "id": "backlog-refinement-template",
+      "path": "domains/team/role-based-toolkits/scrum-master/agile-ceremonies/backlog-refinement-template.md"
+    },
+    {
+      "id": "batch_record_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/manufacturing/batch_record_template.md"
+    },
+    {
+      "id": "benefits-review-template",
+      "path": "templates/universal/benefits-review-template.md"
+    },
+    {
+      "id": "benefits-variance-analysis-template",
+      "path": "templates/universal/benefits-variance-analysis-template.md"
+    },
+    {
+      "id": "budget-dashboard-template",
+      "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md"
+    },
+    {
+      "id": "budget-template",
+      "path": "domains/planning/role-based-toolkits/project-manager/essential-templates/budget-template.md"
+    },
+    {
+      "id": "build-measure-learn-cycle",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/build-measure-learn-cycle.md"
+    },
+    {
+      "id": "business_case_template",
+      "path": "domains/planning/templates/traditional/Traditional/Templates/business_case_template.md"
+    },
+    {
+      "id": "business_requirements_document_template",
+      "path": "domains/measurement/project-lifecycle/02-planning/business-requirements/business_requirements_document_template.md"
+    },
+    {
+      "id": "capa_management_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/compliance/capa_management_template.md"
+    },
+    {
+      "id": "change_management_plan_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/change_management_plan_template.md"
+    },
+    {
+      "id": "change_request_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/change_request_template.md"
+    },
+    {
+      "id": "cicd_pipeline_planning_template",
+      "path": "domains/measurement/methodology-frameworks/emerging-methods/devops/cicd_pipeline_planning_template.md"
+    },
+    {
+      "id": "cleaning_validation_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/cleaning_validation_protocol_template.md"
+    },
+    {
+      "id": "clinical_trial_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/clinical-trials/clinical_trial_protocol_template.md"
+    },
+    {
+      "id": "communication_plan_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/communication_plan_template.md"
+    },
+    {
+      "id": "compliance-management-template",
+      "path": "domains/measurement/industry-specializations/financial-services/compliance/compliance-management-template.md"
+    },
+    {
+      "id": "compliance_risk_assessment_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/compliance_risk_assessment_template.md"
+    },
+    {
+      "id": "computer_system_validation_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/computer_system_validation_protocol_template.md"
+    },
+    {
+      "id": "cross_team_coordination_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/cross_team_coordination_template.md"
+    },
+    {
+      "id": "current-state-analysis-template",
+      "path": "domains/measurement/project-assessment-suite/current-state-analysis-template.md"
+    },
+    {
+      "id": "customer-validation-framework",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/customer-validation-framework.md"
+    },
+    {
+      "id": "cybersecurity_assessment_template",
+      "path": "domains/measurement/industry-specializations/information-technology/security/cybersecurity_assessment_template.md"
+    },
+    {
+      "id": "daily-standup-template",
+      "path": "domains/team/role-based-toolkits/scrum-master/agile-ceremonies/daily-standup-template.md"
+    },
+    {
+      "id": "data_center_design_template",
+      "path": "domains/planning/industry-specializations/information-technology/infrastructure/data_center_design_template.md"
+    },
+    {
+      "id": "design_thinking_workshop_template",
+      "path": "methodology-frameworks/emerging-methods/design-thinking/design_thinking_workshop_template.md"
+    },
+    {
+      "id": "devsecops_template",
+      "path": "domains/measurement/methodology-frameworks/emerging-methods/devops/devsecops_template.md"
+    },
+    {
+      "id": "digital_transformation_strategy_template",
+      "path": "domains/measurement/industry-specializations/information-technology/digital-transformation/digital_transformation_strategy_template.md"
+    },
+    {
+      "id": "disaster_recovery_template",
+      "path": "domains/planning/industry-specializations/information-technology/infrastructure/disaster_recovery_template.md"
+    },
+    {
+      "id": "enterprise-risk-assessment-template",
+      "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/enterprise-risk-assessment-template.md"
+    },
+    {
+      "id": "enterprise-stakeholder-analysis-template",
+      "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md"
+    },
+    {
+      "id": "equipment_qualification_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/equipment_qualification_protocol_template.md"
+    },
+    {
+      "id": "evm-dashboard-template",
+      "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/evm-dashboard-template.md"
+    },
+    {
+      "id": "executive-dashboard-template",
+      "path": "domains/stakeholder/business-stakeholder-suite/executive-dashboards/powerbi-integration/executive-dashboard-template.md"
+    },
+    {
+      "id": "executive-summary-template",
+      "path": "domains/measurement/project-assessment-suite/executive-summary-template.md"
+    },
+    {
+      "id": "experiment-design-template",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/experiment-design-template.md"
+    },
+    {
+      "id": "future-state-blueprint-template",
+      "path": "domains/measurement/project-assessment-suite/future-state-blueprint-template.md"
+    },
+    {
+      "id": "gap-analysis-matrix-template",
+      "path": "domains/measurement/project-assessment-suite/gap-analysis-matrix-template.md"
+    },
+    {
+      "id": "governance-assessment-template",
+      "path": "domains/measurement/project-assessment-suite/governance-assessment-template.md"
+    },
+    {
+      "id": "guide:README.md",
+      "path": "README.md"
+    },
+    {
+      "id": "guide:docs/README.md",
+      "path": "docs/README.md"
+    },
+    {
+      "id": "guide:docs/domain-navigation-and-legacy-paths.md",
+      "path": "docs/domain-navigation-and-legacy-paths.md"
+    },
+    {
+      "id": "guide:docs/for-users/template-customization.md",
+      "path": "docs/for-users/template-customization.md"
+    },
+    {
+      "id": "guide:docs/getting-started/README.md",
+      "path": "docs/getting-started/README.md"
+    },
+    {
+      "id": "guide:docs/getting-started/methodology-selector.md",
+      "path": "docs/getting-started/methodology-selector.md"
+    },
+    {
+      "id": "guide:docs/getting-started/progressive-complexity.md",
+      "path": "docs/getting-started/progressive-complexity.md"
+    },
+    {
+      "id": "guide:docs/getting-started/template-selector.md",
+      "path": "docs/getting-started/template-selector.md"
+    },
+    {
+      "id": "guide:docs/methodology-guides/methodology-comparison.md",
+      "path": "docs/methodology-guides/methodology-comparison.md"
+    },
+    {
+      "id": "guide:domains/delivery/README.md",
+      "path": "domains/delivery/README.md"
+    },
+    {
+      "id": "guide:domains/measurement/README.md",
+      "path": "domains/measurement/README.md"
+    },
+    {
+      "id": "guide:domains/planning/README.md",
+      "path": "domains/planning/README.md"
+    },
+    {
+      "id": "guide:domains/stakeholder/README.md",
+      "path": "domains/stakeholder/README.md"
+    },
+    {
+      "id": "guide:domains/team/README.md",
+      "path": "domains/team/README.md"
+    },
+    {
+      "id": "guide:domains/uncertainty/README.md",
+      "path": "domains/uncertainty/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/30-day-quick-start.md",
+      "path": "quick-start-kits/30-day-quick-start.md"
+    },
+    {
+      "id": "guide:quick-start-kits/README.md",
+      "path": "quick-start-kits/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/agile-transformation/README.md",
+      "path": "quick-start-kits/agile-transformation/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/agile-transformation/change-management-plan.md",
+      "path": "quick-start-kits/agile-transformation/change-management-plan.md"
+    },
+    {
+      "id": "guide:quick-start-kits/agile-transformation/readiness-assessment.md",
+      "path": "quick-start-kits/agile-transformation/readiness-assessment.md"
+    },
+    {
+      "id": "guide:quick-start-kits/agile-transformation/success-metrics.md",
+      "path": "quick-start-kits/agile-transformation/success-metrics.md"
+    },
+    {
+      "id": "guide:quick-start-kits/agile-transformation/transformation-roadmap.md",
+      "path": "quick-start-kits/agile-transformation/transformation-roadmap.md"
+    },
+    {
+      "id": "guide:quick-start-kits/executive-reporting/README.md",
+      "path": "quick-start-kits/executive-reporting/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/README.md",
+      "path": "quick-start-kits/first-time-pm-starter/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/budget-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/budget-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/common-pitfalls.md",
+      "path": "quick-start-kits/first-time-pm-starter/common-pitfalls.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/communication-plan-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/communication-plan-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/pm-checklist.md",
+      "path": "quick-start-kits/first-time-pm-starter/pm-checklist.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/project-charter-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/project-charter-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/quick-wins.md",
+      "path": "quick-start-kits/first-time-pm-starter/quick-wins.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/risk-register-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/risk-register-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/stakeholder-register-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/stakeholder-register-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/first-time-pm-starter/status-report-simple.md",
+      "path": "quick-start-kits/first-time-pm-starter/status-report-simple.md"
+    },
+    {
+      "id": "guide:quick-start-kits/less-adoption/README.md",
+      "path": "quick-start-kits/less-adoption/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/methodology-selection-guide.md",
+      "path": "quick-start-kits/methodology-selection-guide.md"
+    },
+    {
+      "id": "guide:quick-start-kits/project-initiation-checklist.md",
+      "path": "quick-start-kits/project-initiation-checklist.md"
+    },
+    {
+      "id": "guide:quick-start-kits/remote-team-setup/README.md",
+      "path": "quick-start-kits/remote-team-setup/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/stakeholder-onboarding-kit.md",
+      "path": "quick-start-kits/stakeholder-onboarding-kit.md"
+    },
+    {
+      "id": "guide:quick-start-kits/startup-project-kit/README.md",
+      "path": "quick-start-kits/startup-project-kit/README.md"
+    },
+    {
+      "id": "guide:quick-start-kits/template-customization-guide.md",
+      "path": "quick-start-kits/template-customization-guide.md"
+    },
+    {
+      "id": "gxp_training_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/compliance/gxp_training_plan_template.md"
+    },
+    {
+      "id": "handover-template",
+      "path": "domains/measurement/role-based-toolkits/project-manager/essential-templates/handover-template.md"
+    },
+    {
+      "id": "health_authority_communication_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/health_authority_communication_plan_template.md"
+    },
+    {
+      "id": "hybrid-infrastructure-template",
+      "path": "domains/delivery/methodology-frameworks/hybrid/infrastructure/hybrid-infrastructure-template.md"
+    },
+    {
+      "id": "hybrid-project-assessment-template",
+      "path": "domains/delivery/project-assessment-suite/hybrid-project-assessment-template.md"
+    },
+    {
+      "id": "hybrid-project-management-plan-template",
+      "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/hybrid-project-management-plan-template.md"
+    },
+    {
+      "id": "hybrid_project_charter_template",
+      "path": "domains/planning/templates/hybrid/Hybrid/Templates/hybrid_project_charter_template.md"
+    },
+    {
+      "id": "hybrid_quality_management_template",
+      "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md"
+    },
+    {
+      "id": "hybrid_release_planning_template",
+      "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_release_planning_template.md"
+    },
+    {
+      "id": "hybrid_team_management_template",
+      "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_team_management_template.md"
+    },
+    {
+      "id": "hypothesis-driven-planning",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/hypothesis-driven-planning.md"
+    },
+    {
+      "id": "incident_response_template",
+      "path": "domains/measurement/industry-specializations/information-technology/cybersecurity/incident_response_template.md"
+    },
+    {
+      "id": "infrastructure_as_code_template",
+      "path": "domains/measurement/methodology-frameworks/emerging-methods/devops/infrastructure_as_code_template.md"
+    },
+    {
+      "id": "infrastructure_assessment_template",
+      "path": "domains/measurement/industry-specializations/information-technology/infrastructure/infrastructure_assessment_template.md"
+    },
+    {
+      "id": "installation_qualification_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/installation_qualification_protocol_template.md"
+    },
+    {
+      "id": "integrated_change_strategy_template",
+      "path": "domains/delivery/templates/hybrid/Hybrid/Templates/integrated_change_strategy_template.md"
+    },
+    {
+      "id": "issue_log_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md"
+    },
+    {
+      "id": "lean-canvas-template",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/lean-canvas-template.md"
+    },
+    {
+      "id": "less_retrospective_template",
+      "path": "domains/team/methodology-frameworks/agile-scrum/scaling-frameworks/less/less_retrospective_template.md"
+    },
+    {
+      "id": "less_sprint_planning_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/less_sprint_planning_template.md"
+    },
+    {
+      "id": "manufacturing_batch_record_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/manufacturing/manufacturing_batch_record_template.md"
+    },
+    {
+      "id": "meeting-templates",
+      "path": "domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md"
+    },
+    {
+      "id": "metrics_dashboard_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md"
+    },
+    {
+      "id": "migration_plan_template",
+      "path": "domains/uncertainty/industry-specializations/information-technology/infrastructure/migration_plan_template.md"
+    },
+    {
+      "id": "monitoring_alerting_template",
+      "path": "domains/measurement/methodology-frameworks/emerging-methods/devops/monitoring_alerting_template.md"
+    },
+    {
+      "id": "mvp-planning-template",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/mvp-planning-template.md"
+    },
+    {
+      "id": "okr-template",
+      "path": "domains/stakeholder/role-based-toolkits/product-owner/okr-template.md"
+    },
+    {
+      "id": "operational_qualification_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/operational_qualification_protocol_template.md"
+    },
+    {
+      "id": "overall_product_backlog_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/overall_product_backlog_template.md"
+    },
+    {
+      "id": "performance_qualification_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/performance_qualification_protocol_template.md"
+    },
+    {
+      "id": "pharmaceutical_qbd_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/lifecycle/pharmaceutical_qbd_template.md"
+    },
+    {
+      "id": "pi_planning_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/pi_planning_template.md"
+    },
+    {
+      "id": "pivot-decision-framework",
+      "path": "methodology-frameworks/emerging-methods/lean-startup/pivot-decision-framework.md"
+    },
+    {
+      "id": "portfolio_kanban_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/portfolio_kanban_template.md"
+    },
+    {
+      "id": "problem_management_process_template",
+      "path": "domains/delivery/industry-specializations/information-technology/service-management/problem_management_process_template.md"
+    },
+    {
+      "id": "process-maturity-assessment-template",
+      "path": "domains/measurement/project-assessment-suite/process-maturity-assessment-template.md"
+    },
+    {
+      "id": "process_control_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/manufacturing/process_control_template.md"
+    },
+    {
+      "id": "process_validation_master_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/process_validation_master_plan_template.md"
+    },
+    {
+      "id": "process_validation_protocol_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/process_validation_protocol_template.md"
+    },
+    {
+      "id": "product-vision-template",
+      "path": "domains/uncertainty/role-based-toolkits/product-owner/product-vision-template.md"
+    },
+    {
+      "id": "product_backlog_template",
+      "path": "domains/delivery/templates/agile/product_backlog_template.md"
+    },
+    {
+      "id": "program_charter_template",
+      "path": "domains/planning/templates/traditional/Traditional/Templates/program_charter_template.md"
+    },
+    {
+      "id": "program_management_plan_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/program_management_plan_template.md"
+    },
+    {
+      "id": "progressive_acceptance_plan_template",
+      "path": "domains/delivery/templates/hybrid/Hybrid/Templates/progressive_acceptance_plan_template.md"
+    },
+    {
+      "id": "project-dashboard-template",
+      "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/project-dashboard-template.md"
+    },
+    {
+      "id": "project-health-assessment-template",
+      "path": "domains/measurement/project-assessment-suite/project-health-assessment-template.md"
+    },
+    {
+      "id": "project_charter_template",
+      "path": "domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md"
+    },
+    {
+      "id": "project_closure_report_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Closing/project_closure_report_template.md"
+    },
+    {
+      "id": "project_execution_status_report_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Executing/project_execution_status_report_template.md"
+    },
+    {
+      "id": "project_management_plan_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/project_management_plan_template.md"
+    },
+    {
+      "id": "project_performance_monitoring_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Monitoring_and_Controlling/project_performance_monitoring_template.md"
+    },
+    {
+      "id": "project_roadmap_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/project_roadmap_template.md"
+    },
+    {
+      "id": "project_schedule_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/project_schedule_template.md"
+    },
+    {
+      "id": "purchase_order_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/purchase_order_template.md"
+    },
+    {
+      "id": "quality-test-plan-template",
+      "path": "domains/uncertainty/templates/test-samples/quality-test-plan-template.md"
+    },
+    {
+      "id": "quality_management_review_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/quality/quality_management_review_template.md"
+    },
+    {
+      "id": "raid_log_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/raid_log_template.md"
+    },
+    {
+      "id": "regulatory_inspection_readiness_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/regulatory_inspection_readiness_plan_template.md"
+    },
+    {
+      "id": "regulatory_strategy_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/regulatory_strategy_plan_template.md"
+    },
+    {
+      "id": "release_management_template",
+      "path": "domains/measurement/methodology-frameworks/emerging-methods/devops/release_management_template.md"
+    },
+    {
+      "id": "remediation-action-plan-template",
+      "path": "domains/measurement/project-assessment-suite/remediation-action-plan-template.md"
+    },
+    {
+      "id": "requirements_specification_template",
+      "path": "domains/uncertainty/industry-specializations/information-technology/software-development/requirements_specification_template.md"
+    },
+    {
+      "id": "requirements_traceability_matrix_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Executing/requirements_traceability_matrix_template.md"
+    },
+    {
+      "id": "resource-management-assessment-template",
+      "path": "domains/measurement/project-assessment-suite/resource-management-assessment-template.md"
+    },
+    {
+      "id": "resource-management-plan-template",
+      "path": "domains/measurement/project-lifecycle/02-planning/resource-planning/resource-management-plan-template.md"
+    },
+    {
+      "id": "risk-management-assessment-template",
+      "path": "domains/measurement/project-assessment-suite/risk-management-assessment-template.md"
+    },
+    {
+      "id": "risk-management-plan-template",
+      "path": "domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md"
+    },
+    {
+      "id": "risk-register-template",
+      "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md"
+    },
+    {
+      "id": "risk_assessment_template",
+      "path": "domains/measurement/industry-specializations/information-technology/cybersecurity/risk_assessment_template.md"
+    },
+    {
+      "id": "roi_tracking_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Knowledge_Areas/Project_Cost_Management/roi_tracking_template.md"
+    },
+    {
+      "id": "safe_art_coordination_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_art_coordination_template.md"
+    },
+    {
+      "id": "safe_metrics_dashboard_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_dashboard_template.md"
+    },
+    {
+      "id": "safe_metrics_reporting_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_reporting_template.md"
+    },
+    {
+      "id": "safe_portfolio_kanban_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_portfolio_kanban_template.md"
+    },
+    {
+      "id": "safe_program_increment_planning_template",
+      "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_program_increment_planning_template.md"
+    },
+    {
+      "id": "skills-matrix-template",
+      "path": "domains/team/project-lifecycle/02-planning/resource-planning/skills-matrix-template.md"
+    },
+    {
+      "id": "software_requirements_specification_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/software_requirements_specification_template.md"
+    },
+    {
+      "id": "sprint_planning_template",
+      "path": "domains/delivery/templates/agile/sprint_planning_template.md"
+    },
+    {
+      "id": "sprint_retrospective_template",
+      "path": "domains/team/templates/agile/sprint_retrospective_template.md"
+    },
+    {
+      "id": "sprint_review_template",
+      "path": "domains/team/templates/agile/sprint_review_template.md"
+    },
+    {
+      "id": "stakeholder-engagement-assessment-template",
+      "path": "domains/stakeholder/project-assessment-suite/stakeholder-engagement-assessment-template.md"
+    },
+    {
+      "id": "stakeholder-register-template",
+      "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md"
+    },
+    {
+      "id": "status-report-template",
+      "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md"
+    },
+    {
+      "id": "team-charter-template",
+      "path": "domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md"
+    },
+    {
+      "id": "team_performance_assessment_template",
+      "path": "domains/team/templates/traditional/Traditional/Process_Groups/Executing/team_performance_assessment_template.md"
+    },
+    {
+      "id": "technical_design_document_template",
+      "path": "domains/measurement/industry-specializations/information-technology/software-development/technical_design_document_template.md"
+    },
+    {
+      "id": "test_plan_template",
+      "path": "domains/measurement/industry-specializations/information-technology/software-development/test_plan_template.md"
+    },
+    {
+      "id": "timesheet-tracking-template",
+      "path": "domains/delivery/role-based-toolkits/project-manager/essential-templates/timesheet-tracking-template.md"
+    },
+    {
+      "id": "traditional-project-charter-template",
+      "path": "domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md"
+    },
+    {
+      "id": "traditional-project-management-plan-template",
+      "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md"
+    },
+    {
+      "id": "uat_plan_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/uat_plan_template.md"
+    },
+    {
+      "id": "uat_strategy_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Templates/uat_strategy_template.md"
+    },
+    {
+      "id": "user-story-template",
+      "path": "domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md"
+    },
+    {
+      "id": "user_empathy_mapping_template",
+      "path": "methodology-frameworks/emerging-methods/design-thinking/user_empathy_mapping_template.md"
+    },
+    {
+      "id": "user_story_mapping_template",
+      "path": "domains/uncertainty/industry-specializations/information-technology/software-development/user_story_mapping_template.md"
+    },
+    {
+      "id": "validation_master_plan_template",
+      "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/validation/validation_master_plan_template.md"
+    },
+    {
+      "id": "waterfall-project-assessment-template",
+      "path": "domains/stakeholder/project-assessment-suite/waterfall-project-assessment-template.md"
+    },
+    {
+      "id": "work_breakdown_structure_template",
+      "path": "domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/work_breakdown_structure_template.md"
+    }
+  ]
+}
