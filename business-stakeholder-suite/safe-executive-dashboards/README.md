@@ -410,7 +410,7 @@ Source Systems     │ Integration Layer │ Analytics Layer  │ Presentation
 
 ### Business Stakeholder Resources
 - [Executive Communication Templates](../executive-dashboards/README.md)
-- [Business Case Templates](../../Waterfall/Templates/business_case_template.md)
+- [Business Case Templates](../../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md)
 - [ROI Tracking Templates](../../Traditional/Knowledge_Areas/Project_Cost_Management/roi_tracking_template.md)
 
 ### External Resources

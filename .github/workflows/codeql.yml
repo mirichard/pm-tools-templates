@@ -68,22 +68,31 @@ jobs:
     #     exit 1
 
     - name: Perform CodeQL Analysis
+      id: analyze
       uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
       with:
         category: "/language:${{matrix.language}}"
         # Upload results to GitHub Security tab automatically
         upload: always
-        # Output SARIF files for artifact upload
+        wait-for-processing: true
+        # Output SARIF files for artifact upload. CodeQL names the file after its
+        # own language identifier (javascript.sarif), not the matrix value.
         output: sarif-results
-        
-    # Optional: Upload results as artifacts for manual review
+
+    - name: Validate CodeQL evidence and publication
+      env:
+        SARIF_ID: ${{ steps.analyze.outputs.sarif-id }}
+      run: |
+        set -euo pipefail
+        python3 scripts/validate-security-scan.py codeql --sarif-dir sarif-results
+        test -n "$SARIF_ID" || { echo '::error::CodeQL SARIF was not published to code scanning'; exit 1; }
+        echo "Published SARIF id $SARIF_ID"
+
     - name: Upload analysis results
       uses: actions/upload-artifact@v7
       if: always()
       with:
         name: codeql-results-${{ matrix.language }}
-        path: sarif-results/${{ matrix.language }}.sarif
+        path: sarif-results/*.sarif
         retention-days: 30
-        # Continue even if SARIF file doesn't exist
-        if-no-files-found: warn
-
+        if-no-files-found: error

@@ -82,7 +82,7 @@ export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequ
     <p role="status">{notice}</p>
   </>;
 }
-function download(name: string, content: string) {
+export function download(name: string, content: string) {
   const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

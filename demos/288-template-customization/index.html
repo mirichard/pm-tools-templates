@@ -26,6 +26,17 @@
       .skip-link { position: absolute; left: -999px; top: -999px; background: #000; color: #fff; padding: 8px 12px; z-index: 1000; }
       .skip-link:focus { left: 8px; top: 8px; outline: 2px solid #fff; }
       :focus { outline: 2px solid #005fcc; outline-offset: 2px; }
+      .guided, .container > .notice { grid-column: 1 / -1; }
+      .steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 8px; counter-reset: step; }
+      .steps li { counter-increment: step; padding: 4px 10px; border: 1px solid #ccc; border-radius: 12px; }
+      .steps li::before { content: counter(step) ". "; }
+      .steps li.current { border: 2px solid #005fcc; font-weight: 700; }
+      .steps li.done { background: #e8f5e9; }
+      .notice { background: #fff8e1; border: 1px solid #e0c060; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+      label.inline { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+      label.inline input { width: auto; margin-top: 3px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      button:disabled { cursor: not-allowed; opacity: 0.6; }
       button { padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; background: #f7f7f7; cursor: pointer; }
     </style>
   </head>

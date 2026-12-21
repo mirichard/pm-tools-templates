@@ -477,6 +477,6 @@ Sprint Reports (Operational)
 **Related Templates:**
 - [UAT Plan Template (Traditional)](../../Traditional/Templates/uat_plan_template.md)
 - [UAT Feedback Canvas (Agile)](../../Agile/Tools/uat_feedback_canvas.md)
-- [Integrated Change Strategy](integrated_change_strategy_template.md)
+- [Integrated Change Strategy](../domains/delivery/templates/hybrid/Hybrid/Templates/integrated_change_strategy_template.md)
 - [UAT Governance Framework](uat_governance_framework_template.md)
 
