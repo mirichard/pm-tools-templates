@@ -1,3 +1,5 @@
+import { boundedRegexMatch } from './ConditionEvaluator.js';
+
 /**
  * Action Registry
  * Manages workflow action types and their handlers
@@ -243,7 +245,9 @@ export class ActionRegistry {
     const params = parameters || {};
 
     for (const paramDef of schema) {
-      const value = params[paramDef.name];
+      const value = Object.prototype.hasOwnProperty.call(params, paramDef.name)
+        ? params[paramDef.name]
+        : undefined;
 
       // Check required parameters
       if (paramDef.required && (value === undefined || value === null)) {
@@ -294,9 +298,15 @@ export class ActionRegistry {
 
       // Pattern validation for strings
       if (valueType === 'string' && paramDef.pattern) {
-        const regex = new RegExp(paramDef.pattern);
-        if (!regex.test(value)) {
-          errors.push(`Parameter ${paramDef.name} does not match required pattern`);
+        try {
+          const expression = paramDef.pattern;
+          const pattern = expression instanceof RegExp ? expression.source : expression;
+          const flags = expression instanceof RegExp ? expression.flags : '';
+          if (!boundedRegexMatch(value, pattern, flags)) {
+            errors.push(`Parameter ${paramDef.name} does not match required pattern`);
+          }
+        } catch {
+          errors.push(`Parameter ${paramDef.name} has an invalid or oversized pattern, or matching exceeded the execution limit`);
         }
       }
     }
