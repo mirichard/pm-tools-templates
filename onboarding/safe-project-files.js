@@ -32,7 +32,7 @@ function ensureDirectory(root, target, create = false) {
 }
 
 function simpleName(value) {
-    if (typeof value !== 'string' || !value.trim() || value === '.' || value === '..' || /[\\/\\\\\x00]/.test(value)) {
+    if (typeof value !== 'string' || !value.trim() || value === '.' || value === '..' || value.includes('/') || value.includes('\\') || value.includes('\0')) {
         throw new Error('A simple nonempty project filename is required');
     }
     return value;
@@ -40,18 +40,20 @@ function simpleName(value) {
 
 function readTemplate(root, relative) {
     if (typeof relative !== 'string' || path.isAbsolute(relative) || path.win32.isAbsolute(relative)
-        || relative.split(/[\\/\\\\]/).some(part => part === '..') || relative.includes('\0')) {
+        || relative.split(/[\/\\]/).some(part => part === '..') || relative.includes('\0')) {
         throw new Error('Unsafe template path');
     }
     const { absolute } = requireChild(root, path.resolve(root, relative));
     try {
         ensureDirectory(root, path.dirname(absolute));
-        const before = fs.lstatSync(absolute);
-        if (!before.isFile() || before.nlink !== 1 || fs.realpathSync(absolute) !== absolute) throw new Error('Unsafe template file');
+        // Open first without following leaf links; check the descriptor and current
+        // directory entry before reading, rather than trusting a check before open.
         const fd = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
         try {
             const opened = fs.fstatSync(fd);
-            if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== before.dev || opened.ino !== before.ino) {
+            const current = fs.lstatSync(absolute);
+            if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
+                || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(absolute) !== absolute) {
                 throw new Error('Unsafe opened template file');
             }
             ensureDirectory(root, path.dirname(absolute));
