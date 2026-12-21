@@ -3,14 +3,14 @@ import { evaluateConditionExpression } from './ConditionExpression.js';
 
 // Compile fixed code once. The pattern and input are primitive values, never
 // source code. V8's execution deadline interrupts catastrophic backtracking.
-const REGEX_MATCH = new Script('new RegExp(pattern).test(value)', { filename: 'condition-regex.vm' });
-function boundedRegexMatch(input, expression) {
+const REGEX_MATCH = new Script('new RegExp(pattern, flags).test(value)', { filename: 'condition-regex.vm' });
+export function boundedRegexMatch(input, expression, flags = '') {
   const value = String(input);
   const pattern = String(expression);
   if (value.length > 4096 || pattern.length > 512) {
     throw new Error('Condition regex exceeds the supported input size');
   }
-  return REGEX_MATCH.runInNewContext(Object.assign(Object.create(null), { pattern, value }), {
+  return REGEX_MATCH.runInNewContext(Object.assign(Object.create(null), { pattern, value, flags }), {
     timeout: 100,
     contextCodeGeneration: { strings: false, wasm: false }
   });
