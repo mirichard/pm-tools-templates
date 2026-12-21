@@ -19,8 +19,8 @@ Core commands
 Link validation
 - Lightweight, no-deps link checker:
   ./check_links_no_deps.py
-- Anchored link checker (respects allowlist in doc-sec-allowlist.txt):
-  python3 check_anchor_links.py
+- Read-only anchor suggestions (advisory):
+  python3 scripts/check_anchor_links.py --verbose
 - Full docs link check via GitHub Actions (local dry run):
   act -W .github/workflows/docs-link-check.yml  # optional, requires act
 
@@ -37,14 +37,14 @@ Metadata tools
   python3 add_metadata.py --path docs/templates --dry-run
 
 Examples
-- Validate anchors in docs/ and top-level README:
-  python3 check_anchor_links_filtered.py docs README.md
+- Validate rendered anchors and repository link destinations (whole repository; fails on new findings):
+  python3 scripts/check_anchor_links_filtered.py --base origin/main
 
 - Enrich templates with frontmatter metadata:
   python3 add_metadata.py --path docs/templates --apply
 
 - Run all maintenance scripts safely:
-  bash add_remaining_metadata.sh && bash fix_duplicate_metadata.sh && python3 check_anchor_links.py
+  bash add_remaining_metadata.sh && bash fix_duplicate_metadata.sh && python3 scripts/check_anchor_links_filtered.py --base origin/main
 
 Conventions
 - Do not commit secret values; scripts never print secrets

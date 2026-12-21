@@ -97,7 +97,7 @@ See the outgoing phase's "Phase Transition Criteria" checklist:
 
 Per #792 §4.1/§7.3, Concept is out of `project-lifecycle/`'s mandate. Design decision: the value stream map's Concept section will read:
 
-> **Concept** (pre-project ideation) is not covered by `project-lifecycle/`. If you haven't chosen a methodology or framed your idea yet, start with the [Methodology Selection Guide](../quick-start-kits/methodology-selection-guide.md), then return here at Initiation.
+> **Concept** (pre-project ideation) is not covered by `project-lifecycle/`. If you haven't chosen a methodology or framed your idea yet, start with the [Methodology Selection Guide](../../quick-start-kits/methodology-selection-guide.md), then return here at Initiation.
 
 This is a one-paragraph callout, not a new template — an accepted scope boundary, documented rather than silently skipped.
 
@@ -123,7 +123,7 @@ Per #792 §6, a short (~15-line) subsection in the value stream map, titled "Spo
 - Duplicate stakeholder registers re-created instead of updated
 - Over-approval chains at phase gates (more sign-offs than the transition criteria require)
 
-Closes with: *"For a full Lean waste-identification toolkit (8 wastes, current/future-state mapping, DMAIC), see [value-stream-analysis.md](../business-stakeholder-suite/financial-governance/value-stream-analysis.md)."*
+Closes with: *"For a full Lean waste-identification toolkit (8 wastes, current/future-state mapping, DMAIC), see [value-stream-analysis.md](../../business-stakeholder-suite/financial-governance/value-stream-analysis.md)."*
 
 ---
 

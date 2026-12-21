@@ -93,4 +93,4 @@
 - [📊 View Live Issues](https://github.com/mirichard/pm-tools-templates/issues)
 - [📈 Project Board](https://github.com/mirichard/pm-tools-templates/projects)
 - [📋 Milestones](https://github.com/mirichard/pm-tools-templates/milestones)
-- [🚨 Risk Register](docs/risk-management/risk-register.md)
+- [🚨 Risk Register](../docs/risk-management/risk-register.md)

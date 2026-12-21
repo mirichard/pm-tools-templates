@@ -8,7 +8,7 @@
 
 ## 🎯 Executive Summary
 
-**Triage Complete** - [View Full Report](docs/issue-triage-2025-08-05.md)
+**Triage Complete** - [View Full Report](issue-triage-2025-08-05.md)
 
 **Results:**
 - **Total Reviewed:** 96 issues

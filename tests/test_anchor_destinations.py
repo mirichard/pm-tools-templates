@@ -118,6 +118,57 @@ class RegressionGateTests(unittest.TestCase):
         self.git('add', 'ignored.md'); code, result = self.run_check(base=self.base)
         self.assertEqual(code, 1); self.assertEqual(result['regressions'][0]['path'], 'ignored.md')
 
+    def test_new_broken_links_fail_each_demonstrated_case(self):
+        (self.root / 'target.md').write_text('# Target\n\n## Step One\n')
+        self.git('add', 'target.md'); self.git('commit', '-qm', 'target')
+        base = self.git('rev-parse', 'HEAD').strip()
+        for href, kind in (('./missing.md', 'link-missing-target'), ('./missing-dir/', 'link-missing-target'),
+                           ('./target.md#does-not-exist', 'link-missing-fragment')):
+            with self.subTest(href=href):
+                self.file.write_text(GOOD + f'\n[link]({href})\n')
+                code, result = self.run_check(base=base)
+                self.assertEqual(code, 1)
+                self.assertEqual([(r['id'], r['kind']) for r in result['regressions']], [(href, kind)])
+        self.file.write_text(GOOD + '\n[link](./target.md#step-one)\n')
+        self.assertEqual(self.run_check(base=base)[0], 0)
+
+    def test_existing_broken_link_debt_passes_but_added_copy_fails(self):
+        (self.root / 'debt.md').write_text(BAD + '\n[old](gone.md)\n')
+        self.git('add', 'debt.md'); self.git('commit', '-qm', 'link debt')
+        base = self.git('rev-parse', 'HEAD').strip()
+        code, result = self.run_check(base=base)
+        self.assertEqual(code, 0); self.assertEqual(result['summary']['broken_links'], 1)
+        (self.root / 'debt.md').write_text(BAD + '\n[old](gone.md)\n[again](gone.md)\n')
+        self.assertEqual(self.run_check(base=base)[0], 1)
+
+    def test_link_health_counts_links_not_files(self):
+        (self.root / 'target.md').write_text('# Target\n')
+        (self.root / 'debt.md').write_text(BAD + '\n[ok](target.md) [gone](gone.md) [gone](gone.md) [x](#nowhere)\n'
+                                           '[web](https://example.com) [root](/abs)\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'links')
+        summary = self.run_check()[1]['summary']
+        self.assertEqual((summary['links_checked'], summary['broken_link_occurrences'], summary['broken_links']), (4, 3, 2))
+
+    def test_deleting_a_linked_target_fails_the_unchanged_source(self):
+        (self.root / 'target.md').write_text('# Target\n')
+        self.file.write_text(GOOD + '\n[link](target.md)\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'linked')
+        base = self.git('rev-parse', 'HEAD').strip()
+        self.git('rm', '-q', 'target.md')
+        code, result = self.run_check(base=base)
+        self.assertEqual(code, 1); self.assertEqual(result['regressions'][0]['path'], 'file with spaces.md')
+
+    def test_renamed_file_keeps_existing_link_debt(self):
+        (self.root / 'docs').mkdir()
+        (self.root / 'docs/a.md').write_text('# A\n\n[gone](missing.md)\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'debt in a')
+        base = self.git('rev-parse', 'HEAD').strip()
+        self.git('mv', 'docs/a.md', 'docs/b.md')
+        self.assertEqual(self.run_check(base=base)[0], 0)
+        (self.root / 'docs/b.md').write_text('# A\n\n[gone](missing.md)\n[new](also-missing.md)\n')
+        code, result = self.run_check(base=base)
+        self.assertEqual(code, 1); self.assertEqual(result['regressions'][0]['id'], 'also-missing.md')
+
     def test_strict_mode_and_audit_mode(self):
         self.assertEqual(self.run_check(strict=True)[0], 1)
         self.assertEqual(self.run_check()[0], 0)
@@ -126,6 +177,70 @@ class RegressionGateTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError): self.run_check(base='not-a-valid-ref')
         self.file.unlink()
         with self.assertRaises(OSError): self.run_check(base=self.base)
+
+class LinkDestinationTests(unittest.TestCase):
+    """#1472: rendered relative links must resolve to tracked files and fragments."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        subprocess.run(['git', '-C', str(self.root), 'init', '-q'], check=True)
+        (self.root / 'docs/sub').mkdir(parents=True)
+        (self.root / 'docs/target.md').write_text(
+            '# Target\n\n<a id="Step-One"></a>\n## Step One\n\n## 📋 Plan & Scope\n\n## Notes\n\n## Notes\n')
+        (self.root / 'docs/sub/file name.md').write_text('# Spaced\n')
+        (self.root / 'image.png').write_bytes(b'')
+        (self.root / 'guide.md').write_text('# Guide\n')
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        self.tree = CHECK.Tree(self.root)
+
+    def findings(self, markdown):
+        return dict(CHECK.link_findings('guide.md', CHECK.rendered(markdown), self.tree))
+
+    def test_resolvable_destinations_pass(self):
+        valid = ('# Guide\n\n[file](docs/target.md) [dir](docs/sub/) [dir2](./docs)\n'
+                 '[id](docs/target.md#step-one) [heading](docs/target.md#-plan--scope) [legacy](docs/target.md#plan-scope)\n'
+                 '[dup](docs/target.md#notes-1) [prefixed](docs/target.md#user-content-notes)\n'
+                 '[self](#guide) [encoded](docs/sub/file%20name.md) ![img](image.png)\n'
+                 '[web](https://example.com/x.md) [root](/pm-tools-templates/) [mail](mailto:a@b.c)\n'
+                 '[plain](docs/target.md?plain=1#L3)\n\n```md\n[fenced](missing.md)\n```\n'
+                 '<!-- [commented](missing.md) -->\n')
+        self.assertEqual(self.findings(valid), {})
+
+    def test_plain_view_only_exempts_actual_line_links(self):
+        hrefs = ['docs/target.md?plain=1#missing', 'docs/target.md?notplain=1#L3',
+                 'docs/target.md?plain=10#L3', 'docs/target.md?plain=1#L0']
+        markdown = ' '.join(f'[x]({href})' for href in hrefs)
+        self.assertEqual(self.findings(markdown),
+                         {(href, 'link-missing-fragment'): 1 for href in hrefs})
+        self.assertEqual(self.findings('[a](docs/target.md?plain=1#L3-L4) '
+                                       '[b](docs/target.md?plain=1#notes)'), {})
+
+    def test_demonstrated_false_negatives_are_detected(self):
+        found = self.findings('[a](./missing.md) [b](./missing-dir/) [c](docs/target.md#does-not-exist)\n')
+        self.assertEqual(found, {('./missing.md', 'link-missing-target'): 1,
+                                 ('./missing-dir/', 'link-missing-target'): 1,
+                                 ('docs/target.md#does-not-exist', 'link-missing-fragment'): 1})
+
+    def test_other_broken_destinations(self):
+        found = self.findings('[up](../outside.md) [self](#nowhere) ![img](missing.png) [case](Docs/target.md)\n')
+        self.assertEqual(found, {('../outside.md', 'link-outside-repository'): 1,
+                                 ('#nowhere', 'link-missing-fragment'): 1,
+                                 ('missing.png', 'link-missing-target'): 1,
+                                 ('Docs/target.md', 'link-missing-target'): 1})
+
+    def test_github_slug_keeps_spacing_and_ignores_image_alt(self):
+        (self.root / 'docs/target.md').write_text('# T\n\n## Step 1:  Setup\n\n## ![icon](i.png) Overview\n')
+        self.tree = CHECK.Tree(self.root)
+        self.assertEqual(self.findings('[a](docs/target.md#step-1--setup) [b](docs/target.md#-overview)\n'), {})
+
+    def test_malformed_url_is_a_finding_not_an_aborted_audit(self):
+        self.assertEqual(self.findings('<a href="https://[foo">x</a>\n'), {('https://[foo', 'link-malformed'): 1})
+
+    def test_untracked_target_is_not_a_valid_destination(self):
+        (self.root / 'local-only.md').write_text('# Local\n')
+        self.assertEqual(self.findings('[x](local-only.md)\n'), {('local-only.md', 'link-missing-target'): 1})
+
 
 class ReadOnlyMaintenanceTests(unittest.TestCase):
     def test_legacy_mutation_flags_reject_without_modifying_document(self):
