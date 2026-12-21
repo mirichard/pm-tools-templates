@@ -9,5 +9,3 @@ test('preview path boundary accepts only indexed repository paths', () => {
   assert.equal(resolvePreviewPath('docs/guide.md/../../package.json', allowed), null);
   assert.equal(resolvePreviewPath('/etc/passwd', allowed), null);
 });
-
-import './preview-file.test.js';
