@@ -170,6 +170,8 @@ export async function runOne({ runtime, model, example, systemPrompt, timeoutMs 
     '--no-show-timings',
     '--log-disable',
     '--simple-io',
+    // The prompt carries a JSON-encoded excerpt; llama.cpp would otherwise unescape \" and \\.
+    '--no-escape',
     '--single-turn',
     '--output-file', outputFile
   ];

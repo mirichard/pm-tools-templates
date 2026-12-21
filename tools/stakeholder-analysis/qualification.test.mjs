@@ -130,6 +130,30 @@ writeFileSync(target, 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
   }
 });
 
+test('passes JSON-escaped excerpts to the runtime literally so quotes keep the transcript boundary', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-escape-'));
+  const runtime = join(directory, 'emit');
+  const quoted = { ...example, excerpt: 'Ana said "ship it" and C:\\temp stays.' };
+  try {
+    // Mirrors llama.cpp: unless --no-escape is given, \" \\ \n etc. in the prompt are unescaped
+    // before the model sees them and before the transcript echoes the prompt.
+    const source = `#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+let prompt = readFileSync(args[args.indexOf('--file') + 1], 'utf8');
+if (!args.includes('--no-escape')) prompt = prompt.replace(/\\\\(["'\\\\nrt])/g, (_, c) => ({ n: '\\n', r: '\\r', t: '\\t' })[c] ?? c);
+writeFileSync(args[args.indexOf('--output-file') + 1], 'User:\\n' + prompt + '\\n\\nAssistant:\\n' +
+  JSON.stringify({ sentiment: 'positive', stance: 'support', quote: 'said "ship it"' }) + '\\n');
+`;
+    await writeFile(runtime, source, { mode: 0o700 });
+    const result = await runOne({ runtime, model: '/synthetic/model.gguf', example: quoted, systemPrompt: '' });
+    assert.equal(result.quote, 'said "ship it"');
+    assert.equal(Buffer.from(quoted.excerpt).subarray(result.startByte, result.endByte).toString(), 'said "ship it"');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('kills a timed-out inference process and reports failure', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'stakeholder-runtime-timeout-'));
   const runtime = join(directory, 'sleep');
