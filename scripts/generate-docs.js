@@ -1,10 +1,87 @@
 const fs = require('fs');
 const path = require('path');
+const { randomBytes } = require('crypto');
+
+function requireDirectory(directory) {
+  try { fs.mkdirSync(directory); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!fs.lstatSync(directory).isDirectory() || fs.realpathSync(directory) !== directory) {
+    throw new Error('Unsafe generated documentation directory');
+  }
+}
+
+function inspectOutput(file) {
+  try {
+    const st = fs.lstatSync(file);
+    if (!st.isFile() || st.nlink !== 1) throw new Error('Unsafe generated documentation output');
+    return st;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  }
+}
+
+function replaceGeneratedFile(directory, filename, content) {
+  if (fs.realpathSync(directory) !== directory) throw new Error('Unsafe generated documentation directory');
+  const target = path.join(directory, filename);
+  const previous = inspectOutput(target);
+  const temporary = path.join(directory, '.docs-' + randomBytes(16).toString('hex') + '.tmp');
+  let fd;
+  let created = false;
+  try {
+    fd = fs.openSync(temporary, 'wx', previous ? previous.mode & 0o777 : 0o644);
+    created = true;
+    fs.writeFileSync(fd, content, 'utf8');
+    fs.closeSync(fd);
+    fd = undefined;
+    const current = inspectOutput(target);
+    if (fs.realpathSync(directory) !== directory
+        || Boolean(previous) !== Boolean(current)
+        || (previous && (previous.dev !== current.dev || previous.ino !== current.ino))) {
+      throw new Error('Generated documentation target changed before replacement');
+    }
+    fs.renameSync(temporary, target);
+    created = false;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+    if (created) fs.unlinkSync(temporary);
+  }
+}
+
+function readCatalog(root) {
+  const filename = path.join(root, 'templates', 'templates.json');
+  const fd = fs.openSync(filename, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    const opened = fs.fstatSync(fd);
+    const current = fs.lstatSync(filename);
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
+        || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(filename) !== filename) {
+      throw new Error('Unsafe documentation catalog');
+    }
+    return JSON.parse(fs.readFileSync(fd, 'utf8'));
+  } finally { fs.closeSync(fd); }
+}
 
 function generateDocs() {
   console.log('🔄 Generating documentation site...');
   
-  const db = JSON.parse(fs.readFileSync('templates/templates.json', 'utf8'));
+  const root = fs.realpathSync(process.cwd());
+  const db = readCatalog(root);
+  const docs = path.join(root, 'docs');
+  const templateDocs = path.join(docs, 'templates');
+  const names = new Set();
+  const outputs = db.templates.map(template => {
+    const filename = path.basename(template.path);
+    if (path.extname(filename) !== '.md' || /[\\\u0000-\u001f]/.test(filename) || names.has(filename.toLowerCase())) {
+      throw new Error('Invalid or duplicate generated documentation filename');
+    }
+    names.add(filename.toLowerCase());
+    return { template, filename };
+  });
+  requireDirectory(docs);
+  requireDirectory(templateDocs);
+  inspectOutput(path.join(docs, 'index.md'));
+  for (const { filename } of outputs) inspectOutput(path.join(templateDocs, filename));
   
   // Generate main documentation page
   let mainPage = `# Project Management Templates Documentation
@@ -39,11 +116,11 @@ function generateDocs() {
     mainPage += `- **${tag}**: ${count} templates\n`;
   }
 
-  fs.writeFileSync('docs/index.md', mainPage);
+  replaceGeneratedFile(docs, 'index.md', mainPage);
   console.log('✅ Main documentation page generated');
 
   // Generate individual template documentation
-  db.templates.forEach(template => {
+  outputs.forEach(({ template, filename }) => {
     let templateDoc = `# ${template.title}
 
 ## 📄 Template Details
@@ -72,9 +149,7 @@ ${template.description}
 *This section will be populated by future feedback integration.*
 `;
     
-    const docPath = `docs/templates/${path.basename(template.path)}`;
-    fs.mkdirSync(path.dirname(docPath), { recursive: true });
-    fs.writeFileSync(docPath, templateDoc);
+    replaceGeneratedFile(templateDocs, filename, templateDoc);
   });
 
   console.log(`✅ Individual documentation generated for ${db.totalTemplates} templates`);

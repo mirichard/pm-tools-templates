@@ -77,7 +77,10 @@ jobs:
           done
 
       - name: 📊 Generate Report
+        env:
+          VALIDATION_SCOPE: ${{ github.event.inputs.validation_scope || 'templates-only' }}
         run: |
+          case "$VALIDATION_SCOPE" in templates-only|comprehensive) ;; *) echo "Invalid validation scope" >&2; exit 2 ;; esac
           echo "📊 Generating validation report..."
           
           # Create simple report
@@ -85,15 +88,11 @@ jobs:
           # Simple Template Validation Report
           
           **Generated:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-          **Scope:** ${{ github.event.inputs.validation_scope }}
-          
-          ## Summary
-          
           EOF
+          printf '**Scope:** %s\n\n## Summary\n\n' "$VALIDATION_SCOPE" >> validation-report.md
           
           template_count=$(find templates -name "*.md" 2>/dev/null | wc -l)
           echo "- Templates found: $template_count" >> validation-report.md
-          VALIDATION_SCOPE="${{ github.event.inputs.validation_scope }}"
           echo "- Validation scope: $VALIDATION_SCOPE" >> validation-report.md
           echo "- Status: ✅ Completed" >> validation-report.md
           

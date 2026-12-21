@@ -21,8 +21,10 @@
 // recorded status, not from this exit code alone, so a job-level
 // continue-on-error is never required here.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, realpathSync } from 'node:fs';
+import { join, resolve, relative, isAbsolute, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { commandPlan } from './lib/check-command-plan.mjs';
 import { evaluateCheckResult, isExpired, validateContract } from './lib/coverage-contract.mjs';
 import { readTail } from './lib/capture.mjs';
 
@@ -34,20 +36,20 @@ if (!appKey || !checkName) {
   process.exit(2);
 }
 
-const repoRoot = new URL('..', import.meta.url).pathname;
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const coverage = JSON.parse(readFileSync(join(repoRoot, '.github', 'ci-coverage.json'), 'utf8'));
 const contractProblems = validateContract(coverage);
 if (contractProblems.length) {
   console.error(`Invalid coverage contract: ${contractProblems.join('; ')}`);
   process.exit(2);
 }
-const app = coverage.apps[appKey];
-if (!app) {
+const app = Object.prototype.hasOwnProperty.call(coverage.apps, appKey) ? coverage.apps[appKey] : null;
+if (!app || !/^[a-z0-9][a-z0-9-]*$/.test(appKey)) {
   console.error(`Unknown app key: ${appKey}`);
   process.exit(2);
 }
-const check = app.checks[checkName];
-if (!check) {
+const check = Object.prototype.hasOwnProperty.call(app.checks, checkName) ? app.checks[checkName] : null;
+if (!check || !['lint','build','test','audit'].includes(checkName)) {
   console.error(`Unknown check "${checkName}" for app "${appKey}"`);
   process.exit(2);
 }
@@ -65,31 +67,54 @@ function record(status, extra = {}) {
 
 const today = process.env.CI_GATE_TODAY || new Date().toISOString().slice(0, 10);
 
-if (checkName === 'audit') {
-  // Not an npm script: delegates to the existing, already-tested audit
-  // helper, which itself reads the app's package-lock.json directly and
-  // does not require a prior `npm ci` to have succeeded.
-  check.command = `bash scripts/check-workflow-health.sh audit "${app.path}"`;
+let plan;
+let setupPlan;
+try {
+  // The audit path is one data argument, not interpolated into shell source.
+  plan = checkName === 'audit'
+    ? [['bash', 'scripts/check-workflow-health.sh', 'audit', app.path]]
+    : check.command ? commandPlan(check.command) : null;
+  setupPlan = check.setup ? commandPlan(check.setup) : null;
+} catch (error) {
+  console.error(error.message);
+  record('failed', { required: !!check.required, reason: 'unsupported CI command plan' });
+  process.exit(1);
 }
 
-if (!check.command) {
+if (!plan) {
   console.log(`[${appKey}/${checkName}] not_implemented${check.note ? `: ${check.note}` : ''}`);
   record('not_implemented', { required: !!check.required, note: check.note });
   process.exit(0);
 }
 
-const cwd = checkName === 'audit' ? repoRoot : join(repoRoot, app.path);
-if (!existsSync(cwd)) {
-  console.error(`[${appKey}/${checkName}] app path does not exist: ${app.path}`);
-  record('failed', { required: !!check.required, reason: 'app path missing on disk' });
+const appPath = resolve(repoRoot, app.path);
+const rootPath = realpathSync(repoRoot);
+function withinRoot(root, candidate) {
+  const rel = relative(root, candidate);
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+if (isAbsolute(app.path) || !withinRoot(resolve(repoRoot), appPath) || !existsSync(appPath) ||
+    !withinRoot(rootPath, realpathSync(appPath))) {
+  console.error(`[${appKey}/${checkName}] app path is missing or outside the repository`);
+  record('failed', { required: !!check.required, reason: 'unsafe or missing app path' });
   process.exit(1);
 }
+const cwd = checkName === 'audit' ? repoRoot : appPath;
 
-if (check.setup) {
+function runSequence(commands, options) {
+  let result;
+  for (const [executable, ...args] of commands) {
+    result = spawnSync(executable, args, options);
+    if (result.error || result.signal || result.status !== 0) break;
+  }
+  return result;
+}
+
+if (setupPlan) {
   // stdio: 'inherit' streams straight to this process's own stdout/stderr,
   // which GitHub Actions (or a local terminal) captures on its own - never
   // buffered into a JS string, so it was never subject to the F6 problem.
-  const setupResult = spawnSync(check.setup, { cwd, shell: true, stdio: 'inherit' });
+  const setupResult = runSequence(setupPlan, { cwd, stdio: 'inherit' });
   if (setupResult.error || setupResult.status !== 0) {
     console.error(`[${appKey}/${checkName}] setup command failed: ${check.setup}`);
     record('failed', { required: !!check.required, reason: 'setup command failed' });
@@ -100,9 +125,8 @@ if (check.setup) {
 const outFd = openSync(logFile, 'w');
 let spawnResult;
 try {
-  spawnResult = spawnSync(check.command, {
+  spawnResult = runSequence(plan, {
     cwd,
-    shell: true,
     stdio: ['ignore', outFd, outFd],
     env: { ...process.env, ...(check.env || {}) },
   });
