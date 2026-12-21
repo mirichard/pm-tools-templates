@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
-function readRepositoryFile(root, filePath) {
+export function readRepositoryFile(root, filePath) {
   if (typeof filePath !== 'string' || path.isAbsolute(filePath) || path.win32.isAbsolute(filePath)) {
     throw new Error('Template path escapes repository');
   }

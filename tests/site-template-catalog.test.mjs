@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContentRepairs, contentHashMatches } from '../scripts/lib/content-repairs.mjs';
 import { loadSiteTemplates } from '../scripts/lib/site-template-catalog.mjs';
+import './template-selector-security.test.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const inventory = JSON.parse(fs.readFileSync(new URL('../meta/migration-inventory.json', import.meta.url)));
