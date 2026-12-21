@@ -6,8 +6,14 @@ on:
   issue_comment:
     types: [created, edited, deleted]
 
+permissions:
+  contents: read
+
 jobs:
   sync-with-jira:
+    permissions:
+      contents: read
+      issues: read
     runs-on: ubuntu-latest
     
     steps:

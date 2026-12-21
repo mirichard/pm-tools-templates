@@ -83,6 +83,7 @@ export class ExecutionContext {
    */
   getNestedVariable(path) {
     const parts = path.split('.');
+    if (parts.some(part => ['__proto__', 'prototype', 'constructor'].includes(part))) return undefined;
     const rootVar = this.variables.get(parts[0]);
     
     if (rootVar === undefined) {
@@ -95,7 +96,7 @@ export class ExecutionContext {
         return undefined;
       }
       
-      if (typeof current === 'object') {
+      if (typeof current === 'object' && Object.hasOwn(current, parts[i])) {
         current = current[parts[i]];
       } else {
         return undefined;
@@ -126,15 +127,9 @@ export class ExecutionContext {
    * Get all variables as an object
    */
   getAllVariables() {
-    const result = {};
-    for (const [key, value] of this.variables.entries()) {
-      if (typeof value === 'function') {
-        result[key] = '<function>';
-      } else {
-        result[key] = value;
-      }
-    }
-    return result;
+    return Object.fromEntries(Array.from(this.variables, ([key, value]) => [
+      key, typeof value === 'function' ? '<function>' : value
+    ]));
   }
 
   /**

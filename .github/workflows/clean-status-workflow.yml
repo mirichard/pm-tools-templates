@@ -36,6 +36,9 @@ env:
   PROGRAM_DASHBOARD_URL: ${{ inputs.test_mode && format('https://github.com/{0}', github.repository) || secrets.PROGRAM_DASHBOARD_URL || 'https://company.sharepoint.com/program-dashboard' }}
   DETAILED_REPORTS_URL: ${{ inputs.test_mode && format('https://github.com/{0}/issues', github.repository) || secrets.DETAILED_REPORTS_URL || 'https://company.sharepoint.com/program-reports' }}
 
+permissions:
+  contents: read
+
 jobs:
   enhanced-clean-status:
     name: Enhanced Clean Status Report
