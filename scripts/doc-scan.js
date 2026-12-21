@@ -96,19 +96,16 @@ const TEST_IP_RANGES = [
 ];
 
 // Reports have fixed names and must not overwrite a linked file.
-function writeScanReport(file, report) {
-  const flags = fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0)
-    | (fs.constants.O_NONBLOCK || 0);
-  let fd;
-  try {
-    fd = fs.openSync(file, flags);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    fd = fs.openSync(file, flags | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
-  }
+function writeScanReport(reportType, report) {
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT |
+    (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
+  // Only these two fixed report names are supported; never accept an output pathname.
+  const sarif = reportType === 'sarif';
+  const fd = sarif ? fs.openSync('doc-scan.sarif', flags, 0o600)
+    : fs.openSync('scan-stats.json', flags, 0o600);
   try {
     const opened = fs.fstatSync(fd);
-    const current = fs.lstatSync(file);
+    const current = sarif ? fs.lstatSync('doc-scan.sarif') : fs.lstatSync('scan-stats.json');
     if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 ||
         opened.dev !== current.dev || opened.ino !== current.ino) {
       throw new Error('Unsafe opened scanner output');
@@ -424,7 +421,7 @@ class DocumentScanner {
       }]
     };
     
-    writeScanReport('doc-scan.sarif', JSON.stringify(sarif, null, 2));
+    writeScanReport('sarif', JSON.stringify(sarif, null, 2));
   }
 
   async scan() {
@@ -461,7 +458,7 @@ class DocumentScanner {
     }
     
     // Write stats
-    writeScanReport('scan-stats.json', JSON.stringify(this.stats, null, 2));
+    writeScanReport('stats', JSON.stringify(this.stats, null, 2));
     
     // Generate SARIF
     this.generateSARIF();

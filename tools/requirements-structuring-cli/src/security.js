@@ -1,3 +1,4 @@
+const fs = require('fs-extra');
 const nativeFs = require('fs');
 const path = require('path');
 
@@ -158,7 +159,7 @@ function buildContainedChildPath(rootDir, childName) {
     throw new Error(`Generated output path escapes the permitted directory: ${childName}`);
   }
 
-  const existingRoot = nativeFs.existsSync(resolvedRoot) ? nativeFs.realpathSync(resolvedRoot) : resolvedRoot;
+  const existingRoot = fs.existsSync(resolvedRoot) ? fs.realpathSync(resolvedRoot) : resolvedRoot;
   if (existingRoot !== resolvedRoot) {
     throw new Error('Generated output directory must not redirect through a link.');
   }

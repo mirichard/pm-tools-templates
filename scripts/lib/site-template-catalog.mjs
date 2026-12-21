@@ -29,7 +29,7 @@ export function inspectRepositoryFile(root, filePath) {
   return { absolute, stat: current };
 }
 
-export function readRepositoryFileSnapshot(root, filePath) {
+export function readRepositoryFileSnapshot(root, filePath, { maxBytes = Infinity } = {}) {
   const absolute = repositoryFilePath(root, filePath);
   const fd = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
@@ -39,7 +39,24 @@ export function readRepositoryFileSnapshot(root, filePath) {
         opened.dev !== current.dev || opened.ino !== current.ino) {
       throw new Error('Unsafe opened repository file');
     }
-    const text = fs.readFileSync(fd, 'utf8');
+    let text;
+    if (maxBytes !== Infinity) {
+      if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || opened.size > maxBytes) {
+        throw new Error('Repository resource exceeds size limit');
+      }
+      // Bound local HTTP reads, even if an opened file grows during the read.
+      const bytes = Buffer.alloc(opened.size + 1);
+      let length = 0;
+      while (length < bytes.length) {
+        const count = fs.readSync(fd, bytes, length, bytes.length - length, null);
+        if (!count) break;
+        length += count;
+      }
+      if (length !== opened.size) throw new Error('Repository file changed during read');
+      text = bytes.subarray(0, length).toString('utf8');
+    } else {
+      text = fs.readFileSync(fd, 'utf8');
+    }
     const after = fs.fstatSync(fd);
     const { stat: final } = inspectRepositoryFile(root, filePath);
     if (after.nlink !== 1 || after.dev !== final.dev || after.ino !== final.ino ||

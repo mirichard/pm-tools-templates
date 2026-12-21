@@ -243,3 +243,19 @@ test('static server refuses files with additional hard links and directory targe
         fs.rmSync(outside, { recursive: true, force: true });
     }
 });
+
+test('dashboard refuses an oversized local resource rather than reading it into a response', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-size-'));
+    fs.mkdirSync(path.join(root, 'public', 'metrics'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'public', 'metrics', 'curation-metrics.json'), Buffer.alloc(8 * 1024 * 1024 + 1));
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.json': 'application/json' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/metrics/curation-metrics.json');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body, 'Forbidden');
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});

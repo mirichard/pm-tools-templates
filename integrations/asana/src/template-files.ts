@@ -34,37 +34,26 @@ export function listTemplateFiles(directory: string): string[] {
     .map(entry => checkedName(entry.name));
 }
 
-// Read and create must use the same checked descriptor boundary. In
-// particular, never write the template contents through an unchecked path.
-function accessTemplateFile(
-  directory: string, name: string, json?: string
-): string {
+export function readTemplateFile(directory: string, name: string): string {
   const root = checkedDirectory(directory);
   const rootStat = fs.statSync(root);
   const file = path.join(root, checkedName(name));
-  const flags = json === undefined
-    ? fs.constants.O_RDONLY
-    : fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL;
-  const fd = fs.openSync(file, flags | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0), 0o644);
+  // Open without a separate leaf check, then verify that the descriptor
+  // refers to the current regular, unlinked entry in the same directory.
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
     const current = fs.lstatSync(file);
     const currentRoot = fs.statSync(checkedDirectory(directory));
     if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
-        current.nlink !== 1 || current.dev !== opened.dev || current.ino !== opened.ino ||
+        current.dev !== opened.dev || current.ino !== opened.ino ||
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    if (json === undefined) return fs.readFileSync(fd, 'utf8');
-    fs.writeFileSync(fd, json, 'utf8');
-    return file;
+    return fs.readFileSync(fd, 'utf8');
   } finally {
     fs.closeSync(fd);
   }
-}
-
-export function readTemplateFile(directory: string, name: string): string {
-  return accessTemplateFile(directory, name);
 }
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
@@ -76,7 +65,8 @@ export function writeNewTemplate(directory: string, id: string, json: string): s
     checkedDirectory(path.dirname(root));
     fs.mkdirSync(root);
   }
-  // Refuse existing entries. Check the identity of the newly opened file
-  // and its directory before writing any template content.
-  return accessTemplateFile(root, `${id}.json`, json);
+  const file = path.join(checkedDirectory(root), checkedName(`${id}.json`));
+  // Existing templates and links are never silently replaced.
+  fs.writeFileSync(file, json, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
+  return file;
 }

@@ -1,5 +1,5 @@
 const fs = require('fs');
-const path = require('path');
+const { readRepositoryFileSnapshot } = require('../scripts/lib/site-template-catalog.mjs');
 
 // Only resources consumed by the dashboard are HTTP-addressable.
 // Request text is a route key, not a filesystem path.
@@ -20,14 +20,9 @@ function respond(res, status, message) {
     res.end(message);
 }
 
-function sameFile(left, right) {
-    return left.isFile() && right.isFile() && left.nlink === 1 && right.nlink === 1 &&
-        left.dev === right.dev && left.ino === right.ino;
-}
-
 function createStaticRequestHandler({ repoRoot, mimeTypes }) {
     const root = fs.realpathSync(repoRoot);
-    return async (req, res) => {
+    return (req, res) => {
         let pathname;
         try {
             const raw = typeof req.url === 'string' ? req.url : '/';
@@ -50,35 +45,21 @@ function createStaticRequestHandler({ repoRoot, mimeTypes }) {
         }
 
         const [relative, type] = resource;
-        const file = path.resolve(root, relative);
-        let handle;
         try {
-            const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = fs.constants;
-            handle = await fs.promises.open(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
-            const opened = await handle.stat();
-            const current = await fs.promises.lstat(file);
-            if (!sameFile(opened, current) || await fs.promises.realpath(file) !== file) {
-                return respond(res, 403, 'Forbidden');
-            }
-            const content = await handle.readFile();
-            const final = await handle.stat();
-            if (!sameFile(opened, final) || !sameFile(final, await fs.promises.lstat(file)) ||
-                await fs.promises.realpath(file) !== file || final.size !== opened.size ||
-                final.mtimeMs !== opened.mtimeMs) {
-                return respond(res, 403, 'Forbidden');
-            }
+            // These fixed local dashboard assets use the same verified file boundary
+            // as the catalog. Limit each read to 8 MiB, including concurrent growth.
+            const { text } = readRepositoryFileSnapshot(root, relative, { maxBytes: 8 * 1024 * 1024 });
             res.writeHead(200, { 'Content-Type': mimeTypes[type] || 'application/octet-stream' });
-            res.end(content);
+            res.end(text);
         } catch (error) {
             if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
                 return respond(res, 404, 'File not found');
             }
-            if (error.code === 'ELOOP' || error.code === 'EACCES' || error.code === 'EPERM') {
+            if (error.code === 'ELOOP' || error.code === 'EACCES' || error.code === 'EPERM' ||
+                /^Unsafe repository file|^Unsafe opened repository file|^Repository (?:file changed|resource exceeds)/.test(error.message)) {
                 return respond(res, 403, 'Forbidden');
             }
             return respond(res, 500, 'Internal server error');
-        } finally {
-            if (handle) await handle.close();
         }
     };
 }

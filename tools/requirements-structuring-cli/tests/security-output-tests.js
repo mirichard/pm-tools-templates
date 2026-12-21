@@ -73,3 +73,38 @@ module.exports.push(['A missing generated directory beneath a symlink is not cre
   await assert.rejects(safeWriteText(path.join(nested, 'report.md'), 'unsafe', 'utf8', { rootDir: nested }));
   await assert.rejects(fs.stat(path.join(external, 'new-directory')), { code: 'ENOENT' });
 })]);
+
+const { writeSafe, readSafeIfExists } = require('../src/nfr-output');
+const nativeFs = require('node:fs');
+
+module.exports.push(
+  ['Generated NFR reads refuse hardlinked file contents', fixture(async (root, outside) => {
+    const file = path.join(root, 'generated.json');
+    await fs.link(outside, file);
+    await assert.rejects(readSafeIfExists(file), /Unsafe NFR output/);
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+  })],
+  ['Fresh NFR output checks link count before committing content', fixture(async (root) => {
+    const file = path.join(root, 'generated.json');
+    const alias = path.join(root, 'alias.txt');
+    const open = nativeFs.promises.open;
+    nativeFs.promises.open = async (name, ...args) => {
+      const handle = await open.call(nativeFs.promises, name, ...args);
+      if (name === file) await fs.link(file, alias);
+      return handle;
+    };
+    try {
+      await assert.rejects(writeSafe(file, 'synthetic content'), /Unsafe NFR output/);
+      assert.equal(await fs.readFile(alias, 'utf8'), '');
+    } finally { nativeFs.promises.open = open; }
+  })],
+  ['Regular NFR files support reads, exclusive writes and force replacement', fixture(async (root) => {
+    const file = path.join(root, 'generated.json');
+    assert.equal(await readSafeIfExists(file), null);
+    await writeSafe(file, 'original');
+    assert.equal(await readSafeIfExists(file), 'original');
+    await assert.rejects(writeSafe(file, 'unrequested'));
+    await writeSafe(file, 'updated', true);
+    assert.equal(await readSafeIfExists(file), 'updated');
+  })]
+);
