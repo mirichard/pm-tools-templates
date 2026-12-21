@@ -68,7 +68,7 @@ function tokenize(source) {
       i += value.length;
       continue;
     }
-    const symbol = /^(===|!==|==|!=|>=|<=|&&|\|\||[()\[\],!<>+*/%\-])/.exec(tail);
+    const symbol = /^(===|!==|==|!=|>=|<=|&&|\|\||[()[\],!<>+*/%-])/.exec(tail);
     if (!symbol) throw new Error('Unsupported expression token');
     add('symbol', symbol[0]);
     i += symbol[0].length;
