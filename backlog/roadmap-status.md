@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T16:19:19.132Z (UTC).
+Snapshot updated at: 2026-12-21T16:23:09.087Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `6775d2998b3bbfd3308f4831709884357a6975d0b8feb0f02a915f6b7e0011b1`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `6800bf16b50ae45a48278c621235beed9f8200016eaf76d130cf3311f993cc4a`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -28,14 +28,6 @@ Snapshot fingerprint: `6775d2998b3bbfd3308f4831709884357a6975d0b8feb0f02a915f6b7
 - #1669: expected exactly one type label
 - #1702: missing Outcome or Horizon
 - #1740: missing Outcome or Horizon
-- #1756: missing Outcome or Horizon
-- #1757: missing Outcome or Horizon
-- #1758: missing Outcome or Horizon
-- #1759: missing Outcome or Horizon
-- #1760: missing Outcome or Horizon
-- #1761: missing Outcome or Horizon
-- #1762: missing Outcome or Horizon
-- #1763: missing Outcome or Horizon
 
 ## Issue and Project values
 
@@ -134,11 +126,11 @@ Snapshot fingerprint: `6775d2998b3bbfd3308f4831709884357a6975d0b8feb0f02a915f6b7
 | [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
 | [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Closed (not_planned) | Standalone | — | — | Done |  | — | — |
 | [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) — EPIC: &#91;v2.6.0&#93; Analytics Project Starter Kit — release package | Open | Standalone | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) — EPIC: &#91;v2.6.0&#93; Analytics data quality readiness and AI-assisted assessment | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) — EPIC: &#91;v2.6.0&#93; Analytics delivery planning and documentation kit | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) — Story: &#91;v2.6.0&#93; Build editable analytics project plan and tailoring guidance | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759) — Story: &#91;v2.6.0&#93; Define analytics requirements and data design templates | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) — Story: &#91;v2.6.0&#93; Demonstrate analytics delivery journey and publish kit navigation | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) — Story: &#91;v2.6.0&#93; Produce evidence-linked data quality readiness report | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
-| [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | Standalone | — | — | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) — EPIC: &#91;v2.6.0&#93; Analytics data quality readiness and AI-assisted assessment | Open | [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) — EPIC: &#91;v2.6.0&#93; Analytics delivery planning and documentation kit | Open | [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) — Story: &#91;v2.6.0&#93; Build editable analytics project plan and tailoring guidance | Open | [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759) — Story: &#91;v2.6.0&#93; Define analytics requirements and data design templates | Open | [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) — Story: &#91;v2.6.0&#93; Demonstrate analytics delivery journey and publish kit navigation | Open | [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) — Story: &#91;v2.6.0&#93; Produce evidence-linked data quality readiness report | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
+| [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | In Progress |  | — | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
