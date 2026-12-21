@@ -11,13 +11,13 @@ export function templateIdFromName(name: string): string {
   return id;
 }
 
-function checkedDirectory(directory: string): { root: string; stat: fs.Stats } {
+function checkedDirectory(directory: string): string {
   const root = path.resolve(directory);
   const stat = fs.lstatSync(root);
   if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(root) !== root) {
     throw new Error('Unsafe template directory');
   }
-  return { root, stat };
+  return root;
 }
 
 function checkedName(name: string): string {
@@ -29,36 +29,42 @@ function checkedName(name: string): string {
 }
 
 export function listTemplateFiles(directory: string): string[] {
-  return fs.readdirSync(checkedDirectory(directory).root, { withFileTypes: true })
+  return fs.readdirSync(checkedDirectory(directory), { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
     .map(entry => checkedName(entry.name));
 }
 
 // Read and create must use the same checked descriptor boundary. In
 // particular, never write the template contents through an unchecked path.
-function withTemplateFile<T>(
-  directory: string, name: string, flags: number, use: (fd: number, file: string) => T
-): T {
-  const { root, stat: rootStat } = checkedDirectory(directory);
+function accessTemplateFile(
+  directory: string, name: string, json?: string
+): string {
+  const root = checkedDirectory(directory);
+  const rootStat = fs.statSync(root);
   const file = path.join(root, checkedName(name));
+  const flags = json === undefined
+    ? fs.constants.O_RDONLY
+    : fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL;
   const fd = fs.openSync(file, flags | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0), 0o644);
   try {
     const opened = fs.fstatSync(fd);
     const current = fs.lstatSync(file);
-    const { stat: currentRoot } = checkedDirectory(root);
+    const currentRoot = fs.statSync(checkedDirectory(directory));
     if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
-        current.dev !== opened.dev || current.ino !== opened.ino ||
+        current.nlink !== 1 || current.dev !== opened.dev || current.ino !== opened.ino ||
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    return use(fd, file);
+    if (json === undefined) return fs.readFileSync(fd, 'utf8');
+    fs.writeFileSync(fd, json, 'utf8');
+    return file;
   } finally {
     fs.closeSync(fd);
   }
 }
 
 export function readTemplateFile(directory: string, name: string): string {
-  return withTemplateFile(directory, name, fs.constants.O_RDONLY, fd => fs.readFileSync(fd, 'utf8'));
+  return accessTemplateFile(directory, name);
 }
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
@@ -72,8 +78,5 @@ export function writeNewTemplate(directory: string, id: string, json: string): s
   }
   // Refuse existing entries. Check the identity of the newly opened file
   // and its directory before writing any template content.
-  return withTemplateFile(root, `${id}.json`, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, (fd, file) => {
-    fs.writeFileSync(fd, json, 'utf8');
-    return file;
-  });
+  return accessTemplateFile(root, `${id}.json`, json);
 }

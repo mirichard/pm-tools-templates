@@ -64,14 +64,13 @@ export class FileTokenStore implements TokenStore {
     return JSON.parse(plaintext.toString('utf8')) as Token;
   }
 
-  private fileFor(key: string, staged = false) {
+  private fileFor(key: string) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(key)) {
       throw new Error('Invalid token-store key');
     }
     const root = resolve(this.baseDir);
     const keyDigest = createHash('sha256').update(key, 'utf8').digest('hex');
-    const name = staged ? `.token-${keyDigest}.tmp` : `${keyDigest}.json`;
-    const file = resolve(join(root, name));
+    const file = resolve(join(root, `${keyDigest}.json`));
     if (!file.startsWith(`${root}${sep}`)) throw new Error('Token path escapes store');
     return file;
   }
@@ -134,7 +133,7 @@ export class FileTokenStore implements TokenStore {
     const root = await this.checkedRoot(true);
     if (!root) throw new Error('Token-store directory unavailable');
     await this.checkFile(file);
-    const temporary = this.fileFor(randomBytes(16).toString('hex'), true);
+    const temporary = this.fileFor(randomBytes(16).toString('hex')) + '.tmp';
     const handle = await fs.open(temporary, 'wx', 0o600);
     try {
       try {

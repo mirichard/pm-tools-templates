@@ -72,10 +72,12 @@ function domainResolver(root) {
     const paths = [...new Set([item.path, item.canonical_path, ...(item.alternate_paths || [])].filter(Boolean))];
     for (const declared of paths) catalogPath(root, declared);
     const file = item.canonical_path || item.path;
-    inspectRepositoryFile(root, file);
     const matches = new Set(paths.filter(file => mappings.has(file)).map(file => mappings.get(file)));
     if (matches.size > 1) throw new Error(`Conflicting domain mappings for ${item.path}`);
-    if (matches.size === 1) return [...matches][0];
+    if (matches.size === 1) {
+      inspectRepositoryFile(root, file);
+      return [...matches][0];
+    }
 
     // Unmapped additions must explicitly declare a simple top-level domain scalar.
     const content = readCatalogFile(root, file).text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
