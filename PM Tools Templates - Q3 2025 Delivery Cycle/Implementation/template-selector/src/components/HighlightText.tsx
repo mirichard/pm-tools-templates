@@ -1,4 +1,5 @@
 import React from 'react';
+import { highlightLiteralParts } from './highlightLiteralParts';
 
 interface HighlightTextProps {
   text: string;
@@ -10,16 +11,13 @@ export const HighlightText: React.FC<HighlightTextProps> = ({ text, highlight })
     return <span>{text}</span>;
   }
 
-  const regex = new RegExp(`(${highlight})`, 'gi');
-  const parts = text.split(regex);
-
   return (
     <span>
-      {parts.map((part, i) => (
-        regex.test(part) ? (
-          <mark key={i} className="highlight">{part}</mark>
+      {highlightLiteralParts(text, highlight).map((part, i) => (
+        part.matched ? (
+          <mark key={i} className="highlight">{part.text}</mark>
         ) : (
-          <span key={i}>{part}</span>
+          <span key={i}>{part.text}</span>
         )
       ))}
     </span>

@@ -14,7 +14,11 @@ for (const script of ['backend/extract-metrics.js', 'examples/backend-services/e
         const copy = path.join(tmp, 'repo', script);
         const root = path.dirname(path.dirname(copy));
         fs.mkdirSync(path.dirname(copy), { recursive: true });
-        fs.copyFileSync(path.join(source, script), copy);
+        for (const entrypoint of ['backend/extract-metrics.js', 'examples/backend-services/extract-metrics.js']) {
+            const destination = path.join(tmp, 'repo', entrypoint);
+            fs.mkdirSync(path.dirname(destination), { recursive: true });
+            fs.copyFileSync(path.join(source, entrypoint), destination);
+        }
         const templates = path.join(root, 'Agile', 'Templates');
         fs.mkdirSync(templates, { recursive: true });
         fs.writeFileSync(path.join(templates, 'valid.md'), '# Valid title\n');
