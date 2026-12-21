@@ -15,7 +15,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } }
   ],
   webServer: {
-    command: `astro build --outDir .test-dist && node tests/serve-static.mjs .test-dist ${port}`,
+    // Deployment-equivalent artifact: Astro site plus the guided editor under customize/, as in build-deploy-site.yml.
+    command: `astro build --outDir .test-dist && npm --prefix ../../demos/288-template-customization run build:pages -- "$PWD/.test-dist/customize" && node tests/serve-static.mjs .test-dist ${port}`,
     port,
     timeout: 180_000,
     reuseExistingServer: !process.env.CI

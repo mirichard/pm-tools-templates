@@ -2,12 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SchemaForm } from './SchemaForm';
 import { MarkdownPreview } from './MarkdownPreview';
 import { TemplatePicker } from './TemplatePicker';
-import { Toolbar, Version } from './Toolbar';
+import { Toolbar, Version, download } from './Toolbar';
+import { GuidedJourney, HandoffNotice } from '../guided/GuidedJourney';
+import { parseHandoff } from '../guided/handoff';
 import { DiffView } from './DiffView';
 import { schemas, toMarkdown } from '../utils/templates';
 import { validateData } from '../utils/validation';
 
 export default function App() {
+  const [handoff] = useState(() => parseHandoff(window.location.search));
   const [template, setTemplate] = useState<keyof typeof schemas>('charter');
   const [drafts, setDrafts] = useState<Partial<Record<keyof typeof schemas, Record<string, unknown>>>>({});
   const [dirty, setDirty] = useState<Partial<Record<keyof typeof schemas, boolean>>>({});
@@ -38,8 +41,26 @@ export default function App() {
   const md = useMemo(() => toMarkdown(template, data), [template, data]);
   const exportedMarkdown = validation.valid ? md : `> DRAFT — required information is missing or invalid. Review before use.\n\n${md}`;
 
+  const charter = drafts.charter || {};
+  const charterValidation = validateData(schemas.charter, charter);
+  const charterMarkdown = charterValidation.valid ? toMarkdown('charter', charter)
+    : `> DRAFT — required information is missing or invalid. Review before use.\n\n${toMarkdown('charter', charter)}`;
+  const charterFieldTitles = Object.fromEntries(Object.entries(schemas.charter.properties).map(([key, def]) => [key, def.title]));
+
   return (
     <main className="container" id="main" tabIndex={-1}>
+      {handoff.status === 'valid' && (
+        <GuidedJourney
+          activeTemplate={template}
+          onReturnToCharter={() => { setTemplate('charter'); setShowDiff({}); }}
+          validation={charterValidation}
+          markdown={charterMarkdown}
+          requiredFields={schemas.charter.required}
+          fieldTitles={charterFieldTitles}
+          onDownload={() => download('charter.md', charterMarkdown)}
+        />
+      )}
+      {handoff.status === 'invalid' && <HandoffNotice reason={handoff.reason} />}
       <section className="panel" aria-labelledby="editor-h">
         <h2 id="editor-h">Template Editor <span className="badge">Completion: {completion}%</span></h2>
         <p>Choose a template, enter your project information, then review and download the generated Markdown document.</p>
