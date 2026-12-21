@@ -5,10 +5,10 @@ import AxeBuilder from '@axe-core/playwright';
 const HOME = '/pm-tools-templates/';
 const locked = JSON.parse(fs.readFileSync(new URL('./fixtures/search-locked-queries.json', import.meta.url), 'utf8'));
 const answerable: { query: string; primary: string }[] = locked.queries.filter((q: { primary: string | null }) => q.primary);
-// Proposed #1560 gates: warm p95 is approved (<500 ms); cold p95 is the proposed target recorded for owner review.
+// Warm p95 is the approved gate (<500 ms). Small cross-browser cold runs below are smoke checks; the separate Chromium Pixel 7 test enforces the approved #1560 cold profiles.
 const WARM_P95_MS = 500;
 const COLD_P95_MS = 1500;
-// Throttled cold profile (~Fast 3G: 150 ms RTT, 1.6 Mbps down) — proposed target. Chromium uses CDP network
+// Throttled cold smoke (~Fast 3G: 150 ms RTT, 1.6 Mbps down). Chromium uses CDP network
 // emulation; other engines delay each response by the same RTT plus its transfer time at 1.6 Mbps.
 const THROTTLED_COLD_MAX_MS = 3000;
 const THROTTLE = { latencyMs: 150, bytesPerSecond: 200_000 };
@@ -79,6 +79,63 @@ test('cold and warm input-to-results latency meet the performance gates', async 
   expect(result.warm.p95).toBeLessThan(WARM_P95_MS);
   expect(result.cold.p95).toBeLessThan(COLD_P95_MS);
   expect(result.throttledCold.max).toBeLessThan(THROTTLED_COLD_MAX_MS);
+});
+
+// Approved Dec 21: 20 fresh contexts per CPU / CPU+Fast 3G cold-index profile.
+// CDP CPU throttling is a supplemental mobile emulation, not a physical device.
+// Keep the earlier small cross-engine smoke; do not equate route-delay with CDP.
+test('approved Pixel 7 cold-index latency profiles meet #1560 thresholds', async ({ browser, browserName }, info) => {
+  test.skip(browserName !== 'chromium' || info.project.name !== 'mobile',
+    'Approved cold qualification is Chromium Pixel 7 emulation with CDP CPU/network throttling.');
+  test.setTimeout(240_000);
+  expect(answerable.length).toBeGreaterThanOrEqual(20);
+  const runProfile = async (network: boolean) => {
+    const samples: number[] = [];
+    for (const { query } of answerable.slice(0, 20)) {
+      const context = await browser.newContext({ ...info.project.use });
+      try {
+        const fresh = await context.newPage();
+        const cdp = await context.newCDPSession(fresh);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+        const indexRequests: string[] = [];
+        fresh.on('request', request => {
+          if (request.url().includes('/search-index/')) indexRequests.push(request.url());
+        });
+        await fresh.goto(HOME);
+        await fresh.waitForLoadState('networkidle');
+        const input = fresh.getByLabel(/Search templates and guides/);
+        await expect(input).toBeEditable();
+        expect(indexRequests).toEqual([]);
+        // Cold index, not page-navigation time: set transport before committed input.
+        if (network) await throttleNetwork(context, fresh, browserName);
+        const started = performance.now();
+        await input.fill(query);
+        await expect(status(fresh)).toContainText(`for “${query.trim()}”`);
+        await expect(fresh.getByRole('list', { name: 'Search results' }).getByRole('link').first()).toBeVisible();
+        samples.push(Math.ceil(performance.now() - started));
+        expect(indexRequests.some(url => new URL(url).pathname.endsWith('/meta.json'))).toBe(true);
+        expect(indexRequests.some(url => /\/p\d+\.json$/.test(new URL(url).pathname))).toBe(true);
+        await expect(fresh.locator('.search-error')).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    }
+    return { n: samples.length, p50: percentile(samples, 0.5), p95: percentile(samples, 0.95),
+      max: Math.max(...samples), samples };
+  };
+  const cpuCold = await runProfile(false);
+  const cpuFast3GCold = await runProfile(true);
+  const result = { project: info.project.name, browserVersion: browser.version(), cpuThrottle: 4,
+    network: { downloadBytesPerSecond: THROTTLE.bytesPerSecond, uploadBytesPerSecond: 93_750,
+      latencyMs: THROTTLE.latencyMs }, cpuCold, cpuFast3GCold };
+  console.log(`search-approved-cold-performance ${JSON.stringify(result)}`);
+  await info.attach('search-approved-cold-performance.json', { body: JSON.stringify(result, null, 2),
+    contentType: 'application/json' });
+  expect(cpuCold.n).toBe(20);
+  expect(cpuFast3GCold.n).toBe(20);
+  expect(cpuCold.p95).toBeLessThan(1000);
+  expect(cpuFast3GCold.p95).toBeLessThan(2500);
+  expect(cpuFast3GCold.max).toBeLessThan(3000);
 });
 
 test('index is fetched lazily in shards, never as a monolith', async ({ page }) => {
