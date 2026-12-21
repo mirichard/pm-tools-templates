@@ -207,6 +207,15 @@ class LinkDestinationTests(unittest.TestCase):
                  '<!-- [commented](missing.md) -->\n')
         self.assertEqual(self.findings(valid), {})
 
+    def test_plain_view_only_exempts_actual_line_links(self):
+        hrefs = ['docs/target.md?plain=1#missing', 'docs/target.md?notplain=1#L3',
+                 'docs/target.md?plain=10#L3', 'docs/target.md?plain=1#L0']
+        markdown = ' '.join(f'[x]({href})' for href in hrefs)
+        self.assertEqual(self.findings(markdown),
+                         {(href, 'link-missing-fragment'): 1 for href in hrefs})
+        self.assertEqual(self.findings('[a](docs/target.md?plain=1#L3-L4) '
+                                       '[b](docs/target.md?plain=1#notes)'), {})
+
     def test_demonstrated_false_negatives_are_detected(self):
         found = self.findings('[a](./missing.md) [b](./missing-dir/) [c](docs/target.md#does-not-exist)\n')
         self.assertEqual(found, {('./missing.md', 'link-missing-target'): 1,

@@ -22,7 +22,7 @@ import posixpath
 import re
 import subprocess
 import sys
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
@@ -274,8 +274,11 @@ def link_findings(path, doc, tree, totals=None):
                 findings[(href, "link-missing-target")] += 1
                 continue
         fragment = unquote(url.fragment).lower().removeprefix("user-content-")
+        # GitHub plain view supports line links; other fragments must resolve.
+        line_link = (parse_qs(url.query).get("plain") == ["1"]
+                     and re.fullmatch(r"L[1-9]\d*(?:-L[1-9]\d*)?", unquote(url.fragment)))
         if (fragment and target in tree.files and target.lower().endswith(".md")
-                and "plain=1" not in url.query and fragment not in tree.fragments(target)):
+                and not line_link and fragment not in tree.fragments(target)):
             findings[(href, "link-missing-fragment")] += 1
     return findings
 
