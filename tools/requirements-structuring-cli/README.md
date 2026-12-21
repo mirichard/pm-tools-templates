@@ -128,8 +128,10 @@ audit logs", "Deleting signed contracts is prohibited") and preservation duties
 Related rows flag possible duplicates or explicit disagreement, such as the same
 action required by one row and prohibited by another (including passive forms like
 "Signed contracts must not be deleted"); they are not merged or resolved
-automatically. Two opposing rows cannot both be approved unchanged: approve at most
-one, or use `edit-and-approve` to record the reconciled requirement. Conditions
+automatically. The effective approved wording is checked again during review and
+export: a no-op edit or an edited row that still contains a detectable opposition
+cannot both be approved. Approve at most one opposing row, or use
+`edit-and-approve` to state the reconciled requirement. Conditions
 stay with the proposed requirement. Unclear claims about what is required and
 unresolved references such as "It must…" need context, not inferred attribution.
 

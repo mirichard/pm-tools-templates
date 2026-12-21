@@ -205,15 +205,34 @@ function relate(candidates) {
   }
 }
 
-// Two unedited approvals of opposing requirements would export a contradiction.
+// Recheck the effective reviewed wording, not just the original candidate.
+// Otherwise an edit-and-approve decision can bypass the conflict guard even
+// when the replacement leaves the opposing proposition unchanged.
 function assertNoApprovedConflict(candidates, reviews) {
   const latest = new Map(reviews.flatMap(batch => batch.decisions.map(row => [row.id, row])));
-  const approved = [...candidates.values()].filter(item => latest.get(item.id)?.action === 'approve')
-    .map(item => ({ item, proposition: proposition(item) })).filter(row => row.proposition);
+  const approved = [...candidates.values()].flatMap(item => {
+    const decision = latest.get(item.id);
+    if (!decision || !['approve', 'edit-and-approve'].includes(decision.action)) return [];
+    const edited = decision.action === 'edit-and-approve';
+    const effective = edited ? { ...item, text: decision.replacement, label: classify(decision.replacement) } : item;
+    const effectiveProposition = proposition(effective);
+    const materiallyEdited = edited && !isDeepStrictEqual(proposition(item), effectiveProposition);
+    return effectiveProposition ? [{ item, edited: materiallyEdited, proposition: effectiveProposition }] : [];
+  });
   const byVerb = new Map();
   for (const row of approved) {
     const earlier = byVerb.get(row.proposition.verb) ?? [];
-    const other = earlier.find(candidate => opposed(row.proposition, candidate.proposition));
+    const other = earlier.find(candidate => {
+      if (!opposed(row.proposition, candidate.proposition)) return false;
+      if (!row.edited && !candidate.edited) return true;
+      // A reviewed narrower prohibition can coexist with a general positive
+      // requirement (e.g. store card numbers, but never store unencrypted
+      // card numbers). A same-scope or broader prohibition still conflicts.
+      const positive = row.proposition.polarity === 'for' ? row.proposition : candidate.proposition;
+      const negative = row.proposition.polarity === 'against' ? row.proposition : candidate.proposition;
+      return !(negative.object.size > positive.object.size &&
+        [...positive.object].every(word => negative.object.has(word)));
+    });
     if (other) {
       throw new Error(`Resolve the possible conflict between ${other.item.id} and ${row.item.id}: approve at most one, ` +
         'or use edit-and-approve to state the reconciled requirement.');

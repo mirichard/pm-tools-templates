@@ -187,6 +187,28 @@ module.exports = async runner => {
     const forged = { ...data, reviews: [forgedBatch], reviewDigest: digest([forgedBatch]) };
     assert.throws(() => exportReviewed(forged, source), /Resolve the possible conflict between FR-0001 and FR-0002/);
   });
+  await test('rechecks the actual edited wording at review and export and blocks unchanged or newly introduced conflicts', () => {
+    const source = Buffer.from('Retain approved invoices.\nNever retain approved invoices.\nShow the invoice summary.\n');
+    const data = prepare(source);
+    const first = review(data, source, batch(data, [{ ...approve('FR-0001'), note: 'Synthetic approval.' }]));
+    const edit = (id, replacement) => ({ id, action: 'edit-and-approve', flow: 'Basic Flow',
+      replacement, note: 'Synthetic reconciliation.' });
+    for (const replacement of ['Never retain approved invoices.', 'Do not retain approved invoices',
+      'Never retain invoices.']) {
+      assert.throws(() => review(first, source, batch(first, [edit('FR-0002', replacement)])), /Resolve the possible conflict/);
+    }
+    assert.throws(() => review(first, source, batch(first, [edit('FR-0003', 'Never retain approved invoices.')])),
+      /Resolve the possible conflict/);
+    const rejected = review(first, source, batch(first, [{ id: 'FR-0002', action: 'reject' }]));
+    const reconciled = review(rejected, source, batch(rejected, [edit('FR-0003', 'Never retain unapproved invoices.')]));
+    assert.equal(exportReviewed(reconciled, source).evidence.requirements.length, 2);
+    const { createHash } = require('node:crypto');
+    const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const forgedBatch = batch(first, [edit('FR-0002', 'Never retain approved invoices.')]);
+    const history = [...first.reviews, forgedBatch];
+    assert.throws(() => exportReviewed({ ...first, reviews: history, reviewDigest: digest(history) }, source),
+      /Resolve the possible conflict/);
+  });
   await test('only current approvals export; preserves explicit edits and exact source and refuses stale evidence', async () => {
     const data = prepare(bytes);
     const first = review(data, bytes, batch(data, [approve('FR-0001'),
