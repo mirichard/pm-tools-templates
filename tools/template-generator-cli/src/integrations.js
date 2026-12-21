@@ -3,6 +3,20 @@ const path = require('path');
 const chalk = require('chalk');
 const inquirer = require('inquirer');
 
+// User-entered text is data, not YAML, Actions expressions, or shell source.
+function singleLine(value) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ');
+}
+
+function workflowValue(value) {
+  return Buffer.from(singleLine(value), 'utf8').toString('base64');
+}
+
+function repositorySlug(value) {
+  return singleLine(value).toLowerCase().replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[._-]+|[._-]+$/g, '') || 'project';
+}
+
 class IntegrationManager {
   constructor() {
     this.supportedIntegrations = {
@@ -123,6 +137,10 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   agile-automation:
     runs-on: ubuntu-latest
@@ -149,10 +167,14 @@ jobs:
 
       - name: Velocity Tracking
         if: github.event_name == 'schedule'
+        env:
+          PROJECT_NAME_B64: "${workflowValue(assessment.projectName)}"
+          TEAM_SIZE_B64: "${workflowValue(assessment.teamSize)}"
+          COMPLEXITY_B64: "${workflowValue(assessment.complexity)}"
         run: |
-          echo "Sprint velocity tracking for ${assessment.projectName}"
-          echo "Team size: ${assessment.teamSize}"
-          echo "Complexity: ${assessment.complexity}"
+          printf 'Sprint velocity tracking for %s\\n' "$(printf '%s' "$PROJECT_NAME_B64" | base64 --decode)"
+          printf 'Team size: %s\\n' "$(printf '%s' "$TEAM_SIZE_B64" | base64 --decode)"
+          printf 'Complexity: %s\\n' "$(printf '%s' "$COMPLEXITY_B64" | base64 --decode)"
 `;
   }
 
@@ -165,6 +187,10 @@ on:
   milestone:
     types: [created, closed]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   traditional-pm:
@@ -195,10 +221,14 @@ jobs:
             }
 
       - name: Milestone Tracking
+        env:
+          PROJECT_NAME_B64: "${workflowValue(assessment.projectName)}"
+          DURATION_B64: "${workflowValue(assessment.duration)}"
+          INDUSTRY_B64: "${workflowValue(assessment.industry)}"
         run: |
-          echo "Milestone tracking for ${assessment.projectName}"
-          echo "Duration: ${assessment.duration}"
-          echo "Industry: ${assessment.industry}"
+          printf 'Milestone tracking for %s\\n' "$(printf '%s' "$PROJECT_NAME_B64" | base64 --decode)"
+          printf 'Duration: %s\\n' "$(printf '%s' "$DURATION_B64" | base64 --decode)"
+          printf 'Industry: %s\\n' "$(printf '%s' "$INDUSTRY_B64" | base64 --decode)"
 `;
   }
 
@@ -211,6 +241,10 @@ on:
   schedule:
     - cron: '0 9 * * 1,3,5' # Mon, Wed, Fri
   workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   hybrid-management:
@@ -248,14 +282,13 @@ jobs:
 
   generateBugReportTemplate(assessment) {
     return `name: 🐛 Bug Report
-description: Report a bug in ${assessment.projectName}
+description: ${JSON.stringify('Report a bug in ' + singleLine(assessment.projectName))}
 title: "[BUG] "
 labels: ["bug", "needs-triage"]
 body:
   - type: markdown
     attributes:
-      value: |
-        Thanks for taking the time to fill out this bug report for **${assessment.projectName}**!
+      value: ${JSON.stringify('Thanks for taking the time to fill out this bug report for **' + singleLine(assessment.projectName) + '**!')}
         
   - type: textarea
     id: what-happened
@@ -312,14 +345,13 @@ body:
 
   generateFeatureRequestTemplate(assessment) {
     return `name: 🚀 Feature Request
-description: Suggest a new feature for ${assessment.projectName}
+description: ${JSON.stringify('Suggest a new feature for ' + singleLine(assessment.projectName))}
 title: "[FEATURE] "
 labels: ["enhancement", "needs-review"]
 body:
   - type: markdown
     attributes:
-      value: |
-        Thanks for suggesting a feature for **${assessment.projectName}**!
+      value: ${JSON.stringify('Thanks for suggesting a feature for **' + singleLine(assessment.projectName) + '**!')}
         
   - type: textarea
     id: problem
@@ -371,7 +403,7 @@ body:
   generateGitHubSetupGuide(assessment, recommendation) {
     return `# GitHub Integration Setup Guide
 
-## Project: ${assessment.projectName}
+## Project: ${singleLine(assessment.projectName)}
 
 ### Overview
 This guide helps you set up GitHub integration for your ${recommendation.methodology} project.
@@ -380,8 +412,8 @@ This guide helps you set up GitHub integration for your ${recommendation.methodo
 
 1. **Create Repository**
    \`\`\`bash
-   gh repo create ${assessment.projectName.toLowerCase().replace(/\\s+/g, '-')} --public
-   cd ${assessment.projectName.toLowerCase().replace(/\\s+/g, '-')}
+   gh repo create --public '${repositorySlug(assessment.projectName)}'
+   cd -- '${repositorySlug(assessment.projectName)}'
    git init
    git add .
    git commit -m "Initial project setup"
@@ -510,7 +542,7 @@ For questions, refer to the main PM Tools Templates documentation.`;
   generateJiraSetupGuide(assessment, recommendation) {
     return `# Jira Integration Setup Guide
 
-## Project: ${assessment.projectName}
+## Project: ${singleLine(assessment.projectName)}
 
 ### Jira Project Configuration
 
@@ -546,7 +578,7 @@ For detailed setup instructions, see Jira documentation.`;
   generateAzureSetupGuide(assessment, recommendation) {
     return `# Azure DevOps Integration Setup Guide
 
-## Project: ${assessment.projectName}
+## Project: ${singleLine(assessment.projectName)}
 
 ### Azure DevOps Project Setup
 

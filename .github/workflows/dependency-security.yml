@@ -33,8 +33,15 @@ env:
   SCAN_BATCH_SIZE: 50
   PARALLEL_SCANS: 2
 
+permissions:
+  contents: read
+
 jobs:
   security-scan:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     name: 🔒 Security Analysis
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -94,9 +101,11 @@ jobs:
       - name: 🔍 Analyze Dependencies
         id: analyze
         if: steps.discover.outputs.found_dependencies == 'true'
+        env:
+          SCAN_SCOPE: ${{ github.event.inputs.scan_scope || 'all' }}
         run: |
           echo "🔍 Analyzing dependencies..."
-          SCAN_SCOPE="${{ github.event.inputs.scan_scope }}"
+          case "$SCAN_SCOPE" in all|javascript|python|ruby) ;; *) echo "Invalid scan scope" >&2; exit 2 ;; esac
 
           analyze_javascript() {
             if [ -f "./security-scan/package.json" ]; then
@@ -217,6 +226,8 @@ jobs:
       - name: 🚨 Create Security Alert
         if: steps.analyze.outputs.total_vulnerabilities > 0
         env:
+          SCAN_TYPE: ${{ github.event.inputs.scan_type || 'basic' }}
+          SCAN_SCOPE: ${{ github.event.inputs.scan_scope || 'all' }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TOTAL_VULNS=$(jq -r '.summary.total_vulnerabilities' security-report.json)
@@ -229,8 +240,8 @@ jobs:
 
             **Scan Details:**
             - Repository: ${{ github.repository }}
-            - Scan Type: ${{ github.event.inputs.scan_type }}
-            - Scan Scope: ${{ github.event.inputs.scan_scope }}
+            - Scan Type: $SCAN_TYPE
+            - Scan Scope: $SCAN_SCOPE
             - Time: $(date -u +'%Y-%m-%d %H:%M:%S UTC')
 
             ### 📊 Vulnerability Summary

@@ -36,6 +36,9 @@ env:
   PROGRAM_DASHBOARD_URL: ${{ inputs.test_mode && format('https://github.com/{0}', github.repository) || secrets.PROGRAM_DASHBOARD_URL || 'https://company.sharepoint.com/program-dashboard' }}
   DETAILED_REPORTS_URL: ${{ inputs.test_mode && format('https://github.com/{0}/issues', github.repository) || secrets.DETAILED_REPORTS_URL || 'https://company.sharepoint.com/program-reports' }}
 
+permissions:
+  contents: read
+
 jobs:
   enhanced-clean-status:
     name: Enhanced Clean Status Report
@@ -168,6 +171,8 @@ jobs:
 
       - name: Commit Status Report
         if: ${{ !inputs.test_mode }}
+        env:
+          REPORT_TYPE: $REPORT_TYPE
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "Clean Status Automation"
@@ -179,7 +184,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Generate ${{ github.event.inputs.report_type || 'weekly' }} status report - ${{ steps.metrics.outputs.completion_rate }}% complete"
+            git commit -m "Generate $REPORT_TYPE status report - ${{ steps.metrics.outputs.completion_rate }}% complete"
             git push
           fi
 

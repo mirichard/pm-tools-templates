@@ -39,6 +39,9 @@ env:
   MAIL_RECIPIENTS: project-team@example.com, stakeholders@example.com
   MAIL_FROM: project-status@example.com
 
+permissions:
+  contents: read
+
 jobs:
   status-reporting:
     # Run on schedule events and manual workflow_dispatch
@@ -88,6 +91,7 @@ jobs:
         id: commit
         if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false') }}
         env:
+          REPORT_TYPE: $REPORT_TYPE
           REPORT_BRANCH: status-report-${{ github.run_id }}
         run: |
           git config --local user.email "action@github.com"
@@ -103,7 +107,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "branch=$REPORT_BRANCH" >> "$GITHUB_OUTPUT"
-            git commit -m "📊 Generate ${{ github.event.inputs.report_type || 'weekly' }} status report - ${{ steps.metrics.outputs.completion_rate }}% issues closed"
+            git commit -m "📊 Generate $REPORT_TYPE status report - ${{ steps.metrics.outputs.completion_rate }}% issues closed"
             git push --force origin "HEAD:refs/heads/$REPORT_BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -178,6 +182,10 @@ jobs:
           echo "Recent Completions: ${{ steps.metrics.outputs.recent_closed }}"
 
   monday-email:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     name: 📧 Generate Email Content (Test)
     needs: status-reporting
     # Run on schedule events and manual workflow_dispatch (when status-reporting succeeds)

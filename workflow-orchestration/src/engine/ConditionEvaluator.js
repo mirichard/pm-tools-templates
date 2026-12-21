@@ -1,3 +1,21 @@
+import { Script } from 'node:vm';
+import { evaluateConditionExpression } from './ConditionExpression.js';
+
+// Compile fixed code once. The pattern and input are primitive values, never
+// source code. V8's execution deadline interrupts catastrophic backtracking.
+const REGEX_MATCH = new Script('new RegExp(pattern).test(value)', { filename: 'condition-regex.vm' });
+function boundedRegexMatch(input, expression) {
+  const value = String(input);
+  const pattern = String(expression);
+  if (value.length > 4096 || pattern.length > 512) {
+    throw new Error('Condition regex exceeds the supported input size');
+  }
+  return REGEX_MATCH.runInNewContext(Object.assign(Object.create(null), { pattern, value }), {
+    timeout: 100,
+    contextCodeGeneration: { strings: false, wasm: false }
+  });
+}
+
 /**
  * Condition Evaluator
  * Evaluates conditional expressions in workflow steps
@@ -6,7 +24,7 @@
 export class ConditionEvaluator {
   constructor() {
     // Supported operators
-    this.operators = {
+    this.operators = Object.assign(Object.create(null), {
       // Comparison operators
       '==': (a, b) => a == b,
       '===': (a, b) => a === b,
@@ -26,7 +44,7 @@ export class ConditionEvaluator {
       'contains': (a, b) => String(a).includes(String(b)),
       'startsWith': (a, b) => String(a).startsWith(String(b)),
       'endsWith': (a, b) => String(a).endsWith(String(b)),
-      'matches': (a, b) => new RegExp(b).test(String(a)),
+      'matches': boundedRegexMatch,
       
       // Array operators
       'in': (a, b) => Array.isArray(b) ? b.includes(a) : false,
@@ -42,10 +60,10 @@ export class ConditionEvaluator {
       'isBoolean': (a) => typeof a === 'boolean',
       'isArray': (a) => Array.isArray(a),
       'isObject': (a) => typeof a === 'object' && a !== null && !Array.isArray(a)
-    };
+    });
 
     // Built-in functions
-    this.functions = {
+    this.functions = Object.assign(Object.create(null), {
       // Math functions
       'abs': Math.abs,
       'ceil': Math.ceil,
@@ -67,7 +85,7 @@ export class ConditionEvaluator {
       // Utility functions
       'isEmpty': (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0),
       'isNotEmpty': (v) => !this.functions.isEmpty(v)
-    };
+    });
   }
 
   /**
@@ -99,15 +117,8 @@ export class ConditionEvaluator {
    * Evaluate string-based expressions
    */
   evaluateStringExpression(expression, context) {
-    // Interpolate variables in the expression
-    const interpolated = this.interpolateVariables(expression, context);
-    
-    // Handle simple boolean values
-    if (interpolated === 'true') return true;
-    if (interpolated === 'false') return false;
-    
-    // Try to parse and evaluate as JavaScript expression
-    return this.evaluateJavaScriptExpression(interpolated, context);
+    // Parse variable references as values, not interpolated executable source.
+    return this.evaluateJavaScriptExpression(expression, context);
   }
 
   /**
@@ -147,7 +158,7 @@ export class ConditionEvaluator {
   evaluateOperatorExpression(condition, context) {
     const { operator, left, right } = condition;
     
-    if (!this.operators[operator]) {
+    if (!Object.hasOwn(this.operators, operator) || typeof this.operators[operator] !== 'function') {
       throw new Error(`Unknown operator: ${operator}`);
     }
 
@@ -241,56 +252,14 @@ export class ConditionEvaluator {
   }
 
   /**
-   * Evaluate JavaScript expressions safely
+   * Evaluate the supported expression grammar without executing JavaScript.
    */
   evaluateJavaScriptExpression(expression, context) {
     try {
-      // Create a safe evaluation context
-      const safeContext = this.createSafeContext(context);
-      
-      // Use Function constructor for safer evaluation than eval
-      const func = new Function(...Object.keys(safeContext), `return (${expression})`);
-      return func(...Object.values(safeContext));
-      
+      return evaluateConditionExpression(expression, context, this.operators, this.functions);
     } catch (error) {
-      throw new Error(`Invalid expression: ${expression}`, { cause: error });
+      throw new Error('Invalid or unsupported condition expression', { cause: error });
     }
-  }
-
-  /**
-   * Create a safe context for expression evaluation
-   */
-  createSafeContext(context) {
-    const safeContext = Object.create(null);
-    
-    // Add context variables
-    for (const [key, value] of context.variables.entries()) {
-      // Skip dangerous keys and function variables for safety
-      if (key !== '__proto__' && key !== 'constructor' && key !== 'prototype' && typeof value !== 'function') {
-        safeContext[key] = value;
-      }
-    }
-    
-    // Add built-in functions
-    for (const [name, func] of Object.entries(this.functions)) {
-      if (name !== '__proto__' && name !== 'constructor' && name !== 'prototype') {
-        safeContext[name] = func;
-      }
-    }
-    
-    // Add safe Math operations
-    safeContext.Math = {
-      abs: Math.abs,
-      ceil: Math.ceil,
-      floor: Math.floor,
-      round: Math.round,
-      max: Math.max,
-      min: Math.min,
-      pow: Math.pow,
-      sqrt: Math.sqrt
-    };
-    
-    return safeContext;
   }
 
   /**
@@ -299,7 +268,7 @@ export class ConditionEvaluator {
   evaluateFunction(funcDef, context) {
     const { function: funcName, arguments: args = [] } = funcDef;
     
-    if (!this.functions[funcName]) {
+    if (!Object.hasOwn(this.functions, funcName) || typeof this.functions[funcName] !== 'function') {
       throw new Error(`Unknown function: ${funcName}`);
     }
     
@@ -313,6 +282,9 @@ export class ConditionEvaluator {
    * Register a custom operator
    */
   registerOperator(name, implementation) {
+    if (typeof name !== 'string' || !name || ['__proto__', 'prototype', 'constructor'].includes(name)) {
+      throw new Error('Prohibited registration name');
+    }
     if (typeof implementation !== 'function') {
       throw new Error('Operator implementation must be a function');
     }
@@ -324,6 +296,9 @@ export class ConditionEvaluator {
    * Register a custom function
    */
   registerFunction(name, implementation) {
+    if (typeof name !== 'string' || !name || ['__proto__', 'prototype', 'constructor'].includes(name)) {
+      throw new Error('Prohibited registration name');
+    }
     if (typeof implementation !== 'function') {
       throw new Error('Function implementation must be a function');
     }
@@ -378,7 +353,7 @@ export class ConditionEvaluator {
     
     
     if (condition.operator) {
-      if (!this.operators[condition.operator]) {
+      if (!Object.hasOwn(this.operators, condition.operator)) {
         errors.push(`${path}: Unknown operator '${condition.operator}'`);
       }
       

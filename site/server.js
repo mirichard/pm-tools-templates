@@ -6,8 +6,8 @@ import morgan from 'morgan';
 import { etag } from 'etag';
 import { fileURLToPath } from 'url';
 import { marked } from 'marked';
-import hljs from 'highlight.js';
 import rateLimit from 'express-rate-limit';
+import { readPreviewFile } from './preview-file.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app = express();
@@ -23,15 +23,6 @@ const previewLimiter = rateLimit({
   standardHeaders: true, // Return rate limit info in the RateLimit-* headers
   legacyHeaders: false, // Disable the X-RateLimit-* headers
 });
-// Configure marked
-marked.setOptions({
-  highlight(code, lang) {
-    if (lang && hljs.getLanguage(lang)) {
-      return hljs.highlight(code, { language: lang }).value;
-    }
-    return hljs.highlightAuto(code).value;
-  },
-});
 
 // Root of templates is repo root
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -45,7 +36,7 @@ function listMarkdownFiles() {
   const results = [];
   for (const ar of allowedRoots) {
     const root = path.join(REPO_ROOT, ar);
-    if (!fs.existsSync(root)) continue;
+    if (!fs.existsSync(root) || fs.lstatSync(root).isSymbolicLink()) continue;
     const stack = [root];
     while (stack.length) {
       const d = stack.pop();
@@ -68,16 +59,9 @@ export function resolvePreviewPath(rel, indexedFiles = listMarkdownFiles()) {
   return path.resolve(REPO_ROOT, rel);
 }
 
-function getFileETag(absPath) {
-  try {
-    const stat = fs.statSync(absPath);
-    // Include size+mtime for weak validation, plus hash for strong changes
-    const content = fs.readFileSync(absPath);
-    const hash = crypto.createHash('sha1').update(content).digest('hex');
-    return etag(`${stat.size}-${stat.mtimeMs}-${hash}`);
-  } catch (e) {
-    return null;
-  }
+function getFileETag({ content, stat }) {
+  const hash = crypto.createHash('sha1').update(content).digest('hex');
+  return etag(`${stat.size}-${stat.mtimeMs}-${hash}`);
 }
 
 app.get('/api/index', (req, res) => {
@@ -90,16 +74,17 @@ app.get('/api/preview', previewLimiter, (req, res) => {
   if (!rel || typeof rel !== 'string') return res.status(400).json({ error: 'path required' });
   const abs = resolvePreviewPath(rel);
   if (!abs) return res.status(400).json({ error: 'invalid path' });
-  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return res.status(404).json({ error: 'not found' });
-  const et = getFileETag(abs);
+  const snapshot = readPreviewFile(abs, REPO_ROOT);
+  if (!snapshot) return res.status(404).json({ error: 'not found' });
+  const et = getFileETag(snapshot);
   if (et && req.headers['if-none-match'] === et) {
     res.status(304).end();
     return;
   }
-  const raw = fs.readFileSync(abs, 'utf-8');
-  const html = marked.parse(raw);
+  const raw = snapshot.content.toString('utf8');
+  const tokens = marked.lexer(raw);
   res.setHeader('ETag', et || '');
-  res.json({ path: rel, html });
+  res.json({ path: rel, tokens });
 });
 
 // Simple opt-in telemetry (privacy-first)
