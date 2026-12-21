@@ -2,17 +2,65 @@
 // Export primary domains without inferring classification from directory names.
 const fs = require('node:fs');
 const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const {
+  repositoryFilePath: catalogPath, inspectRepositoryFile,
+  readRepositoryFileSnapshot: readCatalogFile
+} = require('./lib/site-template-catalog.mjs');
+
+function sameFile(first, second) {
+  return first.dev === second.dev && first.ino === second.ino;
+}
+
+// The only writable target is the fixed catalog. Staged replacement avoids
+// truncating a linked or redirected inode; the snapshot must still match.
+function replaceCatalog(root, snapshot, text) {
+  const target = catalogPath(root, 'templates/templates.json');
+  if (target !== snapshot.file) throw new Error('Unexpected catalog target');
+  const directory = path.dirname(target);
+  const parent = fs.lstatSync(directory);
+  if (!parent.isDirectory() || fs.realpathSync(directory) !== directory) throw new Error('Unsafe catalog directory');
+  function checkTarget() {
+    const dir = fs.lstatSync(directory);
+    const { stat: current } = inspectRepositoryFile(root, 'templates/templates.json');
+    if (!dir.isDirectory() || fs.realpathSync(directory) !== directory || !sameFile(parent, dir)
+        || !sameFile(snapshot.stat, current) || snapshot.stat.size !== current.size
+        || snapshot.stat.mtimeMs !== current.mtimeMs) throw new Error('Catalog changed before replacement');
+  }
+  checkTarget();
+  const temporary = path.join(directory, '.catalog-' + randomBytes(16).toString('hex') + '.tmp');
+  let fd;
+  let staged = false;
+  try {
+    fd = fs.openSync(temporary, 'wx', snapshot.stat.mode & 0o777);
+    staged = true;
+    fs.writeFileSync(fd, text, 'utf8');
+    fs.closeSync(fd);
+    fd = undefined;
+    checkTarget();
+    fs.renameSync(temporary, target);
+    staged = false;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+    if (staged && fs.realpathSync(directory) === directory && sameFile(parent, fs.lstatSync(directory))) {
+      fs.unlinkSync(temporary);
+    }
+  }
+}
 
 const DOMAINS = new Set(['Stakeholder', 'Team', 'Delivery', 'Planning', 'Uncertainty', 'Measurement']);
 
 function domainResolver(root) {
-  const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  root = fs.realpathSync(root);
+  const read = file => JSON.parse(readCatalogFile(root, file).text);
   const mappings = new Map();
   for (const item of read('meta/domain-mapping.json').mappings) {
+    catalogPath(root, item.path);
     if (mappings.has(item.path)) throw new Error(`Duplicate domain mapping: ${item.path}`);
     mappings.set(item.path, item.domain.primary);
   }
   for (const item of read('meta/domain-review-decisions.json').decisions) {
+    catalogPath(root, item.path);
     mappings.set(item.path, item.primary);
   }
   for (const [file, domain] of mappings) {
@@ -20,18 +68,17 @@ function domainResolver(root) {
   }
 
   return item => {
+    if (item.alternate_paths !== undefined && !Array.isArray(item.alternate_paths)) throw new Error('Invalid alternate paths');
     const paths = [...new Set([item.path, item.canonical_path, ...(item.alternate_paths || [])].filter(Boolean))];
+    for (const declared of paths) catalogPath(root, declared);
+    const file = item.canonical_path || item.path;
+    inspectRepositoryFile(root, file);
     const matches = new Set(paths.filter(file => mappings.has(file)).map(file => mappings.get(file)));
     if (matches.size > 1) throw new Error(`Conflicting domain mappings for ${item.path}`);
     if (matches.size === 1) return [...matches][0];
 
     // Unmapped additions must explicitly declare a simple top-level domain scalar.
-    const file = item.canonical_path || item.path;
-    if (typeof file !== 'string') throw new Error('Catalog entry has no path');
-    const absolute = path.resolve(root, file);
-    const relative = path.relative(root, absolute);
-    if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error(`Path escapes repository: ${file}`);
-    const content = fs.readFileSync(absolute, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    const content = readCatalogFile(root, file).text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
     const frontmatter = content.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
     const declarations = frontmatter ? frontmatter[1].split('\n').filter(line => /^domain\s*:/.test(line)) : [];
     const match = declarations.length === 1 && declarations[0].match(/^domain\s*:\s*(?:"([A-Za-z]+)"|'([A-Za-z]+)'|([A-Za-z]+))\s*(?:#.*)?$/);
@@ -42,8 +89,9 @@ function domainResolver(root) {
 }
 
 function sync(root, check = false) {
-  const file = path.join(root, 'templates/templates.json');
-  const original = fs.readFileSync(file, 'utf8');
+  root = fs.realpathSync(root);
+  const snapshot = readCatalogFile(root, 'templates/templates.json');
+  const original = snapshot.text;
   const catalog = JSON.parse(original);
   const entries = Array.isArray(catalog) ? catalog : catalog.templates;
   if (!Array.isArray(entries)) throw new Error('Catalog must contain a templates array');
@@ -57,7 +105,7 @@ function sync(root, check = false) {
     }
   }
   if (check && changed) throw new Error(`${changed} missing or stale catalog domains; run node scripts/sync-catalog-domains.js`);
-  if (!check && changed) fs.writeFileSync(file, JSON.stringify(catalog, null, 2) + (original.endsWith('\n') ? '\n' : ''));
+  if (!check && changed) replaceCatalog(root, snapshot, JSON.stringify(catalog, null, 2) + (original.endsWith('\n') ? '\n' : ''));
   return { total: entries.length, changed };
 }
 

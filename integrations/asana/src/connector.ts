@@ -321,7 +321,7 @@ export class AsanaConnector extends EventEmitter {
           is_important: field.required
         });
       } catch (error) {
-        console.warn(`Failed to set up custom field ${field.name}:`, error);
+        console.warn('Failed to set up custom field %s:', field.name, error);
       }
     }
   }
@@ -416,7 +416,7 @@ export class AsanaConnector extends EventEmitter {
           }
         }
       } catch (error) {
-        console.error(`Failed to create task ${templateTask.name}:`, error);
+        console.error('Failed to create task %s:', templateTask.name, error);
       }
     }
 

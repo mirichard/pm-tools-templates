@@ -19,19 +19,19 @@ const path = require('path');
 const STRICT = process.argv.includes('--strict');
 const root = fs.realpathSync(process.cwd());
 
-function loadJson(file) {
+function loadCatalog() {
   try {
     if (!safeFile('templates/templates.json')) throw new Error('Unsafe catalog');
-    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     try {
       const opened = fs.fstatSync(fd);
-      const current = fs.lstatSync(file);
+      const current = fs.lstatSync('templates/templates.json');
       if (!safeFile('templates/templates.json') || !opened.isFile() || opened.nlink !== 1
           || opened.dev !== current.dev || opened.ino !== current.ino) throw new Error('Unsafe opened catalog');
       return JSON.parse(fs.readFileSync(fd, 'utf8'));
     } finally { fs.closeSync(fd); }
   } catch (e) {
-    console.error(`Failed to read ${file}:`, e.message);
+    console.error('Failed to read templates/templates.json:', e.message);
     process.exit(1);
   }
 }
@@ -52,12 +52,7 @@ function fileStatus(relative) {
 function safeFile(relative) { return fileStatus(relative) === 'safe'; }
 
 function main() {
-  const jsonPath = path.join(root, 'templates/templates.json');
-  if (!safeFile('templates/templates.json')) {
-    console.error('templates/templates.json not found');
-    process.exit(1);
-  }
-  const db = loadJson(jsonPath);
+  const db = loadCatalog();
   const list = Array.isArray(db) ? db : (db.templates || []);
   const errors = [];
   const warnings = [];

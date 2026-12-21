@@ -2,10 +2,20 @@ const fs = require('fs');
 const path = require('path');
 const { randomBytes } = require('crypto');
 
-function requireDirectory(directory) {
-  try { fs.mkdirSync(directory); }
+// The generator has exactly two output directories. Create and verify
+// their fixed repository-relative paths in order, before any generated file
+// is touched. A linked parent must never be used to create the child.
+function requireOutputDirectories(docs, templateDocs) {
+  try { fs.mkdirSync('docs'); }
   catch (error) { if (error.code !== 'EEXIST') throw error; }
-  if (!fs.lstatSync(directory).isDirectory() || fs.realpathSync(directory) !== directory) {
+  if (!fs.lstatSync('docs').isDirectory() ||
+      fs.realpathSync('docs') !== docs) {
+    throw new Error('Unsafe generated documentation directory');
+  }
+  try { fs.mkdirSync('docs/templates'); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!fs.lstatSync('docs/templates').isDirectory() ||
+      fs.realpathSync('docs/templates') !== templateDocs) {
     throw new Error('Unsafe generated documentation directory');
   }
 }
@@ -50,12 +60,12 @@ function replaceGeneratedFile(directory, filename, content) {
 
 function readCatalog(root) {
   const filename = path.join(root, 'templates', 'templates.json');
-  const fd = fs.openSync(filename, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
-    const current = fs.lstatSync(filename);
+    const current = fs.lstatSync('templates/templates.json');
     if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
-        || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(filename) !== filename) {
+        || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync('templates/templates.json') !== filename) {
       throw new Error('Unsafe documentation catalog');
     }
     return JSON.parse(fs.readFileSync(fd, 'utf8'));
@@ -78,8 +88,7 @@ function generateDocs() {
     names.add(filename.toLowerCase());
     return { template, filename };
   });
-  requireDirectory(docs);
-  requireDirectory(templateDocs);
+  requireOutputDirectories(docs, templateDocs);
   inspectOutput(path.join(docs, 'index.md'));
   for (const { filename } of outputs) inspectOutput(path.join(templateDocs, filename));
   
