@@ -53,3 +53,27 @@ test('generated integration workflows cannot be redirected out of the project', 
   await assert.rejects(new IntegrationManager().setupGitHubIntegration(project, assessment, recommendation));
   assert.deepEqual(fs.readdirSync(outside), ['protected.md']);
 });
+
+test('generator refuses to write through an opened descriptor whose directory entry changed', t => {
+  const { project, outside } = fixture(t);
+  const { writeProjectFile } = require('../src/safe-project-files');
+  const target = path.join(project, 'templates', 'existing.md');
+  const moved = path.join(outside, 'moved.md');
+  fs.writeFileSync(target, 'original bytes');
+  const open = fs.openSync;
+  fs.openSync = function (file, flags, mode) {
+    const descriptor = open.call(fs, file, flags, mode);
+    if (file === target && typeof flags === 'number' && (flags & fs.constants.O_WRONLY)) {
+      fs.renameSync(target, moved);
+      fs.writeFileSync(target, 'replacement bytes');
+    }
+    return descriptor;
+  };
+  try {
+    assert.throws(() => writeProjectFile(project, target, 'generated content'), /Unsafe opened project file/);
+  } finally {
+    fs.openSync = open;
+  }
+  assert.equal(fs.readFileSync(moved, 'utf8'), 'original bytes');
+  assert.equal(fs.readFileSync(target, 'utf8'), 'replacement bytes');
+});

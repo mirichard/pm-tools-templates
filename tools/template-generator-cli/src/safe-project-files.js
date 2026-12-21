@@ -70,18 +70,19 @@ function readTemplate(root, relative) {
 function writeProjectFile(root, target, content) {
     const { absolute } = requireChild(root, target);
     const parent = ensureDirectory(root, path.dirname(absolute), true);
-    let before;
+    const flags = fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
+    let fd;
     try {
-        before = fs.lstatSync(absolute);
+        fd = fs.openSync(absolute, flags);
     } catch (error) {
         if (error.code !== 'ENOENT') throw error;
+        fd = fs.openSync(absolute, flags | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o666);
     }
-    if (before && (!before.isFile() || before.nlink !== 1 || before.isSymbolicLink())) throw new Error('Unsafe existing project file');
-    const fd = fs.openSync(absolute, fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0)
-        | (fs.constants.O_NONBLOCK || 0) | (before ? 0 : fs.constants.O_CREAT | fs.constants.O_EXCL), 0o666);
     try {
         const opened = fs.fstatSync(fd);
-        if (!opened.isFile() || opened.nlink !== 1 || (before && (opened.dev !== before.dev || opened.ino !== before.ino))) {
+        const current = fs.lstatSync(absolute);
+        if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
+            || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(absolute) !== absolute) {
             throw new Error('Unsafe opened project file');
         }
         ensureDirectory(root, parent);
