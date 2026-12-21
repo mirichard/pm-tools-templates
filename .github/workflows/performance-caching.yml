@@ -31,6 +31,9 @@ env:
   CACHE_COMPRESSION: 'true'
   CACHE_ANALYTICS: 'true'
 
+permissions:
+  contents: read
+
 jobs:
   cache-manager:
     name: 🗄️ Cache Management
