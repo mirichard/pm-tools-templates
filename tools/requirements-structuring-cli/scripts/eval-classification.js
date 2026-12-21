@@ -30,7 +30,6 @@ const { NFRClassifier } = require('../src/nfr-classifier');
 const { buildSafeOutputPath, buildContainedChildPath, validateAndSerializeJSON, sanitizeTerminalValue } = require('../src/security');
 const { writeSafe } = require('../src/nfr-output');
 
-const GOLDEN_DIR = path.join(__dirname, '..', 'examples/fixtures/nfr-golden');
 const VARIANTS = ['neutral', 'pci-dss'];
 
 function requireValue(argv, i, flag) {
@@ -108,11 +107,24 @@ function summarize(rows) {
 }
 
 async function loadCommittedClassification(variant) {
-  return require(path.join(GOLDEN_DIR, variant, 'password-reset-input-nfr-classifications.json'));
+  switch (variant) {
+    case 'neutral': return require('../examples/fixtures/nfr-golden/neutral/password-reset-input-nfr-classifications.json');
+    case 'pci-dss': return require('../examples/fixtures/nfr-golden/pci-dss/password-reset-input-nfr-classifications.json');
+    default: throw new Error('Unknown committed fixture variant');
+  }
 }
 
 async function loadLiveClassification(variant) {
-  const ucsInput = require(path.join(GOLDEN_DIR, variant, 'password-reset-input-ucs.json'));
+  let ucsInput;
+  switch (variant) {
+    case 'neutral':
+      ucsInput = require('../examples/fixtures/nfr-golden/neutral/password-reset-input-ucs.json');
+      break;
+    case 'pci-dss':
+      ucsInput = require('../examples/fixtures/nfr-golden/pci-dss/password-reset-input-ucs.json');
+      break;
+    default: throw new Error('Unknown live fixture variant');
+  }
   const llm = new LLMClient();
   if (!llm.provider) {
     throw new Error('--live requires a configured LLM provider (see README.md for LLM_PROVIDER / '
@@ -137,7 +149,7 @@ async function main(argv) {
     throw new Error('--live requires --variant neutral or --variant pci-dss (not "both") to stay '
       + 'under this project\'s 15-call live-eval cap.');
   }
-  const labelSet = require(path.join(GOLDEN_DIR, 'eval-labels.json'));
+  const labelSet = require('../examples/fixtures/nfr-golden/eval-labels.json');
   process.stdout.write(`Labeled set provenance: ${labelSet.provenance} (expertVerified: `
     + `${labelSet.expertVerified}). ${labelSet.warning}\n\n`);
 
