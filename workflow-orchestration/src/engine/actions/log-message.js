@@ -74,16 +74,16 @@ export default class LogMessageAction {
     // Log to console based on level
     switch (level.toLowerCase()) {
       case 'error':
-        console.error(`[${timestamp}] ERROR: ${message}`, data || '');
+        console.error('%s', `[${timestamp}] ERROR: ${message}`, data || '');
         break;
       case 'warn':
-        console.warn(`[${timestamp}] WARN: ${message}`, data || '');
+        console.warn('%s', `[${timestamp}] WARN: ${message}`, data || '');
         break;
       case 'debug':
-        console.debug(`[${timestamp}] DEBUG: ${message}`, data || '');
+        console.debug('%s', `[${timestamp}] DEBUG: ${message}`, data || '');
         break;
       default:
-        console.log(`[${timestamp}] INFO: ${message}`, data || '');
+        console.log('%s', `[${timestamp}] INFO: ${message}`, data || '');
     }
 
     return {

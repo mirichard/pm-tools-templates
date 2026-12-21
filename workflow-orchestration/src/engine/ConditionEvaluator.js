@@ -1,4 +1,20 @@
+import { Script } from 'node:vm';
 import { evaluateConditionExpression } from './ConditionExpression.js';
+
+// Compile fixed code once. The pattern and input are primitive values, never
+// source code. V8's execution deadline interrupts catastrophic backtracking.
+const REGEX_MATCH = new Script('new RegExp(pattern).test(value)', { filename: 'condition-regex.vm' });
+function boundedRegexMatch(input, expression) {
+  const value = String(input);
+  const pattern = String(expression);
+  if (value.length > 4096 || pattern.length > 512) {
+    throw new Error('Condition regex exceeds the supported input size');
+  }
+  return REGEX_MATCH.runInNewContext(Object.assign(Object.create(null), { pattern, value }), {
+    timeout: 100,
+    contextCodeGeneration: { strings: false, wasm: false }
+  });
+}
 
 /**
  * Condition Evaluator
@@ -28,7 +44,7 @@ export class ConditionEvaluator {
       'contains': (a, b) => String(a).includes(String(b)),
       'startsWith': (a, b) => String(a).startsWith(String(b)),
       'endsWith': (a, b) => String(a).endsWith(String(b)),
-      'matches': (a, b) => new RegExp(b).test(String(a)),
+      'matches': boundedRegexMatch,
       
       // Array operators
       'in': (a, b) => Array.isArray(b) ? b.includes(a) : false,
