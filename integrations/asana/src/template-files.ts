@@ -36,19 +36,18 @@ export function listTemplateFiles(directory: string): string[] {
 
 export function readTemplateFile(directory: string, name: string): string {
   const root = checkedDirectory(directory);
+  const rootStat = fs.statSync(root);
   const file = path.join(root, checkedName(name));
-  const entry = fs.lstatSync(file);
-  if (!entry.isFile() || entry.isSymbolicLink() || entry.nlink !== 1) {
-    throw new Error('Unsafe template file');
-  }
+  // Open without a separate leaf check, then verify that the descriptor
+  // refers to the current regular, unlinked entry in the same directory.
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
     const current = fs.lstatSync(file);
-    if (!opened.isFile() || opened.nlink !== 1 || current.isSymbolicLink() ||
-        entry.dev !== opened.dev || entry.ino !== opened.ino ||
+    const currentRoot = fs.statSync(checkedDirectory(directory));
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
         current.dev !== opened.dev || current.ino !== opened.ino ||
-        checkedDirectory(directory) !== root) {
+        currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
     return fs.readFileSync(fd, 'utf8');

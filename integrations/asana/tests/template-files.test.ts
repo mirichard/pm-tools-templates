@@ -11,7 +11,8 @@ test('normal project template names and selected files remain usable', () => {
     const id = templateIdFromName('Project Charter');
     assert.equal(id, 'project-charter');
     assert.equal(writeNewTemplate(root, id, '{"template":true}'), path.join(root, 'project-charter.json'));
-    assert.deepEqual(listTemplateFiles(root), ['project-charter.json']);
+    assert.equal(listTemplateFiles(root).length, 1);
+    assert.equal(listTemplateFiles(root)[0], 'project-charter.json');
     assert.equal(readTemplateFile(root, 'project-charter.json'), '{"template":true}');
     assert.throws(() => writeNewTemplate(root, id, 'replacement'));
     assert.equal(readTemplateFile(root, 'project-charter.json'), '{"template":true}');
@@ -55,4 +56,26 @@ test('linked templates cannot redirect reads or new writes', () => {
     assert.throws(() => listTemplateFiles(linkedRoot));
     assert.throws(() => writeNewTemplate(linkedRoot, 'new', '{}'));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+
+test('a replacement after open is rejected before the descriptor is read', () => {
+  if (process.platform === 'win32') return;
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-template-'));
+  const originalOpen = fs.openSync;
+  try {
+    const file = path.join(tmp, 'fixture.json');
+    const replacement = path.join(tmp, 'replacement.json');
+    fs.writeFileSync(file, 'original');
+    fs.writeFileSync(replacement, 'replacement');
+    fs.openSync = ((filename: fs.PathLike, flags: fs.OpenMode, mode?: fs.Mode) => {
+      const fd = originalOpen(filename, flags, mode);
+      if (filename === file) fs.renameSync(replacement, file);
+      return fd;
+    }) as typeof fs.openSync;
+    assert.throws(() => readTemplateFile(tmp, 'fixture.json'), /Template file changed/);
+  } finally {
+    fs.openSync = originalOpen;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
