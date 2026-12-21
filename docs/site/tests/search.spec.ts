@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const HOME = '/pm-tools-templates/';
@@ -8,8 +8,27 @@ const answerable: { query: string; primary: string }[] = locked.queries.filter((
 // Proposed #1560 gates: warm p95 is approved (<500 ms); cold p95 is the proposed target recorded for owner review.
 const WARM_P95_MS = 500;
 const COLD_P95_MS = 1500;
-// Throttled cold profile (~Fast 3G: 150 ms RTT, 1.6 Mbps down) — proposed target, Chromium CDP emulation only.
+// Throttled cold profile (~Fast 3G: 150 ms RTT, 1.6 Mbps down) — proposed target. Chromium uses CDP network
+// emulation; other engines delay each response by the same RTT plus its transfer time at 1.6 Mbps.
 const THROTTLED_COLD_MAX_MS = 3000;
+const THROTTLE = { latencyMs: 150, bytesPerSecond: 200_000 };
+
+async function throttleNetwork(context: BrowserContext, page: Page, browserName: string) {
+  if (browserName === 'chromium') {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: THROTTLE.latencyMs, downloadThroughput: THROTTLE.bytesPerSecond, uploadThroughput: 93_750 });
+    return;
+  }
+  await context.route('**/*', async route => {
+    const started = Date.now();
+    const response = await route.fetch();
+    const body = await response.body();
+    const delay = THROTTLE.latencyMs + (body.length / THROTTLE.bytesPerSecond) * 1000 - (Date.now() - started);
+    if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+    await route.fulfill({ response, body });
+  });
+}
 
 const percentile = (values: number[], p: number) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * p) - 1];
 const status = (page: Page) => page.getByRole('status');
@@ -24,7 +43,7 @@ async function timedQuery(page: Page, query: string) {
   return Date.now() - started;
 }
 
-test('cold and warm input-to-results latency meet the performance gates', async ({ page, browser }, info) => {
+test('cold and warm input-to-results latency meet the performance gates', async ({ page, browser, browserName }, info) => {
   const cold: number[] = [];
   for (let i = 0; i < 5; i++) {
     const context = await browser.newContext({ ...info.project.use });
@@ -40,9 +59,7 @@ test('cold and warm input-to-results latency meet the performance gates', async 
     const fresh = await context.newPage();
     await fresh.goto(HOME);
     await expect(fresh.getByLabel(/Search templates and guides/)).toBeEditable();
-    const cdp = await context.newCDPSession(fresh);
-    await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 93_750 });
+    await throttleNetwork(context, fresh, browserName);
     throttled.push(await timedQuery(fresh, answerable[i + 15].query));
     await context.close();
   }
@@ -52,6 +69,7 @@ test('cold and warm input-to-results latency meet the performance gates', async 
   for (let round = 0; round < 2; round++) for (const { query } of answerable) warm.push(await timedQuery(page, query));
   const result = {
     project: info.project.name,
+    throttleMethod: browserName === 'chromium' ? 'cdp' : 'route-delay',
     cold: { n: cold.length, p50: percentile(cold, 0.5), p95: percentile(cold, 0.95) },
     throttledCold: { n: throttled.length, max: Math.max(...throttled) },
     warm: { n: warm.length, p50: percentile(warm, 0.5), p95: percentile(warm, 0.95) }
