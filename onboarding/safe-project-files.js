@@ -67,8 +67,18 @@ function readTemplate(root, relative) {
     }
 }
 
-function writeProjectFile(root, target, content) {
-    const { absolute } = requireChild(root, target);
+// Callers may choose a project root, but a generated file is addressed only by
+// nonempty filename components, never by an arbitrary preconstructed path.
+function writeProjectFile(root, components, content) {
+    if (!Array.isArray(components) || !components.length) throw new Error('Generated file requires safe path components');
+    const names = components.map(value => {
+        const name = simpleName(value);
+        if (path.win32.parse(name).root || (process.platform === 'win32' && (name.includes(':') || /[. ]$/.test(name)))) {
+            throw new Error('Unsafe generated filename component');
+        }
+        return name;
+    });
+    const { absolute } = requireChild(root, path.resolve(root, ...names));
     const parent = ensureDirectory(root, path.dirname(absolute), true);
     const flags = fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
     let fd;

@@ -72,3 +72,13 @@ test('onboarding refuses a linked generated README', async t => {
     await assert.rejects(app.generateProjectReadme(project, 'Test project'), /Unsafe existing project file/);
     assert.equal(fs.readFileSync(path.join(external, 'secret.md'), 'utf8'), '# Synthetic private marker');
 });
+test('onboarding generated-file API rejects arbitrary paths and drive-relative components', t => {
+    const { project } = fixture(t);
+    const { writeProjectFile } = createRequire(import.meta.url)(path.join(sources, 'safe-project-files.js'));
+    assert.throws(() => writeProjectFile(project, path.join(project, 'wrong.md'), 'unexpected'), /safe path components/);
+    assert.throws(() => writeProjectFile(project, ['templates', '../wrong.md'], 'unexpected'));
+    assert.throws(() => writeProjectFile(project, ['templates', 'C:wrong.md'], 'unexpected'));
+    assert.equal(fs.existsSync(path.join(project, 'wrong.md')), false);
+    writeProjectFile(project, ['templates', 'valid.md'], '# Valid');
+    assert.equal(fs.readFileSync(path.join(project, 'templates', 'valid.md'), 'utf8'), '# Valid');
+});
