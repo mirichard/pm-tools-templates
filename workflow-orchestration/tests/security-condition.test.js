@@ -29,3 +29,12 @@ test('condition variables are data, global and inherited calls are rejected, and
   expect(Object.hasOwn(snapshot, '__proto__')).toBe(true);
   expect(snapshot.marker).toBeUndefined();
 });
+
+test('dotted identifiers reject malformed or oversized input', async () => {
+  const evaluator = new ConditionEvaluator();
+  const context = new ExecutionContext({ executionId: 'fixture-execution', workflowId: 'fixture-workflow', context: { item: { value: 4 } } });
+  expect(await evaluator.evaluate('{{item.value}} === 4', context)).toBe(true);
+  for (const value of ['{{item..value}}', '{{item.}}', '{{.item}}', '{{' + 'a.'.repeat(1500) + '}}', 'a'.repeat(4097)]) {
+    await expect(evaluator.evaluate(value, context)).rejects.toThrow();
+  }
+});

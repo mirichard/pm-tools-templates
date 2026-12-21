@@ -9,6 +9,20 @@ const precedence = new Map([
 ]);
 const safeMath = new Map(['abs', 'ceil', 'floor', 'round', 'max', 'min', 'pow', 'sqrt'].map(name => [name, Math[name]]));
 
+// Scan dotted identifiers once, without nested regular-expression repetition.
+function identifierLength(value) {
+  const first = value[0] ?? '';
+  if (!/^[A-Za-z_$]$/.test(first)) return 0;
+  const isPart = ch => typeof ch === 'string' && /^[A-Za-z0-9_$]$/.test(ch);
+  let i = 1;
+  while (isPart(value[i])) i++;
+  while (value[i] === '.' && isPart(value[i + 1])) {
+    i += 2;
+    while (isPart(value[i])) i++;
+  }
+  return i;
+}
+
 function tokenize(source) {
   if (typeof source !== 'string' || source.length > 4096) throw new Error('Expression exceeds supported length');
   const tokens = [];
@@ -23,7 +37,7 @@ function tokenize(source) {
       const end = source.indexOf('}}', i + 2);
       if (end < 0) throw new Error('Unclosed variable reference');
       const name = source.slice(i + 2, end).trim();
-      if (!/^[A-Za-z_$][\w$]*(?:\.[A-Za-z0-9_$]+)*$/.test(name)) throw new Error('Invalid variable reference');
+      if (!name || identifierLength(name) !== name.length) throw new Error('Invalid variable reference');
       add('variable', name);
       i = end + 2;
       continue;
@@ -57,15 +71,15 @@ function tokenize(source) {
       i += number[0].length;
       continue;
     }
-    const name = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z0-9_$]+)*/.exec(tail);
-    if (name) {
-      const value = name[0];
+    const nameLength = identifierLength(tail);
+    if (nameLength) {
+      const value = tail.slice(0, nameLength);
       if (value === 'true' || value === 'false') add('literal', value === 'true');
       else if (value === 'null') add('literal', null);
       else if (value === 'undefined') add('literal', undefined);
       else if (precedence.has(value)) add('symbol', value);
       else add('name', value);
-      i += value.length;
+      i += nameLength;
       continue;
     }
     const symbol = /^(===|!==|==|!=|>=|<=|&&|\|\||[()[\],!<>+*/%-])/.exec(tail);
