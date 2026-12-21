@@ -33,7 +33,7 @@ function getTemplateChangelog(filePath) {
     
     return changes;
   } catch (error) {
-    console.warn(`Could not get changelog for ${filePath}:`, error.message);
+    console.warn('Could not get changelog for %s: %s', filePath, error.message);
     return [];
   }
 }
@@ -42,8 +42,56 @@ function getTemplateId(filePath) {
   return path.basename(filePath, path.extname(filePath));
 }
 
+function checkedOutputDirectory(requested, create = false) {
+  const absolute = path.resolve(requested);
+  const parsed = path.parse(absolute);
+  let current = parsed.root;
+  for (const component of path.relative(parsed.root, absolute).split(path.sep).filter(Boolean)) {
+    current = path.join(current, component);
+    let entry;
+    try {
+      entry = fs.lstatSync(current);
+    } catch (error) {
+      if (error.code !== 'ENOENT' || !create) throw error;
+      fs.mkdirSync(current);
+      entry = fs.lstatSync(current);
+    }
+    if (!entry.isDirectory() || entry.isSymbolicLink() || fs.realpathSync(current) !== current) {
+      throw new Error('Unsafe changelog output directory');
+    }
+  }
+  return absolute;
+}
+
+function writeChangelog(directory, name, data) {
+  if (path.basename(name) !== name || name === '.' || name === '..') throw new Error('Unsafe changelog filename');
+  const output = path.join(checkedOutputDirectory(directory), name);
+  try {
+    const existing = fs.lstatSync(output);
+    if (!existing.isFile() || existing.nlink !== 1 || existing.isSymbolicLink()) {
+      throw new Error('Unsafe existing changelog output');
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  const temporary = fs.mkdtempSync(path.join(directory, '.changelog-'));
+  const staged = path.join(temporary, 'record.json');
+  try {
+    fs.writeFileSync(staged, data, { flag: 'wx', mode: 0o644 });
+    checkedOutputDirectory(directory);
+    checkedOutputDirectory(temporary);
+    fs.renameSync(staged, output);
+  } finally {
+    // Do not recursively clean a directory that has been redirected.
+    let safe = false;
+    try { safe = checkedOutputDirectory(temporary) === temporary; } catch { /* leave an unsafe path untouched */ }
+    if (safe) fs.rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
 export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, history = getTemplateChangelog } = {}) {
-  fs.mkdirSync(outputDirectory, { recursive: true });
+  outputDirectory = checkedOutputDirectory(outputDirectory, true);
   console.log('🔍 Finding template files...');
   const templateFiles = loadSiteTemplates().map(template => template.path);
   console.log(`📄 Found ${templateFiles.length} template files`);
@@ -52,7 +100,7 @@ export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, hist
   
   for (const filePath of templateFiles) {
     const templateId = getTemplateId(filePath);
-    const changelogPath = path.join(outputDirectory, `${templateId}.json`);
+
     
     console.log(`📝 Generating changelog for: ${templateId}`);
     
@@ -66,7 +114,7 @@ export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, hist
       changes
     };
     
-    fs.writeFileSync(changelogPath, JSON.stringify(changelog, null, 2));
+    writeChangelog(outputDirectory, `${templateId}.json`, JSON.stringify(changelog, null, 2));
     generated++;
   }
   
