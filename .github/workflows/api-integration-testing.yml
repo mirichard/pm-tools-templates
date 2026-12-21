@@ -16,6 +16,9 @@ on:
           - basic-integration
           - mock-testing
 
+permissions:
+  contents: read
+
 jobs:
   api-health-checks:
     name: 🏥 API Health Checks

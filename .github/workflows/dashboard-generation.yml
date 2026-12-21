@@ -24,6 +24,9 @@ on:
 env:
   DASHBOARD_TITLE: "PM Tools Templates - Project Health Dashboard"
 
+permissions:
+  contents: read
+
 jobs:
   dashboard-generation:
     name: Generate Project Dashboard
