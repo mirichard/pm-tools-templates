@@ -6,6 +6,7 @@ const chalk = require('chalk');
 const express = require('express');
 const axios = require('axios');
 require('dotenv').config({ quiet: true });
+const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
 
 /**
  * Real AI Service for Project Intelligence
@@ -47,6 +48,7 @@ class AIService {
   }
 
   setupRoutes() {
+    this.app.use(localRequestGuard);
     this.app.use(express.json());
     
     // AI Intelligence endpoints
@@ -456,7 +458,7 @@ Keep response concise and actionable.
   }
 
   start() {
-    this.app.listen(this.port, () => {
+    this.app.listen(this.port, LOOPBACK_HOST, () => {
       console.log(chalk.green(`🧠 AI Service running on port ${this.port}`));
       console.log(chalk.dim(`   Health check: http://localhost:${this.port}/api/ai/health`));
     });

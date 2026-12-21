@@ -8,8 +8,14 @@ env:
   MAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS || 'program-stakeholders@company.com' }}
   MAIL_FROM: ${{ secrets.EMAIL_USERNAME || 'program-manager@company.com' }}
 
+permissions:
+  contents: read
+
 jobs:
   enhanced-status:
+    permissions:
+      contents: read
+      issues: read
     runs-on: ubuntu-latest
 
     steps:
