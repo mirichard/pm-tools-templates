@@ -15,27 +15,91 @@ if (consent !== 'yes') {
 btnYes.onclick = () => { localStorage.setItem(consentKey, 'yes'); consentEl.style.display = 'none'; };
 btnNo.onclick = () => { localStorage.setItem(consentKey, 'no'); consentEl.style.display = 'none'; };
 
-// Simple HTML sanitizer for XSS prevention
-// Removes script tags and other dangerous elements
-function sanitizeHtml(html) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  
-  // Remove script tags and other dangerous elements
-  const dangerous = doc.querySelectorAll('script, iframe, object, embed, link[rel="stylesheet"]');
-  dangerous.forEach(el => el.remove());
-  
-  // Remove on* event handlers
-  const allElements = doc.querySelectorAll('*');
-  allElements.forEach(el => {
-    Array.from(el.attributes).forEach(attr => {
-      if (attr.name.startsWith('on')) {
-        el.removeAttribute(attr.name);
+// Rebuild only supported Markdown elements, never insert arbitrary parsed HTML.
+// The parsed document is inert; no original element or attribute enters the live DOM.
+const markdownTags = new Set([
+  'a', 'abbr', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'del',
+  'details', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'h1', 'h2',
+  'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'input', 'kbd', 'li', 'mark',
+  'ol', 'p', 'pre', 's', 'samp', 'small', 'span', 'strong', 'sub', 'summary',
+  'sup', 'table', 'tbody', 'td', 'th', 'thead', 'tfoot', 'tr', 'ul'
+]);
+
+function safeMarkdownUrl(value, image = false) {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value, document.baseURI);
+    const permitted = image ? ['https:', 'http:'] : ['https:', 'http:', 'mailto:'];
+    return permitted.includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderSafeMarkdown(html) {
+  const parsed = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+  const fragment = document.createDocumentFragment();
+
+  function copy(node, parent, depth = 0) {
+    if (depth > 128) return;
+    if (node.nodeType === Node.TEXT_NODE) {
+      parent.appendChild(document.createTextNode(node.textContent));
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE ||
+        node.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
+        !markdownTags.has(node.localName)) return;
+
+    const tag = node.localName;
+    if (tag === 'input' && node.getAttribute('type')?.toLowerCase() !== 'checkbox') return;
+    const element = document.createElement(tag);
+    for (const attr of ['title', 'class']) {
+      if (node.hasAttribute(attr)) element.setAttribute(attr, node.getAttribute(attr));
+    }
+    const anchorId = node.getAttribute('id');
+    if (anchorId && /^[A-Za-z0-9_.:-]+$/.test(anchorId)) element.id = anchorId;
+    if (tag === 'a') {
+      const href = safeMarkdownUrl(node.getAttribute('href'));
+      if (href) element.setAttribute('href', href);
+    }
+    if (tag === 'img') {
+      const src = safeMarkdownUrl(node.getAttribute('src'), true);
+      if (src) element.setAttribute('src', src);
+      element.alt = node.getAttribute('alt') ?? '';
+      element.referrerPolicy = 'no-referrer';
+    }
+    if (tag === 'input') {
+      element.type = 'checkbox';
+      element.checked = node.hasAttribute('checked');
+      element.disabled = true;
+      element.setAttribute('aria-hidden', 'true');
+      element.tabIndex = -1;
+    }
+    if (tag === 'details' && node.hasAttribute('open')) element.open = true;
+    if (tag === 'ol' && /^-?\d+$/.test(node.getAttribute('start') ?? '')) {
+      element.setAttribute('start', node.getAttribute('start'));
+    }
+    if (tag === 'td' || tag === 'th') {
+      for (const attr of ['colspan', 'rowspan']) {
+        const value = node.getAttribute(attr);
+        if (value && /^\d{1,3}$/.test(value)) element.setAttribute(attr, value);
       }
-    });
-  });
-  
-  return doc.body.innerHTML;
+      const align = node.getAttribute('align');
+      if (['left', 'center', 'right'].includes(align)) element.setAttribute('align', align);
+    }
+    for (const child of node.childNodes) copy(child, element, depth + 1);
+    parent.appendChild(element);
+  }
+
+  for (const child of parsed.body.childNodes) copy(child, fragment);
+  return fragment;
+}
+
+function textSpan(className, value) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.textContent = value;
+  return span;
 }
 
 async function fetchIndex() {
@@ -45,7 +109,7 @@ async function fetchIndex() {
 }
 
 function groupFilesByTopLevel(files) {
-  const groups = {};
+  const groups = Object.create(null);
   for (const f of files) {
     const parts = f.split('/');
     const top = parts.length > 1 ? parts[0] : 'Other';
@@ -61,7 +125,7 @@ function humanizeTitle(filePath) {
 }
 
 function renderList(files) {
-  listEl.innerHTML = '';
+  listEl.replaceChildren();
   const groups = groupFilesByTopLevel(files);
   const groupNames = Object.keys(groups).sort((a, b) => a.localeCompare(b));
   for (const g of groupNames) {
@@ -70,7 +134,7 @@ function renderList(files) {
     details.open = true;
 
     const summary = document.createElement('summary');
-    summary.innerHTML = `<span class="group-name">${g}</span><span class="count">${groups[g].length}</span>`;
+    summary.append(textSpan('group-name', g), textSpan('count', groups[g].length));
     details.appendChild(summary);
 
     const ul = document.createElement('ul');
@@ -82,7 +146,7 @@ function renderList(files) {
       btn.className = 'file-item';
       btn.type = 'button';
       const title = humanizeTitle(f);
-      btn.innerHTML = `<span class="title">${title}</span><span class="path">${f}</span>`;
+      btn.append(textSpan('title', title), textSpan('path', f));
       btn.addEventListener('click', () => loadFile(f, btn));
       li.appendChild(btn);
       ul.appendChild(li);
@@ -108,7 +172,7 @@ async function loadFile(file, liEl) {
   }
   const newEtag = res.headers.get('ETag') || '';
   const data = await res.json();
-  contentEl.innerHTML = sanitizeHtml(data.html);
+  contentEl.replaceChildren(renderSafeMarkdown(data.html));
   // Make task list checkboxes in markdown previews non-interactive/presentational
   for (const cb of contentEl.querySelectorAll('input[type="checkbox"]')) {
     cb.setAttribute('aria-hidden', 'true');
