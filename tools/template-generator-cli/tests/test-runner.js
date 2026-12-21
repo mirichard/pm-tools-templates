@@ -26,6 +26,10 @@ class TestRunner {
     // Test project scenarios
     await this.testProjectScenarios();
     
+    for (const [name, test] of require('./local-request-guard-tests')) {
+      await this.test(name, async () => { await test(); return true; });
+    }
+
     // Print results
     this.printResults();
   }

@@ -18,6 +18,9 @@ on:
           - monthly
           - sprint
 
+permissions:
+  contents: read
+
 jobs:
   test-run:
     name: Test Status Generation

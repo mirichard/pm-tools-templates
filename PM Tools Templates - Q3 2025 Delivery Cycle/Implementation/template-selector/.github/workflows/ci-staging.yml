@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ staging ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -122,6 +125,11 @@ jobs:
         echo "✅ QA team notified"
 
   security-scan:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      packages: read
     needs: build
     runs-on: ubuntu-latest
     

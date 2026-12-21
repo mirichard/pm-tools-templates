@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '0 7 * * 1'
 
+permissions:
+  contents: read
+
 jobs:
   validate-canonical-paths:
     name: Validate canonical_path and alternate_paths
