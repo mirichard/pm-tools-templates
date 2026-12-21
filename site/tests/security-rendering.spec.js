@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { marked } from 'marked';
 
 const siteApp = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const dashboardApp = readFileSync(new URL('../../curation-dashboard/dashboard.js', import.meta.url), 'utf8');
@@ -7,12 +8,23 @@ const dashboardApp = readFileSync(new URL('../../curation-dashboard/dashboard.js
 // Intercept all fixture requests: no external site, real project data, or
 // network dependency is needed for the negative security tests.
 test('preview preserves Markdown and renders untrusted names and markup safely', async ({ page }) => {
+  const unauthorized = [];
+  await page.route('https://blocked.invalid/**', async route => { unauthorized.push(route.request().url()); await route.abort(); });
   await page.route('https://fixture.invalid/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<div id="file-list"></div><article id="content" tabindex="0"></article><input id="search"><div id="consent"><button id="consent-yes"></button><button id="consent-no"></button></div><section id="preview"></section><script src="/app.js" type="module"></script>' });
     if (pathname === '/app.js') return route.fulfill({ contentType: 'text/javascript', body: siteApp });
     if (pathname === '/api/index') return route.fulfill({ json: { files: ['<img src=x onerror=window.__fixtureExecuted=1>/literal.md', 'docs/a.md', '__proto__/b.md'] } });
-    if (pathname === '/api/preview') return route.fulfill({ json: { html: '<h1>Charter</h1><table><tbody><tr><td>Value</td></tr></tbody></table><code class="language-js">safe</code><input type="checkbox" checked><a href="#section">internal</a><a href="https://example.test/a">external</a><a href="javascript:window.__fixtureExecuted=1">blocked</a><svg onload="window.__fixtureExecuted=1"></svg><img src="https://fixture.invalid/empty" onerror="window.__fixtureExecuted=1"><form action="https://example.test/"><input name="password"></form>' } });
+    if (pathname === '/api/preview') return route.fulfill({ json: { tokens: marked.lexer([
+      '# Charter', '', '| Column |', '| --- |', '| Value |', '',
+      '`safe`', '', '- [x] Complete', '',
+      '[internal](#section) [external](https://example.test/a) [blocked](javascript:window.__fixtureExecuted=1)', '',
+      '<a id="section"></a>', '',
+      '<svg onload="window.__fixtureExecuted=1"></svg>', '',
+      '<img src="https://blocked.invalid/unsafe" onerror="window.__fixtureExecuted=1">', '',
+      '<form action="https://blocked.invalid/"><input name="password"></form>', '',
+      '<iframe src="https://blocked.invalid/iframe"></iframe>'
+    ].join('\n')) } });
     return route.fulfill({ status: 404, body: '' });
   });
   await page.goto('https://fixture.invalid/');
@@ -22,7 +34,9 @@ test('preview preserves Markdown and renders untrusted names and markup safely',
   await expect(page.locator('#content input[type="checkbox"]')).toBeChecked();
   expect(await page.getByText('blocked', { exact: true }).getAttribute('href')).toBeNull();
   await expect(page.getByText('external', { exact: true })).toHaveAttribute('href', 'https://example.test/a');
-  await expect(page.locator('#content svg, #content form, #file-list img')).toHaveCount(0);
+  await expect(page.locator('#content svg, #content form, #content iframe, #content img, #file-list img')).toHaveCount(0);
+  await expect(page.locator('#content a#section')).toHaveCount(1);
+  expect(unauthorized).toEqual([]);
   await expect(page.locator('#file-list .file-item')).toHaveCount(3);
   expect(await page.evaluate(() => window.__fixtureExecuted)).toBeUndefined();
 });

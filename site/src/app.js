@@ -15,16 +15,7 @@ if (consent !== 'yes') {
 btnYes.onclick = () => { localStorage.setItem(consentKey, 'yes'); consentEl.style.display = 'none'; };
 btnNo.onclick = () => { localStorage.setItem(consentKey, 'no'); consentEl.style.display = 'none'; };
 
-// Rebuild only supported Markdown elements, never insert arbitrary parsed HTML.
-// The parsed document is inert; no original element or attribute enters the live DOM.
-const markdownTags = new Set([
-  'a', 'abbr', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'del',
-  'details', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'h1', 'h2',
-  'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'input', 'kbd', 'li', 'mark',
-  'ol', 'p', 'pre', 's', 'samp', 'small', 'span', 'strong', 'sub', 'summary',
-  'sup', 'table', 'tbody', 'td', 'th', 'thead', 'tfoot', 'tr', 'ul'
-]);
-
+// Render Marked lexer tokens as DOM nodes without an HTML parsing sink.
 function safeMarkdownUrl(value, image = false) {
   if (!value) return null;
   try {
@@ -36,62 +27,118 @@ function safeMarkdownUrl(value, image = false) {
   }
 }
 
-function renderSafeMarkdown(html) {
-  const parsed = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+function renderSafeMarkdown(tokens) {
   const fragment = document.createDocumentFragment();
-
-  function copy(node, parent, depth = 0) {
-    if (depth > 128) return;
-    if (node.nodeType === Node.TEXT_NODE) {
-      parent.appendChild(document.createTextNode(node.textContent));
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE ||
-        node.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
-        !markdownTags.has(node.localName)) return;
-
-    const tag = node.localName;
-    if (tag === 'input' && node.getAttribute('type')?.toLowerCase() !== 'checkbox') return;
-    const element = document.createElement(tag);
-    for (const attr of ['title', 'class']) {
-      if (node.hasAttribute(attr)) element.setAttribute(attr, node.getAttribute(attr));
-    }
-    const anchorId = node.getAttribute('id');
-    if (anchorId && /^[A-Za-z0-9_.:-]+$/.test(anchorId)) element.id = anchorId;
-    if (tag === 'a') {
-      const href = safeMarkdownUrl(node.getAttribute('href'));
-      if (href) element.setAttribute('href', href);
-    }
-    if (tag === 'img') {
-      const src = safeMarkdownUrl(node.getAttribute('src'), true);
-      if (src) element.setAttribute('src', src);
-      element.alt = node.getAttribute('alt') ?? '';
-      element.referrerPolicy = 'no-referrer';
-    }
-    if (tag === 'input') {
-      element.type = 'checkbox';
-      element.checked = node.hasAttribute('checked');
-      element.disabled = true;
-      element.setAttribute('aria-hidden', 'true');
-      element.tabIndex = -1;
-    }
-    if (tag === 'details' && node.hasAttribute('open')) element.open = true;
-    if (tag === 'ol' && /^-?\d+$/.test(node.getAttribute('start') ?? '')) {
-      element.setAttribute('start', node.getAttribute('start'));
-    }
-    if (tag === 'td' || tag === 'th') {
-      for (const attr of ['colspan', 'rowspan']) {
-        const value = node.getAttribute(attr);
-        if (value && /^\d{1,3}$/.test(value)) element.setAttribute(attr, value);
+  const appendText = (parent, value) => {
+    if (typeof value === 'string') parent.appendChild(document.createTextNode(value));
+  };
+  const appendTag = (parent, tag) => {
+    const node = document.createElement(tag);
+    parent.appendChild(node);
+    return node;
+  };
+  const children = (parent, token, depth) => {
+    if (Array.isArray(token.tokens)) visit(parent, token.tokens, depth + 1);
+    else appendText(parent, token.text);
+  };
+  function visit(parent, values, depth = 0) {
+    if (!Array.isArray(values) || depth > 128) return;
+    for (const token of values) {
+      if (!token || typeof token !== 'object') continue;
+      switch (token.type) {
+        case 'space': case 'def': break;
+        case 'heading': {
+          if (Number.isInteger(token.depth) && token.depth >= 1 && token.depth <= 6) {
+            children(appendTag(parent, `h${token.depth}`), token, depth);
+          }
+          break;
+        }
+        case 'paragraph': children(appendTag(parent, 'p'), token, depth); break;
+        case 'blockquote': children(appendTag(parent, 'blockquote'), token, depth); break;
+        case 'strong': case 'em': case 'del':
+          children(appendTag(parent, token.type), token, depth); break;
+        case 'text': case 'escape': children(parent, token, depth); break;
+        case 'codespan': appendText(appendTag(parent, 'code'), token.text); break;
+        case 'code': {
+          const code = appendTag(appendTag(parent, 'pre'), 'code');
+          if (typeof token.lang === 'string') {
+            const lang = token.lang.split(/\s+/)[0];
+            if (/^[A-Za-z0-9_+-]{1,40}$/.test(lang)) code.className = `language-${lang}`;
+          }
+          appendText(code, token.text);
+          break;
+        }
+        case 'br': case 'hr': appendTag(parent, token.type); break;
+        case 'link': {
+          const link = appendTag(parent, 'a');
+          const href = safeMarkdownUrl(token.href);
+          if (href) link.setAttribute('href', href);
+          if (typeof token.title === 'string') link.title = token.title;
+          children(link, token, depth);
+          break;
+        }
+        case 'image': {
+          const image = appendTag(parent, 'img');
+          image.alt = typeof token.text === 'string' ? token.text : '';
+          image.referrerPolicy = 'no-referrer';
+          if (typeof token.title === 'string') image.title = token.title;
+          const src = safeMarkdownUrl(token.href, true);
+          if (src) image.setAttribute('src', src);
+          break;
+        }
+        case 'list': {
+          const list = appendTag(parent, token.ordered ? 'ol' : 'ul');
+          if (token.ordered && Number.isSafeInteger(token.start)) list.start = token.start;
+          if (!Array.isArray(token.items)) break;
+          for (const item of token.items) {
+            if (!item || typeof item !== 'object') continue;
+            const li = appendTag(list, 'li');
+            if (item.task === true) {
+              const checkbox = appendTag(li, 'input');
+              checkbox.type = 'checkbox';
+              checkbox.checked = item.checked === true;
+              checkbox.disabled = true;
+              checkbox.tabIndex = -1;
+              checkbox.setAttribute('aria-hidden', 'true');
+              appendText(li, ' ');
+            }
+            children(li, item, depth);
+          }
+          break;
+        }
+        case 'table': {
+          const table = appendTag(parent, 'table');
+          const header = appendTag(appendTag(table, 'thead'), 'tr');
+          const body = appendTag(table, 'tbody');
+          const row = (target, cells, tag) => {
+            if (!Array.isArray(cells)) return;
+            for (const [i, cell] of cells.entries()) {
+              const element = appendTag(target, tag);
+              const align = Array.isArray(token.align) ? token.align[i] : null;
+              if (['left', 'center', 'right'].includes(align)) element.style.textAlign = align;
+              if (cell && typeof cell === 'object') children(element, cell, depth);
+            }
+          };
+          row(header, token.header, 'th');
+          if (Array.isArray(token.rows)) {
+            for (const cells of token.rows) row(appendTag(body, 'tr'), cells, 'td');
+          }
+          break;
+        }
+        case 'html': {
+          // Preserve simple authored fragment anchors without interpreting markup.
+          const anchor = typeof token.raw === 'string' &&
+            /^\s*<a\s+id=["']([A-Za-z0-9_.:-]+)["']\s*>\s*(?:<\/a>\s*)?$/.exec(token.raw);
+          if (anchor) appendTag(parent, 'a').id = anchor[1];
+          // All other raw HTML is literal text (never parsed or loaded).
+          else if (!/^\s*<\/a>\s*$/i.test(token.raw ?? '')) appendText(parent, token.raw);
+          break;
+        }
+        default: appendText(parent, token.text);
       }
-      const align = node.getAttribute('align');
-      if (['left', 'center', 'right'].includes(align)) element.setAttribute('align', align);
     }
-    for (const child of node.childNodes) copy(child, element, depth + 1);
-    parent.appendChild(element);
   }
-
-  for (const child of parsed.body.childNodes) copy(child, fragment);
+  visit(fragment, tokens);
   return fragment;
 }
 
@@ -172,7 +219,7 @@ async function loadFile(file, liEl) {
   }
   const newEtag = res.headers.get('ETag') || '';
   const data = await res.json();
-  contentEl.replaceChildren(renderSafeMarkdown(data.html));
+  contentEl.replaceChildren(renderSafeMarkdown(data.tokens));
   // Make task list checkboxes in markdown previews non-interactive/presentational
   for (const cb of contentEl.querySelectorAll('input[type="checkbox"]')) {
     cb.setAttribute('aria-hidden', 'true');
