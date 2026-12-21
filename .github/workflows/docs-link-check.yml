@@ -6,6 +6,9 @@ on:
       - '**.md'
       - '.github/workflows/docs-link-check.yml'
 
+permissions:
+  contents: read
+
 jobs:
   link-check:
     runs-on: ubuntu-latest
