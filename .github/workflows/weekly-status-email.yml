@@ -262,6 +262,9 @@ jobs:
           EOF
 
       - name: 📊 Generate Metrics JSON
+        env:
+          REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
+          METHODOLOGY: ${{ github.event.inputs.methodology || 'agile' }}
         run: |
           # Create metrics data file
           mkdir -p metrics/status-data
@@ -269,8 +272,8 @@ jobs:
           cat > metrics/status-data/status-metrics-$(date +%Y-%m-%d).json << EOF
           {
             "report_date": "$(date -Iseconds)",
-            "report_type": "${{ github.event.inputs.report_type || 'weekly' }}",
-            "methodology": "${{ github.event.inputs.methodology || 'agile' }}",
+            "report_type": $(jq -n --arg value "$REPORT_TYPE" '$value'),
+            "methodology": $(jq -n --arg value "$METHODOLOGY" '$value'),
             "metrics": {
               "total_issues": ${{ steps.metrics.outputs.total_issues }},
               "open_issues": ${{ steps.metrics.outputs.open_issues }},

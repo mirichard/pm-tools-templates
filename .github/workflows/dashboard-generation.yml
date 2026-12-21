@@ -433,10 +433,12 @@ jobs:
           EOF
 
       - name: 🎯 Dashboard Summary
+        env:
+          DASHBOARD_TYPE: ${{ github.event.inputs.dashboard_type || 'comprehensive' }}
         run: |
           echo "📊 Dashboard Generation Complete"
           echo "================================"
-          DASHBOARD_TYPE="${{ github.event.inputs.dashboard_type || 'comprehensive' }}"
+          case "$DASHBOARD_TYPE" in comprehensive|executive|technical|stakeholder) ;; *) echo "Invalid dashboard type" >&2; exit 2 ;; esac
           echo "Dashboard Type: $DASHBOARD_TYPE"
           echo "Project Health: ${{ steps.metrics.outputs.health_icon }} ${{ steps.metrics.outputs.health_status }}"
           echo "Completion Rate: ${{ steps.metrics.outputs.completion_rate }}%"
@@ -447,7 +449,7 @@ jobs:
           echo "Files Generated:"
           echo "- dashboards/project-health-dashboard.md"
           echo "- dashboards/data/metrics-$(date +%Y-%m-%d).json"
-          if [ "${{ github.event.inputs.dashboard_type }}" = "executive" ]; then
+          if [ "$DASHBOARD_TYPE" = "executive" ]; then
             echo "- dashboards/executive/executive-dashboard.md"
           fi
           echo ""

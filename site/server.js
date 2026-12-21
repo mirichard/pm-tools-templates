@@ -6,7 +6,6 @@ import morgan from 'morgan';
 import { etag } from 'etag';
 import { fileURLToPath } from 'url';
 import { marked } from 'marked';
-import hljs from 'highlight.js';
 import rateLimit from 'express-rate-limit';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,15 +21,6 @@ const previewLimiter = rateLimit({
   max: 100, // limit each IP to 100 requests per windowMs
   standardHeaders: true, // Return rate limit info in the RateLimit-* headers
   legacyHeaders: false, // Disable the X-RateLimit-* headers
-});
-// Configure marked
-marked.setOptions({
-  highlight(code, lang) {
-    if (lang && hljs.getLanguage(lang)) {
-      return hljs.highlight(code, { language: lang }).value;
-    }
-    return hljs.highlightAuto(code).value;
-  },
 });
 
 // Root of templates is repo root
@@ -97,9 +87,9 @@ app.get('/api/preview', previewLimiter, (req, res) => {
     return;
   }
   const raw = fs.readFileSync(abs, 'utf-8');
-  const html = marked.parse(raw);
+  const tokens = marked.lexer(raw);
   res.setHeader('ETag', et || '');
-  res.json({ path: rel, html });
+  res.json({ path: rel, tokens });
 });
 
 // Simple opt-in telemetry (privacy-first)
