@@ -1,12 +1,15 @@
-name: v2.5 six-draft security preview (no publication)
+name: v2.5 three-outcome final security comparison (no publication)
 'on':
   workflow_dispatch: {}
+  push:
+    branches: [release/v2.5-security-preview-scan-20261221]
+    paths: ['.github/workflows/sast-security.yml']
 permissions:
   contents: read
   packages: read
   actions: read
 env:
-  BASELINE_SHA: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+  BASELINE_SHA: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
   SCANNER_SHA: 651a43cbae367da60638221979ed17a0d4f83a2e
 jobs:
   detect-languages:
@@ -31,12 +34,12 @@ jobs:
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        ref: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         persist-credentials: false
     - name: Verify exact unmodified preview and pinned validator
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
+        test "$(git rev-parse HEAD)" = "7edd04e2132e9e5bb8a47e6a6e810e872deb2c37"
 
         git diff --quiet HEAD --
 
@@ -109,12 +112,12 @@ jobs:
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        ref: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         persist-credentials: false
     - name: Verify exact unmodified preview and pinned validator
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
+        test "$(git rev-parse HEAD)" = "7edd04e2132e9e5bb8a47e6a6e810e872deb2c37"
 
         git diff --quiet HEAD --
 
@@ -162,7 +165,7 @@ jobs:
         ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
     - uses: actions/upload-artifact@v7
       with:
-        name: v25-security-preview-codeql-analysis-${{ matrix.language }}
+        name: v25-final-three-security-codeql-analysis-${{ matrix.language }}
         path: baseline-evidence/manifest.json
         retention-days: 30
         if-no-files-found: error
@@ -175,12 +178,12 @@ jobs:
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        ref: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         persist-credentials: false
     - name: Verify exact unmodified preview and pinned validator
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
+        test "$(git rev-parse HEAD)" = "7edd04e2132e9e5bb8a47e6a6e810e872deb2c37"
 
         git diff --quiet HEAD --
 
@@ -255,7 +258,7 @@ jobs:
         ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
     - uses: actions/upload-artifact@v7
       with:
-        name: v25-security-preview-semgrep-analysis
+        name: v25-final-three-security-semgrep-analysis
         path: baseline-evidence/manifest.json
         retention-days: 30
         if-no-files-found: error
@@ -269,12 +272,12 @@ jobs:
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        ref: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         persist-credentials: false
     - name: Verify exact unmodified preview and pinned validator
       run: 'set -euo pipefail
 
-        test "$(git rev-parse HEAD)" = "f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588"
+        test "$(git rev-parse HEAD)" = "7edd04e2132e9e5bb8a47e6a6e810e872deb2c37"
 
         git diff --quiet HEAD --
 
@@ -366,7 +369,7 @@ jobs:
         ]) for x in out[\"files\"]])\nPY2\ngit diff --quiet HEAD --"
     - uses: actions/upload-artifact@v7
       with:
-        name: v25-security-preview-advanced-security
+        name: v25-final-three-security-advanced-security
         path: baseline-evidence/manifest.json
         retention-days: 30
         if-no-files-found: error
@@ -384,7 +387,7 @@ jobs:
     - name: Checkout preview
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
-        ref: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        ref: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         path: preview
         persist-credentials: false
     - name: Setup Node
@@ -395,7 +398,7 @@ jobs:
     - name: Audit both lockfiles, validate evidence and compare affected packages
       env:
         MAIN_SHA: 4a6f5ba826d4dffa360200e01cf97f587a6d115c
-        PREVIEW_SHA: f8673f2f031318eb53d5eb3e7c0e4be8e1ea5588
+        PREVIEW_SHA: 7edd04e2132e9e5bb8a47e6a6e810e872deb2c37
         npm_config_registry: https://registry.npmjs.org
       run: "set -euo pipefail\nnode --version\nnpm --version\npython3 - <<'PY2'\nimport json, subprocess, pathlib, os, sys\n\
         out=pathlib.Path('dependency-evidence').resolve()\nout.mkdir()\napps=['.','docs/site','demos/288-template-customization','tools/requirements-structuring-cli']\n\
@@ -432,7 +435,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
-        name: v25-security-preview-npm-comparison
+        name: v25-final-three-security-npm-comparison
         path: dependency-evidence
         if-no-files-found: error
         retention-days: 7
