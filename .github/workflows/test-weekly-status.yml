@@ -29,10 +29,12 @@ jobs:
           fetch-depth: 1
       
       - name: 🧪 Test Basic Functionality
+        env:
+          TEST_MODE: ${{ github.event.inputs.test_mode || 'true' }}
         run: |
           echo "Testing workflow dispatch functionality"
           echo "Event: ${{ github.event_name }}"
-          echo "Test mode: ${{ github.event.inputs.test_mode }}"
+          echo "Test mode: $TEST_MODE"
           
       - name: 📊 Quick Metrics Test
         env:
