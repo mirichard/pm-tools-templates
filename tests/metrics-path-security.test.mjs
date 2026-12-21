@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const source = process.env.METRICS_TEST_SOURCE || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+for (const script of ['backend/extract-metrics.js', 'examples/backend-services/extract-metrics.js']) {
+    function fixture(t) {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-test-'));
+        t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+        const copy = path.join(tmp, 'repo', script);
+        const root = path.dirname(path.dirname(copy));
+        fs.mkdirSync(path.dirname(copy), { recursive: true });
+        fs.copyFileSync(path.join(source, script), copy);
+        const templates = path.join(root, 'Agile', 'Templates');
+        fs.mkdirSync(templates, { recursive: true });
+        fs.writeFileSync(path.join(templates, 'valid.md'), '# Valid title\n');
+        const outside = path.join(tmp, 'outside');
+        fs.mkdirSync(outside);
+        fs.writeFileSync(path.join(outside, 'secret.md'), '# Synthetic private marker\n');
+        const output = path.join(root, 'public', 'metrics', 'curation-metrics.json');
+        return { root, templates, outside, output, run: () => spawnSync(process.execPath, [copy], { encoding: 'utf8', timeout: 5000 }) };
+    }
+    test(script + ': only regular contained templates enter metrics', t => {
+        const { root, templates, outside, output, run } = fixture(t);
+        fs.symlinkSync(path.join(outside, 'secret.md'), path.join(templates, 'symlink.md'));
+        fs.linkSync(path.join(outside, 'secret.md'), path.join(templates, 'hardlink.md'));
+        fs.symlinkSync(outside, path.join(templates, 'linked-directory'), 'dir');
+        fs.symlinkSync(outside, path.join(root, 'project-lifecycle'), 'dir');
+        const result = run();
+        assert.equal(result.status, 0, result.stderr);
+        const metrics = JSON.parse(fs.readFileSync(output, 'utf8'));
+        assert.deepEqual(metrics.templates.map(x => x.name), ['Valid title']);
+        assert.equal(metrics.totals.standard, 1);
+        assert.equal(run().status, 0);
+    });
+    test(script + ': output directory cannot redirect writes', t => {
+        const { root, outside, run } = fixture(t);
+        fs.symlinkSync(outside, path.join(root, 'public'), 'dir');
+        assert.notEqual(run().status, 0);
+        assert.deepEqual(fs.readdirSync(outside), ['secret.md']);
+    });
+    for (const type of ['symlink', 'hardlink']) test(script + ': output ' + type + ' cannot overwrite external file', t => {
+        const { outside, output, run } = fixture(t);
+        fs.mkdirSync(path.dirname(output), { recursive: true });
+        const target = path.join(outside, 'secret.md');
+        if (type === 'symlink') fs.symlinkSync(target, output); else fs.linkSync(target, output);
+        assert.notEqual(run().status, 0);
+        assert.equal(fs.readFileSync(target, 'utf8'), '# Synthetic private marker\n');
+    });
+}
