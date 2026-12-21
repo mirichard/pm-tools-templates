@@ -193,3 +193,45 @@ test('symlink escape from allowed static root is blocked', async () => {
         fs.rmSync(externalRoot, { recursive: true, force: true });
     }
 });
+
+
+test('an allowlisted top-level static directory may not redirect outside the repository', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-root-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-root-'));
+    const marker = 'private-root-fixture';
+    fs.writeFileSync(path.join(outside, 'secret.txt'), marker);
+    fs.symlinkSync(outside, path.join(root, 'public'), 'dir');
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.txt': 'text/plain' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/secret.txt');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body.includes(marker), false);
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test('static server refuses files with additional hard links and directory targets', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-hardlink-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-hardlink-'));
+    const publicDir = path.join(root, 'public');
+    fs.mkdirSync(publicDir);
+    fs.mkdirSync(path.join(publicDir, 'folder'));
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'private-link-fixture');
+    fs.linkSync(path.join(outside, 'secret.txt'), path.join(publicDir, 'leak.txt'));
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.txt': 'text/plain' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/leak.txt');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body.includes('private-link-fixture'), false);
+        assert.equal((await requestPath(server.address().port, '/public/folder')).statusCode, 403);
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});

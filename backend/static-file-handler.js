@@ -73,7 +73,7 @@ function resolveRequestTarget(repoRoot, normalizedPathname) {
 function createStaticRequestHandler(options) {
     const { repoRoot, mimeTypes } = options;
 
-    return (req, res) => {
+    return async (req, res) => {
         let decodedPathname;
 
         try {
@@ -108,50 +108,61 @@ function createStaticRequestHandler(options) {
         const extName = path.extname(resolvedFilePath).toLowerCase();
         const contentType = mimeTypes[extName] || 'application/octet-stream';
 
-        fs.realpath(staticRoot, (rootError, realStaticRoot) => {
-            if (rootError) {
-                res.writeHead(404, { 'Content-Type': 'text/plain' });
-                res.end('File not found');
+        let handle;
+        try {
+            // The two configured directories themselves must be actual repository
+            // directories; a symlink at the root would otherwise redefine the boundary.
+            const realRepoRoot = await fs.promises.realpath(repoRoot);
+            const expectedRoot = path.resolve(realRepoRoot, path.basename(staticRoot));
+            const rootStat = await fs.promises.lstat(staticRoot);
+            const realStaticRoot = await fs.promises.realpath(staticRoot);
+
+            if (!rootStat.isDirectory() || rootStat.isSymbolicLink() || realStaticRoot !== expectedRoot) {
+                res.writeHead(403, { 'Content-Type': 'text/plain' });
+                res.end('Forbidden');
                 return;
             }
 
-            fs.realpath(resolvedFilePath, (fileError, realFilePath) => {
-                if (fileError) {
-                    if (fileError.code === 'ENOENT') {
-                        res.writeHead(404, { 'Content-Type': 'text/plain' });
-                        res.end('File not found');
-                        return;
-                    }
+            const realFilePath = await fs.promises.realpath(resolvedFilePath);
+            if (!isContained(realStaticRoot, realFilePath)) {
+                res.writeHead(403, { 'Content-Type': 'text/plain' });
+                res.end('Forbidden');
+                return;
+            }
 
-                    res.writeHead(500, { 'Content-Type': 'text/plain' });
-                    res.end('Internal server error');
-                    return;
-                }
+            // Read only a verified regular inode. Nonblocking open avoids waiting
+            // indefinitely on a FIFO; nofollow rejects a newly substituted leaf link.
+            const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = fs.constants;
+            handle = await fs.promises.open(realFilePath, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+            const opened = await handle.stat();
+            const currentPath = await fs.promises.realpath(realFilePath);
+            const current = await fs.promises.stat(currentPath);
+            const currentRoot = await fs.promises.realpath(staticRoot);
+            if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() ||
+                current.nlink !== 1 || opened.dev !== current.dev || opened.ino !== current.ino ||
+                currentRoot !== realStaticRoot || !isContained(realStaticRoot, currentPath)) {
+                res.writeHead(403, { 'Content-Type': 'text/plain' });
+                res.end('Forbidden');
+                return;
+            }
 
-                if (!isContained(realStaticRoot, realFilePath)) {
-                    res.writeHead(403, { 'Content-Type': 'text/plain' });
-                    res.end('Forbidden');
-                    return;
-                }
-
-                fs.readFile(realFilePath, (readError, content) => {
-                    if (readError) {
-                        if (readError.code === 'ENOENT') {
-                            res.writeHead(404, { 'Content-Type': 'text/plain' });
-                            res.end('File not found');
-                            return;
-                        }
-
-                        res.writeHead(500, { 'Content-Type': 'text/plain' });
-                        res.end('Internal server error');
-                        return;
-                    }
-
-                    res.writeHead(200, { 'Content-Type': contentType });
-                    res.end(content, 'utf-8');
-                });
-            });
-        });
+            const content = await handle.readFile();
+            res.writeHead(200, { 'Content-Type': contentType });
+            res.end(content, 'utf-8');
+        } catch (error) {
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+                res.writeHead(404, { 'Content-Type': 'text/plain' });
+                res.end('File not found');
+            } else if (error.code === 'ELOOP') {
+                res.writeHead(403, { 'Content-Type': 'text/plain' });
+                res.end('Forbidden');
+            } else {
+                res.writeHead(500, { 'Content-Type': 'text/plain' });
+                res.end('Internal server error');
+            }
+        } finally {
+            if (handle) await handle.close();
+        }
     };
 }
 
