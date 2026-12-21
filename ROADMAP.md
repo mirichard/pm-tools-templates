@@ -1,6 +1,6 @@
 # Roadmap
 
-**Editorial review date:** 10/30/2026
+**Editorial review date:** 12/21/2026 (v2.6.0 planning decision; prior decisions retained)
 
 This roadmap summarizes released capabilities, outstanding follow-up, and future candidates for PM Tools & Templates. Release notes describe what shipped; linked issues hold scope and acceptance evidence. An open issue is not, by itself, a delivery commitment.
 
@@ -37,7 +37,7 @@ The records below are included in v2.4.0 where accepted. #57/#58 and the bounded
 | --- | --- | --- |
 | Catalog-domain export | Recorded as follow-up in the [domain-refactor reconciliation, #711](https://github.com/mirichard/pm-tools-templates/issues/711); excluded from the vNext delivery claim | Confirm remaining scope and tracking before scheduling; [PR #1188](https://github.com/mirichard/pm-tools-templates/pull/1188) was closed without merge |
 
-At the 09/24/2026 baseline review, no GitHub milestones were open. The overall vNext and Sprint 15 milestones are closed. Some closed historical milestones still contain open issues, so their old dates should not be read as active commitments. The current v2.5.0 planning target is recorded below.
+At the 09/24/2026 baseline review, no GitHub milestones were open. The overall vNext and Sprint 15 milestones are closed. Some closed historical milestones still contain open issues, so their old dates should not be read as active commitments. The v2.5.0 and subsequent v2.6.0 planning targets are recorded below.
 
 ## Current outcome map
 
@@ -50,7 +50,7 @@ The 09/24/2026 baseline mapped 60 then-open issues to seven product outcomes and
 | Outcome | Epic ownership and retained scope | Next decision |
 | --- | --- | --- |
 | **O1 — Find and customize templates** | Discovery #323 → #69/#104; onboarding #284 → #103; standalone customization #75 | #75 is completed and accepted through PR #1381; refine search/navigation/tutorial gaps separately. |
-| **O2 — Apply practical PM guidance** | Role suites #47/#49/#50; bounded content work #57/#58/#64 | Design Thinking and Lean Startup journeys (#57/#58) are accepted and released in v2.4.0; select further suite work separately. |
+| **O2 — Apply practical PM guidance** | Role suites #47/#49/#50; bounded content work #57/#58/#64; Analytics Project Starter Kit #1755 → #1756/#1757 | Design Thinking and Lean Startup journeys (#57/#58) are accepted and released in v2.4.0; v2.6.0 analytics kit selected for Sprints 7–9, target March 28, 2027. |
 | **O3 — Use supported integrations** | #318 → #325 and guide tasks #59/#60/#62; #325 → #61/#76/#290; #290 → #385/#386 | Validate retained guides and one consumer/API contract; resolve overlapping sync scope before execution. |
 | **O4 — Contribute and influence priorities** | #319 → #63/#77/#78/#1383/#1384; feedback/reporting records provide operational context | #319 bounded sanitized-file/text scope, #63/#78/#1383 are accepted and released; restricted originals (#1546), participation enhancements (#1481), and opt-in analytics (#1480) remain deferred. |
 | **O5 — Make traceable value decisions** | #320 → #341 | Reuse benefits/reporting guidance; define one bounded outcome with reproducible calculations. |
@@ -81,6 +81,23 @@ The owner approved direction and candidate allocation; refinement must still est
 Parallel discovery: #523/#1379 resolves the remaining review/participant/control gates while preserving accepted source sufficiency; #365 verifies reusable components and the SOW/Charter contract to propose one bounded workflow. Discovery does not block v2.5.0 and does not automatically promote work to delivery. #1329 remains paused.
 
 Project 12 retains the original `Sprint` calendar for v2.4 history. Its `v2.5 Sprint` calendar holds the approved overlapping planning dates; generated snapshots read both and report conflicting assignments. Planning approval is not publication authorization.
+
+## Approved v2.6.0 direction — December 21, 2026
+
+**Product Goal:** Enable a project manager to plan, deliver and qualify an analytics solution using an integrated, editable starter kit, including evidence-based data quality readiness and bounded AI-assisted assessment.
+
+**Target: March 28, 2027**, following v2.5.0 and subject to release qualification and owner publication authorization. [Release epic #1755](https://github.com/mirichard/pm-tools-templates/issues/1755) · [Release milestone](https://github.com/mirichard/pm-tools-templates/milestone/39) · [Product Roadmap](https://github.com/users/mirichard/projects/11) · [Now Epic Sprints](https://github.com/users/mirichard/projects/12).
+
+Scope: analytics planning and documentation ([#1757](https://github.com/mirichard/pm-tools-templates/issues/1757)), including requirements/data-design templates, editable project plan, tailoring guidance, worked delivery example and kit navigation; data quality readiness and AI-assisted assessment ([#1756](https://github.com/mirichard/pm-tools-templates/issues/1756)), including comparative research, assessment/remediation workflow and evidence-linked readiness reporting. Deterministic profiling is the proposed baseline; any AI assistance is bounded by the research decision in [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763), traceable evidence and human review. No new AI engine or unqualified AI benefit is committed.
+
+| Sprint | Dates (2027) | Committed leaf work | Effort | Capacity / reserve |
+| --- | --- | --- | ---: | ---: |
+| [Sprint 7](https://github.com/users/mirichard/projects/12/views/11) | Jan 25–Feb 14 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) comparative evaluation/decision (4h); [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759) requirements and data design (22h); [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) quality assessment/remediation (22h) | 48h | 60h / 12h |
+| [Sprint 8](https://github.com/users/mirichard/projects/12/views/12) | Feb 15–Mar 7 | [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) editable plan and tailoring (24h); [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) evidence-linked quality readiness report (24h) | 48h | 60h / 12h |
+| [Sprint 9](https://github.com/users/mirichard/projects/12/views/13) | Mar 8–28 | [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) worked journey, navigation and release qualification (48h, including 12h qualification) | 48h | 60h / 12h |
+| Total | Nine weeks | Six leaf tickets | 144h | 180h / 36h |
+
+Capacity approved December 21: 20 delivery-equivalent hours/week, 80% planned utilization, 20% reserve, plus 2h owner review per sprint outside delivery capacity. Estimates are not measured AI throughput or staffing guarantees. Parent epics are rollups, not additional effort. The release remains O2 / Next until v2.5 completes; the active v2.5 release manifest and commitments are unchanged. Release qualification, evidence review and owner publication authorization remain required.
 
 ## Historical planning decisions
 
