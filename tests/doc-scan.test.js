@@ -134,3 +134,39 @@ test('reports a non-ENOENT open failure as a scanner error', t => {
   assert.equal(result.stats.scanErrors, 1);
   assert.match(result.stderr, /Error scanning guide\.md/);
 });
+
+
+test('security findings preserve positions but never copy matched credential values into reports', t => {
+  const sample = 'synthetic-private-value';
+  const root = fixture({ 'guide.md': '# Project management template\npassword=' + sample + '\n' });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = run(root);
+  assert.equal(result.status, 3, result.stderr || result.stdout);
+  assert.equal(result.stats.securityIssues, 1);
+  const finding = result.sarif.runs[0].results[0];
+  assert.equal(finding.ruleId, 'doc-sec-credentials');
+  assert.equal(finding.locations[0].physicalLocation.region.startLine, 2);
+  assert.doesNotMatch(JSON.stringify(result.sarif) + result.stdout + result.stderr, new RegExp(sample));
+});
+
+test('a linked documentation file fails closed without reading outside the scan root', t => {
+  const outside = fixture({ 'secret.md': '# Project management template\npassword=synthetic-private-value\n' });
+  const root = fixture({}, directory => fs.symlinkSync(path.join(outside, 'secret.md'), path.join(directory, 'linked.md')));
+  t.after(() => { fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); });
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.equal(result.stats.scanErrors, 1);
+  assert.equal(result.stats.filesScanned, 0);
+  assert.doesNotMatch(JSON.stringify(result.sarif), /synthetic-private-value/);
+});
+
+for (const output of ['scan-stats.json', 'doc-scan.sarif']) test('scanner refuses a linked ' + output, t => {
+  const outside = fixture({ 'protected.txt': 'preserve' });
+  const target = path.join(outside, 'protected.txt');
+  const root = fixture({ 'guide.md': '# Project management template\nSafe guidance.\n' }, directory => fs.symlinkSync(target, path.join(directory, output)));
+  t.after(() => { fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); });
+  // Spawn directly because a refused linked report is deliberately not a JSON object.
+  const result = spawnSync(process.execPath, [scanner], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'preserve');
+});

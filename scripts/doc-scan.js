@@ -94,6 +94,30 @@ const TEST_IP_RANGES = [
   /\b203\.0\.113\.\d{1,3}\b/g
 ];
 
+function writeScanReport(file, report) {
+  let before;
+  try {
+    before = fs.lstatSync(file);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (before && (!before.isFile() || before.nlink !== 1 || before.isSymbolicLink())) {
+    throw new Error('Unsafe scanner output');
+  }
+  const fd = fs.openSync(file, fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0)
+    | (fs.constants.O_NONBLOCK || 0) | (before ? 0 : fs.constants.O_CREAT | fs.constants.O_EXCL), 0o644);
+  try {
+    const opened = fs.fstatSync(fd);
+    if (!opened.isFile() || opened.nlink !== 1 || (before && (opened.dev !== before.dev || opened.ino !== before.ino))) {
+      throw new Error('Unsafe opened scanner output');
+    }
+    fs.ftruncateSync(fd, 0);
+    fs.writeFileSync(fd, report);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 class DocumentScanner {
   constructor() {
     this.issues = [];
@@ -220,7 +244,7 @@ class DocumentScanner {
           file: filePath,
           line: lineNumber,
           column: matchIndex - beforeMatch.lastIndexOf('\n'),
-          message: `${pattern.description}: ${matchText}`,
+          message: `${pattern.description} (matched value redacted)`,
           severity: severity,
           ruleId: `doc-sec-${key}`
         });
@@ -302,8 +326,17 @@ class DocumentScanner {
 
   async scanFile(filePath) {
     let fd;
+    let before;
+    const root = fs.realpathSync('.');
     try {
-      fd = fs.openSync(filePath, 'r');
+      before = fs.lstatSync(filePath);
+      const resolved = fs.realpathSync(filePath);
+      const relative = path.relative(root, resolved);
+      if (before.isSymbolicLink() || !before.isFile() || before.nlink !== 1
+        || path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep)) {
+        throw new Error('Unsafe documentation candidate');
+      }
+      fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     } catch (error) {
       if (error.code === 'ENOENT') {
         return;
@@ -313,8 +346,8 @@ class DocumentScanner {
 
     try {
       const fileStats = fs.fstatSync(fd);
-      if (!fileStats.isFile()) {
-        return;
+      if (!fileStats.isFile() || fileStats.nlink !== 1 || fileStats.dev !== before.dev || fileStats.ino !== before.ino) {
+        throw new Error('Documentation candidate changed while being opened');
       }
 
       const content = fs.readFileSync(fd, 'utf8');
@@ -409,7 +442,7 @@ class DocumentScanner {
       }]
     };
     
-    fs.writeFileSync('doc-scan.sarif', JSON.stringify(sarif, null, 2));
+    writeScanReport('doc-scan.sarif', JSON.stringify(sarif, null, 2));
   }
 
   async scan() {
@@ -446,7 +479,7 @@ class DocumentScanner {
     }
     
     // Write stats
-    fs.writeFileSync('scan-stats.json', JSON.stringify(this.stats, null, 2));
+    writeScanReport('scan-stats.json', JSON.stringify(this.stats, null, 2));
     
     // Generate SARIF
     this.generateSARIF();
