@@ -487,12 +487,18 @@ jobs:
 
       - name: Classify Historical Health Score
         id: alerts
+        env:
+          HEALTH_SCORE: ${{ needs.collect-workflow-status.outputs.health_score }}
+          ALERT_THRESHOLD: ${{ github.event.inputs.alert_threshold || '75' }}
         run: |
           echo "Classifying historical health for reporting only..."
           echo "Historical scores are informational. This monitor does not create issues." >> "$GITHUB_STEP_SUMMARY"
           
-          HEALTH_SCORE="${{ needs.collect-workflow-status.outputs.health_score }}"
-          ALERT_THRESHOLD="${{ github.event.inputs.alert_threshold || '75' }}"
+          for score in "$HEALTH_SCORE" "$ALERT_THRESHOLD"; do
+            if [[ ! "$score" =~ ^[0-9]{1,3}([.][0-9]{1,4})?$ ]] || (( $(echo "$score > 100" | bc -l) )); then
+              echo "Invalid health score or threshold" >&2; exit 2
+            fi
+          done
           
           echo "Current Health Score: $HEALTH_SCORE"
           echo "Alert Threshold: $ALERT_THRESHOLD"
@@ -519,13 +525,16 @@ jobs:
           echo "$ALERT_MESSAGE"
 
       - name: 📋 Generate Health Report
+        env:
+          STATUS_SUMMARY: ${{ needs.collect-workflow-status.outputs.status_summary }}
+          MONITORING_SCOPE: ${{ github.event.inputs.monitoring_scope || 'comprehensive' }}
         run: |
+          case "$MONITORING_SCOPE" in comprehensive|security-workflows|performance-only|critical-only) ;; *) echo "Invalid monitoring scope" >&2; exit 2 ;; esac
           echo "📋 Generating comprehensive health report..."
           
-          STATUS_SUMMARY='${{ needs.collect-workflow-status.outputs.status_summary }}'
           
           # Debug: Check if STATUS_SUMMARY is available
-          if [ -z "${STATUS_SUMMARY:-"{}"}" ]; then
+          if [ -z "${STATUS_SUMMARY:-}" ]; then
             echo "⚠️ STATUS_SUMMARY is empty, creating default data..."
             STATUS_SUMMARY='{"overall_health":0,"status":"unknown","status_emoji":"❓","category_details":{},"total_categories":0}'
           fi
@@ -555,7 +564,7 @@ jobs:
           
           **Generated:** {datetime.now().isoformat()}
           **Repository:** ${{ github.repository }}
-          **Monitoring Scope:** ${{ github.event.inputs.monitoring_scope || 'comprehensive' }}
+          **Monitoring Scope:** {os.environ['MONITORING_SCOPE']}
           
           ## 🎯 Health Summary
           

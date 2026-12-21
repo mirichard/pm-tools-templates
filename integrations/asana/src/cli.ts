@@ -10,6 +10,7 @@ import { AsanaConnector, PMTemplate } from './connector';
 import { AsanaSyncEngine } from './sync-engine';
 import { AsanaWebhookServer } from './webhook-server';
 import { createAsanaClient } from './asana-client';
+import { listTemplateFiles, readTemplateFile, templateIdFromName, writeNewTemplate } from './template-files';
 
 // Load environment variables
 dotenv.config();
@@ -184,11 +185,10 @@ class AsanaCLI {
 
       console.log(chalk.blue('📄 Available Templates:'));
       
-      const templateFiles = fs.readdirSync(templatesDir).filter(file => file.endsWith('.json'));
+      const templateFiles = listTemplateFiles(templatesDir);
       
       templateFiles.forEach((file, index) => {
-        const filePath = path.join(templatesDir, file);
-        const templateData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
         
         console.log(`${index + 1}. ${chalk.cyan(templateData.name)} (${templateData.methodology})`);
         console.log(`   ${chalk.gray(templateData.metadata.description)}`);
@@ -207,10 +207,10 @@ class AsanaCLI {
       
       // List available templates
       const templatesDir = path.join(__dirname, '..', 'examples', 'templates');
-      const templateFiles = fs.readdirSync(templatesDir).filter(file => file.endsWith('.json'));
+      const templateFiles = listTemplateFiles(templatesDir);
       
       const templateChoices = templateFiles.map(file => {
-        const templateData = JSON.parse(fs.readFileSync(path.join(templatesDir, file), 'utf8'));
+        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
         return {
           name: `${templateData.name} (${templateData.methodology})`,
           value: file
@@ -250,8 +250,8 @@ class AsanaCLI {
       ]);
 
       // Load template
-      const templatePath = path.join(templatesDir, answers.template);
-      const template: PMTemplate = JSON.parse(fs.readFileSync(templatePath, 'utf8'));
+      if (!templateFiles.includes(answers.template)) throw new Error('Invalid template selection');
+      const template: PMTemplate = JSON.parse(readTemplateFile(templatesDir, answers.template));
 
       console.log(chalk.blue('🚀 Creating project...'));
 
@@ -464,7 +464,7 @@ class AsanaCLI {
       }
     ]);
 
-    const templateId = answers.name.toLowerCase().replace(/\s+/g, '-');
+    const templateId = templateIdFromName(answers.name);
     const template = {
       id: `${templateId}-v1.0`,
       name: answers.name,
@@ -485,13 +485,7 @@ class AsanaCLI {
     };
 
     const templatesDir = path.join(__dirname, '..', 'examples', 'templates');
-    const templatePath = path.join(templatesDir, `${templateId}.json`);
-
-    if (!fs.existsSync(templatesDir)) {
-      fs.mkdirSync(templatesDir, { recursive: true });
-    }
-
-    fs.writeFileSync(templatePath, JSON.stringify(template, null, 2));
+    const templatePath = writeNewTemplate(templatesDir, templateId, JSON.stringify(template, null, 2));
 
     console.log(chalk.green('✓ Template generated successfully!'));
     console.log(`Template saved to: ${chalk.cyan(templatePath)}`);

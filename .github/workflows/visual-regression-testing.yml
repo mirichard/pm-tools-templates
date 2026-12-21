@@ -1258,7 +1258,11 @@ jobs:
       - name: 📊 Generate Visual Regression Report
         env:
           VISUAL_UPSTREAM_OK: ${{ needs.visual-discovery.result == 'success' && needs.template-rendering.result == 'success' && needs.visual-capture.result == 'success' && needs.visual-comparison.result == 'success' }}
+          REPORT_TEST_SCOPE: ${{ github.event.inputs.test_scope || 'comprehensive' }}
+          REPORT_TEST_RESOLUTION: ${{ github.event.inputs.test_resolution || 'standard' }}
         run: |
+          case "$REPORT_TEST_SCOPE" in comprehensive|templates-only|docs-only|themes-only|critical-only|custom) ;; *) echo "Invalid visual test scope" >&2; exit 2 ;; esac
+          case "$REPORT_TEST_RESOLUTION" in standard|mobile-only|desktop-only|high-resolution|all-resolutions) ;; *) echo "Invalid visual resolution" >&2; exit 2 ;; esac
           echo "📊 Generating comprehensive visual regression report..."
           
           python3 - << 'EOF'
@@ -1289,7 +1293,7 @@ jobs:
           
           **Generated:** {datetime.now().isoformat()}
           **Repository:** ${{ github.repository }}
-          **Test Scope:** ${{ github.event.inputs.test_scope || 'comprehensive' }}
+          **Test Scope:** {os.environ['REPORT_TEST_SCOPE']}
           **Diff Threshold:** {summary.get('threshold_percent', 2)}%
           
           ## 📊 Executive Summary
@@ -1467,9 +1471,9 @@ jobs:
           
           ## ⚙️ Test Configuration
           
-          - **Test Scope:** ${{ github.event.inputs.test_scope || 'comprehensive' }}
+          - **Test Scope:** {os.environ['REPORT_TEST_SCOPE']}
           - **Diff Threshold:** {summary.get('threshold_percent', 2)}%
-          - **Test Resolution:** ${{ github.event.inputs.test_resolution || 'standard' }}
+          - **Test Resolution:** {os.environ['REPORT_TEST_RESOLUTION']}
           - **Screenshot Timeout:** {os.environ.get('SCREENSHOT_TIMEOUT', 30000)}ms
           - **Image Quality:** {os.environ.get('IMAGE_QUALITY', 90)}%
           
@@ -1586,14 +1590,17 @@ jobs:
           retention-days: 7
 
       - name: 📊 Visual Testing Summary
+        env:
+          TEST_SCOPE: ${{ github.event.inputs.test_scope || 'comprehensive' }}
+          DIFF_THRESHOLD: ${{ github.event.inputs.diff_threshold || '2' }}
         run: |
+          case "$TEST_SCOPE" in comprehensive|templates-only|docs-only|themes-only|critical-only|custom) ;; *) echo "Invalid visual test scope" >&2; exit 2 ;; esac
+          if [[ ! "$DIFF_THRESHOLD" =~ ^[0-9]{1,3}([.][0-9]+)?$ ]]; then echo "Invalid visual difference threshold" >&2; exit 2; fi
           echo "👁️ Visual Regression Testing Summary"
           echo "===================================="
           GITHUB_REPO="${{ github.repository }}"
-          TEST_SCOPE="${{ github.event.inputs.test_scope || 'comprehensive' }}"
           echo "Repository: $GITHUB_REPO"
           echo "Test Scope: $TEST_SCOPE"
-          DIFF_THRESHOLD="${{ github.event.inputs.diff_threshold || '2' }}"
           echo "Diff Threshold: $DIFF_THRESHOLD%"
           echo ""
           echo "📋 Results:"

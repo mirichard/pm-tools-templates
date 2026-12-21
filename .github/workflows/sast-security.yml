@@ -521,7 +521,10 @@ jobs:
 
       - name: 📊 Generate Comprehensive Security Report
         if: always()
+        env:
+          ANALYSIS_DEPTH: ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
         run: |
+          case "$ANALYSIS_DEPTH" in quick|comprehensive|deep|custom) ;; *) echo "Invalid analysis depth" >&2; exit 2 ;; esac
           mkdir -p security-reports
           
           cat > security-reports/sast-comprehensive-report.md << 'EOF'
@@ -529,7 +532,9 @@ jobs:
           
           **Generated:** $(date)
           **Repository:** ${{ github.repository }}
-          **Analysis Depth:** ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
+          EOF
+          printf '**Analysis Depth:** %s\n' "$ANALYSIS_DEPTH" >> security-reports/sast-comprehensive-report.md
+          cat >> security-reports/sast-comprehensive-report.md << 'EOF'
           **Branch:** ${{ github.ref_name }}
           
           ## 📊 Analysis Overview

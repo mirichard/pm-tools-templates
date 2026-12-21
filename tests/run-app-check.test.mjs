@@ -94,3 +94,68 @@ test('audit operational failures retain a distinct recorded status', () => {
     if (result) for (const path of [result.resultsDir, result.logsDir]) rmSync(path, {recursive: true, force: true});
   }
 });
+
+test('every checked-in CI command and setup has an explicit argv plan', async () => {
+  const { commandPlan } = await import('../scripts/lib/check-command-plan.mjs');
+  const coverage = JSON.parse(readFileSync(join(repoRoot, '.github/ci-coverage.json')));
+  for (const app of Object.values(coverage.apps)) {
+    for (const check of Object.values(app.checks)) {
+      for (const command of [check.command, check.setup].filter(Boolean)) {
+        assert.ok(commandPlan(command).every(argv => ['npm', 'npx'].includes(argv[0])));
+      }
+    }
+  }
+  for (const command of ['npm test; echo bad', 'npm test | echo bad', 'npm test && echo bad',
+    'npm test $(echo bad)', 'sh -c echo', 'npm test > file']) {
+    assert.throws(() => commandPlan(command), /Unsupported CI command/);
+  }
+});
+
+test('runner rejects unapproved shell syntax and preserves both allowed multi-command sequences', () => {
+  const root = mkdtempSync(join(tmpdir(), 'runner-argv-'));
+  try {
+    mkdirSync(join(root, 'scripts/lib'), { recursive: true });
+    mkdirSync(join(root, '.github'));
+    mkdirSync(join(root, 'docs/site'), { recursive: true });
+    mkdirSync(join(root, 'demo/288'), { recursive: true });
+    mkdirSync(join(root, 'backend'));
+    mkdirSync(join(root, 'bin'));
+    for (const file of ['run-app-check.mjs', 'lib/check-command-plan.mjs', 'lib/coverage-contract.mjs', 'lib/capture.mjs']) {
+      cpSync(join(repoRoot, 'scripts', file), join(root, 'scripts', file));
+    }
+    const coverage = JSON.parse(readFileSync(join(repoRoot, '.github/ci-coverage.json')));
+    const writeContract = () => writeFileSync(join(root, '.github/ci-coverage.json'), JSON.stringify(coverage));
+    const trace = join(root, 'trace');
+    const bin = join(root, 'bin');
+    for (const command of ['npm', 'npx']) {
+      writeFileSync(join(bin, command), '#!/bin/sh\nprintf "%s %s\\n" "' + command + '" "$*" >> "$TRACE_FILE"\n' +
+        'if [ "${FAIL_A11Y:-}" = yes ] && [ "${2:-}" = test:a11y ]; then exit 1; fi\nexit 0\n', { mode: 0o755 });
+    }
+    const execute = (app, check, env = {}) => execFileSync(process.execPath, [join(root, 'scripts/run-app-check.mjs'), app, check], {
+      cwd: root, stdio: 'pipe', env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+        TRACE_FILE: trace, CHECK_RESULTS_DIR: join(root, 'results'), CHECK_LOGS_DIR: join(root, 'logs'), ...env }
+    });
+    coverage.apps.backend.checks.test.command = 'printf synthetic > sentinel';
+    writeContract();
+    assert.throws(() => execute('backend', 'test'), error => error.status === 1 && /Unsupported CI command/.test(error.stderr));
+    assert.equal(existsSync(join(root, 'backend', 'sentinel')), false);
+    assert.equal(existsSync(trace), false);
+    execute('docs-site', 'test');
+    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), [
+      'npm ci --prefix ../../demos/288-template-customization --no-audit --no-fund',
+      'npx playwright install --with-deps chromium', 'npm test'
+    ]);
+    writeFileSync(trace, '');
+    execute('demo-288', 'test');
+    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), [
+      'npx playwright install --with-deps chromium', 'npm run test:a11y', 'npm run test:uat'
+    ]);
+    writeFileSync(trace, '');
+    assert.throws(() => execute('demo-288', 'test', { FAIL_A11Y: 'yes' }), error => error.status === 1);
+    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), [
+      'npx playwright install --with-deps chromium', 'npm run test:a11y'
+    ]);
+    assert.throws(() => execute('constructor', 'test'), error => error.status === 2);
+    assert.throws(() => execute('backend', 'constructor'), error => error.status === 2);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
