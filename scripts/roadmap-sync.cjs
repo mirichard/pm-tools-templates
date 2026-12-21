@@ -169,7 +169,8 @@ function snapshotTime(digest, candidates, now = new Date().toISOString()) {
   return now;
 }
 
-async function run({github, graphql, core, preview = true}) {
+async function run({github, writer, graphql, core, preview = true}) {
+  if (!preview && (!writer || writer === github)) throw new Error('Dedicated roadmap writer client required for publication');
   const snapshot = await collect(github, graphql);
   const [owner, repo] = config.repository.split('/');
   // Read one immutable main commit; do not publish from an arbitrary dispatched branch.
@@ -210,10 +211,10 @@ async function run({github, graphql, core, preview = true}) {
   if (!preview && !changed) {
     const prs = await github.paginate(github.rest.pulls.list, {owner, repo, state: 'open', head: `${owner}:${config.branch}`, base: config.defaultBranch, per_page: 100});
     if (prs.length > 1 || prs.some(pr => !pr.body?.startsWith(marker))) throw new Error('Unrecognized synchronization PR');
-    for (const pr of prs) await github.rest.pulls.update({owner, repo, pull_number: pr.number, state: 'closed'});
+    for (const pr of prs) await writer.rest.pulls.update({owner, repo, pull_number: pr.number, state: 'closed'});
   }
   if (!preview && changed) {
-    const url = await publish(github, contents, report, baseSha);
+    const url = await publish(writer, contents, report, baseSha);
     core.info(`Synchronization PR: ${url}`);
   }
   return {changed, warnings: report.warnings};
