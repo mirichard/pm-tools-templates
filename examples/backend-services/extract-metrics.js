@@ -1,13 +1,75 @@
 const fs = require('fs');
 const path = require('path');
 
-const rootDir = path.join(__dirname, '..');
-const outputFilePath = path.join(__dirname, '..', 'public', 'metrics', 'curation-metrics.json');
+const rootDir = fs.realpathSync(path.join(__dirname, '..'));
+const outputFilePath = path.join(rootDir, 'public', 'metrics', 'curation-metrics.json');
 
-// Ensure output directory exists
-const outputDir = path.dirname(outputFilePath);
-if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
+// Reject redirected directory components, including the top-level scan roots.
+function safeDirectory(dir, create = false) {
+    const relative = path.relative(rootDir, dir);
+    if (path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep)) {
+        throw new Error('Metrics directory outside repository root');
+    }
+    let current = rootDir;
+    for (const component of relative.split(path.sep).filter(Boolean)) {
+        current = path.join(current, component);
+        let entry;
+        try {
+            entry = fs.lstatSync(current);
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            if (!create) return false;
+            fs.mkdirSync(current);
+            entry = fs.lstatSync(current);
+        }
+        if (!entry.isDirectory() || entry.isSymbolicLink() || fs.realpathSync(current) !== current) return false;
+    }
+    return true;
+}
+
+function readTemplate(filePath) {
+    if (!safeDirectory(path.dirname(filePath))) return null;
+    // Open without following leaf links or waiting on special files, then validate
+    // the opened object and the current path. No earlier file-type check is trusted.
+    let fd;
+    try {
+        fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    } catch (error) {
+        if (error.code === 'ELOOP' || error.code === 'ENOENT' || error.code === 'ENXIO') return null;
+        throw error;
+    }
+    try {
+        const stats = fs.fstatSync(fd);
+        const current = fs.lstatSync(filePath);
+        if (!stats.isFile() || stats.nlink !== 1 || !current.isFile() || current.nlink !== 1
+            || stats.dev !== current.dev || stats.ino !== current.ino
+            || !safeDirectory(path.dirname(filePath)) || fs.realpathSync(filePath) !== filePath) return null;
+        return { content: fs.readFileSync(fd, 'utf8'), stats };
+    } finally {
+        fs.closeSync(fd);
+    }
+}
+
+function writeMetrics(metrics) {
+    const outputDir = path.dirname(outputFilePath);
+    if (!safeDirectory(outputDir, true)) throw new Error('Unsafe metrics output directory');
+    try {
+        const existing = fs.lstatSync(outputFilePath);
+        if (!existing.isFile() || existing.nlink !== 1 || existing.isSymbolicLink()) {
+            throw new Error('Unsafe metrics output file');
+        }
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+    }
+    const temporary = fs.mkdtempSync(path.join(outputDir, '.metrics-'));
+    try {
+        const staged = path.join(temporary, 'metrics.json');
+        fs.writeFileSync(staged, JSON.stringify(metrics, null, 2), { flag: 'wx', mode: 0o644 });
+        if (!safeDirectory(outputDir) || !safeDirectory(temporary)) throw new Error('Metrics output redirected');
+        fs.renameSync(staged, outputFilePath);
+    } finally {
+        if (safeDirectory(temporary)) fs.rmSync(temporary, { recursive: true, force: true });
+    }
 }
 
 // Template directories to scan
@@ -22,9 +84,10 @@ const templateDirs = [
 ];
 
 function extractMetadata(filePath, relativePath) {
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const opened = readTemplate(filePath);
+    if (!opened) return null;
+    const { content, stats } = opened;
     const lines = content.split('\n');
-    const stats = fs.statSync(filePath);
     
     // Determine tier based on directory structure and content
     let tier = 'STANDARD';
@@ -71,15 +134,17 @@ function extractMetadata(filePath, relativePath) {
 
 function findMarkdownFiles(dir, baseDir = dir) {
     let results = [];
-    const list = fs.readdirSync(dir);
+    if (!safeDirectory(dir)) return results;
+    const list = fs.readdirSync(dir, { withFileTypes: true });
     
-    list.forEach(file => {
+    list.forEach(entry => {
+        const file = entry.name;
         const filePath = path.join(dir, file);
-        const stat = fs.statSync(filePath);
+        if (entry.isSymbolicLink()) return;
         
-        if (stat && stat.isDirectory()) {
+        if (entry.isDirectory()) {
             results = results.concat(findMarkdownFiles(filePath, baseDir));
-        } else if (file.endsWith('.md') && !file.startsWith('README')) {
+        } else if (entry.isFile() && file.endsWith('.md') && !file.startsWith('README')) {
             const relativePath = path.relative(baseDir, filePath);
             results.push({ filePath, relativePath });
         }
@@ -93,12 +158,12 @@ function gatherTemplateData() {
     
     templateDirs.forEach(dir => {
         const fullPath = path.join(rootDir, dir);
-        if (fs.existsSync(fullPath)) {
+        if (safeDirectory(fullPath)) {
             console.log(`Scanning directory: ${dir}`);
             const files = findMarkdownFiles(fullPath, rootDir);
             const templates = files.map(({ filePath, relativePath }) => 
                 extractMetadata(filePath, relativePath)
-            );
+            ).filter(Boolean);
             allTemplates = allTemplates.concat(templates);
             console.log(`Found ${templates.length} templates in ${dir}`);
         } else {
@@ -133,7 +198,7 @@ function generateMetricsJson() {
         templates
     };
 
-    fs.writeFileSync(outputFilePath, JSON.stringify(metrics, null, 2));
+    writeMetrics(metrics);
     console.log('Curation metrics generated:', outputFilePath);
 }
 

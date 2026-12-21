@@ -2,16 +2,21 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Template } from '../types';
 import './EnhancedTemplatePreview.css';
 
+type PreviewTemplate = Template & {
+  metadata?: { complexity?: string; rating?: number; usageCount?: number; author?: string; version?: string; lastUpdated?: string; tags?: string[] };
+  sections?: Array<{ title: string; content: string }>;
+};
+
 interface PreviewCache {
   [key: string]: {
-    renderedContent: string;
+    renderedContent: React.ReactNode;
     timestamp: number;
     metadata: any;
   };
 }
 
 interface EnhancedTemplatePreviewProps {
-  template: Template;
+  template: PreviewTemplate;
   onClose: () => void;
   onUse: (templateId: string) => void;
   onDownload?: (templateId: string) => void;
@@ -44,7 +49,7 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
   showAnalytics = true
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'preview' | 'analytics'>('overview');
-  const [renderedContent, setRenderedContent] = useState<string>('');
+  const [renderedContent, setRenderedContent] = useState<React.ReactNode>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [previewCache, setPreviewCache] = useState<PreviewCache>({});
   const [analytics, setAnalytics] = useState<TemplateAnalytics | null>(null);
@@ -55,14 +60,14 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
   const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   const getCachedContent = useCallback((templateId: string) => {
-    const cached = previewCache[templateId];
+    const cached = Object.prototype.hasOwnProperty.call(previewCache, templateId) ? previewCache[templateId] : undefined;
     if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
       return cached.renderedContent;
     }
     return null;
   }, [previewCache]);
 
-  const setCachedContent = useCallback((templateId: string, content: string, metadata: any) => {
+  const setCachedContent = useCallback((templateId: string, content: React.ReactNode, metadata: any) => {
     setPreviewCache(prev => ({
       ...prev,
       [templateId]: {
@@ -74,7 +79,7 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
   }, []);
 
   // Template rendering with caching
-  const renderTemplate = useCallback(async (template: Template) => {
+  const renderTemplate = useCallback(async (template: PreviewTemplate) => {
     const cachedContent = getCachedContent(template.id);
     if (cachedContent) {
       setRenderedContent(cachedContent);
@@ -83,38 +88,32 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
 
     setIsRendering(true);
     try {
-      // Simulate template rendering with markdown/HTML processing
-      const mockRenderedContent = `
-        <div class="template-render">
-          <h1>${template.name}</h1>
-          <div class="template-metadata">
-            <span class="methodology">${template.methodology}</span>
-            <span class="category">${template.category}</span>
-            <span class="complexity">${template.metadata?.complexity || 'Medium'}</span>
+      // React renders all template-supplied values as text, never raw HTML.
+      const mockRenderedContent = (
+        <div className="template-render">
+          <h1>{template.name}</h1>
+          <div className="template-metadata">
+            <span className="methodology">{template.methodology}</span>
+            <span className="category">{template.category}</span>
+            <span className="complexity">{template.metadata?.complexity || 'Medium'}</span>
           </div>
-          <div class="template-description">
-            <p>${template.description}</p>
-          </div>
-          ${template.sections?.map(section => `
-            <div class="template-section">
-              <h2>${section.title}</h2>
-              <div class="section-content">${section.content}</div>
+          <div className="template-description"><p>{template.description}</p></div>
+          {template.sections?.map((section, index) => (
+            <div className="template-section" key={index}>
+              <h2>{section.title}</h2>
+              <div className="section-content">{section.content}</div>
             </div>
-          `).join('') || ''}
-          <div class="template-structure">
+          ))}
+          <div className="template-structure">
             <h3>Template Structure</h3>
             <ul>
-              <li>Executive Summary</li>
-              <li>Project Objectives</li>
-              <li>Scope Definition</li>
-              <li>Timeline & Milestones</li>
-              <li>Resource Requirements</li>
-              <li>Risk Assessment</li>
-              <li>Success Metrics</li>
+              <li>Executive Summary</li><li>Project Objectives</li><li>Scope Definition</li>
+              <li>Timeline &amp; Milestones</li><li>Resource Requirements</li>
+              <li>Risk Assessment</li><li>Success Metrics</li>
             </ul>
           </div>
         </div>
-      `;
+      );
 
       // Simulate network delay
       await new Promise(resolve => setTimeout(resolve, 800));
@@ -123,7 +122,7 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
       setCachedContent(template.id, mockRenderedContent, template.metadata);
     } catch (error) {
       console.error('Error rendering template:', error);
-      setRenderedContent('<div class="error">Failed to render template preview</div>');
+      setRenderedContent(<div className="error">Failed to render template preview</div>);
     } finally {
       setIsRendering(false);
     }
@@ -294,8 +293,7 @@ export const EnhancedTemplatePreview: React.FC<EnhancedTemplatePreviewProps> = (
           <div 
             className="template-rendered"
             style={{ transform: `scale(${zoomLevel / 100})` }}
-            dangerouslySetInnerHTML={{ __html: renderedContent }}
-          />
+          >{renderedContent}</div>
         )}
       </div>
     </div>
