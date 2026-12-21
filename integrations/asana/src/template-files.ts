@@ -1,0 +1,73 @@
+import fs from 'fs';
+import path from 'path';
+
+/** Template display names never determine a directory or absolute pathname. */
+export function templateIdFromName(name: string): string {
+  const id = name.trim().toLowerCase().replace(/\s+/g, '-');
+  if (!/^[a-z0-9][a-z0-9_-]{0,99}$/.test(id) ||
+      /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id)) {
+    throw new Error('Template names must produce a 1–100 character ID using letters, digits, hyphens or underscores');
+  }
+  return id;
+}
+
+function checkedDirectory(directory: string): string {
+  const root = path.resolve(directory);
+  const stat = fs.lstatSync(root);
+  if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(root) !== root) {
+    throw new Error('Unsafe template directory');
+  }
+  return root;
+}
+
+function checkedName(name: string): string {
+  if (!name.endsWith('.json') || name.length > 255 || /[\\/:\x00-\x1f]/.test(name) ||
+      name === '.json' || path.basename(name) !== name) {
+    throw new Error('Invalid template filename');
+  }
+  return name;
+}
+
+export function listTemplateFiles(directory: string): string[] {
+  return fs.readdirSync(checkedDirectory(directory), { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+    .map(entry => checkedName(entry.name));
+}
+
+export function readTemplateFile(directory: string, name: string): string {
+  const root = checkedDirectory(directory);
+  const file = path.join(root, checkedName(name));
+  const entry = fs.lstatSync(file);
+  if (!entry.isFile() || entry.isSymbolicLink() || entry.nlink !== 1) {
+    throw new Error('Unsafe template file');
+  }
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    const opened = fs.fstatSync(fd);
+    const current = fs.lstatSync(file);
+    if (!opened.isFile() || opened.nlink !== 1 || current.isSymbolicLink() ||
+        entry.dev !== opened.dev || entry.ino !== opened.ino ||
+        current.dev !== opened.dev || current.ino !== opened.ino ||
+        checkedDirectory(directory) !== root) {
+      throw new Error('Template file changed');
+    }
+    return fs.readFileSync(fd, 'utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function writeNewTemplate(directory: string, id: string, json: string): string {
+  if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
+  // The CLI uses its fixed examples/templates directory; create only that
+  // final directory when its real parent is available.
+  const root = path.resolve(directory);
+  if (!fs.existsSync(root)) {
+    checkedDirectory(path.dirname(root));
+    fs.mkdirSync(root);
+  }
+  const file = path.join(checkedDirectory(root), checkedName(`${id}.json`));
+  // Existing templates and links are never silently replaced.
+  fs.writeFileSync(file, json, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
+  return file;
+}
