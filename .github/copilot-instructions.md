@@ -7,7 +7,7 @@ This repository is primarily a content library of project-management templates p
 - For root JavaScript changes, run `npm run test:ci`.
 - For webhook integration changes, run `npm run test:webhook`.
 - For template metadata or path changes, run `node scripts/validate-canonical-paths.js --strict`.
-- For Markdown link validation, run `python3 check_anchor_links_filtered.py`.
+- For Markdown link validation, run `python3 scripts/check_anchor_links_filtered.py --base origin/main` (new broken anchors and repository link destinations).
 - Do not hand-edit `TEMPLATE_INDEX.md`; regenerate it from `templates/templates.json` when needed.
 
 ## Copilot cloud agent guidance

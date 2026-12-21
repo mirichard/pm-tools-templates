@@ -7,15 +7,15 @@ This feedback hub consolidates community feedback and categorizes it for easy ac
 
 1. **Positive Feedback**
    - Description: Highlights strengths and successful features.
-   - [Feedback Form Link](community-feedback.md)
+   - [Feedback Form Link](../../.github/ISSUE_TEMPLATE/community-feedback.md)
 
 2. **Improvement Suggestions**
    - Description: Ideas for enhancements and optimizations.
-   - [Improvement Form Link](community-feedback.md)
+   - [Improvement Form Link](../../.github/ISSUE_TEMPLATE/community-feedback.md)
 
 3. **Feature Requests**
    - Description: Suggestions for new functionality or features.
-   - [Feature Request Form Link](community-feedback.md)
+   - [Feature Request Form Link](../../.github/ISSUE_TEMPLATE/community-feedback.md)
 
 4. **Bug Reports**
    - Description: Reporting issues and unexpected behavior.
@@ -23,11 +23,11 @@ This feedback hub consolidates community feedback and categorizes it for easy ac
 
 5. **Documentation Feedback**
    - Description: Input on the clarity and completeness of documentation.
-   - [Documentation Feedback Form Link](community-feedback.md)
+   - [Documentation Feedback Form Link](../../.github/ISSUE_TEMPLATE/community-feedback.md)
 
 ### Resources
-- [Guide for Providing Effective Feedback](GUIDE.md)
-- [Template Rating System](template-rating.yml)
+- [Guide for Providing Effective Feedback](../../GUIDE.md)
+- [Template Rating System](../../.github/ISSUE_TEMPLATE/template-rating.yml)
 - [Issue Categorization and Labeling Guide](docs/section/issue-labeling-guide.md)
 
 ## Access

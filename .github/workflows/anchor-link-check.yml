@@ -133,8 +133,9 @@ jobs:
               body += `- Confident placement/duplicate findings (including existing debt): ${s.issues}\n`;
               body += `- New regressions: ${s.regressions}\n`;
               body += `- Unmatched or ambiguous aliases for manual interpretation: ${s.unmatched_aliases + s.ambiguous_aliases}\n`;
+              body += `- Broken relative link destinations (including existing debt): ${s.broken_links ?? 'not reported'}\n`;
               for (const r of report.regressions.slice(0, 15)) {
-                body += `\n- ${r.path} #${r.id}: ${r.kind}`;
+                body += r.kind.startsWith('link-') ? `\n- ${r.path} → \`${r.id}\`: ${r.kind}` : `\n- ${r.path} #${r.id}: ${r.kind}`;
               }
             }
             body += `\n\nQuick existence check (advisory) exit: ${process.env.QUICK_EXIT_CODE || 'not run'}. The rendered destination guard does not certify all links or compatibility aliases. Download the anchor-link-report artifact for findings. Automatic anchor writes are disabled.`;

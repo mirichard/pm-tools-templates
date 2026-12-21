@@ -1,4 +1,4 @@
-name: Docs Link Check
+name: Docs Link Check (advisory)
 
 on:
   pull_request:
@@ -20,7 +20,23 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Run local README link checker
+      # Advisory only: this README scan reports existing link debt and does not
+      # gate merges. The blocking check for new broken links is "Check Anchor
+      # Links" (scripts/check-anchor-destinations.py --base) in anchor-link-check.yml.
+      - name: Advisory README link scan (non-blocking)
+        id: scan
+        continue-on-error: true
+        run: python3 check_links_no_deps.py
+
+      - name: Record advisory result
+        if: always()
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
         run: |
-          python3 check_links_no_deps.py || true
+          if [ "$OUTCOME" = "success" ]; then
+            echo "Advisory README link scan found no broken links." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Advisory link scan::README link scan reported broken links (outcome: $OUTCOME). This check is advisory; see the Check Anchor Links gate for blocking regressions."
+            echo "Advisory README link scan reported broken links (outcome: $OUTCOME). Not a merge gate." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
