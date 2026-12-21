@@ -39,6 +39,15 @@ jobs:
               - 'methodology-frameworks/**'
               - 'industry-specializations/**'
               - 'scripts/lib/site-template-catalog.mjs'
+              - 'scripts/lib/site-search-core.mjs'
+              - 'scripts/lib/site-search-index.mjs'
+              - 'quick-start-kits/**'
+              - 'README.md'
+              - 'docs/README.md'
+              - 'docs/getting-started/**'
+              - 'docs/for-users/template-customization.md'
+              - 'docs/methodology-guides/methodology-comparison.md'
+              - 'docs/domain-navigation-and-legacy-paths.md'
               - 'scripts/lib/content-repairs.mjs'
               - 'meta/content-repairs.json'
               - 'meta/migration-inventory.json'
@@ -46,6 +55,7 @@ jobs:
               - 'scripts/generate-changelogs.mjs'
               - 'scripts/validate-site-output.py'
               - 'tests/site-template-catalog.test.mjs'
+              - 'tests/site-search.test.mjs'
               - 'site/**'
               - '.github/workflows/build-deploy-site.yml'
 
@@ -82,8 +92,8 @@ jobs:
         working-directory: ./docs/site
         run: ../../scripts/measure_step.sh "site install" -- npm install --legacy-peer-deps
 
-      - name: Verify canonical site catalog
-        run: node --test tests/site-template-catalog.test.mjs
+      - name: Verify canonical site catalog and search index
+        run: node --test tests/site-template-catalog.test.mjs tests/site-search.test.mjs
 
       - name: Generate changelogs (timed)
         run: ./scripts/measure_step.sh "changelogs" -- node scripts/generate-changelogs.mjs
@@ -92,7 +102,7 @@ jobs:
         working-directory: ./docs/site
         run: ../../scripts/measure_step.sh "site build" -- npm run build --silent
 
-      - name: Verify built previews and downloads
+      - name: Verify built previews, downloads and search index
         run: python3 scripts/validate-site-output.py
 
       - name: Upload artifact
