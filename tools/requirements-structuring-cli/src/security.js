@@ -1,4 +1,3 @@
-const fs = require('fs-extra');
 const nativeFs = require('fs');
 const path = require('path');
 
@@ -148,7 +147,7 @@ function buildContainedChildPath(rootDir, childName) {
   if (typeof rootDir !== 'string' || typeof childName !== 'string' || !childName) {
     throw new Error('A root directory and application-controlled filename are required.');
   }
-  if (childName.includes('\0') || childName !== path.basename(childName)) {
+  if (childName.includes('\0') || childName === '.' || childName === '..' || childName !== path.basename(childName)) {
     throw new Error('Generated filenames must be simple application-controlled names.');
   }
 
@@ -159,10 +158,10 @@ function buildContainedChildPath(rootDir, childName) {
     throw new Error(`Generated output path escapes the permitted directory: ${childName}`);
   }
 
-  const existingRoot = fs.existsSync(resolvedRoot) ? fs.realpathSync(resolvedRoot) : resolvedRoot;
+  const existingRoot = nativeFs.existsSync(resolvedRoot) ? nativeFs.realpathSync(resolvedRoot) : resolvedRoot;
   const parentDir = path.dirname(resolvedPath);
-  if (fs.existsSync(parentDir)) {
-    const existingParent = fs.realpathSync(parentDir);
+  if (nativeFs.existsSync(parentDir)) {
+    const existingParent = nativeFs.realpathSync(parentDir);
     const realRelative = path.relative(existingRoot, existingParent);
     if (realRelative === '..' || realRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realRelative)) {
       throw new Error(`Generated output path resolves outside the permitted directory: ${childName}`);
@@ -198,7 +197,7 @@ function sanitizeErrorPayload(value) {
 async function safeWriteText(filePath, content, encoding = 'utf8', options = {}) {
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedContent = validateDocumentContent(content);
-  await fs.ensureDir(path.dirname(resolvedPath));
+  await nativeFs.promises.mkdir(path.dirname(resolvedPath), { recursive: true });
   await writeValidatedBytes(resolvedPath, Buffer.from(validatedContent, encoding));
   return resolvedPath;
 }
@@ -206,24 +205,46 @@ async function safeWriteText(filePath, content, encoding = 'utf8', options = {})
 async function safeWriteJSON(filePath, data, options = {}) {
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedJson = validateAndSerializeJSON(data, options);
-  await fs.ensureDir(path.dirname(resolvedPath));
+  await nativeFs.promises.mkdir(path.dirname(resolvedPath), { recursive: true });
   await writeValidatedBytes(resolvedPath, Buffer.from(validatedJson, 'utf8'));
   return resolvedPath;
 }
 
-function writeValidatedBytes(filePath, bytes) {
-  return new Promise((resolve, reject) => {
-    const stream = nativeFs.createWriteStream(filePath, { encoding: 'utf8' });
-    stream.once('error', reject);
-    stream.once('finish', resolve);
-    stream.end(bytes);
-  });
+async function writeValidatedBytes(filePath, bytes) {
+  const io = nativeFs.promises;
+  const { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = nativeFs.constants;
+  let before = null;
+  try {
+    before = await io.lstat(filePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  // Reject symbolic links, hard links, directories and special files before
+  // opening. Never truncate until the opened inode has been verified.
+  const safe = (stat) => stat.isFile() && stat.nlink === 1;
+  const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
+  if (before && !safe(before)) throw new Error('Output must be a regular file without other links, or a new file.');
+  const flags = O_WRONLY | O_NOFOLLOW | O_NONBLOCK | (before ? 0 : O_CREAT | O_EXCL);
+  const handle = await io.open(filePath, flags, 0o666);
+  try {
+    const opened = await handle.stat();
+    const current = await io.lstat(filePath);
+    if (!safe(opened) || !safe(current) || !same(opened, current) || (before && !same(before, opened))) {
+      throw new Error('Output changed while being opened.');
+    }
+    await handle.truncate(0);
+    await handle.writeFile(bytes);
+  } finally {
+    await handle.close();
+  }
 }
 
 function resolveWritePath(filePath, generatedRoot = null) {
   if (!generatedRoot) return buildSafeOutputPath(filePath);
   const resolvedPath = buildSafeOutputPath(filePath);
-  return buildContainedChildPath(generatedRoot, path.basename(resolvedPath));
+  const contained = buildContainedChildPath(generatedRoot, path.basename(resolvedPath));
+  if (contained !== resolvedPath) throw new Error('Generated output path is outside the permitted directory.');
+  return contained;
 }
 
 function validateDocumentContent(content) {

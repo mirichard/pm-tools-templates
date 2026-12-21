@@ -1,0 +1,57 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { safeWriteText, safeWriteJSON } = require('../src/security');
+
+function fixture(test) {
+  return async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'requirements-output-'));
+    try {
+      const root = path.join(dir, 'output');
+      await fs.mkdir(root);
+      const outside = path.join(dir, 'outside.txt');
+      await fs.writeFile(outside, 'preserve');
+      await test(root, outside);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+module.exports = [
+  ['Generated text rejects a leaf symbolic link without changing its target', fixture(async (root, outside) => {
+    const dest = path.join(root, 'report.md');
+    await fs.symlink(outside, dest);
+    await assert.rejects(safeWriteText(dest, 'unsafe', 'utf8', { rootDir: root }));
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+  })],
+  ['Generated JSON rejects a hard link without changing its target', fixture(async (root, outside) => {
+    const dest = path.join(root, 'report.json');
+    await fs.link(outside, dest);
+    await assert.rejects(safeWriteJSON(dest, { content: 'unsafe' }, { rootDir: root }));
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+  })],
+  ['Generated writes reject an outside path instead of silently redirecting it', fixture(async (root, outside) => {
+    await assert.rejects(safeWriteText(outside, 'unsafe', 'utf8', { rootDir: root }));
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+    assert.deepEqual(await fs.readdir(root), []);
+  })],
+  ['Generated writes reject a dangling symbolic link without creating its target', fixture(async (root, outside) => {
+    const absent = `${outside}.missing`;
+    const dest = path.join(root, 'report.json');
+    await fs.symlink(absent, dest);
+    await assert.rejects(safeWriteJSON(dest, { content: 'unsafe' }, { rootDir: root }));
+    await assert.rejects(fs.stat(absent), { code: 'ENOENT' });
+  })],
+  ['New and existing regular outputs preserve content and support ordinary overwrites', fixture(async (root) => {
+    const dest = path.join(root, 'report.md');
+    await safeWriteText(dest, 'first multiline\nreport\n', 'utf8', { rootDir: root });
+    assert.equal(await fs.readFile(dest, 'utf8'), 'first multiline\nreport\n');
+    await safeWriteText(dest, 'short', 'utf8', { rootDir: root });
+    assert.equal(await fs.readFile(dest, 'utf8'), 'short');
+    const json = path.join(root, 'report.json');
+    await safeWriteJSON(json, { text: 'ok' }, { rootDir: root });
+    assert.deepEqual(JSON.parse(await fs.readFile(json, 'utf8')), { text: 'ok' });
+  })],
+];
