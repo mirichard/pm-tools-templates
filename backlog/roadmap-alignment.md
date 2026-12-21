@@ -22,6 +22,16 @@ Use the approved [Product Vision and candidate assessment](product-goal.md) when
 
 Equal queue ranks do not imply simultaneous delivery. Select one bounded product item at a time until actual capacity is recorded. #523 → #1379 is separate plan-review research, not a Sprint 1 product-delivery commitment. #1329 recovery is paused pending explicit reuse selection and does not block that research. Parent horizons summarize child preparation, not active implementation of the whole epic.
 
+## Approved v2.6.0 decision — December 21, 2026
+
+O2 / Next: [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) Analytics Project Starter Kit, target March 28, 2027 ([milestone 39](https://github.com/mirichard/pm-tools-templates/milestone/39)). The two child epics are [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) data quality readiness and bounded AI-assisted assessment, and [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757) analytics delivery planning and documentation.
+
+- Sprint 7 (Jan 25–Feb 14, 2027): [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) (4h), [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759) (22h), [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) (22h).
+- Sprint 8 (Feb 15–Mar 7): [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) (24h), [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) (24h).
+- Sprint 9 (Mar 8–28): [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) (48h, including 12h qualification).
+
+Approved capacity: 48h planned / 60h delivery-equivalent capacity / 12h reserve per sprint; 144h / 180h / 36h total, with 2h owner review per sprint outside delivery capacity. Parent epics are not additional work. The research decision in #1763, qualification and publication authorization remain gates. This plan follows v2.5.0 and does not change its active manifest or commitments. See the [approved roadmap direction](../ROADMAP.md#approved-v260-direction--december-21-2026) for the scope and sprint board links.
+
 ## Outcome register
 
 This is the curated decision register, reviewed 09/26/2026. Historical Horizon and Lane/readiness columns below are retained as a dated baseline, not current workflow status. See the [generated current register](roadmap-status.md) for issue and Project values. Edit the decision narrative only when the underlying scope or priority decision changes.
