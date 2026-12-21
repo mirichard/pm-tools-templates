@@ -2,18 +2,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let metricsData = null;
     let templatesData = [];
     
-    // HTML escape function to prevent XSS
-    function escapeHtml(text) {
-        const map = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        };
-        return String(text).replace(/[&<>"']/g, m => map[m]);
-    }
-    
     // Fetch curation metrics data
     async function fetchCurationData() {
         try {
@@ -153,26 +141,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderTemplatesTable(data) {
         const tableBody = document.getElementById('templatesTableBody');
-        tableBody.innerHTML = '';
+        tableBody.replaceChildren();
 
+        function cell(row, text, className = 'px-6 py-4') {
+            const td = document.createElement('td');
+            td.className = className;
+            td.textContent = text;
+            row.appendChild(td);
+            return td;
+        }
+
+        const tiers = new Set(['premium', 'featured', 'recommended', 'standard', 'community']);
         data.forEach(template => {
             const row = document.createElement('tr');
-            row.innerHTML = `
-                <td class="px-6 py-4 whitespace-nowrap">${escapeHtml(template.templateName)}</td>
-                <td class="px-6 py-4"><span class="tier-badge tier-${escapeHtml(template.tier.toLowerCase())}">${escapeHtml(template.tier)}</span></td>
-                <td class="px-6 py-4">${template.overallScore.toFixed(1)}</td>
-                <td class="px-6 py-4">
-                    Quality: ${template.categoryScores.quality},
-                    Community: ${template.categoryScores.community},
-                    Engagement: ${template.categoryScores.engagement},
-                    Maintenance: ${template.categoryScores.maintenance},
-                    Innovation: ${template.categoryScores.innovation}
-                </td>
-                <td class="px-6 py-4">${escapeHtml(template.lastUpdated)}</td>
-                <td class="px-6 py-4">
-                    <button class="text-blue-600 hover:text-blue-900">Details</button>
-                </td>
-            `;
+            cell(row, template.templateName, 'px-6 py-4 whitespace-nowrap');
+            const tierCell = cell(row, '');
+            const badge = document.createElement('span');
+            const tier = String(template.tier ?? '').toLowerCase();
+            badge.className = tiers.has(tier) ? 'tier-badge tier-' + tier : 'tier-badge';
+            badge.textContent = String(template.tier ?? '');
+            tierCell.appendChild(badge);
+            const overall = typeof template.overallScore === 'number' && Number.isFinite(template.overallScore)
+                ? template.overallScore.toFixed(1) : 'N/A';
+            cell(row, overall);
+
+            const scores = template.categoryScores ?? {};
+            cell(row, [
+                'Quality: ' + (scores.quality ?? ''),
+                'Community: ' + (scores.community ?? ''),
+                'Engagement: ' + (scores.engagement ?? ''),
+                'Maintenance: ' + (scores.maintenance ?? ''),
+                'Innovation: ' + (scores.innovation ?? '')
+            ].join(', '));
+            cell(row, template.lastUpdated);
+            const detailsCell = cell(row, '');
+            const button = document.createElement('button');
+            button.className = 'text-blue-600 hover:text-blue-900';
+            button.textContent = 'Details';
+            detailsCell.appendChild(button);
             tableBody.appendChild(row);
         });
     }
