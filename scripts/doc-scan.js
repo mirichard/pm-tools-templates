@@ -95,20 +95,20 @@ const TEST_IP_RANGES = [
 ];
 
 function writeScanReport(file, report) {
-  let before;
+  const flags = fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0)
+    | (fs.constants.O_NONBLOCK || 0);
+  let fd;
   try {
-    before = fs.lstatSync(file);
+    fd = fs.openSync(file, flags);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+    fd = fs.openSync(file, flags | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o644);
   }
-  if (before && (!before.isFile() || before.nlink !== 1 || before.isSymbolicLink())) {
-    throw new Error('Unsafe scanner output');
-  }
-  const fd = fs.openSync(file, fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0)
-    | (fs.constants.O_NONBLOCK || 0) | (before ? 0 : fs.constants.O_CREAT | fs.constants.O_EXCL), 0o644);
   try {
     const opened = fs.fstatSync(fd);
-    if (!opened.isFile() || opened.nlink !== 1 || (before && (opened.dev !== before.dev || opened.ino !== before.ino))) {
+    const current = fs.lstatSync(file);
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 ||
+        opened.dev !== current.dev || opened.ino !== current.ino) {
       throw new Error('Unsafe opened scanner output');
     }
     fs.ftruncateSync(fd, 0);
@@ -326,28 +326,23 @@ class DocumentScanner {
 
   async scanFile(filePath) {
     let fd;
-    let before;
     const root = fs.realpathSync('.');
     try {
-      before = fs.lstatSync(filePath);
-      const resolved = fs.realpathSync(filePath);
-      const relative = path.relative(root, resolved);
-      if (before.isSymbolicLink() || !before.isFile() || before.nlink !== 1
-        || path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep)) {
-        throw new Error('Unsafe documentation candidate');
-      }
       fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     } catch (error) {
-      if (error.code === 'ENOENT') {
-        return;
-      }
+      if (error.code === 'ENOENT') return;
       throw error;
     }
 
     try {
       const fileStats = fs.fstatSync(fd);
-      if (!fileStats.isFile() || fileStats.nlink !== 1 || fileStats.dev !== before.dev || fileStats.ino !== before.ino) {
-        throw new Error('Documentation candidate changed while being opened');
+      const current = fs.lstatSync(filePath);
+      const resolved = fs.realpathSync(filePath);
+      const relative = path.relative(root, resolved);
+      if (!fileStats.isFile() || fileStats.nlink !== 1 || !current.isFile() || current.nlink !== 1
+        || fileStats.dev !== current.dev || fileStats.ino !== current.ino
+        || path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep)) {
+        throw new Error('Unsafe documentation candidate');
       }
 
       const content = fs.readFileSync(fd, 'utf8');
