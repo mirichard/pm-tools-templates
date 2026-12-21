@@ -250,11 +250,11 @@ tools/template-generator-cli/
    - Update recommendation scoring to use new data
    - Add reasoning logic for new factors
 
-<a id="testing"></a>
 ## Local dashboard and service access
 
 The bundled dashboard, AI service, and health monitor bind to the IPv4 loopback interface (`127.0.0.1`). Use `localhost` or `127.0.0.1` with the configured port. Browser access must be same-origin; cross-origin browser requests and WebSocket connections are rejected. Do not expose these local services through an unauthenticated network proxy.
 
+<a id="testing"></a>
 ## 🧪 Testing
 
 ```bash
