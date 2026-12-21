@@ -220,8 +220,18 @@ test('malformed stored progress is ignored with a notice', async ({ page }) => {
   await expect(current(page)).toHaveText(/Select/);
 });
 
-test('copy fallback and manual Markdown are available when download is blocked', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('copy fallback and manual Markdown are available when download is blocked', async ({ page, context, browserName }) => {
+  // Clipboard permission names are Chromium-only; WebKit and Firefox allow writeText from the click itself.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    const copied: string[] = [];
+    Object.defineProperty(window, '__copiedText', { value: copied });
+    navigator.clipboard.writeText = async (text: string) => {
+      await write(text);
+      copied.push(text);
+    };
+  });
   await page.addInitScript(() => {
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
@@ -237,7 +247,9 @@ test('copy fallback and manual Markdown are available when download is blocked',
   await page.getByRole('button', { name: 'Download charter (.md)' }).click();
   await expect(page.getByRole('alert')).toContainText('The Markdown download could not start');
   await page.getByRole('button', { name: 'Copy Markdown' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(FIXTURE.scope);
+  await expect(page.getByText('Markdown copied for recovery.')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __copiedText: string[] }).__copiedText.join('\n'))).toContain(FIXTURE.scope);
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(FIXTURE.scope);
   await page.getByText('Show Markdown to copy manually').click();
   await expect(page.getByLabel('Charter Markdown')).toHaveValue(new RegExp(FIXTURE.name));
   await expect(page.getByLabel('I opened the file and found the purpose, scope and first action')).toBeDisabled();
