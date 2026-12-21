@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T17:44:43.635Z (UTC).
+Snapshot updated at: 2026-12-21T17:45:38.525Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `097f9ad72f7e168428f83ee4ad1c8c4a1f3d26763252752767f9c03c9958cf14`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `e6de242e7e421533b92c6ed1e4fdc8ade70fcd43a47fbf22c62a2c7280c95823`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -17,8 +17,6 @@ Snapshot fingerprint: `097f9ad72f7e168428f83ee4ad1c8c4a1f3d26763252752767f9c03c9
 - #1454: missing Outcome or Horizon
 - #1454: expected exactly one type label
 - #1469: missing Outcome or Horizon
-- #1472: closed issue / Sprint In Review / Validation
-- #1472: board statuses differ (Done / In Review / Validation)
 - #1472: assigned sprint has no release milestone
 - #1560: board statuses differ (In Progress / In Review / Validation)
 - #1562: board statuses differ (In Progress / In Review / Validation)
@@ -114,7 +112,7 @@ Snapshot fingerprint: `097f9ad72f7e168428f83ee4ad1c8c4a1f3d26763252752767f9c03c9
 | [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | In Progress |  | — | — |
 | [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Open | Standalone | — | — | Todo |  | — | — |
 | [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Open | Standalone | — | — | Todo |  | — | — |
-| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Standalone | M1 - Maintain repository reliability | Next | Done | Sprint 6 | In Review / Validation | — |
+| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Standalone | M1 - Maintain repository reliability | Next | Done | Sprint 6 | Done | — |
 | [#1474](https://github.com/mirichard/pm-tools-templates/issues/1474) — Design Thinking, Lean Startup and Innovation templates are uncatalogued and unclassified | Closed (completed) | Standalone | O1 - Find and customize templates | Next | Done |  | — | — |
 | [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480) — EPIC: Opt-in Template Usage Analytics | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
 | [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481) — EPIC: Community Participation Enhancements — Discovery and Selected Delivery | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
