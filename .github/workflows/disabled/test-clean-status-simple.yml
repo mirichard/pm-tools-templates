@@ -15,6 +15,9 @@ env:
   PROGRAM_DASHBOARD_URL: 'https://company.sharepoint.com/program-dashboard'
   DETAILED_REPORTS_URL: 'https://company.sharepoint.com/program-reports'
 
+permissions:
+  contents: read
+
 jobs:
   test-status:
     name: Test Status Generation

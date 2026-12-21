@@ -34,6 +34,9 @@ on:
         default: 'false'
         type: boolean
 
+permissions:
+  contents: read
+
 jobs:
   anchor-link-check:
     name: Check Anchor Links
