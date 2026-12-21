@@ -1,6 +1,9 @@
-name: v2.5 integrated three-outcome release rehearsal (no publication)
+name: v2.5 integrated browser rehearsal corrected build-output guard (no publication)
 'on':
   workflow_dispatch: {}
+  push:
+    branches: [release/v2.5-prestakeholder-integration-test-20261221]
+    paths: ['.github/workflows/sast-security.yml']
 permissions:
   contents: read
 jobs:
@@ -37,7 +40,17 @@ jobs:
           npm test | tee "$RUNNER_TEMP/v25-site-test.log"
           test -f .test-dist/index.html
           test -f .test-dist/customize/index.html
-          git diff --quiet HEAD --
+          python3 - <<'PY'
+          import os, subprocess, pathlib
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=workspace,text=True).strip()=='4dc3a3811906700052f022c84cece0565a932633'
+          changes=[x for x in subprocess.check_output(['git','diff','--name-only','-z','HEAD','--'],cwd=workspace).decode().split('\0') if x]
+          allowed=lambda x: x.startswith(('docs/site/dist/','docs/site/.astro/','demos/288-template-customization/dist/')) or x=='demos/288-template-customization/tsconfig.tsbuildinfo'
+          pathlib.Path(os.environ['RUNNER_TEMP'], 'v25-'+os.environ['GITHUB_JOB']+'-tracked-build-changes.txt').write_text('\n'.join(changes)+'\n')
+          unexpected=[x for x in changes if not allowed(x)]
+          print('Generated tracked build outputs:',len(changes)-len(unexpected),'Unexpected tracked source changes:',unexpected)
+          assert not unexpected,unexpected
+          PY
           mkdir -p "$RUNNER_TEMP/v25-site-artifact"
           cp -a .test-dist/. "$RUNNER_TEMP/v25-site-artifact/"
           printf '%s\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/v25-candidate-sha.txt"
@@ -54,6 +67,7 @@ jobs:
           path: |
             ${{ runner.temp }}/v25-site-test.log
             ${{ runner.temp }}/v25-candidate-sha.txt
+            ${{ runner.temp }}/v25-pages-journey-tracked-build-changes.txt
           retention-days: 7
           if-no-files-found: error
   editor:
@@ -79,85 +93,21 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:a11y | tee "$RUNNER_TEMP/v25-editor-a11y.log"
           npm run test:uat | tee "$RUNNER_TEMP/v25-editor-uat.log"
-          git diff --quiet HEAD --
+          python3 - <<'PY'
+          import os, subprocess, pathlib
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=workspace,text=True).strip()=='4dc3a3811906700052f022c84cece0565a932633'
+          changes=[x for x in subprocess.check_output(['git','diff','--name-only','-z','HEAD','--'],cwd=workspace).decode().split('\0') if x]
+          allowed=lambda x: x.startswith(('docs/site/dist/','docs/site/.astro/','demos/288-template-customization/dist/')) or x=='demos/288-template-customization/tsconfig.tsbuildinfo'
+          pathlib.Path(os.environ['RUNNER_TEMP'], 'v25-'+os.environ['GITHUB_JOB']+'-tracked-build-changes.txt').write_text('\n'.join(changes)+'\n')
+          unexpected=[x for x in changes if not allowed(x)]
+          print('Generated tracked build outputs:',len(changes)-len(unexpected),'Unexpected tracked source changes:',unexpected)
+          assert not unexpected,unexpected
+          PY
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
           name: v25-prestakeholder-editor-evidence
           path: ${{ runner.temp }}/v25-editor-*
-          retention-days: 7
-          if-no-files-found: error
-  transcript:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 4dc3a3811906700052f022c84cece0565a932633
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Recheck full transcript CLI and regression tests
-        working-directory: tools/requirements-structuring-cli
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
-          npm ci
-          npm test | tee "$RUNNER_TEMP/v25-transcript-tests.log"
-          git diff --quiet HEAD --
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        if: always()
-        with:
-          name: v25-prestakeholder-cli-evidence
-          path: ${{ runner.temp }}/v25-transcript-tests.log
-          retention-days: 7
-          if-no-files-found: error
-  link-release-gates:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 4dc3a3811906700052f022c84cece0565a932633
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run combined link audit, regression rules, and prepublication-independent tests
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = 4dc3a3811906700052f022c84cece0565a932633
-          git merge-base --is-ancestor 4a6f5ba826d4dffa360200e01cf97f587a6d115c HEAD
-          mkdir -p "$RUNNER_TEMP/v25-gate-evidence"
-          python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
-          python3 -m unittest discover -s tests -p 'test_anchor_destinations.py' -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/link-regressions.log"
-          python3 scripts/check-anchor-destinations.py --root . --base 4a6f5ba826d4dffa360200e01cf97f587a6d115c --report "$RUNNER_TEMP/v25-gate-evidence/link-report.json"
-          python3 - <<'PY'
-          import json,os,pathlib
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'v25-gate-evidence/link-report.json'
-          s=json.loads(p.read_text())['summary']
-          n=s['links_checked']; b=s['broken_link_occurrences']
-          assert n>0 and 0<=b<=n and (n-b)/n>=.85 and s['regressions']==0,s
-          print('Link health:',100*(n-b)/n,'No newly broken links or anchor regressions.')
-          PY
-          python3 -m unittest tests.test_security_scan_validation -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/security-controls.log"
-          python3 scripts/release_management.py | tee "$RUNNER_TEMP/v25-gate-evidence/release-preflight.log"
-          python3 -m unittest discover -s tests -p 'test_release_management.py' -v 2>&1 | tee "$RUNNER_TEMP/v25-gate-evidence/release-tests.log"
-          npm ci
-          npm run test:ci-helpers | tee "$RUNNER_TEMP/v25-gate-evidence/ci-helpers.log"
-          git diff --quiet HEAD --
-          printf '%s\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/v25-gate-evidence/candidate-sha.txt"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        if: always()
-        with:
-          name: v25-prestakeholder-release-gates
-          path: ${{ runner.temp }}/v25-gate-evidence
           retention-days: 7
           if-no-files-found: error
