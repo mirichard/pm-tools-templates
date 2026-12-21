@@ -33,7 +33,38 @@ function renderSafeMarkdown(tokens) {
     if (typeof value === 'string') parent.appendChild(document.createTextNode(value));
   };
   const appendTag = (parent, tag) => {
-    const node = document.createElement(tag);
+    // Use literal DOM constructors only, even if the token payload is malformed.
+    let node;
+    switch (tag) {
+      case 'h1': node = document.createElement('h1'); break;
+      case 'h2': node = document.createElement('h2'); break;
+      case 'h3': node = document.createElement('h3'); break;
+      case 'h4': node = document.createElement('h4'); break;
+      case 'h5': node = document.createElement('h5'); break;
+      case 'h6': node = document.createElement('h6'); break;
+      case 'p': node = document.createElement('p'); break;
+      case 'blockquote': node = document.createElement('blockquote'); break;
+      case 'strong': node = document.createElement('strong'); break;
+      case 'em': node = document.createElement('em'); break;
+      case 'del': node = document.createElement('del'); break;
+      case 'code': node = document.createElement('code'); break;
+      case 'pre': node = document.createElement('pre'); break;
+      case 'br': node = document.createElement('br'); break;
+      case 'hr': node = document.createElement('hr'); break;
+      case 'a': node = document.createElement('a'); break;
+      case 'img': node = document.createElement('img'); break;
+      case 'ol': node = document.createElement('ol'); break;
+      case 'ul': node = document.createElement('ul'); break;
+      case 'li': node = document.createElement('li'); break;
+      case 'input': node = document.createElement('input'); break;
+      case 'table': node = document.createElement('table'); break;
+      case 'thead': node = document.createElement('thead'); break;
+      case 'tr': node = document.createElement('tr'); break;
+      case 'tbody': node = document.createElement('tbody'); break;
+      case 'th': node = document.createElement('th'); break;
+      case 'td': node = document.createElement('td'); break;
+      default: throw new Error('Unsupported Markdown element');
+    }
     parent.appendChild(node);
     return node;
   };
