@@ -6,8 +6,8 @@ FROM node:24-alpine AS builder
 
 # Set working directory
 WORKDIR /app
-RUN chown node:node /app
-USER node
+RUN test "$(id -u node)" = 1000 && test "$(id -g node)" = 1000 && chown 1000:1000 /app
+USER 1000:1000
 
 # Copy package files
 COPY --chown=node:node package*.json ./
@@ -33,8 +33,9 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 # Use a non-privileged port and runtime directory. The Compose proxy retains port 80.
 RUN sed -i '/^user[[:space:]]/d; s@^[[:space:]]*pid[[:space:]].*;@pid /tmp/nginx.pid;@' /etc/nginx/nginx.conf \
   && sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/default.conf \
-  && chown -R nginx:nginx /var/cache/nginx
-USER nginx
+  && test "$(id -u nginx)" = 101 && test "$(id -g nginx)" = 101 \
+  && chown -R 101:101 /var/cache/nginx
+USER 101:101
 EXPOSE 8080
 
 # Health check
@@ -48,8 +49,8 @@ CMD ["nginx", "-g", "daemon off;"]
 FROM node:24-alpine AS development
 
 WORKDIR /app
-RUN chown node:node /app
-USER node
+RUN test "$(id -u node)" = 1000 && test "$(id -g node)" = 1000 && chown 1000:1000 /app
+USER 1000:1000
 
 # Copy package files
 COPY --chown=node:node package*.json ./

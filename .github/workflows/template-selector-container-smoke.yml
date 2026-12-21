@@ -21,8 +21,8 @@ jobs:
           trap 'docker rm -f selector-smoke selector-backend >/dev/null 2>&1 || true; docker network rm selector-smoke-net >/dev/null 2>&1 || true' EXIT
           docker build --target production -t selector-smoke:production .
           docker build --target development -t selector-smoke:development .
-          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:production)" = nginx
-          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:development)" = node
+          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:production)" = 101:101
+          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:development)" = 1000:1000
           test "$(docker run --rm --entrypoint id selector-smoke:development -u)" -ne 0
           docker network create selector-smoke-net
           docker run -d --name selector-backend --network selector-smoke-net --network-alias backend --entrypoint sleep selector-smoke:production 120
