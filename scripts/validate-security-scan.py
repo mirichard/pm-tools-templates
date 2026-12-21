@@ -87,8 +87,8 @@ def codeql(args):
             rule = metric.get('ruleId') or (metric.get('rule') or {}).get('id') or ''
             if rule.endswith('/summary/lines-of-code') and isinstance(metric.get('value'), int):
                 lines += metric['value']
-    if lines <= 0 and artifacts <= 0:
-        raise Invalid(f'{files[0]}: CodeQL reports no analyzed source (no lines-of-code metric or artifacts)')
+    if lines <= 0:
+        raise Invalid(f'{files[0]}: CodeQL reports no positive analyzed lines-of-code metric')
     return f'CodeQL {files[0].name}: {lines} lines of code, {artifacts} artifacts, {result_count(runs)} findings'
 
 
@@ -103,7 +103,7 @@ def checkov(args):
         summary = item['summary']
         if summary.get('parsing_errors'):
             raise Invalid(f'Checkov {item["check_type"]}: {summary["parsing_errors"]} parsing error(s)')
-        seen[item['check_type']] = sum(int(summary.get(key) or 0) for key in ('passed', 'failed', 'skipped'))
+        seen[item['check_type']] = sum(int(summary.get(key) or 0) for key in ('passed', 'failed'))
     missing = [name for name in args.require if seen.get(name, 0) <= 0]
     if missing:
         raise Invalid(f'Checkov evaluated no checks for required framework(s): {", ".join(missing)}')
@@ -128,9 +128,9 @@ def git_secrets(args):
     # git-secrets can exit 0 when history traversal fails, so inspect its output too.
     broken = [line for line in text.splitlines() if re.match(r'^(fatal|error):', line)]
     if broken:
-        raise Invalid(f'git-secrets did not complete: {broken[0][:200]}')
-    if args.exit_code != 0:
-        matches = [line for line in text.splitlines() if line.strip()]
+        raise Invalid('git-secrets did not complete (history traversal error; raw output withheld)')
+    matches = [line for line in text.splitlines() if line.strip()]
+    if args.exit_code != 0 or matches:
         raise Invalid(f'git-secrets found {len(matches)} prohibited pattern line(s) or failed (exit {args.exit_code})')
     return 'git-secrets: full history scanned, no prohibited patterns'
 

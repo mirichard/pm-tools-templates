@@ -83,6 +83,25 @@ class SecurityScanValidation(unittest.TestCase):
         (self.dir / 'none').mkdir()
         self.assertEqual(self.run_cli('codeql', '--sarif-dir', str(self.dir / 'none'))[0], 1)
 
+    def test_codeql_artifacts_do_not_prove_analysis(self):
+        for props in ({}, {'metricResults': [{'ruleId': 'js/summary/lines-of-code', 'value': 0}]}):
+            self.write('codeql/javascript.sarif',
+                       sarif('CodeQL', properties=props, artifacts=[{'location': {'uri': 'a.js'}}]))
+            self.assertEqual(self.run_cli('codeql', '--sarif-dir', str(self.dir / 'codeql'))[0], 1)
+
+    def test_checkov_all_skipped_is_not_execution(self):
+        report = [{'check_type': 'github_actions', 'summary': {'passed': 0, 'failed': 0, 'skipped': 5}}]
+        self.assertEqual(self.run_cli('checkov', '--json', self.write('c.json', report),
+                                    '--sarif', self.write('c.sarif', sarif('Checkov')),
+                                    '--require', 'github_actions')[0], 1)
+
+    def test_git_secrets_suppressed_match_and_redacted_error(self):
+        payload = 'SYNTHETIC_PRIVATE_SENTINEL'
+        for raw in (payload, 'fatal: ' + payload):
+            code, out = self.run_cli('git-secrets', '--log', self.write('g.txt', raw), '--exit-code', '0')
+            self.assertEqual(code, 1)
+            self.assertNotIn(payload, out)
+
     def test_checkov_requires_parsed_frameworks(self):
         report = [{'check_type': 'github_actions', 'summary': {'passed': 5, 'failed': 1, 'skipped': 0, 'parsing_errors': 0}}]
         args = ['checkov', '--json', self.write('c.json', report), '--sarif', self.write('c.sarif', sarif('Checkov', results=1))]

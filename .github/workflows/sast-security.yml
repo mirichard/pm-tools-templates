@@ -446,6 +446,7 @@ jobs:
           extra_args: --only-verified
 
       - name: 🔐 Git-secrets Analysis
+        id: git_secrets
         env:
           GIT_SECRETS_SHA: 7d6b970cbd3c216353cb22b383b70c150140662e
         run: |
@@ -458,8 +459,11 @@ jobs:
           export PATH="$tool:$PATH"
           git secrets --register-aws
           status=0
-          git secrets --scan-history > git-secrets-results.txt 2>&1 || status=$?
-          python3 scripts/validate-security-scan.py git-secrets --log git-secrets-results.txt --exit-code "$status"
+          # Never publish raw matched credential lines as workflow artifacts.
+          log="$(mktemp "$RUNNER_TEMP/git-secrets.XXXXXX")"
+          trap 'rm -f "$log"' EXIT
+          git secrets --scan-history > "$log" 2>&1 || status=$?
+          python3 scripts/validate-security-scan.py git-secrets --log "$log" --exit-code "$status"
 
       - name: 🔍 Container Security (if Dockerfile present)
         if: hashFiles('**/Dockerfile*') != ''
@@ -565,13 +569,9 @@ jobs:
           # Add secrets detection results
           echo "- **TruffleHog:** ${{ steps.trufflehog.outcome }} (any verified secret fails this job)" >> security-reports/sast-comprehensive-report.md
           
-          # Add git-secrets results
-          if [ -f git-secrets-results.txt ] && grep -q "ERROR" git-secrets-results.txt; then
-            echo "⚠️ **Git-secrets found potential AWS credentials** - Review git-secrets-results.txt" >> security-reports/sast-comprehensive-report.md
-          else
-            echo "✅ **No AWS credentials detected by git-secrets**" >> security-reports/sast-comprehensive-report.md
-          fi
-          
+          # Reflect validated step outcome; a missing or failed scan is not clean.
+          echo "- **Git-secrets:** ${{ steps.git_secrets.outcome }} (success means validated full-history scan; other outcomes do not establish cleanliness)" >> security-reports/sast-comprehensive-report.md
+
           cat >> security-reports/sast-comprehensive-report.md << 'EOF'
           
           ## 🔧 Remediation Guidelines
@@ -607,7 +607,6 @@ jobs:
           name: sast-security-results-${{ github.run_number }}
           path: |
             security-reports/
-            git-secrets-results.txt
             hadolint-results/
             checkov-results/
           retention-days: 30
