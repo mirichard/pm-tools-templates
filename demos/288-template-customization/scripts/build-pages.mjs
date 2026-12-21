@@ -18,7 +18,9 @@ await build({ root, base: BASE, logLevel: 'warn', build: { outDir: target, empty
 
 const indexPath = path.join(target, 'index.html');
 const built = fs.readFileSync(indexPath, 'utf8');
-const html = built.replace(/<title>[^<]*<\/title>/, `<title>${PAGE_TITLE}</title>\n    <link rel="icon" href="${SITE_ICON}" type="image/svg+xml" />`);
+const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+const headTags = ['<title>', escapeHtml(PAGE_TITLE), '</title>\n    <link rel="icon" href="', escapeHtml(SITE_ICON), '" type="image/svg+xml" />'].join('');
+const html = built.replace(/<title>[^<]*<\/title>/, () => headTags);
 if (html === built) throw new Error('Editor HTML has no <title> to replace');
 fs.writeFileSync(indexPath, html);
 if (!fs.existsSync(path.join(target, '..', 'favicon.svg'))) throw new Error(`Site icon ${SITE_ICON} is missing from the parent site build`);
