@@ -8,6 +8,7 @@ const WebSocket = require('ws');
 const { createServer } = require('http');
 const cron = require('node-cron');
 require('dotenv').config({ quiet: true });
+const { LOOPBACK_HOST, localRequestGuard, allowLocalRequest } = require('./local-request-guard');
 
 // Sanitize function for log injection prevention
 function sanitizeForLogging(input) {
@@ -31,7 +32,10 @@ class DashboardServer {
   constructor() {
     this.app = express();
     this.server = createServer(this.app);
-    this.wss = new WebSocket.Server({ server: this.server });
+    this.wss = new WebSocket.Server({
+      server: this.server,
+      verifyClient: ({ req }) => allowLocalRequest(req)
+    });
     this.port = process.env.DASHBOARD_PORT || 3000;
     
     // Data repositories
@@ -60,6 +64,7 @@ class DashboardServer {
   }
 
   setupMiddleware() {
+    this.app.use(localRequestGuard);
     this.app.use(express.json());
     this.app.use(express.static(path.join(__dirname, '../dashboard-ui')));
     
@@ -94,13 +99,7 @@ class DashboardServer {
       next();
     });
     
-    // CORS for development
-    this.app.use((req, res, next) => {
-      res.header('Access-Control-Allow-Origin', '*');
-      res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-      next();
-    });
+    // The bundled dashboard is same-origin; no wildcard CORS access.
   }
 
   setupRoutes() {
@@ -638,7 +637,7 @@ class DashboardServer {
   async identifyTemplateGaps() { return []; }
 
   start() {
-    this.server.listen(this.port, () => {
+    this.server.listen(this.port, LOOPBACK_HOST, () => {
       console.log(chalk.green(`📊 Executive Dashboard running on port ${this.port}`));
       console.log(chalk.blue(`   Dashboard URL: http://localhost:${this.port}`));
       console.log(chalk.dim(`   API Health: http://localhost:${this.port}/api/dashboard/health`));
