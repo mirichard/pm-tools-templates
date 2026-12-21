@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 import json
 import os
+import ntpath
+import stat
 import sys
 from typing import List, Dict, Any
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), os.pardir))
 TEMPLATES_JSON = os.path.join(REPO_ROOT, "templates", "templates.json")
 
 
 def load_templates() -> List[Dict[str, Any]]:
-    with open(TEMPLATES_JSON, "r", encoding="utf-8") as f:
+    if not path_exists("templates/templates.json"):
+        raise SystemExit("Unsafe or missing templates/templates.json")
+    fd = os.open(TEMPLATES_JSON, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(fd, "r", encoding="utf-8") as f:
+        opened, current = os.fstat(f.fileno()), os.lstat(TEMPLATES_JSON)
+        if not path_exists("templates/templates.json") or (opened.st_dev, opened.st_ino) != (current.st_dev, current.st_ino) or not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
+            raise SystemExit("Unsafe opened templates/templates.json")
         data = json.load(f)
         if isinstance(data, dict) and "templates" in data:
             return data["templates"]
@@ -19,10 +27,18 @@ def load_templates() -> List[Dict[str, Any]]:
 
 
 def path_exists(rel_path: str) -> bool:
-    # Allow leading './'
-    rel_path = rel_path.lstrip("./")
-    abs_path = os.path.join(REPO_ROOT, rel_path)
-    return os.path.exists(abs_path)
+    if not isinstance(rel_path, str) or not rel_path or "\x00" in rel_path or "\\" in rel_path:
+        return False
+    if os.path.isabs(rel_path) or ntpath.splitdrive(rel_path)[0] or ".." in rel_path.split("/"):
+        return False
+    candidate = os.path.abspath(os.path.join(REPO_ROOT, rel_path))
+    try:
+        if candidate == REPO_ROOT or os.path.commonpath((REPO_ROOT, candidate)) != REPO_ROOT:
+            return False
+        entry = os.lstat(candidate)
+        return stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1 and os.path.realpath(candidate) == candidate
+    except (OSError, ValueError):
+        return False
 
 
 def main() -> int:
@@ -37,7 +53,7 @@ def main() -> int:
         canonical = t.get("canonical_path")
         if canonical:
             if not path_exists(canonical):
-                errors.append(f"[MISSING] canonical_path does not exist for '{title}': {canonical}")
+                errors.append(f"[MISSING] canonical_path is missing or unsafe for '{title}': {canonical}")
             owner = canonical_owner.get(canonical)
             if owner and owner != title:
                 errors.append(
@@ -58,13 +74,13 @@ def main() -> int:
             if canonical and ap == canonical:
                 errors.append(f"[REDUNDANT] alternate path equals canonical for '{title}': {ap}")
             if not path_exists(ap):
-                errors.append(f"[MISSING] alternate path does not exist for '{title}': {ap}")
+                errors.append(f"[MISSING] alternate path is missing or unsafe for '{title}': {ap}")
 
         # If a bare 'path' field exists, sanity check it too
         p = t.get("path")
         if isinstance(p, str) and p:
             if not path_exists(p):
-                errors.append(f"[MISSING] declared path does not exist for '{title}': {p}")
+                errors.append(f"[MISSING] declared path is missing or unsafe for '{title}': {p}")
 
     if errors:
         print("Canonical/alternate path validation failed with the following issues:\n")

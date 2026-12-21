@@ -17,28 +17,43 @@ const fs = require('fs');
 const path = require('path');
 
 const STRICT = process.argv.includes('--strict');
+const root = fs.realpathSync(process.cwd());
 
 function loadJson(file) {
   try {
-    const raw = fs.readFileSync(file, 'utf8');
-    return JSON.parse(raw);
+    if (!safeFile('templates/templates.json')) throw new Error('Unsafe catalog');
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    try {
+      const opened = fs.fstatSync(fd);
+      const current = fs.lstatSync(file);
+      if (!safeFile('templates/templates.json') || !opened.isFile() || opened.nlink !== 1
+          || opened.dev !== current.dev || opened.ino !== current.ino) throw new Error('Unsafe opened catalog');
+      return JSON.parse(fs.readFileSync(fd, 'utf8'));
+    } finally { fs.closeSync(fd); }
   } catch (e) {
     console.error(`Failed to read ${file}:`, e.message);
     process.exit(1);
   }
 }
 
-function exists(fp) {
+function fileStatus(relative) {
+  if (typeof relative !== 'string' || !relative || relative.includes('\0') || relative.includes('\\')
+      || path.isAbsolute(relative) || path.win32.isAbsolute(relative) || /^[A-Za-z]:/.test(relative)
+      || relative.split('/').includes('..')) return 'unsafe';
+  const absolute = path.resolve(root, relative);
+  const child = path.relative(root, absolute);
+  if (!child || child === '..' || child.startsWith('..' + path.sep) || path.isAbsolute(child)) return 'unsafe';
   try {
-    return fs.existsSync(fp);
-  } catch {
-    return false;
-  }
+    const entry = fs.lstatSync(absolute);
+    return entry.isFile() && entry.nlink === 1 && fs.realpathSync(absolute) === absolute ? 'safe' : 'unsafe';
+  } catch (error) { return error.code === 'ENOENT' ? 'missing' : 'unsafe'; }
 }
 
+function safeFile(relative) { return fileStatus(relative) === 'safe'; }
+
 function main() {
-  const jsonPath = path.resolve('templates/templates.json');
-  if (!exists(jsonPath)) {
+  const jsonPath = path.join(root, 'templates/templates.json');
+  if (!safeFile('templates/templates.json')) {
     console.error('templates/templates.json not found');
     process.exit(1);
   }
@@ -59,21 +74,22 @@ function main() {
     }
 
     if (canonical) {
-      if (!exists(path.resolve(canonical))) {
-        errors.push(`[ERROR] ${id}: canonical_path not found: ${canonical}`);
+      if (!safeFile(canonical)) {
+        errors.push(`[ERROR] ${id}: canonical_path missing or unsafe: ${canonical}`);
       }
       // If both path and canonical_path present but differ, warn
       if (t.path && t.path !== canonical) {
         warnings.push(`[WARN] ${id}: path differs from canonical_path (path=${t.path}, canonical=${canonical})`);
+        if (fileStatus(t.path) === 'unsafe') errors.push(`[ERROR] ${id}: declared path unsafe: ${t.path}`);
       }
-    } else if (!exists(path.resolve(primaryPath))) {
-      errors.push(`[ERROR] ${id}: path not found: ${primaryPath}`);
+    } else if (!safeFile(primaryPath)) {
+      errors.push(`[ERROR] ${id}: path missing or unsafe: ${primaryPath}`);
     }
 
     for (const a of alt) {
-      if (!exists(path.resolve(a))) {
-        warnings.push(`[WARN] ${id}: alternate path not found: ${a}`);
-      }
+      const status = fileStatus(a);
+      if (status === 'missing') warnings.push(`[WARN] ${id}: alternate path not found: ${a}`);
+      else if (status !== 'safe') errors.push(`[ERROR] ${id}: alternate path unsafe: ${a}`);
     }
   }
 
