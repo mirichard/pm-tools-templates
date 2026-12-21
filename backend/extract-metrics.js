@@ -29,12 +29,20 @@ function safeDirectory(dir, create = false) {
 
 function readTemplate(filePath) {
     if (!safeDirectory(path.dirname(filePath))) return null;
-    const before = fs.lstatSync(filePath);
-    if (!before.isFile() || before.nlink !== 1 || fs.realpathSync(filePath) !== filePath) return null;
-    const fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    // Open without following leaf links or waiting on special files, then validate
+    // the opened object and the current path. No earlier file-type check is trusted.
+    let fd;
+    try {
+        fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    } catch (error) {
+        if (error.code === 'ELOOP' || error.code === 'ENOENT' || error.code === 'ENXIO') return null;
+        throw error;
+    }
     try {
         const stats = fs.fstatSync(fd);
-        if (!stats.isFile() || stats.nlink !== 1 || stats.dev !== before.dev || stats.ino !== before.ino
+        const current = fs.lstatSync(filePath);
+        if (!stats.isFile() || stats.nlink !== 1 || !current.isFile() || current.nlink !== 1
+            || stats.dev !== current.dev || stats.ino !== current.ino
             || !safeDirectory(path.dirname(filePath)) || fs.realpathSync(filePath) !== filePath) return null;
         return { content: fs.readFileSync(fd, 'utf8'), stats };
     } finally {
