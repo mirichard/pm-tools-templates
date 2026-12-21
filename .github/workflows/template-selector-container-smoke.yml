@@ -1,0 +1,37 @@
+name: Template selector container security smoke test
+on:
+  pull_request:
+    paths:
+      - 'PM Tools Templates - Q3 2025 Delivery Cycle/Implementation/template-selector/Dockerfile'
+      - 'PM Tools Templates - Q3 2025 Delivery Cycle/Implementation/template-selector/nginx.conf'
+      - '.github/workflows/template-selector-container-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and verify non-root images
+        shell: bash
+        working-directory: 'PM Tools Templates - Q3 2025 Delivery Cycle/Implementation/template-selector'
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f selector-smoke selector-backend >/dev/null 2>&1 || true; docker network rm selector-smoke-net >/dev/null 2>&1 || true' EXIT
+          docker build --target production -t selector-smoke:production .
+          docker build --target development -t selector-smoke:development .
+          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:production)" = nginx
+          test "$(docker image inspect --format '{{.Config.User}}' selector-smoke:development)" = node
+          test "$(docker run --rm --entrypoint id selector-smoke:development -u)" -ne 0
+          docker network create selector-smoke-net
+          docker run -d --name selector-backend --network selector-smoke-net --network-alias backend --entrypoint sleep selector-smoke:production 120
+          docker run -d --name selector-smoke --network selector-smoke-net selector-smoke:production
+          for i in {1..20}; do
+            if docker exec selector-smoke wget -q -O - http://127.0.0.1:8080/health | grep -qx OK; then break; fi
+            sleep 1
+          done
+          docker exec selector-smoke wget -q -O - http://127.0.0.1:8080/health | grep -qx OK
+          docker exec selector-smoke wget -q -O /dev/null http://127.0.0.1:8080/
+          test "$(docker exec selector-smoke id -u)" -ne 0
+          docker inspect --format '{{.State.Running}}' selector-smoke | grep -qx true
