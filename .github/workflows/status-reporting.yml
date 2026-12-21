@@ -39,6 +39,9 @@ env:
   MAIL_RECIPIENTS: project-team@example.com, stakeholders@example.com
   MAIL_FROM: project-status@example.com
 
+permissions:
+  contents: read
+
 jobs:
   status-reporting:
     # Run on schedule events and manual workflow_dispatch
@@ -178,6 +181,10 @@ jobs:
           echo "Recent Completions: ${{ steps.metrics.outputs.recent_closed }}"
 
   monday-email:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     name: 📧 Generate Email Content (Test)
     needs: status-reporting
     # Run on schedule events and manual workflow_dispatch (when status-reporting succeeds)

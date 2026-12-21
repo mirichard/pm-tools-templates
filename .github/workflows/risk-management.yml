@@ -23,6 +23,9 @@ env:
   HIGH_RISK_THRESHOLD: 15 # Risk score threshold for escalation
   CRITICAL_RISK_THRESHOLD: 20 # Risk score threshold for immediate action
 
+permissions:
+  contents: read
+
 jobs:
   risk-management:
     name: Risk Assessment & Management
