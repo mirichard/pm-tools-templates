@@ -8,8 +8,14 @@ on:
         required: false
         default: 'mirichard77@gmail.com'
 
+permissions:
+  contents: read
+
 jobs:
   test-status-email:
+    permissions:
+      contents: read
+      issues: read
     runs-on: ubuntu-latest
     
     steps:

@@ -23,8 +23,14 @@ on:
           - monthly
           - sprint
 
+permissions:
+  contents: read
+
 jobs:
   test-enhanced-status-email:
+    permissions:
+      contents: read
+      actions: read
     name: 🧪 Test Enhanced Status Email Generation
     runs-on: ubuntu-latest
     

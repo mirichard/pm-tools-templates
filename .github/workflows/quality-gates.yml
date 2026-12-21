@@ -22,6 +22,9 @@ env:
   MIN_TEMPLATE_SIZE: 500 # Minimum characters for a valid template
   REQUIRED_SECTIONS: "overview,purpose,usage,examples" # Required template sections
 
+permissions:
+  contents: read
+
 jobs:
   quality-enforcement:
     name: Quality Gate Enforcement
