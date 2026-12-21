@@ -103,7 +103,7 @@ The Value Delivery Dashboard has 5 panels, designed to fit as a standalone docum
 
 The dashboard template will include a header note:
 
-> *This dashboard can be used standalone or appended to your [Project Dashboard](../project-dashboard-template.md). To integrate, copy the sections below into your project dashboard after the "Upcoming Activities" section.*
+> *This dashboard can be used standalone or appended to your [Project Dashboard](../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/project-dashboard-template.md). To integrate, copy the sections below into your project dashboard after the "Upcoming Activities" section.*
 
 ### File Location
 
@@ -113,7 +113,7 @@ This follows the convention established by the KPI mapping template and the exis
 
 ### Cross-References
 
-- **KPI source:** [KPI Mapping Template](kpi-mapping-template.md) — Levels 1 and 3
+- **KPI source:** [KPI Mapping Template](../../project-lifecycle/04-monitoring-control/progress-tracking/kpi-mapping-template.md) — Levels 1 and 3
 - **Benefits source:** [Benefit Realization Framework](../../../business-stakeholder-suite/financial-governance/benefit-realization-framework.md)
 - **Financial source:** [ROI Tracking Dashboard](../../../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md)
 - **Executive rollup:** [Executive Dashboard](../../../domains/stakeholder/business-stakeholder-suite/executive-dashboards/powerbi-integration/executive-dashboard-template.md)

@@ -1,0 +1,145 @@
+name: Stakeholder Offline Model Qualification
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stakeholder-offline-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-model-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Require the documented qualification hardware
+        shell: bash
+        run: |
+          set -euo pipefail
+          cpus=$(nproc)
+          memory_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+          free_kib=$(df --output=avail -k "$RUNNER_TEMP" | tail -n 1 | tr -d ' ')
+          printf 'CPU cores: %s\nRAM: %s KiB\nFree disk: %s KiB\n' "$cpus" "$memory_kib" "$free_kib"
+          test "$cpus" -ge 4
+          test "$memory_kib" -ge 8388608
+          test "$free_kib" -ge 2097152
+
+      - name: Test the qualification harness
+        run: node --test tools/stakeholder-analysis/*.test.mjs
+
+      - name: Download and verify pinned local CPU runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/llama-b13549"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 180 \
+            https://github.com/ggml-org/llama.cpp/releases/download/b13549/llama-b13549-bin-ubuntu-x64.tar.gz \
+            -o "$dir/runtime.tar.gz"
+          echo "048e3f1e8403502d3086d53c08e55ecde4bbe07d3ca92f891af8829be355db97  $dir/runtime.tar.gz" | sha256sum --check
+          tar --no-same-owner --no-same-permissions -xzf "$dir/runtime.tar.gz" -C "$dir"
+          runtime=$(find "$dir" -type f -name llama-cli -print -quit)
+          test -n "$runtime"
+          "$runtime" --version 2>&1 | tee "$dir/version.txt"
+          grep -Fq 'build 13549, commit 3b72f5d93' "$dir/version.txt"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            https://raw.githubusercontent.com/ggml-org/llama.cpp/3b72f5d9390999bf31b2484505f71a2c08d704c5/LICENSE \
+            -o "$dir/LICENSE"
+          grep -Fq 'MIT License' "$dir/LICENSE"
+          echo "LLAMA_CLI=$runtime" >> "$GITHUB_ENV"
+
+      - name: Download and verify the approved Qwen model and license
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/qwen2.5-pinned"
+          mkdir -p "$dir"
+          revision=dd26da440ef0330c47919d1ecae0966d24022222
+          license_revision=a615a81362316d7b9f5a7a9c4313adfdf9b54588
+          model="$dir/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+          artifact_repo='Qwen/Qwen2.5-1.5B-Instruct-GGUF'
+          artifact_base="https://huggingface.co/$artifact_repo"
+          artifact_api="https://huggingface.co/api/models/$artifact_repo/revision/$revision"
+          license_api="https://huggingface.co/api/models/$artifact_repo/revision/$license_revision"
+          artifact_url="$artifact_base/resolve/$revision/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+          license_url="$artifact_base/resolve/$license_revision/LICENSE"
+
+          # The GGUF artifact revision has no LICENSE/README. The publisher's
+          # a615... licensing commit adds them with the approved weights
+          # revision as its parent; verify both immutable revisions before
+          # requesting any model bytes.
+          # https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/commit/a615a81362316d7b9f5a7a9c4313adfdf9b54588
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$artifact_api" -o "$dir/artifact-metadata.json"
+          jq -e --arg revision "$revision" \
+            --arg file 'qwen2.5-1.5b-instruct-q4_k_m.gguf' \
+            '.sha == $revision and ([.siblings[].rfilename] | index($file) != null)' \
+            "$dir/artifact-metadata.json" >/dev/null
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$license_api" -o "$dir/license-metadata.json"
+          jq -e --arg revision "$license_revision" \
+            '(.sha == $revision) and
+             ((.cardData.license == "apache-2.0") or
+              ((.tags // []) | index("license:apache-2.0") != null)) and
+             ([.siblings[].rfilename] | index("LICENSE") != null)' \
+            "$dir/license-metadata.json" >/dev/null
+          for url in "$artifact_url" "$license_url"; do
+            status=$(curl --fail --silent --show-error --location --head --retry 2 \
+              --connect-timeout 15 --max-time 90 --output /dev/null --write-out '%{http_code}' "$url")
+            test "$status" = 200
+          done
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 \
+            "$license_url" -o "$dir/LICENSE"
+          grep -Fq 'Copyright 2024 Alibaba Cloud' "$dir/LICENSE"
+          grep -Fq 'Licensed under the Apache License, Version 2.0' "$dir/LICENSE"
+          printf 'Publisher license source: %s (%s), Apache-2.0.\n' "$artifact_repo" "$license_revision"
+
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 900 \
+            "$artifact_url" -o "$model"
+          test "$(stat --format=%s "$model")" = 1117320736
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $model" | sha256sum --check
+          echo "QUALIFICATION_MODEL=$model" >> "$GITHUB_ENV"
+
+      - name: Run synthetic development smoke inference with networking disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Root only creates the namespace. Inference runs as the runner uid with
+          # no_new_privs and no capabilities, so neither setns() nor setuid sudo
+          # can return it to the host network namespace.
+          RUNNER_UID=$(id -u) RUNNER_GID=$(id -g) NODE_BIN=$(command -v node) \
+          sudo --preserve-env=LLAMA_CLI,QUALIFICATION_MODEL,RUNNER_TEMP,GITHUB_WORKSPACE,RUNNER_UID,RUNNER_GID,NODE_BIN \
+            unshare --net -- bash -euo pipefail -c '
+            ip link set lo up
+            test "$(ip -o link show up | awk -F": " "{print \$2}" | sed "s/@.*//")" = lo
+            test -z "$(ip route show)"
+            test -z "$(ip -6 route show)"
+            drop() {
+              setpriv --reuid="$RUNNER_UID" --regid="$RUNNER_GID" --clear-groups --no-new-privs \
+                --bounding-set=-all --inh-caps=-all -- "$@"
+            }
+            test "$(drop id -u)" = "$RUNNER_UID" && test "$RUNNER_UID" != 0
+            drop grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status
+            drop grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
+            if drop sudo -n true 2>/dev/null || drop nsenter --target 1 --net true 2>/dev/null; then
+              echo "Inference user can regain privileges or the host network namespace." >&2
+              exit 1
+            fi
+            printf "Inference network namespace: loopback only; IPv4 and IPv6 routes absent; inference uid has no_new_privs and no capabilities.\n"
+            drop "$NODE_BIN" tools/stakeholder-analysis/run-dev-smoke.mjs \
+              --runtime "$LLAMA_CLI" \
+              --model "$QUALIFICATION_MODEL" \
+              --output "$RUNNER_TEMP/dev-smoke-results.json"
+          '
+
+      - name: Verify the runner has no test artifact to publish
+        run: |
+          test -s "$RUNNER_TEMP/dev-smoke-results.json"
+          echo "Synthetic development smoke completed. Model bytes, prompts and predictions are not uploaded or cached."

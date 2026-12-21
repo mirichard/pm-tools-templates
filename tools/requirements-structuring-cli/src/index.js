@@ -37,6 +37,7 @@ const NFRGenerator = require('./nfr-generator');
 const { addNFROptions, normalizeNFROptions, configureNFRProvider } = require('./nfr-options');
 const { loadNFRInput } = require('./nfr-input');
 const { listOverlays } = require('./nfr-overlays');
+const { registerTranscript } = require('./transcript-cli');
 
 function terminalLog(message) {
   const safeMessage = sanitizeTerminalValue(message);
@@ -100,6 +101,8 @@ program
     'Structure natural language requirements, generate test cases, and validate consistency'
   )
   .version('1.2.0');
+
+registerTranscript(program, terminalLog, terminalError);
 
 // ─── init ────────────────────────────────────────────────────────────────────
 program

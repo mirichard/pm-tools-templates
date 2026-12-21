@@ -218,7 +218,7 @@ This feature implements **Epic 2.1** from the Phase 2 roadmap:
 ## Support and Feedback
 
 ### Getting Help
-- Check the [troubleshooting guide](troubleshooting.md)
+- Check the [troubleshooting guide](../integrations/asana/docs/troubleshooting.md)
 - Review [common scenarios](scenarios.md)
 - Visit our [community forum](../community-platform/)
 

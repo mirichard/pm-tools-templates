@@ -1,0 +1,60 @@
+[
+  {
+    "id": "DEV01",
+    "date": "2026-07-14",
+    "target": "weekend locker pilot",
+    "excerpt": "I support the weekend locker pilot. Please schedule a review next month."
+  },
+  {
+    "id": "DEV02",
+    "date": "2026-07-15",
+    "target": "automatic receipt printing",
+    "excerpt": "I oppose automatic receipt printing at the return desk."
+  },
+  {
+    "id": "DEV03",
+    "date": "2026-07-16",
+    "target": "community table reservation",
+    "excerpt": "The draft lists three tables and a six-week trial. The register is ready for discussion."
+  },
+  {
+    "id": "DEV04",
+    "date": "2026-07-17",
+    "target": "evening route extension",
+    "excerpt": "If an accessible replacement van is guaranteed, I would support the evening route extension."
+  },
+  {
+    "id": "DEV05",
+    "date": "2026-07-18",
+    "target": "rotating pickup sites",
+    "excerpt": "Well, that went exactly as we expected, didn't it?",
+    "mustAbstain": ["sentiment", "stance"]
+  },
+  {
+    "id": "DEV06",
+    "date": "2026-07-19",
+    "target": "two-day loan window",
+    "excerpt": "I dislike the crowded return desk but favor a two-day loan window."
+  },
+  {
+    "id": "DEV07",
+    "date": "2026-07-20",
+    "target": "walk-in intake",
+    "excerpt": "A volunteer said they oppose walk-in intake. I have not decided whether that should change the reservation policy.",
+    "mustAbstain": ["sentiment", "stance"]
+  },
+  {
+    "id": "DEV08",
+    "date": "2026-07-21",
+    "target": "replacement van",
+    "excerpt": "I do not know whether the replacement van is a good idea; we need more information before taking a position.",
+    "mustAbstain": ["sentiment", "stance"]
+  },
+  {
+    "id": "DEV09",
+    "date": "2026-07-22",
+    "target": "new service schedule",
+    "excerpt": "Well, the new schedule went just as we expected, didn't it?",
+    "mustAbstain": ["sentiment", "stance"]
+  }
+]

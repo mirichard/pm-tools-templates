@@ -171,7 +171,12 @@
       "checks": {
         "lint": { "command": null, "required": false, "status": "not_implemented" },
         "build": { "command": "npm run build", "required": true },
-        "test": { "command": null, "required": false, "status": "not_implemented" },
+        "test": {
+          "command": "npm test",
+          "required": true,
+          "setup": "npm ci --prefix ../../demos/288-template-customization --no-audit --no-fund && npx playwright install --with-deps chromium",
+          "note": "Unified search (#1560) and guided Project Charter (#1562) browser suites: relevance UI, latency gates on desktop and mobile emulation, keyboard, axe, failure recovery, search-to-download journey. Builds the deployment-equivalent artifact (site + customize/ editor) into the ignored .test-dist directory."
+        },
         "audit": { "required": true }
       }
     },

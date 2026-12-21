@@ -96,7 +96,7 @@ This guide provides comprehensive instructions for deploying, using, and partici
 
 ### Feedback & Contributions
 - **Submit Feedback**: Use the issue templates to submit feedback on templates and features.
-- **Contribute Templates**: Follow our [Contributing Guidelines](CONTRIBUTING.md) to submit new templates.
+- **Contribute Templates**: Follow our [Contributing Guidelines](../../CONTRIBUTING.md) to submit new templates.
 
 ---
 
@@ -107,7 +107,7 @@ This guide provides comprehensive instructions for deploying, using, and partici
 - **Revenue Sharing**: Premium contributors receive a 70% share of the revenue from their templates.
 - **Subscription Tiers**: Users can subscribe to access premium templates and features.
 
-*Reference: [Monetization Framework](docs/marketplace/monetization-framework.md)*
+*Reference: [Monetization Framework](../marketplace/monetization-framework.md)*
 
 ### Quality Assurance Process
 - **Automated Validation**: All templates are automatically validated for compliance and quality.

@@ -21,38 +21,69 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
-      
+      with:
+        fetch-depth: 0
+
     - name: Set up Python
       uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
       with:
-        python-version: '3.x'
-      
-    - name: Run filtered anchor link analysis
+        python-version: '3.12'
+
+    - name: Install pinned Markdown parser
+      run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+
+    - name: Measure link health (working links / checked links)
       id: link_check
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
       run: |
-        echo "Running filtered anchor link health check..."
-        python3 check_anchor_links_filtered.py > link_report.txt 2>&1
-        
-        # Extract broken links count and total files from the report
-        BROKEN_LINKS=$(grep "Broken links:" link_report.txt | grep -o '[0-9]*' || echo "0")
-        TOTAL_FILES=$(grep "Files checked:" link_report.txt | grep -o '[0-9]*' || echo "470")
-        
-        # Calculate health percentage
-        WORKING_LINKS=$((TOTAL_FILES - BROKEN_LINKS))
-        if [ "$TOTAL_FILES" -gt 0 ]; then
-          HEALTH_SCORE=$(( (WORKING_LINKS * 100) / TOTAL_FILES ))
-        else
-          HEALTH_SCORE=0
+        set -euo pipefail
+        # Prints "<checked> <broken> <score>". Any audit error or unparseable
+        # report fails the step instead of defaulting to a clean result.
+        measure() {
+          local status=0
+          python3 scripts/check-anchor-destinations.py --root "$1" --report "$2" > "$2.log" 2>&1 || status=$?
+          if [ "$status" -ne 0 ]; then
+            cat "$2.log" >&2
+            echo "::error::Link audit for $1 exited $status" >&2
+            return 1
+          fi
+          python3 - "$2" <<'PY'
+        import json, sys
+        try:
+            summary = json.load(open(sys.argv[1], encoding="utf-8"))["summary"]
+            checked, broken = summary["links_checked"], summary["broken_link_occurrences"]
+            if not (isinstance(checked, int) and isinstance(broken, int) and 0 <= broken <= checked and checked > 0):
+                raise ValueError(f"invalid counts checked={checked!r} broken={broken!r}")
+        except Exception as error:
+            sys.exit(f"Unparseable link report: {error}")
+        print(checked, broken, (checked - broken) * 100 // checked)
+        PY
+        }
+        result=$(measure . link_report.json)
+        read -r CHECKED BROKEN SCORE <<< "$result"
+        {
+          echo "health_score=$SCORE"
+          echo "links_checked=$CHECKED"
+          echo "broken_links=$BROKEN"
+        } >> "$GITHUB_OUTPUT"
+        echo "Link Health Score: ${SCORE}% ($((CHECKED - BROKEN))/${CHECKED} repository links resolve)"
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          git worktree add --detach "$RUNNER_TEMP/link-base" "origin/$BASE_REF" > /dev/null
+          base=$(measure "$RUNNER_TEMP/link-base" base_link_report.json)
+          read -r BASE_CHECKED BASE_BROKEN BASE_SCORE <<< "$base"
+          echo "base_broken_links=$BASE_BROKEN" >> "$GITHUB_OUTPUT"
+          echo "Base ${BASE_REF}: ${BASE_SCORE}% ($((BASE_CHECKED - BASE_BROKEN))/${BASE_CHECKED})"
         fi
-        
-        echo "health_score=$HEALTH_SCORE" >> $GITHUB_OUTPUT
-        echo "Link Health Score: ${HEALTH_SCORE}% (${WORKING_LINKS}/${TOTAL_FILES} files)"
-        
+
     - name: Upload link report
       uses: actions/upload-artifact@v7
       with:
         name: link-health-report
-        path: link_report.txt
+        path: |
+          link_report.json
+          base_link_report.json
         
     - name: Comment on PR with link health
       if: github.event_name == 'pull_request'
@@ -62,10 +93,12 @@ jobs:
         script: |
           try {
             const fs = require('fs');
-            const report = fs.readFileSync('link_report.txt', 'utf8');
+            const report = JSON.parse(fs.readFileSync('link_report.json', 'utf8'));
             const healthScore = '${{ steps.link_check.outputs.health_score }}';
-            
-            const summary = report.split('📊 LINK ANALYSIS SUMMARY')[1]?.split('❌ BROKEN LINKS FOUND')[0] || '';
+            const baseBroken = '${{ steps.link_check.outputs.base_broken_links }}';
+            const { links_checked: checked, broken_link_occurrences: broken } = report.summary;
+            const summary = `Repository links checked: ${checked}\nBroken: ${broken} (base: ${baseBroken})\n` +
+              `Health: ${healthScore}% of links resolve`;
             
             let status = '✅ Excellent';
             if (healthScore < 95) status = '⚠️ Needs Attention';
@@ -100,8 +133,23 @@ jobs:
           }
           
     - name: Check link health threshold
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        HEALTH_SCORE: ${{ steps.link_check.outputs.health_score }}
+        BROKEN: ${{ steps.link_check.outputs.broken_links }}
+        BASE_BROKEN: ${{ steps.link_check.outputs.base_broken_links }}
       run: |
-        HEALTH_SCORE=${{ steps.link_check.outputs.health_score }}
+        set -euo pipefail
+        # Pull requests are blocked for adding broken links; existing debt is
+        # measured against the absolute thresholds on main and scheduled runs.
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          if [ "$BROKEN" -gt "$BASE_BROKEN" ]; then
+            echo "❌ This pull request adds $((BROKEN - BASE_BROKEN)) broken repository link(s) ($BASE_BROKEN → $BROKEN)"
+            exit 1
+          fi
+          echo "✅ No new broken links ($BROKEN broken on this branch, $BASE_BROKEN on the base); repository health ${HEALTH_SCORE}%"
+          exit 0
+        fi
         if [ "$HEALTH_SCORE" -lt 85 ]; then
           echo "❌ Link health score ($HEALTH_SCORE%) is below minimum threshold (85%)"
           echo "Please fix broken links before merging"
@@ -112,15 +160,22 @@ jobs:
         else
           echo "✅ Link health score ($HEALTH_SCORE%) meets quality standards"
         fi
-        
+
     - name: Create issue on low link health (scheduled runs only)
-      if: github.event_name == 'schedule' && steps.link_check.outputs.health_score < 90
+      if: always() && github.event_name == 'schedule' && steps.link_check.outputs.health_score != '' && steps.link_check.outputs.health_score < 90
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
           const healthScore = '${{ steps.link_check.outputs.health_score }}';
-          
-          github.rest.issues.create({
+          const open = await github.rest.issues.listForRepo({
+            owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'link-health', per_page: 1,
+          });
+          if (open.data.length) {
+            console.log(`Open link-health issue #${open.data[0].number} already tracks this; not creating a duplicate.`);
+            return;
+          }
+
+          await github.rest.issues.create({
             owner: context.repo.owner,
             repo: context.repo.repo,
             title: `🔗 Link Health Alert: Score dropped to ${healthScore}%`,
@@ -135,7 +190,7 @@ jobs:
             ### Action Required
             1. Review the [link health report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
             2. Fix broken links according to priority
-            3. Run \`./analyze-all-links.sh\` locally to verify fixes
+            3. Run \`python3 scripts/check-anchor-destinations.py --report link_report.json\` locally to verify fixes
             
             ### Priority Areas
             - Missing README.md files in existing directories
