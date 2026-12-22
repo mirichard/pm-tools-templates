@@ -22,18 +22,128 @@ class CleanStatusTests(unittest.TestCase):
         self.steps = self.workflow['jobs']['enhanced-clean-status']['steps']
 
     def test_safe_mode_skips_delivery_and_mutation(self):
-        for name in ('Send Status Email', 'Commit Status Report'):
-            step = next(s for s in self.steps if s['name'] == name)
-            self.assertEqual(step['if'], '${{ !inputs.test_mode }}')
-        mail = next(s for s in self.steps if s['name'] == 'Send Status Email')
+        jobs = self.workflow['jobs']
+        generation = jobs['enhanced-clean-status']
+        publish = jobs['publish-report']
+        delivery = jobs['deliver-email']
+        self.assertEqual(generation['permissions'], {'contents': 'read', 'issues': 'read'})
+        self.assertEqual(publish['permissions'], {'contents': 'write', 'pull-requests': 'write'})
+        self.assertEqual(delivery['permissions'], {'contents': 'read'})
+        policy = "${{ needs.enhanced-clean-status.outputs.live_authorized == 'true' }}"
+        for job in (publish, delivery):
+            self.assertEqual(job['if'], policy)
+        self.assertEqual(publish['needs'], 'enhanced-clean-status')
+        self.assertEqual(delivery['needs'], ['enhanced-clean-status', 'publish-report'])
+        self.assertNotRegex(str(generation), r'EMAIL_(USERNAME|PASSWORD|RECIPIENTS|FROM)|secrets\.PROGRAM_DASHBOARD_URL|secrets\.DETAILED_REPORTS_URL')
+        self.assertNotRegex(str(publish), r'EMAIL_(USERNAME|PASSWORD|RECIPIENTS|FROM)')
+        for job in jobs.values():
+            checkout = next(s for s in job['steps'] if s.get('uses', '').startswith('actions/checkout@'))
+            self.assertIs(checkout['with']['persist-credentials'], False)
+        mail = next(s for s in delivery['steps'] if s['name'] == 'Send Status Email')
         self.assertEqual(mail['with']['to'], '${{ secrets.EMAIL_RECIPIENTS }}')
-        self.assertNotIn('MAIL_RECIPIENTS', self.workflow['env'])
-        upload = next(s for s in self.steps if s['name'] == 'Upload report preview')
-        self.assertEqual(upload['if'], '${{ inputs.test_mode }}')
+        self.assertEqual(mail['with']['from'], '${{ secrets.EMAIL_FROM || secrets.EMAIL_USERNAME }}')
+        upload = next(s for s in self.steps if s['name'] == 'Upload validated output')
+        self.assertIn('clean-status-preview', upload['with']['name'])
+        self.assertIn('clean-status-publication', upload['with']['name'])
+        self.assertEqual(upload['with']['if-no-files-found'], 'error')
+        self.assertEqual(upload['with']['path'].splitlines(), ['${{ steps.package.outputs.file }}', 'email/status-email.html'])
+        names = [step['name'] for step in self.steps]
+        self.assertLess(names.index('Validate generated report and email'), names.index('Identify validated output'))
+        self.assertLess(names.index('Identify validated output'), names.index('Upload validated output'))
         for key in ('PROGRAM_DASHBOARD_URL', 'DETAILED_REPORTS_URL'):
-            self.assertTrue(self.workflow['env'][key].startswith("${{ inputs.test_mode && format('https://github.com/"))
+            generator = next(s for s in self.steps if s['name'] == 'Generate Email Content')
+            self.assertTrue(generator['env'][key].startswith("${{ format('https://github.com/"))
         trigger = self.workflow.get('on', self.workflow.get(True))
-        self.assertEqual(str(trigger['workflow_dispatch']['inputs']['test_mode']['default']).lower(), 'true')
+        self.assertIs(trigger['workflow_dispatch']['inputs']['test_mode']['default'], True)
+        self.assertEqual(trigger['workflow_dispatch']['inputs']['report_type']['options'], ['weekly', 'monthly', 'sprint', 'milestone'])
+        self.assertEqual(trigger['workflow_dispatch']['inputs']['methodology']['options'], ['agile', 'traditional', 'hybrid'])
+
+    def test_live_branch_authority_and_no_direct_push(self):
+        authorize = next(s for s in self.steps if s.get('id') == 'authorize')
+        code = authorize['with']['script']
+        self.assertIn("context.payload.inputs?.test_mode !== 'false'", code)
+        self.assertIn('await github.rest.repos.get(context.repo)', code)
+        self.assertIn("context.ref !== 'refs/heads/' + data.default_branch", code)
+        self.assertIn('data.full_name !== repository', code)
+        self.assertIn("core.setOutput('live_authorized', 'true')", code)
+        publish = self.workflow['jobs']['publish-report']
+        script = next(s['run'] for s in publish['steps'] if s['name'] == 'Propose report on a reviewable branch')
+        self.assertIn('push origin "HEAD:refs/heads/$REPORT_BRANCH"', script)
+        self.assertIn('gh pr create --base "$BASE_BRANCH" --head "$REPORT_BRANCH"', script)
+        self.assertNotRegex(script, r'git push\s*$|--force')
+        self.assertIn('git add -- "$REPORT_FILE"', script)
+        deliver = self.workflow['jobs']['deliver-email']['steps']
+        names = [step['name'] for step in deliver]
+        self.assertLess(names.index('Check configured email delivery'), names.index('Send Status Email'))
+        self.assertLess(names.index('Generate and validate delivery-only HTML'), names.index('Send Status Email'))
+        self.assertNotIn('actions/upload-artifact', str(deliver))
+
+    def test_email_configuration_fails_closed_without_smtp(self):
+        steps = self.workflow['jobs']['deliver-email']['steps']
+        script = next(s['run'] for s in steps if s['name'] == 'Check configured email delivery')
+        valid = {'SMTP_USERNAME': 'sender@example.invalid', 'SMTP_FROM': 'from@example.invalid',
+                 'SMTP_PASSWORD': 'fixture-secret', 'SMTP_TO': 'one@example.invalid, two@example.invalid'}
+        for override, ok in [({}, True), ({'SMTP_TO': ''}, False), ({'SMTP_FROM': ''}, False),
+                             ({'SMTP_PASSWORD': ''}, False), ({'SMTP_USERNAME': ''}, False),
+                             ({'SMTP_TO': 'one@example.invalid\nCc:two@example.invalid'}, False),
+                             ({'SMTP_TO': 'not-a-mailbox'}, False)]:
+            with self.subTest(override=override):
+                env = dict(PATH=os.environ['PATH'], **(valid | override))
+                result = subprocess.run(['bash', '-euo', 'pipefail', '-c', script],
+                                        env=env, text=True, capture_output=True)
+                self.assertEqual(result.returncode == 0, ok)
+                self.assertNotIn('fixture-secret', result.stdout + result.stderr)
+                self.assertNotIn('one@example.invalid', result.stdout + result.stderr)
+
+    def test_verified_artifact_and_review_branch_with_stubbed_git_and_gh(self):
+        package = next(s['run'] for s in self.steps if s.get('id') == 'package')
+        publish = next(s['run'] for s in self.workflow['jobs']['publish-report']['steps']
+                       if s['name'] == 'Propose report on a reviewable branch')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            artifact = root / 'artifact'
+            report = artifact / 'reports/status/weekly-status-2026-01-02.md'
+            email = artifact / 'email/status-email.html'
+            report.parent.mkdir(parents=True)
+            email.parent.mkdir(parents=True)
+            report.write_text('Validated report fixture\n')
+            email.write_text('Validated preview fixture\n')
+            output = root / 'output'
+            env = dict(PATH=os.environ['PATH'], REPORT_TYPE='weekly', REPORT_DATE='2026-01-02',
+                       GITHUB_OUTPUT=str(output))
+            subprocess.run(['bash', '-euo', 'pipefail', '-c', package], cwd=artifact, env=env, check=True)
+            values = dict(line.split('=', 1) for line in output.read_text().splitlines())
+            self.assertEqual(values['file'], 'reports/status/weekly-status-2026-01-02.md')
+            tools = root / 'tools'
+            tools.mkdir()
+            trace = root / 'trace'
+            # The stub records requested mutations but cannot contact a remote.
+            for name in ('git', 'gh'):
+                stub = tools / name
+                stub.write_text('#!/bin/bash\nprintf "%s %s\\n" "' + name + '" "$*" >> "$TRACE"\n'
+                                'if [[ "$1" = diff ]]; then exit 1; fi\n')
+                stub.chmod(0o755)
+            dest = root / 'dest'
+            dest.mkdir()
+            run_env = dict(PATH=str(tools) + os.pathsep + os.environ['PATH'], TRACE=str(trace),
+                           ARTIFACT_ROOT=str(artifact), REPORT_FILE=values['file'],
+                           REPORT_SHA256=values['report_sha256'], EMAIL_SHA256=values['email_sha256'],
+                           BASE_BRANCH='main', GITHUB_RUN_ID='100', GITHUB_RUN_ATTEMPT='2')
+            with self.subTest('valid artifact'):
+                subprocess.run(['bash', '-euo', 'pipefail', '-c', publish], cwd=dest, env=run_env, check=True)
+                calls = trace.read_text()
+                self.assertEqual((dest / values['file']).read_bytes(), report.read_bytes())
+                self.assertIn('HEAD:refs/heads/clean-status-report-100-2', calls)
+                self.assertIn('gh pr create --base main --head clean-status-report-100-2', calls)
+                self.assertNotIn('HEAD:refs/heads/main', calls)
+            for override in ({'REPORT_FILE': '../escape.md'}, {'REPORT_SHA256': '0' * 64},
+                             {'EMAIL_SHA256': '0' * 64}):
+                with self.subTest(override=override):
+                    trace.unlink(missing_ok=True)
+                    result = subprocess.run(['bash', '-euo', 'pipefail', '-c', publish], cwd=dest,
+                                            env=run_env | override, capture_output=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(trace.exists(), 'invalid artifact must stop before any git/gh call')
 
     def test_interpolated_scalars_stay_well_below_expression_limit(self):
         def visit(value):
@@ -58,7 +168,7 @@ class CleanStatusTests(unittest.TestCase):
                             lambda m: str(values[m[1]]), generation)
             with tempfile.TemporaryDirectory() as tmp:
                 env = dict(PATH=os.environ['PATH'], REPORT_TYPE='weekly', METHODOLOGY='hybrid',
-                           GITHUB_REPOSITORY='fixture/repository',
+                           GITHUB_REPOSITORY='fixture/repository', REPORT_DATE='2026-01-02',
                            PROGRAM_DASHBOARD_URL='https://example.invalid/dashboard',
                            DETAILED_REPORTS_URL='https://example.invalid/reports',
                            **{k.upper(): str(v) for k, v in values.items()})
@@ -81,21 +191,32 @@ class LegacyReportingSafetyTests(unittest.TestCase):
 
     def test_scheduled_reports_use_a_reviewable_branch(self):
         workflow = yaml.safe_load((WORKFLOW.parent / 'status-reporting.yml').read_text())
-        job = workflow['jobs']['status-reporting']
-        self.assertEqual(job['permissions']['pull-requests'], 'write')
-
-        checkout = next(step for step in job['steps'] if step['name'] == '📥 Checkout Repository')
+        generation = workflow['jobs']['status-reporting']
+        authorization = workflow['jobs']['authorize-publication']
+        job = workflow['jobs']['publish-status']
+        self.assertEqual(generation['permissions'], {'contents': 'read', 'issues': 'read'})
+        self.assertNotIn('STATUS_REPORT_PR_TOKEN', str(generation))
+        checkout = next(step for step in generation['steps'] if step.get('uses', '').startswith('actions/checkout@'))
+        self.assertEqual(checkout['with']['ref'], '${{ github.event.repository.default_branch }}')
+        self.assertIs(checkout['with']['persist-credentials'], False)
+        self.assertEqual(authorization['permissions'], {'contents': 'read'})
+        self.assertEqual(job['needs'], ['status-reporting', 'authorize-publication'])
+        self.assertEqual(job['permissions'], {'contents': 'write', 'pull-requests': 'write'})
+        checkout = next(step for step in job['steps'] if step.get('uses', '').startswith('actions/checkout@'))
         self.assertEqual(checkout['with']['token'],
                          '${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}')
-        self.assertEqual(checkout['with']['ref'], '${{ github.event.repository.default_branch }}')
+        self.assertEqual(checkout['with']['ref'], '${{ needs.status-reporting.outputs.base_sha }}')
         self.assertEqual(job['outputs']['report_branch'], '${{ steps.commit.outputs.branch }}')
 
         commit = next(step for step in job['steps'] if step.get('id') == 'commit')
         self.assertEqual(commit['env']['REPORT_BRANCH'], 'status-report-${{ github.run_id }}')
-        self.assertIn('git push --force origin "HEAD:refs/heads/$REPORT_BRANCH"', commit['run'])
+        self.assertIn('git push origin "HEAD:refs/heads/$REPORT_BRANCH"', commit['run'])
+        self.assertNotIn('--force', commit['run'])
         self.assertNotRegex(commit['run'], r'git push\s*$')
+        self.assertIn('git update-index --add --cacheinfo', commit['run'])
+        self.assertIn('git diff-tree --no-commit-id --no-renames --name-only -r HEAD | verify_paths', commit['run'])
 
-        proposal = next(step for step in job['steps'] if step['name'] == '📬 Propose Status Report')
+        proposal = next(step for step in job['steps'] if step.get('name') == '📬 Propose Status Report')
         self.assertEqual(proposal['with']['github-token'],
                          '${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}')
         self.assertIn('github.rest.pulls.create', proposal['with']['script'])
@@ -103,14 +224,16 @@ class LegacyReportingSafetyTests(unittest.TestCase):
         email_job = workflow['jobs']['monday-email']
         email_steps = email_job['steps']
         self.assertEqual(email_job['env']['REPORT_BRANCH'],
-                         '${{ needs.status-reporting.outputs.report_branch || github.event.repository.default_branch }}')
+                         '${{ needs.publish-status.outputs.report_branch || github.event.repository.default_branch }}')
+        self.assertIn('publish-status', email_job['needs'])
         self.assertFalse(any(re.search(r'\bgit\s+(?:commit|push)\b', step.get('run', ''))
                              for step in email_steps))
-        email_generator = next(step for step in email_steps if step['name'] == '📧 Generate Email Content')
+        email_generator = next(step for step in email_steps if step.get('name') == '📧 Generate Email Content')
         self.assertIn('blob/${{ env.REPORT_BRANCH }}/${{ needs.status-reporting.outputs.report_file }}',
                       email_generator['run'])
-        email_artifact = next(step for step in email_steps if step['name'] == 'Upload email content')
-        self.assertEqual(email_artifact['if'], '${{ github.event_name == \'schedule\' || github.event_name == \'workflow_dispatch\' }}')
+        self.assertIn('actions/runs/${{ github.run_id }}', email_generator['run'])
+        email_artifact = next(step for step in email_steps if step.get('name') == 'Upload email content')
+        self.assertEqual(email_artifact['with']['name'], 'status-reporting-email')
 
     def test_risk_reports_use_a_reviewable_branch(self):
         workflow = yaml.safe_load((WORKFLOW.parent / 'risk-management.yml').read_text())
@@ -133,62 +256,129 @@ class LegacyReportingSafetyTests(unittest.TestCase):
         self.assertIn('github.rest.pulls.create', proposal['with']['script'])
 
     def test_delivery_and_preview_conditions(self):
-        # These conditions use the common JS/GitHub subset (strings, ==, &&, ||).
-        # Evaluate the expressions from YAML, not a second copy of the policy.
-        evaluator = """
+        # Evaluate real YAML job/step conditions and dependency results. Authorization
+        # failure is obtained from the actual read-only gate shell, never inferred from
+        # an assumed successful CI step.
+        evaluator = r"""
         const vm = require('node:vm');
         const fs = require('node:fs');
-        const cases = JSON.parse(fs.readFileSync(0, 'utf8'));
-        process.stdout.write(JSON.stringify(cases.map(c =>
-          Boolean(vm.runInNewContext(c.expression, c.context, {timeout: 100})))));
+        const {jobs, cases} = JSON.parse(fs.readFileSync(0, 'utf8'));
+        function expression(raw, context) {
+          if (raw === undefined) return true;
+          const source = raw.replace(/^\$\{\{/, '').replace(/\}\}$/, '').trim()
+            .replace(/needs\.([A-Za-z0-9_-]+)/g, (_, id) => 'needs[' + JSON.stringify(id) + ']');
+          return Boolean(vm.runInNewContext(source, {
+            ...context, always: () => true,
+            format: (pattern, ...args) => pattern.replace(/\{(\d+)\}/g, (_, i) => args[Number(i)])
+          }, {timeout: 100}));
+        }
+        process.stdout.write(JSON.stringify(cases.map(c => {
+          const outcomes = {}, actions = [];
+          function visit(name) {
+            if (outcomes[name]) return outcomes[name];
+            const job = jobs[name];
+            const dependencies = [].concat(job.needs || []);
+            const needs = Object.fromEntries(dependencies.map(id => [id, {result: visit(id)}]));
+            const ctx = {...c.context, needs};
+            const implicitSuccess = !job.if || !job.if.includes('always()');
+            if ((implicitSuccess && dependencies.some(id => needs[id].result !== 'success')) ||
+                !expression(job.if, ctx)) return outcomes[name] = 'skipped';
+            if (c.failedGate === name) return outcomes[name] = 'failure';
+            for (const step of job.steps) {
+              let kind;
+              if ((step.uses || '').startsWith('dawidd6/action-send-mail@')) kind = 'mail';
+              else if (/\bgit\s+(?:commit|push)\b/.test(step.run || '')) kind = 'mutation';
+              else if ((step.uses || '').startsWith('actions/upload-artifact@')) kind = step.with.name;
+              if (kind && expression(step.if, ctx)) actions.push(kind);
+            }
+            return outcomes[name] = 'success';
+          }
+          Object.keys(jobs).forEach(visit);
+          return actions.sort();
+        })));
         """
         scenarios = [
-            ('workflow_dispatch', 'true', False, True),
-            ('workflow_dispatch', '', False, True),
-            ('workflow_dispatch', 'unexpected', False, True),
-            ('workflow_dispatch', 'false', True, False),
-            ('schedule', '', True, False),
-            ('pull_request', 'false', False, False),
+            ('workflow_dispatch', 'true'),
+            ('workflow_dispatch', ''),
+            ('workflow_dispatch', 'unexpected'),
+            ('workflow_dispatch', 'false'),
+            ('schedule', ''),
+            ('pull_request', 'false'),
         ]
         for filename in ('status-reporting.yml', 'weekly-status-email.yml'):
             workflow = yaml.safe_load((WORKFLOW.parent / filename).read_text())
             trigger = workflow.get('on', workflow.get(True))
             self.assertIs(trigger['workflow_dispatch']['inputs']['test_mode']['default'], True)
+            jobs = workflow['jobs']
+            gate = 'authorize-publication' if filename == 'status-reporting.yml' else 'authorize-email'
+            has_gate = gate in jobs
             cases, expected = [], []
             mutation_count = preview_count = 0
-            for job in workflow['jobs'].values():
+            for job in jobs.values():
                 for step in job['steps']:
                     mail = step.get('uses', '').startswith('dawidd6/action-send-mail@')
                     mutation = bool(re.search(r'\bgit\s+(?:commit|push)\b', step.get('run', '')))
                     preview = step.get('uses', '').startswith('actions/upload-artifact@')
-                    report_artifact = preview and step['with']['name'] == 'weekly-status-email-report'
-                    status_email_artifact = preview and step.get('name') == 'Upload email content'
-                    if not (mail or mutation or preview):
-                        continue
                     mutation_count += int(mail or mutation)
                     preview_count += int(preview)
-                    self.assertIn('if', step, step['name'])
-                    expression = step['if'].removeprefix('${{').removesuffix('}}').strip()
                     if preview:
                         self.assertEqual(step['with']['if-no-files-found'], 'error')
                         self.assertTrue(step['with']['path'])
-                    for event, mode, publish, want_preview in scenarios:
-                        for configured in ('true', 'false'):
-                            cases.append({
-                                'expression': expression,
-                                'context': {
-                                    'github': {'event_name': event, 'event': {'inputs': {'test_mode': mode}}},
-                                    'env': {'EMAIL_CONFIGURED': configured},
-                                },
-                            })
-                            if report_artifact or status_email_artifact:
-                                expected.append(event in ('schedule', 'workflow_dispatch'))
-                            else:
-                                expected.append(want_preview if preview else publish and (not mail or configured == 'true'))
             self.assertEqual(mutation_count, 2 if filename == 'status-reporting.yml' else 1)
             self.assertEqual(preview_count, 2)
-            result = subprocess.run(['node', '-e', evaluator], input=json.dumps(cases),
-                                    text=True, capture_output=True, check=True)
+            for event, mode in scenarios:
+                for ref in ('refs/heads/main', 'refs/heads/feature', 'refs/tags/main'):
+                    for configured in ('true', 'false'):
+                        preview_run = event == 'workflow_dispatch' and mode != 'false'
+                        requested = event == 'schedule' or (event == 'workflow_dispatch' and mode == 'false')
+                        authorized = requested and (not has_gate or ref == 'refs/heads/main')
+                        failed_gate = None
+                        if has_gate:
+                            gate_step = jobs[gate]['steps'][0]
+                            result = subprocess.run(
+                                ['bash', '-euo', 'pipefail', '-c', gate_step['run']],
+                                env=dict(PATH=os.environ['PATH'], EVENT_NAME=event, TEST_MODE=mode,
+                                         REQUESTED_REF=ref, DEFAULT_BRANCH='main'),
+                                text=True, capture_output=True)
+                            self.assertEqual(result.returncode, 0 if authorized else 2,
+                                             (filename, event, mode, ref, result.stderr))
+                            if result.returncode:
+                                failed_gate = gate
+                        cases.append({
+                            'context': {
+                                'github': {'event_name': event, 'ref': ref,
+                                           'event': {'inputs': {'test_mode': mode},
+                                                     'repository': {'default_branch': 'main'}}},
+                                'env': {'EMAIL_CONFIGURED': configured},
+                            },
+                            'failedGate': failed_gate,
+                        })
+                        actions = []
+                        if filename == 'status-reporting.yml':
+                            if has_gate:
+                                if event in ('schedule', 'workflow_dispatch'):
+                                    actions.append('status-reporting-report-preview')
+                                if preview_run or authorized:
+                                    actions.append('status-reporting-email')
+                            else:
+                                if preview_run:
+                                    actions.append('status-reporting-report-preview')
+                                if event in ('schedule', 'workflow_dispatch'):
+                                    actions.append('status-reporting-email')
+                            if authorized:
+                                actions.append('mutation')
+                        else:
+                            if event in ('schedule', 'workflow_dispatch'):
+                                actions.append('weekly-status-email-report')
+                            if (has_gate and event in ('schedule', 'workflow_dispatch')) or (not has_gate and preview_run):
+                                actions.append('weekly-status-email-email-preview')
+                        if authorized and configured == 'true':
+                            actions.append('mail')
+                        expected.append(sorted(actions))
+            result = subprocess.run(['node', '-e', evaluator],
+                                    input=json.dumps({'jobs': jobs, 'cases': cases}),
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), expected, filename)
 
     def test_weekly_reports_are_artifacts_not_main_branch_pushes(self):
@@ -206,15 +396,21 @@ class LegacyReportingSafetyTests(unittest.TestCase):
     def test_email_summary_does_not_claim_skipped_delivery_succeeded(self):
         for filename in ('status-reporting.yml', 'weekly-status-email.yml'):
             workflow = yaml.safe_load((WORKFLOW.parent / filename).read_text())
-            steps = [s for j in workflow['jobs'].values() for s in j['steps']]
-            summary = next(s for s in steps if s['name'] == '📧 Email Status Summary')
+            jobs = workflow['jobs']
+            steps = [s for j in jobs.values() for s in j['steps']]
+            summary = next(s for s in steps if s.get('name') in ('📧 Email Status Summary', 'Email Status Summary'))
             self.assertEqual(summary['env']['DELIVERY_OUTCOME'], '${{ steps.send_email.outcome }}')
             self.assertTrue(any(s.get('id') == 'send_email' for s in steps))
-            for preview, outcome, message in [
-                ('true', 'skipped', 'no reports committed and no email sent'),
+            scenarios = [
                 ('false', 'skipped', 'Email not sent'),
                 ('false', 'success', 'completed successfully'),
-            ]:
+            ]
+            if 'authorize-email' in jobs:
+                self.assertIn('authorize-email', jobs['send-email']['needs'])
+                self.assertIn(summary, jobs['send-email']['steps'])
+            else:
+                scenarios.append(('true', 'skipped', 'no reports committed and no email sent'))
+            for preview, outcome, message in scenarios:
                 env = dict(PATH=os.environ['PATH'], PREVIEW_ONLY=preview, DELIVERY_OUTCOME=outcome)
                 result = subprocess.run(['bash', '-euo', 'pipefail', '-c', summary['run']],
                                         env=env, text=True, capture_output=True, check=True)

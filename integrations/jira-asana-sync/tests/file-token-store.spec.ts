@@ -110,3 +110,21 @@ test('oversized credential writes preserve the previous record and oversized rea
     assert.equal((await fs.stat(join(tmp,filename))).size,1_000_001);
   } finally { await fs.rm(tmp,{recursive:true,force:true}); }
 });
+
+test('a shared-writable ancestor cannot redirect an otherwise private token store', async () => {
+  if (process.platform === 'win32') return;
+  const tmp = await fs.mkdtemp(join(await fs.realpath(tmpdir()), 'token-parent-'));
+  try {
+    const parent = join(tmp, 'shared');
+    const root = join(parent, 'private');
+    await fs.mkdir(root, { recursive: true, mode: 0o700 });
+    const store = new FileTokenStore(root, encryptionKey);
+    await store.save('fixture', token);
+    await fs.chmod(parent, 0o777);
+    const original = await fs.readFile(join(root, filename), 'utf8');
+    await assert.rejects(store.save('fixture', {...token, accessToken: 'must-not-write'}), /Unsafe token-store directory permissions/);
+    await assert.rejects(store.load('fixture'), /Unsafe token-store directory permissions/);
+    await assert.rejects(store.delete('fixture'), /Unsafe token-store directory permissions/);
+    assert.equal(await fs.readFile(join(root, filename), 'utf8'), original);
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});

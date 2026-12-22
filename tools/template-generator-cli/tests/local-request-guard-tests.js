@@ -87,10 +87,10 @@ async function withAIService(test) {
     const listener = service.app.listen(0, LOOPBACK_HOST, () => resolve(listener));
   });
   try {
-    const request = (route, body) => new Promise((resolve, reject) => {
+    const request = (route, body, headers = {}) => new Promise((resolve, reject) => {
       const req = http.request({
         hostname: LOOPBACK_HOST, port: server.address().port, path: '/api/ai/' + route,
-        method: 'POST', headers: { 'Content-Type': 'application/json' }
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }
       }, res => {
         let result = '';
         res.setEncoding('utf8');
@@ -122,6 +122,12 @@ module.exports.push(
         assert.equal((await request(route, { assessment: validAssessment })).status, 200);
       }
       assert.equal((await request('resource-optimization', { assessment: {} })).status, 200);
+      for (const headers of [
+        { Origin: 'https://example.invalid' }, { Origin: 'null' },
+        { 'Sec-Fetch-Site': 'cross-site' }, { 'Sec-Fetch-Site': 'same-site' }, { Host: 'example.invalid' }
+      ]) {
+        assert.equal((await request('risk-analysis', { assessment: validAssessment }, headers)).status, 403);
+      }
     });
   }],
   ['AI provider has bounded request/response and time limits, no redirects and capped concurrency', async () => {

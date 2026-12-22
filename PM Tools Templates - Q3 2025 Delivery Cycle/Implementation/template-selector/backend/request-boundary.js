@@ -29,11 +29,19 @@ function requestBoundary(env = process.env) {
     }
     allowedHosts.add(host);
   }
-  function permits(headers) {
+  function permits(headers, method = 'GET') {
     const { host, origin } = headers;
     if (typeof host !== 'string' || !allowedHosts.has(host.toLowerCase())) return false;
     if (origin !== undefined && (typeof origin !== 'string' || !allowedOrigins.has(origin))) return false;
-    if (headers['sec-fetch-site'] === 'cross-site' && origin === undefined) return false;
+    const fetchSite = headers['sec-fetch-site'];
+    if (fetchSite !== undefined && !['same-origin', 'same-site', 'cross-site', 'none'].includes(fetchSite)) return false;
+    if (fetchSite === 'cross-site' && origin === undefined) return false;
+    // Same-site is not the same as same-origin (ports, sibling hosts). For
+    // state changes, require an explicitly allowed Origin from that browser.
+    // Direct non-browser clients remain supported and safe read navigation
+    // is unaffected.
+    if (fetchSite === 'same-site' && origin === undefined &&
+        !['GET', 'HEAD', 'OPTIONS'].includes(method)) return false;
     return true;
   }
   return { port, host: env.HOST || '127.0.0.1', allowedOrigins: [...allowedOrigins], permits };

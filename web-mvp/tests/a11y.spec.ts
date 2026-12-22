@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import {compileBoundedValidator} from '../src/utils/bounded-validation';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('Accessibility', () => {
@@ -149,4 +150,41 @@ test('stakeholder array fields display only their own errors through the maximum
     const ids=await form.locator('[id]').evaluateAll(elements=>elements.map(element=>element.id));
     assert.equal(new Set(ids).size,ids.length);
   }
+});
+
+test('bounded fail-fast validation retains independent errors at maximum supported rows', () => {
+  const form = {
+    type: 'object', properties: { rows: { type: 'array', items: {
+      type: 'object', properties: {
+        name: {type:'string', minLength:2}, frequency:{type:'string', enum:['Daily']},
+        score:{type:'number', minimum:0}, contact:{type:'string'}
+      }, required:['name','frequency','score']
+    } } }, required:['rows']
+  };
+  const validate = compileBoundedValidator(form);
+  const incomplete = copyBoundedDraft(form, {rows:Array.from({length:200},()=>({}))});
+  const missing = validate(incomplete);
+  assert.equal(missing.valid, false);
+  assert.equal(missing.errors.length, 600);
+  assert.ok(missing.errors.some(error => error.instancePath === '/rows/199' && error.params.missingProperty === 'frequency'));
+  const invalid = validate(copyBoundedDraft(form, {rows:[{name:'x',frequency:'Never',score:-1}]}));
+  assert.equal(invalid.valid, false);
+  assert.deepEqual(invalid.errors.map(error=>error.instancePath).sort(), ['/rows/0/frequency','/rows/0/name','/rows/0/score']);
+  assert.equal(validate(copyBoundedDraft(form,{rows:[{name:'OK',frequency:'Daily',score:0}]})).valid,true);
+  assert.equal(compileBoundedValidator(form), validate);
+});
+
+test('diagnostic work is capped and unsupported cross-field constraints remain authoritative', () => {
+  const keys = Array.from({length:12},(_,index)=>'field'+index);
+  const form = {type:'object',properties:{rows:{type:'array',items:{
+    type:'object',required:keys,properties:Object.fromEntries(keys.map(key=>[key,{type:'string'}]))
+  }}}};
+  const result = compileBoundedValidator(form)(copyBoundedDraft(form,{rows:Array.from({length:200},()=>({}))}));
+  assert.equal(result.valid,false);
+  assert.equal(result.errors.length,2000);
+  const crossFieldSchema = {type:'object', properties:{name:{type:'string'},contact:{type:'string'}},
+    anyOf:[{required:['name']},{required:['contact']}]};
+  const crossField = compileBoundedValidator(crossFieldSchema)(copyBoundedDraft(crossFieldSchema,{}));
+  assert.equal(crossField.valid,false);
+  assert.ok(crossField.errors.length > 0);
 });

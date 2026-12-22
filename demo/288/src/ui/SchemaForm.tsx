@@ -1,9 +1,9 @@
 import React from 'react';
-import Ajv, { ErrorObject } from 'ajv';
+import { type ErrorObject } from 'ajv';
+import { compileBoundedValidator } from '../utils/bounded-validation';
 import { copyBoundedDraft } from '../utils/draft-boundary';
 
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
-const ajv = new Ajv({ allErrors: true, strict: false });
 
 type Props = {
   schema: any;
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function SchemaForm({ schema, value, onChange }: Props) {
-  const validate = React.useMemo(() => ajv.compile(schema), [schema]);
+  const validate = React.useMemo(() => compileBoundedValidator(schema), [schema]);
 
   const [boundaryError, setBoundaryError] = React.useState('');
   const bounded = React.useMemo(() => {
@@ -20,15 +20,13 @@ export function SchemaForm({ schema, value, onChange }: Props) {
   }, [schema, value]);
   const grouped = React.useMemo(() => {
     if (!bounded) return Object.create(null) as Record<string, string[]>;
-    validate(bounded);
-    return groupErrorsForRendering(validate.errors || []);
+    return groupErrorsForRendering(validate(bounded).errors);
   }, [validate, bounded]);
   const updateValue = (path: string[], next: any) => {
     if (!bounded) return;
     try {
       const updated = copyBoundedDraft(schema, setAtPath(bounded, path, next));
-      const valid = validate(updated);
-      const ajvErrors = validate.errors || [];
+      const { valid, errors: ajvErrors } = validate(updated);
       const errors = ajvErrors.map(formatAjvError);
       const byField = groupErrorsByField(ajvErrors);
       onChange(updated, { valid: !!valid, errors, byField });

@@ -63,6 +63,10 @@ Environment variables (.env or CI vars)
 - ASANA_REDIRECT_URI
 - TOKEN_ENCRYPTION_KEY (canonical base64 encoding of 32 random bytes; required
   for authenticated encryption when the local file token store is used)
+- TOKEN_DIR (optional; defaults to `.tokens`). Use a private directory owned by
+  the running user. On POSIX, its ancestors must be owned by that user or root
+  and not group/world-writable, except for trusted sticky directories such as
+  `/tmp`. Symlinks in the directory chain are not supported.
 
 Local development
 1) Copy .env.example to .env and fill values

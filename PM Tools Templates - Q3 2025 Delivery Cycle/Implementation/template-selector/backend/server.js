@@ -15,7 +15,7 @@ const PORT = boundary.port;
 
 // Middleware
 app.use((req, res, next) => {
-  if (!boundary.permits(req.headers)) return res.status(403).json({ error: 'Request origin or host denied' });
+  if (!boundary.permits(req.headers, req.method)) return res.status(403).json({ error: 'Request origin or host denied' });
   next();
 });
 app.use(cors({ origin: boundary.allowedOrigins }));
