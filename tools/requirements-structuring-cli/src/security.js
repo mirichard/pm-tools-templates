@@ -1,4 +1,3 @@
-const fs = require('fs-extra');
 const nativeFs = require('fs');
 const path = require('path');
 
@@ -139,42 +138,79 @@ function validateStructuredResponse(raw, options = {}) {
   return parsed;
 }
 
-function buildSafeOutputPath(targetPath, options = {}) {
-  if (typeof targetPath !== 'string') {
-    throw new Error('Output path must be a string.');
+// An operator may deliberately select an absolute or relative output location;
+// validate the path syntax without pretending the current working directory is
+// a universal containment boundary. Generated children have a separate leaf
+// contract below.
+function sanitizeOutputPathInput(targetPath) {
+  if (typeof targetPath !== 'string' || !targetPath) {
+    throw new Error('Output path must be a non-empty string.');
   }
   if (targetPath.includes('\0')) {
     throw new Error('Output path cannot contain null bytes.');
   }
-
-  return path.resolve(targetPath);
+  return targetPath;
 }
 
-function buildContainedChildPath(rootDir, childName) {
-  if (typeof rootDir !== 'string' || typeof childName !== 'string' || !childName) {
-    throw new Error('A root directory and application-controlled filename are required.');
-  }
-  // Reject path syntax on every supported platform, even when paths are
-  // generated on one OS and consumed on another (including NTFS streams).
-  if (/[\\/:*?"<>|\x00-\x1f]/.test(childName) || /[. ]$/.test(childName) ||
+function buildSafeOutputPath(targetPath) {
+  return path.resolve(sanitizeOutputPathInput(targetPath));
+}
+
+function sanitizeGeneratedFilename(childName) {
+  if (typeof childName !== 'string' || !childName ||
+      /[\\/:*?"<>|\x00-\x1f]/.test(childName) || /[. ]$/.test(childName) ||
       /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(childName) ||
       childName === '.' || childName === '..' || childName !== path.basename(childName)) {
     throw new Error('Generated filenames must be simple application-controlled names.');
   }
+  return childName;
+}
 
-  const resolvedRoot = path.resolve(rootDir);
-  const resolvedPath = path.resolve(resolvedRoot, childName);
-  const relative = path.relative(resolvedRoot, resolvedPath);
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    throw new Error(`Generated output path escapes the permitted directory: ${childName}`);
+// The boundary represents one operator-selected directory. Resolve and
+// inspect the directory itself, not a file path assembled from untrusted
+// segments, and check ancestors before descending, even if the requested
+// directory does not exist yet.
+class GeneratedDirectoryBoundary {
+  constructor(rootDir) {
+    this.directory = buildSafeOutputPath(rootDir);
   }
-
-  const existingRoot = fs.existsSync(resolvedRoot) ? fs.realpathSync(resolvedRoot) : resolvedRoot;
-  if (existingRoot !== resolvedRoot) {
-    throw new Error('Generated output directory must not redirect through a link.');
+  inspect() {
+    const chain = [];
+    for (let current = this.directory;; current = path.dirname(current)) {
+      chain.unshift(current);
+      if (path.dirname(current) === current) break;
+    }
+    for (const current of chain) {
+      let stat;
+      try { stat = nativeFs.lstatSync(current); }
+      catch (error) {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      }
+      if (!stat.isDirectory() || stat.isSymbolicLink() || nativeFs.realpathSync(current) !== current) {
+        throw new Error('Generated output directory must not redirect through a link.');
+      }
+      if (current === this.directory) return stat;
+    }
+    return null;
   }
+  verify(expected) {
+    const actual = this.inspect();
+    if (!expected || !actual || expected.dev !== actual.dev || expected.ino !== actual.ino) {
+      throw new Error('Generated output directory changed.');
+    }
+  }
+  child(name) {
+    const filename = sanitizeGeneratedFilename(name);
+    this.inspect();
+    const target = path.join(this.directory, filename);
+    if (path.dirname(target) !== this.directory) throw new Error('Generated output path escapes the permitted directory.');
+    return target;
+  }
+}
 
-  return resolvedPath;
+function buildContainedChildPath(rootDir, childName) {
+  return new GeneratedDirectoryBoundary(rootDir).child(childName);
 }
 
 function sanitizeErrorPayload(value) {
@@ -336,4 +372,5 @@ module.exports = {
   prepareGeneratedOutputRoot,
   validateDocumentContent,
   validateAndSerializeJSON,
+  GeneratedDirectoryBoundary,
 };

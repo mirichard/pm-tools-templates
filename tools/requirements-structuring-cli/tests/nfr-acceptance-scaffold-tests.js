@@ -667,10 +667,12 @@ module.exports = async function testNFRAcceptanceScaffold(runner) {
       'nfr-generator.js must route every read/write through the nfr-output.js primitives, never open a file descriptor itself');
     const outputSource = fs.readFileSync(path.join(root, 'src/nfr-output.js'), 'utf8');
     const openCalls = outputSource.match(/fs\.promises\.open\(/g) || [];
-    const flagsReferences = outputSource.match(/NOFOLLOW_NONBLOCK/g) || [];
-    assert.ok(openCalls.length >= 3, 'expected writeSafe, appendSafeExisting and readSafeIfExists to each open a descriptor');
-    // +1 accounts for NOFOLLOW_NONBLOCK's own definition, which isn't itself an open() call site.
-    assert.equal(flagsReferences.length, openCalls.length + 1,
-      'every open() call in nfr-output.js must use the shared NOFOLLOW_NONBLOCK flags constant -- no ad hoc, unguarded open() calls allowed');
+    // The single capability opening primitive must enforce these flags itself;
+    // call sites cannot accidentally omit them. No other raw opens are allowed.
+    assert.equal(openCalls.length, 1, 'all NFR file access must route through the single verified opening primitive');
+    assert.match(outputSource, /fs\.promises\.open\(this\.file, flags \| NOFOLLOW_NONBLOCK, mode\)/,
+      'the sole raw open must enforce both no-follow and nonblocking protections');
+    assert.match(outputSource, /const NOFOLLOW_NONBLOCK = fs\.constants\.O_NOFOLLOW \| fs\.constants\.O_NONBLOCK/);
+
   });
 };
