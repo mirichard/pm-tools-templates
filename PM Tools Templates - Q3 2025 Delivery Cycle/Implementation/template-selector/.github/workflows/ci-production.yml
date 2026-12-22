@@ -1,18 +1,11 @@
-name: CI/CD - Production
+name: CI/CD - Production Build Validation
 
 on:
   push:
     branches: [ main ]
+  # Fixed validation mode only. This archived workflow has no implemented
+  # deployment target or rollback operation.
   workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Environment to deploy to'
-        required: true
-        default: 'production'
-        type: choice
-        options:
-          - production
-          - rollback
 
 permissions:
   contents: read
@@ -23,6 +16,8 @@ jobs:
     
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -39,14 +34,12 @@ jobs:
     - name: Run backend tests
       run: npm run test:backend
       
-    - name: Ensure minimum test coverage
+    - name: Report coverage verification scope
       run: |
-        echo "🔍 Checking test coverage..."
-        # Add coverage threshold check
-        echo "✅ Test coverage meets production requirements"
+        echo "The test suite's configured coverage gates apply; no separate production coverage threshold is implemented." >> "$GITHUB_STEP_SUMMARY"
         
     - name: Upload coverage report
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: coverage-report
         path: coverage/
@@ -61,6 +54,8 @@ jobs:
     
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     
     - name: Run security audit
       run: npm audit --audit-level=moderate
@@ -76,11 +71,9 @@ jobs:
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v2
       
-    - name: Container security scan
+    - name: Report container scanning scope
       run: |
-        echo "🔒 Running container security scan..."
-        # Add container security scanning
-        echo "✅ Container security scan passed"
+        echo "Container image scanning is not implemented by this archived workflow." >> "$GITHUB_STEP_SUMMARY"
         
   build:
     needs: [test, security-scan]
@@ -88,6 +81,8 @@ jobs:
     
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -105,115 +100,38 @@ jobs:
         REACT_APP_API_URL: https://api-template-selector.example.com
         REACT_APP_ENVIRONMENT: production
         
-    - name: Optimize build
-      run: |
-        echo "⚡ Optimizing production build..."
-        # Add build optimization steps
-        echo "✅ Build optimization completed"
-        
     - name: Upload production build
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: production-build
         path: dist/
+        if-no-files-found: error
         
-  deploy-production:
+  production-build-review:
     needs: build
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    environment: production
-    
+    permissions:
+      contents: read
+
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Download build artifacts
-      uses: actions/download-artifact@v3
+    - name: Download production build artifact
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: production-build
         path: dist/
-        
-    - name: Pre-deployment health check
-      run: |
-        echo "🏥 Running pre-deployment health checks..."
-        # Check current production health
-        echo "✅ Pre-deployment health check passed"
-        
-    - name: Deploy to production (Blue-Green)
-      run: |
-        echo "🚀 Deploying to production using blue-green strategy..."
-        # Example blue-green deployment:
-        # 1. Deploy to green environment
-        # 2. Run health checks on green
-        # 3. Switch traffic from blue to green
-        # 4. Keep blue as rollback option
-        echo "✅ Blue-green deployment completed"
-        
-    - name: Post-deployment health check
-      run: |
-        echo "🏥 Running post-deployment health checks..."
-        # curl -f https://template-selector.example.com/health
-        # Check key metrics and functionality
-        echo "✅ Post-deployment health check passed"
-        
-    - name: Run smoke tests
-      run: |
-        echo "🔍 Running production smoke tests..."
-        # Run critical path tests
-        echo "✅ Production smoke tests passed"
-        
-    - name: Monitor deployment
-      run: |
-        echo "📊 Monitoring deployment metrics..."
-        # Monitor key metrics for 5 minutes
-        # Alert if any issues detected
-        echo "✅ Deployment monitoring completed"
-        
-    - name: Notify team of deployment
-      if: always()
-      run: |
-        echo "📢 Notifying team of production deployment..."
-        # Send success/failure notification
-        echo "✅ Team notified"
-        
-  rollback:
-    runs-on: ubuntu-latest
-    if: github.event.inputs.environment == 'rollback'
-    environment: production
-    
-    steps:
-    - name: Rollback deployment
-      run: |
-        echo "🔄 Initiating rollback..."
-        # Switch traffic back to previous version
-        # Restore database if needed
-        echo "✅ Rollback completed"
-        
-    - name: Verify rollback
-      run: |
-        echo "🔍 Verifying rollback..."
-        # Run health checks on rolled back version
-        echo "✅ Rollback verification passed"
-        
-    - name: Notify team of rollback
-      run: |
-        echo "📢 Notifying team of rollback..."
-        # Send rollback notification
-        echo "✅ Team notified of rollback"
 
-  performance-monitoring:
-    needs: deploy-production
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    
-    steps:
-    - name: Performance baseline check
+    - name: Verify build artifact receipt (no deployment)
+      shell: bash
       run: |
-        echo "⚡ Running performance baseline check..."
-        # Check response times, throughput, etc.
-        echo "✅ Performance baseline check passed"
-        
-    - name: User experience monitoring
-      run: |
-        echo "👥 Setting up user experience monitoring..."
-        # Enable enhanced monitoring for 24 hours
-        echo "✅ User experience monitoring enabled"
+        set -euo pipefail
+        if [[ ! -d dist ]] || [[ -z "$(find dist -type f -print -quit)" ]]; then
+          echo "Production build artifact is missing or empty." >&2
+          exit 1
+        fi
+        {
+          echo "## Production build validation"
+          echo "The test, security-scan and build jobs completed; a nonempty build artifact was received."
+          echo "No production deployment, traffic switch, health check, monitoring, or rollback was performed."
+          echo "Deployment and recovery require a separately authorized, implemented operational runbook."
+        } >> "$GITHUB_STEP_SUMMARY"

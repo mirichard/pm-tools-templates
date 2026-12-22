@@ -7,30 +7,18 @@ on:
   pull_request:
     paths:
       - '.github/workflows/workflow-health-monitor.yml'
+      - '.github/workflows/workflow-health-monitor-quick.yml'
       - 'scripts/fetch-monitor-runs.py'
       - 'tests/test_monitor_runs.py'
+  # Full manual monitor includes the historical trend report. Select the
+  # separate Quick workflow to use the former include_historical=false mode.
   workflow_dispatch:
+  workflow_call:
     inputs:
-      monitoring_scope:
-        description: 'Scope of health monitoring'
-        required: false
-        default: 'comprehensive'
-        type: choice
-        options:
-          - comprehensive
-          - security-workflows
-          - performance-only
-          - critical-only
-      alert_threshold:
-        description: 'Health score threshold for alerts'
-        required: false
-        default: '75'
-        type: string
-      include_historical:
-        description: 'Include historical trend analysis'
-        required: false
-        default: true
+      quick:
+        description: 'Fixed companion Quick workflow uses the same monitor without historical trend analysis'
         type: boolean
+        default: false
 
 # Coalesce scheduled/manual scans across branches; PR tests are isolated.
 concurrency:
@@ -71,6 +59,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 📊 Collect Workflow Data
         id: collect
@@ -278,6 +268,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: ⚡ Analyze Performance Metrics
         env:
@@ -484,24 +476,23 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Classify Historical Health Score
         id: alerts
         env:
           HEALTH_SCORE: ${{ needs.collect-workflow-status.outputs.health_score }}
-          ALERT_THRESHOLD: ${{ github.event.inputs.alert_threshold || '75' }}
         run: |
           echo "Classifying historical health for reporting only..."
           echo "Historical scores are informational. This monitor does not create issues." >> "$GITHUB_STEP_SUMMARY"
           
-          for score in "$HEALTH_SCORE" "$ALERT_THRESHOLD"; do
-            if [[ ! "$score" =~ ^[0-9]{1,3}([.][0-9]{1,4})?$ ]] || (( $(echo "$score > 100" | bc -l) )); then
-              echo "Invalid health score or threshold" >&2; exit 2
-            fi
-          done
+          if [[ ! "$HEALTH_SCORE" =~ ^[0-9]{1,3}([.][0-9]{1,4})?$ ]] || (( $(echo "$HEALTH_SCORE > 100" | bc -l) )); then
+            echo "Invalid health score" >&2; exit 2
+          fi
           
           echo "Current Health Score: $HEALTH_SCORE"
-          echo "Alert Threshold: $ALERT_THRESHOLD"
+          echo "Fixed reporting thresholds: critical < ${{ env.HEALTH_THRESHOLD_CRITICAL }}, warning < ${{ env.HEALTH_THRESHOLD_WARNING }}, notice < ${{ env.HEALTH_THRESHOLD_GOOD }}"
           
           ALERT_LEVEL="info"
           ALERT_MESSAGE=""
@@ -527,9 +518,7 @@ jobs:
       - name: 📋 Generate Health Report
         env:
           STATUS_SUMMARY: ${{ needs.collect-workflow-status.outputs.status_summary }}
-          MONITORING_SCOPE: ${{ github.event.inputs.monitoring_scope || 'comprehensive' }}
         run: |
-          case "$MONITORING_SCOPE" in comprehensive|security-workflows|performance-only|critical-only) ;; *) echo "Invalid monitoring scope" >&2; exit 2 ;; esac
           echo "📋 Generating comprehensive health report..."
           
           
@@ -564,7 +553,7 @@ jobs:
           
           **Generated:** {datetime.now().isoformat()}
           **Repository:** ${{ github.repository }}
-          **Monitoring Scope:** {os.environ['MONITORING_SCOPE']}
+          **Monitoring Scope:** Comprehensive (all workflow categories)
           
           ## 🎯 Health Summary
           
@@ -675,11 +664,13 @@ jobs:
     name: 📈 Trend Analysis
     runs-on: ubuntu-latest
     needs: [collect-workflow-status]
-    if: github.event.inputs.include_historical == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.quick != true
     
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 📈 Historical Trend Analysis
         env:
@@ -924,7 +915,7 @@ jobs:
           
           - **Health Analysis Report**: Comprehensive workflow health breakdown
           - **Performance Report**: Timing and efficiency metrics
-          - **Trend Analysis**: Historical performance patterns
+          - **Trend Analysis**: Historical performance patterns (available only if the trend analysis job succeeds)
           - **Alert Status**: Current alert level and recommendations
           
           ## 🚨 Alert Configuration

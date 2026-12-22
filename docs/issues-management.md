@@ -88,8 +88,13 @@ CI checks the validator behavior, intake type coverage and the known automated
 creator syntax. Extend those checks when introducing a new creation mechanism;
 static checks are not a universal parser of arbitrary API clients.
 
-After merging to the default branch, run **Issue type validation** manually with
-`preview: true` to inspect the full backlog, then `preview: false` to reconcile it.
+After merging to the default branch, run **Issue type validation**
+(`issue-types.yml`) manually to inspect the full backlog in read-only preview,
+then run **Issue type validation (Apply changes)** (`issue-types-live.yml`) on
+the current default branch to reconcile it. Neither entry accepts dispatch
+inputs. Old CLI/API requests using `preview=true` should instead dispatch
+`issue-types.yml` without inputs; those using `preview=false` should dispatch
+`issue-types-live.yml` without inputs. GitHub rejects undeclared dispatch inputs.
 Event and scheduled runs reconcile automatically once merged. Reconciliation
 creates missing approved labels and `needs-type`, without overwriting existing
 label descriptions or colors. Template labels must already exist to be applied
@@ -102,8 +107,11 @@ and serializes reconciliation per issue. Sweep and event jobs share that lock;
 activity on another issue cannot replace a pending correction. A superseding job
 for the same issue reads current state. Sweeps run at most four jobs concurrently
 and fail explicitly above 256 targets, requiring batching before further growth.
-A maintainer can dispatch a reviewed branch before merge; scheduled and issue
-runs use the default branch. Concurrent manual edits can require another event.
+A maintainer can dispatch a reviewed branch before merge for read-only preview;
+manual live, scheduled and issue runs require exact current default-branch
+authorization from a read-only job before label creation or reconciliation
+receives issue-write permissions. Preview target selection and classification
+never receive an issue-write token. Concurrent manual edits can require another event.
 
 `good first issue` is a manual maintainer decision after triage. Topic automation
 uses an unambiguous `type:bug` label or an explicit documentation, template request,

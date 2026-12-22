@@ -5,12 +5,9 @@ on:
     types: [opened, reopened, labeled, unlabeled]
   schedule:
     - cron: '23 7 * * *'
+  # This default manual entry is preview-only. The distinct Apply changes
+  # workflow is the explicit live entry.
   workflow_dispatch:
-    inputs:
-      preview:
-        description: Report classification gaps without changing issues
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -21,33 +18,45 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write
+      issues: read
     outputs:
       numbers: ${{ steps.select.outputs.numbers }}
       preview: ${{ steps.select.outputs.preview }}
+      live_authorized: ${{ steps.select.outputs.live_authorized }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Issue/schedule events use the default branch commit; a maintainer
-          # may explicitly dispatch a reviewed branch to test before merge.
+          # A maintainer may preview a reviewed branch; issue/schedule writes
+          # require read-only authorization on the current default branch.
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         id: select
         with:
           script: |
-            const policy = require('./scripts/issue-types.cjs');
-            const preview = context.eventName === 'workflow_dispatch' &&
-              context.payload.inputs?.preview !== 'false';
-            const numbers = await policy.targets({github, context});
-            if (!preview) await policy.ensureLabels(github, context.repo);
-            core.setOutput('numbers', JSON.stringify(numbers));
-            core.setOutput('preview', String(preview));
-            await core.summary.addRaw(`Selected ${numbers.length} open issue(s). Preview: ${preview}.`).write();
+            await require('./scripts/issue-types.cjs').selectWorkflowTargets({github, context, core});
+
+  bootstrap:
+    needs: targets
+    if: needs.targets.result == 'success' && needs.targets.outputs.live_authorized == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            await require('./scripts/issue-types.cjs').ensureLabels(github, context.repo);
 
   classify:
-    needs: targets
-    if: needs.targets.outputs.numbers != '[]'
+    needs: [targets, bootstrap]
+    if: needs.targets.result == 'success' && needs.bootstrap.result == 'success' && needs.targets.outputs.live_authorized == 'true' && needs.targets.outputs.numbers != '[]'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -71,11 +80,42 @@ jobs:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           ISSUE_NUMBER: ${{ matrix.number }}
-          PREVIEW: ${{ needs.targets.outputs.preview }}
         with:
           script: |
             await require('./scripts/issue-types.cjs').run({
               github, context, core, bootstrap: false,
               number: Number(process.env.ISSUE_NUMBER),
-              preview: process.env.PREVIEW !== 'false'
+              preview: false
+            });
+
+  preview-classify:
+    needs: targets
+    if: needs.targets.result == 'success' && needs.targets.outputs.preview == 'true' && needs.targets.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        number: ${{ fromJSON(needs.targets.outputs.numbers) }}
+    concurrency:
+      group: issue-type-${{ github.repository }}-${{ matrix.number }}-${{ needs.targets.outputs.preview }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          ISSUE_NUMBER: ${{ matrix.number }}
+        with:
+          script: |
+            await require('./scripts/issue-types.cjs').run({
+              github, context, core, bootstrap: false,
+              number: Number(process.env.ISSUE_NUMBER),
+              preview: true
             });
