@@ -69,8 +69,15 @@ async function collect(github, graphql, p = policy) {
 }
 
 function decisionValid(d, p) {
-  return Boolean(d && p.decisionOwners.includes(d.owner) && /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') &&
-    new RegExp(`^https://github\\.com/${p.repository}/(?:issues|pull)/\\d+(?:#.*)?$`).test(d.record || ''));
+  if (!d || !p.decisionOwners.includes(d.owner) || typeof d.date !== 'string'
+      || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || typeof d.record !== 'string') return false;
+  const date = Date.parse(d.date + 'T00:00:00Z');
+  if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== d.date) return false;
+  // A repository name is a literal identifier, never part of a regular expression.
+  if (typeof p.repository !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository)) return false;
+  const prefix = `https://github.com/${p.repository}/`;
+  if (!d.record.startsWith(prefix) || /\s/.test(d.record)) return false;
+  return /^(?:issues|pull)\/[1-9]\d*(?:#[^\s]*)?$/.test(d.record.slice(prefix.length));
 }
 
 function readiness(issue, snapshot, p = policy) {
