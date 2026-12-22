@@ -131,3 +131,22 @@ test('oversized edit preserves the prior valid draft and remains editable', asyn
   await expect(page.getByLabel('Project Name')).toHaveValue('Updated draft');
   await expect(page.getByText('Input exceeds supported draft limits or has an invalid structure.')).not.toBeVisible();
 });
+
+test('stakeholder array fields display only their own errors through the maximum supported rows', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('pmtools:versions:stakeholder', JSON.stringify(
+    [3,200].map(count=>({name:`Draft ${count}`,createdAt:count,data:{stakeholders:Array.from({length:count},()=>({}))}}))
+  )));
+  await page.goto('/');
+  await page.getByRole('radio',{name:'Stakeholder Plan'}).check();
+  for (const count of [3,200]) {
+    await page.getByLabel('Load version').selectOption({label:`Draft ${count}`});
+    const form=page.locator('form');
+    await expect(form.locator('li')).toHaveCount(4*count);
+    await expect(form.locator('[aria-invalid="true"]')).toHaveCount(4*count);
+    await expect(form.locator('#field-stakeholders-0-name')).toHaveAttribute('aria-describedby','err-stakeholders-0-name');
+    await expect(form.locator('#field-stakeholders-0-contact')).not.toHaveAttribute('aria-describedby',/./);
+    await expect(form.locator('#err-stakeholders-0-name')).toHaveCount(1);
+    const ids=await form.locator('[id]').evaluateAll(elements=>elements.map(element=>element.id));
+    assert.equal(new Set(ids).size,ids.length);
+  }
+});

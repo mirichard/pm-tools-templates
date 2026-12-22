@@ -21,7 +21,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     try {
       const draft = copyBoundedDraft(schema, value);
       validate(draft);
-      return { draft, errors: groupErrorsByField(validate.errors || []) };
+      return { draft, errors: groupErrorsForRendering(schema, validate.errors || []) };
     } catch {
       return null;
     }
@@ -59,7 +59,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     const requiredList: string[] = (path.length === 0 ? (schema.required || []) : (def.required || [])) as string[];
     const isRequired = requiredList?.includes(key) || false;
 
-    const fieldKey = fullPath[0];
+    const fieldKey = fieldPathKey(fullPath);
     const describedBy = (byFieldRef()?.[fieldKey]?.length ? errId : undefined);
 
     // Arrays
@@ -91,6 +91,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
                 }}>Remove Last</button>
               )}
             </div>
+            {renderErrors(fieldKey, errId)}
           </div>
         );
       }
@@ -119,6 +120,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
         <fieldset key={id} style={{ border: '1px solid #eee', padding: 8, marginTop: 8 }}>
           <legend>{label}</legend>
           {Object.entries(def.properties).map(([k, subDef]: any) => renderField(fullPath, k as string, subDef))}
+          {renderErrors(fieldKey, errId)}
         </fieldset>
       );
     }
@@ -199,6 +201,33 @@ function formatAjvError(e: ErrorObject): string {
   const path = e.instancePath ? e.instancePath.replace(/\//g, '.').replace(/^\./, '') : '';
   const at = path ? ` at ${path}` : '';
   return `${e.message || 'Invalid value'}${at}`;
+}
+
+// Use the exact JSON Pointer field path for inline errors. Top-level grouping
+// remains available to the caller, but repeating it inside every array row
+// multiplies error-list rendering by the number of fields.
+function fieldPathKey(path: string[]): string {
+  return path.map(key => key.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
+}
+function groupErrorsForRendering(schema: any, errors: ErrorObject[]): Record<string, string[]> {
+  const map: Record<string, string[]> = Object.create(null);
+  for (const e of errors) {
+    const parts = e.instancePath ? e.instancePath.slice(1).split('/').map(key => key.replace(/~1/g, '/').replace(/~0/g, '~')) : [];
+    if (e.keyword === 'required' && typeof e.params.missingProperty === 'string') parts.push(e.params.missingProperty);
+    // String-array items share one textarea control; associate their errors
+    // with that control instead of losing per-item errors.
+    let node = schema;
+    const fieldPath: string[] = [];
+    for (const part of parts) {
+      if (node?.type === 'array' && node.items?.type === 'string') break;
+      fieldPath.push(part);
+      node = node?.type === 'array' ? node.items : node?.properties?.[part];
+    }
+    const key = fieldPathKey(fieldPath);
+    if (!key) continue;
+    (map[key] ||= []).push(e.message || 'Invalid value');
+  }
+  return map;
 }
 
 function groupErrorsByField(errors: ErrorObject[]): Record<string, string[]> {
