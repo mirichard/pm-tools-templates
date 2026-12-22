@@ -1,8 +1,8 @@
-const fs = require('fs');
+const { readNFRData } = require('./nfr-data-input');
 const path = require('path');
 const Ajv = require('ajv');
 
-const ajv = new Ajv({ allErrors: true });
+const ajv = new Ajv();
 const validateTaxonomy = ajv.compile(require('../schemas/nfr-taxonomy.schema.json'));
 const validatePatterns = ajv.compile(require('../schemas/nfr-patterns.schema.json'));
 const validateOverlays = ajv.compile(require('../schemas/nfr-overlays.schema.json'));
@@ -96,8 +96,13 @@ function validateLibraryData(taxonomy, core, overlays) {
 }
 
 function readBundle() {
-  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'nfr', `${name}.json`), 'utf8'));
-  const bundle = { taxonomy: read('taxonomy'), core: read('patterns'), overlays: read('overlays') };
+  // Only the three shipped data files are supported; no variable path component
+  // is needed at this trust boundary.
+  const bundle = {
+    taxonomy: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'taxonomy.json'))),
+    core: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'patterns.json'))),
+    overlays: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'overlays.json')))
+  };
   validateLibraryData(bundle.taxonomy, bundle.core, bundle.overlays);
   return bundle;
 }

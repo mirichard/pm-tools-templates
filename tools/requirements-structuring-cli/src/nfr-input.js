@@ -1,4 +1,4 @@
-const fs = require('fs-extra');
+const { readNFRData } = require('./nfr-data-input');
 const path = require('path');
 const { validateStructuredResponse } = require('./security');
 
@@ -107,7 +107,7 @@ async function loadNFRInput(inputFile) {
   }
   let input;
   try {
-    input = await fs.readJSON(path.resolve(inputFile));
+    input = JSON.parse(readNFRData(path.resolve(inputFile)).replace(/^\uFEFF/, ''));
   } catch (error) {
     if (error.code === 'ENOENT') {
       throw new Error('Missing NFR input file. Check the path and run structure and transform (or pipeline) first.');

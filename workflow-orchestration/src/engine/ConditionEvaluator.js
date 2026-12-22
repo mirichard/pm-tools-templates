@@ -16,6 +16,32 @@ export function boundedRegexMatch(input, expression, flags = '') {
   });
 }
 
+// Keep object condition evaluation within a finite, per-call work budget.
+const conditionKeys = ['operator', 'expression', 'and', 'or', 'not', 'if'];
+const budget = () => ({ remaining: 1024 });
+function consume(state, depth) {
+  if (depth > 64 || --state.remaining < 0) throw new Error('Condition complexity exceeds supported limits');
+}
+function conditionKind(condition) {
+  if (!condition || typeof condition !== 'object' || Array.isArray(condition)) {
+    throw new Error('Invalid condition object structure');
+  }
+  const keys = conditionKeys.filter(key => Object.hasOwn(condition, key));
+  if (keys.length !== 1) throw new Error('Invalid or ambiguous condition object structure');
+  return keys[0];
+}
+function registered(registry, name) {
+  if (typeof name !== 'string' || !Object.hasOwn(registry, name)) {
+    throw new Error('Unknown condition operator or function');
+  }
+  const implementation = registry[name];
+  if (typeof implementation !== 'function') throw new Error('Invalid condition implementation');
+  return implementation;
+}
+function unary(operator) {
+  return operator === '!' || operator === 'exists' || operator === 'notExists' || operator.startsWith('is');
+}
+
 /**
  * Condition Evaluator
  * Evaluates conditional expressions in workflow steps
@@ -91,23 +117,15 @@ export class ConditionEvaluator {
   /**
    * Evaluate a condition expression
    */
-  async evaluate(condition, context) {
+  async evaluate(condition, context, state = budget(), depth = 0) {
     try {
-      if (typeof condition === 'boolean') {
-        return condition;
-      }
-
-      if (typeof condition === 'string') {
-        return this.evaluateStringExpression(condition, context);
-      }
-
+      consume(state, depth);
+      if (typeof condition === 'boolean') return condition;
+      if (typeof condition === 'string') return this.evaluateStringExpression(condition, context);
       if (typeof condition === 'object' && condition !== null) {
-        return this.evaluateObjectExpression(condition, context);
+        return await this.evaluateObjectExpression(condition, context, state, depth);
       }
-
-      // Default to false for unsupported condition types
-      return false;
-
+      throw new Error('Invalid condition type');
     } catch (error) {
       throw new Error(`Condition evaluation failed: ${error.message}`, { cause: error });
     }
@@ -124,102 +142,65 @@ export class ConditionEvaluator {
   /**
    * Evaluate object-based conditions
    */
-  evaluateObjectExpression(condition, context) {
-    if (condition.operator) {
-      return this.evaluateOperatorExpression(condition, context);
+  async evaluateObjectExpression(condition, context, state = budget(), depth = 0) {
+    switch (conditionKind(condition)) {
+      case 'operator': return this.evaluateOperatorExpression(condition, context, state, depth);
+      case 'expression':
+        if (typeof condition.expression !== 'string') throw new Error('Invalid condition expression');
+        return this.evaluateStringExpression(condition.expression, context);
+      case 'and': return this.evaluateLogicalAnd(condition.and, context, state, depth);
+      case 'or': return this.evaluateLogicalOr(condition.or, context, state, depth);
+      case 'not': return !(await this.evaluate(condition.not, context, state, depth + 1));
+      case 'if': return this.evaluateConditional(condition, context, state, depth);
+      default: throw new Error('Invalid condition object structure');
     }
-
-    if (condition.expression) {
-      return this.evaluateStringExpression(condition.expression, context);
-    }
-
-    if (condition.and) {
-      return this.evaluateLogicalAnd(condition.and, context);
-    }
-
-    if (condition.or) {
-      return this.evaluateLogicalOr(condition.or, context);
-    }
-
-    if (condition.not) {
-      return !this.evaluate(condition.not, context);
-    }
-
-    if (condition.if) {
-      return this.evaluateConditional(condition, context);
-    }
-
-    throw new Error('Invalid condition object structure');
   }
 
-  /**
-   * Evaluate operator-based expressions
-   */
-  evaluateOperatorExpression(condition, context) {
-    const { operator, left, right } = condition;
-    
-    if (!Object.hasOwn(this.operators, operator) || typeof this.operators[operator] !== 'function') {
-      throw new Error(`Unknown operator: ${operator}`);
+  /** Evaluate operator expressions using only an explicitly registered callable. */
+  evaluateOperatorExpression(condition, context, state = budget(), depth = 0) {
+    const operator = condition.operator;
+    const implementation = registered(this.operators, operator);
+    if (!Object.hasOwn(condition, 'left') || (!unary(operator) && !Object.hasOwn(condition, 'right'))) {
+      throw new Error('Missing condition operand');
     }
-
-    const leftValue = this.resolveValue(left, context);
-    
-    // Handle unary operators
-    if (operator === '!' || operator === 'exists' || operator === 'notExists' || 
-        operator.startsWith('is')) {
-      return this.operators[operator](leftValue);
-    }
-
-    // Handle binary operators
-    const rightValue = this.resolveValue(right, context);
-    return this.operators[operator](leftValue, rightValue);
+    const leftValue = this.resolveValue(condition.left, context, state, depth + 1);
+    if (unary(operator)) return Reflect.apply(implementation, this.operators, [leftValue]);
+    const rightValue = this.resolveValue(condition.right, context, state, depth + 1);
+    return Reflect.apply(implementation, this.operators, [leftValue, rightValue]);
   }
 
-  /**
-   * Evaluate logical AND conditions
-   */
-  async evaluateLogicalAnd(conditions, context) {
+  async evaluateLogicalAnd(conditions, context, state = budget(), depth = 0) {
+    if (!Array.isArray(conditions) || conditions.length > 1024) throw new Error('Invalid condition list');
     for (const condition of conditions) {
-      const result = await this.evaluate(condition, context);
-      if (!result) {
-        return false;
-      }
+      if (!(await this.evaluate(condition, context, state, depth + 1))) return false;
     }
     return true;
   }
 
-  /**
-   * Evaluate logical OR conditions
-   */
-  async evaluateLogicalOr(conditions, context) {
+  async evaluateLogicalOr(conditions, context, state = budget(), depth = 0) {
+    if (!Array.isArray(conditions) || conditions.length > 1024) throw new Error('Invalid condition list');
     for (const condition of conditions) {
-      const result = await this.evaluate(condition, context);
-      if (result) {
-        return true;
-      }
+      if (await this.evaluate(condition, context, state, depth + 1)) return true;
     }
     return false;
   }
 
-  /**
-   * Evaluate conditional (if-then-else) logic
-   */
-  async evaluateConditional(condition, context) {
-    const ifResult = await this.evaluate(condition.if, context);
-    
-    if (ifResult && condition.then) {
-      return this.evaluate(condition.then, context);
-    } else if (!ifResult && condition.else) {
-      return this.evaluate(condition.else, context);
+  async evaluateConditional(condition, context, state = budget(), depth = 0) {
+    const ifResult = await this.evaluate(condition.if, context, state, depth + 1);
+    if (ifResult && Object.hasOwn(condition, 'then')) {
+      return this.evaluate(condition.then, context, state, depth + 1);
     }
-    
+    if (!ifResult && Object.hasOwn(condition, 'else')) {
+      return this.evaluate(condition.else, context, state, depth + 1);
+    }
     return ifResult;
   }
 
   /**
    * Resolve a value from context or literal
    */
-  resolveValue(value, context) {
+  resolveValue(value, context, state = budget(), depth = 0) {
+    consume(state, depth);
     if (typeof value === 'string' && value.startsWith('{{') && value.endsWith('}}')) {
       // Variable reference
       const varName = value.slice(2, -2).trim();
@@ -231,9 +212,9 @@ export class ConditionEvaluator {
       return this.interpolateVariables(value, context);
     }
 
-    if (typeof value === 'object' && value !== null && value.function) {
+    if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'function')) {
       // Function call
-      return this.evaluateFunction(value, context);
+      return this.evaluateFunction(value, context, state, depth);
     }
 
     // Literal value
@@ -265,17 +246,12 @@ export class ConditionEvaluator {
   /**
    * Evaluate function calls
    */
-  evaluateFunction(funcDef, context) {
-    const { function: funcName, arguments: args = [] } = funcDef;
-    
-    if (!Object.hasOwn(this.functions, funcName) || typeof this.functions[funcName] !== 'function') {
-      throw new Error(`Unknown function: ${funcName}`);
-    }
-    
-    // Resolve arguments
-    const resolvedArgs = args.map(arg => this.resolveValue(arg, context));
-    
-    return this.functions[funcName](...resolvedArgs);
+  evaluateFunction(funcDef, context, state = budget(), depth = 0) {
+    const implementation = registered(this.functions, funcDef.function);
+    const args = Object.hasOwn(funcDef, 'arguments') ? funcDef.arguments : [];
+    if (!Array.isArray(args) || args.length > 1024) throw new Error('Invalid function arguments');
+    const resolvedArgs = args.map(arg => this.resolveValue(arg, context, state, depth + 1));
+    return Reflect.apply(implementation, this.functions, resolvedArgs);
   }
 
   /**
@@ -341,63 +317,32 @@ export class ConditionEvaluator {
   /**
    * Validate condition structure recursively
    */
-  validateConditionStructure(condition, errors, path = '') {
-    if (typeof condition === 'boolean' || typeof condition === 'string') {
-      return; // Valid primitive conditions
-    }
-    
-    if (typeof condition !== 'object' || condition === null) {
-      errors.push(`${path}: Condition must be boolean, string, or object`);
-      return;
-    }
-    
-    
-    if (condition.operator) {
-      if (!Object.hasOwn(this.operators, condition.operator)) {
-        errors.push(`${path}: Unknown operator '${condition.operator}'`);
-      }
-      
-      if (!Object.hasOwn(condition, 'left')) {
-        errors.push(`${path}: Operator conditions must have 'left' property`);
-      }
-      
-      // Check if operator requires right operand
-      const unaryOps = ['!', 'exists', 'notExists', 'isString', 'isNumber', 'isBoolean', 'isArray', 'isObject'];
-      if (!unaryOps.includes(condition.operator) && !Object.hasOwn(condition, 'right')) {
-        errors.push(`${path}: Operator '${condition.operator}' requires 'right' property`);
-      }
-    } else if (condition.and) {
-      if (!Array.isArray(condition.and)) {
-        errors.push(`${path}: 'and' must be an array`);
+  validateConditionStructure(condition, errors, path = '', state = budget(), depth = 0) {
+    consume(state, depth);
+    if (typeof condition === 'boolean' || typeof condition === 'string') return;
+    const kind = conditionKind(condition);
+    const validate = (value, suffix) =>
+      this.validateConditionStructure(value, errors, path + suffix, state, depth + 1);
+    if (kind === 'operator') {
+      const operator = condition.operator;
+      registered(this.operators, operator);
+      if (!Object.hasOwn(condition, 'left')) errors.push(`${path}: Operator conditions must have 'left' property`);
+      if (!unary(operator) && !Object.hasOwn(condition, 'right')) errors.push(`${path}: Operator requires 'right' property`);
+    } else if (kind === 'and' || kind === 'or') {
+      const list = kind === 'and' ? condition.and : condition.or;
+      if (!Array.isArray(list) || list.length > 1024) {
+        errors.push(`${path}: Condition list must be a bounded array`);
       } else {
-        condition.and.forEach((subCondition, index) => {
-          this.validateConditionStructure(subCondition, errors, `${path}.and[${index}]`);
-        });
+        for (const [index, subCondition] of list.entries()) validate(subCondition, `.${kind}[${index}]`);
       }
-    } else if (condition.or) {
-      if (!Array.isArray(condition.or)) {
-        errors.push(`${path}: 'or' must be an array`);
-      } else {
-        condition.or.forEach((subCondition, index) => {
-          this.validateConditionStructure(subCondition, errors, `${path}.or[${index}]`);
-        });
-      }
-    } else if (condition.not) {
-      this.validateConditionStructure(condition.not, errors, `${path}.not`);
-    } else if (condition.if) {
-      this.validateConditionStructure(condition.if, errors, `${path}.if`);
-      if (condition.then) {
-        this.validateConditionStructure(condition.then, errors, `${path}.then`);
-      }
-      if (condition.else) {
-        this.validateConditionStructure(condition.else, errors, `${path}.else`);
-      }
-    } else if (condition.expression) {
-      if (typeof condition.expression !== 'string') {
-        errors.push(`${path}: 'expression' must be a string`);
-      }
-    } else {
-      errors.push(`${path}: Invalid condition structure`);
+    } else if (kind === 'not') {
+      validate(condition.not, '.not');
+    } else if (kind === 'if') {
+      validate(condition.if, '.if');
+      if (Object.hasOwn(condition, 'then')) validate(condition.then, '.then');
+      if (Object.hasOwn(condition, 'else')) validate(condition.else, '.else');
+    } else if (typeof condition.expression !== 'string') {
+      errors.push(`${path}: 'expression' must be a string`);
     }
   }
 
