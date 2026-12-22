@@ -353,3 +353,40 @@ test('health alert HTTP records user text without copying it into operational lo
     }
   });
 });
+
+test('monitor samples CPU deltas, host memory and the storage volume', async t => {
+  const { monitor, root } = monitorFixture(t);
+  let tick = 0;
+  t.mock.method(os, 'cpus', () => [
+    { times: { user: tick, nice: 0, sys: 0, idle: 3 * tick++, irq: 0 } }
+  ]);
+  t.mock.method(os, 'totalmem', () => 100);
+  t.mock.method(os, 'freemem', () => 60);
+  t.mock.method(fs.promises, 'statfs', async () => ({ blocks: 200, bfree: 100 }));
+  assert.equal(await monitor.getCPUUsage(), 0.25);
+  assert.equal(await monitor.getMemoryUsage(), 0.4);
+  assert.equal(await monitor.getDiskUsage(), 0.5);
+  assert.equal(fs.promises.statfs.mock.calls[0].arguments[0], root);
+});
+
+test('missing or invalid telemetry remains unknown without a false critical alert', async t => {
+  const { monitor } = monitorFixture(t);
+  t.mock.method(os, 'cpus', () => []);
+  t.mock.method(os, 'totalmem', () => 0);
+  t.mock.method(fs.promises, 'statfs', async () => { throw new Error('unavailable'); });
+  assert.equal(await monitor.getCPUUsage(), null);
+  assert.equal(await monitor.getMemoryUsage(), null);
+  assert.equal(await monitor.getDiskUsage(), null);
+  monitor.config = { alertThresholds: { cpuUsage: 0.8, memoryUsage: 0.9, diskUsage: 0.85 } };
+  const system = { cpu: 0, memory: 0, disk: 0, network: { status: 'connected' } };
+  assert.equal(monitor.calculateSystemHealthScore(system), 1);
+  for (const invalid of [null, NaN, Infinity, -1, 1.1]) {
+    assert.equal(monitor.calculateSystemHealthScore({ ...system, cpu: invalid }), null);
+  }
+  monitor.healthData.system = { ...system, disk: null, score: null };
+  monitor.healthData.overall = monitor.calculateOverallHealth();
+  assert.deepEqual(monitor.healthData.overall, { score: null, status: 'unknown' });
+  assert.equal(monitor.getHealthStatus(null), 'unknown');
+  monitor.createAlert = () => assert.fail('unknown score must not trigger a threshold alert');
+  await monitor.checkAlertConditions();
+});
