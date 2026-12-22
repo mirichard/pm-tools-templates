@@ -1,14 +1,15 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const {newUatPage} = require('./uat-browser-boundary.cjs');
 module.exports = async function checkPlanning(browser, base, evidence) {
- const page = await browser.newPage({viewport:{width:1100,height:900}});
+ const page = await newUatPage(browser,base,{width:1100,height:900});
  page.setDefaultTimeout(15000);
  const errors=[]; const requests=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('request',request=>{if(request.method()==='POST') requests.push(request.url());});
  page.on('dialog',dialog=>dialog.accept());
- await page.goto(`${base}/recovery-uat/uat/`);
+ await page.goto('/recovery-uat/uat/');
  assert.equal(await page.locator('#source,input[type=file]').count(),0);
  assert.match(await page.locator('header').innerText(),/what it needs/);
  assert.match(await page.locator('[data-step="0"]').innerText(),/Use the results/);
