@@ -11,6 +11,7 @@ const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
 const { sampleMarkdown, inspectAnalytics } = require('./health-file-checks');
+const { createProjectDirectory, readTemplate, writeProjectComponents } = require('./safe-project-files');
 
 /**
  * Enterprise Health Monitoring System
@@ -57,8 +58,7 @@ class HealthMonitor {
     };
     
     // Data persistence
-    this.healthDataPath = path.resolve(__dirname, '../health-data');
-    this.logsPath = path.resolve(__dirname, '../logs');
+    this.persistenceRoot = path.resolve(__dirname, '..');
     
     this.setupRoutes();
     this.setupMonitoring();
@@ -97,8 +97,8 @@ class HealthMonitor {
   }
 
   async setupMonitoring() {
-    await fs.ensureDir(this.healthDataPath);
-    await fs.ensureDir(this.logsPath);
+    createProjectDirectory(this.persistenceRoot, 'health-data');
+    createProjectDirectory(this.persistenceRoot, 'logs');
     
     // Load historical health data
     await this.loadHealthHistory();
@@ -781,18 +781,20 @@ class HealthMonitor {
   // Data persistence
   async saveHealthData() {
     try {
-      const dataFile = path.join(this.healthDataPath, 'health-state.json');
-      await fs.writeJSON(dataFile, this.healthData, { spaces: 2 });
-      
-      // Also save a timestamped copy for trends
+      // Health data is package-local, not an arbitrary filesystem destination.
+      // Reuse the project-file boundary for checked directories and opened inodes.
+      const state = JSON.stringify(this.healthData, null, 2) + '\n';
+      if (Buffer.byteLength(state) > 4 * 1024 * 1024) throw new Error('Health state exceeds 4 MiB');
       const timestamp = new Date().toISOString().split('T')[0];
-      const trendFile = path.join(this.healthDataPath, `health-${timestamp}.json`);
-      await fs.writeJSON(trendFile, {
+      const trend = JSON.stringify({
         timestamp: this.healthData.lastCheck,
         overall: this.healthData.overall,
         system: this.healthData.system,
         services: this.healthData.services
-      });
+      }, null, 2) + '\n';
+      if (Buffer.byteLength(trend) > 4 * 1024 * 1024) throw new Error('Health trend exceeds 4 MiB');
+      writeProjectComponents(this.persistenceRoot, ['health-data', 'health-state.json'], state);
+      writeProjectComponents(this.persistenceRoot, ['health-data', `health-${timestamp}.json`], trend);
     } catch (error) {
       console.error('Failed to save health data:', error);
     }
@@ -800,9 +802,10 @@ class HealthMonitor {
 
   async loadHealthHistory() {
     try {
-      const dataFile = path.join(this.healthDataPath, 'health-state.json');
-      if (await fs.pathExists(dataFile)) {
-        const savedData = await fs.readJSON(dataFile);
+      const content = readTemplate(this.persistenceRoot, 'health-data/health-state.json');
+      if (content !== null) {
+        const savedData = JSON.parse(content.toString('utf8').replace(/^\uFEFF/, ''));
+        if (!savedData || typeof savedData !== 'object' || Array.isArray(savedData)) throw new Error('Invalid health state');
         this.healthData = { ...this.healthData, ...savedData };
       }
     } catch (error) {
