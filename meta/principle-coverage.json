@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "catalog_commit": "same-commit-as-manifest",
+  "catalog_commit": "19c2a85e9cf33238842e0f2da28fd39aba44ebeb",
   "catalog_blob": "eaf1f9c73c210e97b9ae0f20fcf3821a475db48b",
   "catalog_sha256": "533eedb2f7980e60d41a726d455bacf450b4088d918d1e30a2e3da844b91039c",
   "schema_sha256": "16c22874616d0e1c0edcf77567fd28d79898e6205329fa48eb408a3363d3c08b",
@@ -418,7 +418,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/portfolio_kanban_template.md",
-      "sha256": "265e47c244eaa31c3868c375bf6308acd9aede6f8ab45cdaba606f2fb196ebfc",
+      "sha256": "2fb5850842deab708fe719241b6a26e17ada0902bcbe7a64733598b293bbf9b2",
       "annotation_lines": 3,
       "primary_principles": [
         "value-focus",
@@ -627,7 +627,7 @@
     },
     {
       "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md",
-      "sha256": "488fdf06d7d4d91434497aeee19c8f025411c3c05dd0e00e70e45fc3e5bf9ae0",
+      "sha256": "45ce9577024adb50522cec1980ea53b6becbb7aa1c0ea1d0e16274b890f15d04",
       "annotation_lines": 3,
       "primary_principles": [
         "quality-by-design",
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md",
-      "sha256": "2f422c6e956af4c20aa70ccbc1cc22923a5f0b8d2538003fdb485d4351937d7b",
+      "sha256": "f01c67ff7d6a94d12fef70fc53b89057ca191dce88b91e0b02731e2a8981790e",
       "annotation_lines": 3,
       "primary_principles": [
         "value-focus",
@@ -1769,7 +1769,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/product-vision-template.md",
-      "sha256": "b047239ced9d8ecddbd02bf32bfd816df7c7e7d8fa748f2f67861aeb469d243d",
+      "sha256": "5bf3dcefb9781da04f20e294646217c57ef68a505fde5be3d37480257658c35e",
       "annotation_lines": 3,
       "primary_principles": [
         "value-focus",
@@ -1782,7 +1782,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md",
-      "sha256": "969698e624bd6cbc57b6035e4dd892ddde803470c9fd911ad48d707f52b467ed",
+      "sha256": "9b2a8254a45d70959e6ebbb3d6a43cb0ca1e3dae9cb03f70a679322a370858f0",
       "annotation_lines": 3,
       "primary_principles": [
         "value-focus",

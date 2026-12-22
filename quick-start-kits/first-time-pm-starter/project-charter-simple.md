@@ -30,17 +30,17 @@
 ## Timeline (High Level)
 - **Project Start:** [Date]
 - **Key Milestones:**
-  - [Milestone 1]: [Date]
-  - [Milestone 2]: [Date]
-  - [Milestone 3]: [Date]
+  - **[Milestone 1]**: [Date]
+  - **[Milestone 2]**: [Date]
+  - **[Milestone 3]**: [Date]
 - **Project End:** [Date]
 
 ## Budget Overview
 - **Total Budget:** $[Amount]
 - **Major Expenses:**
-  - [Category]: $[Amount]
-  - [Category]: $[Amount]
-  - [Category]: $[Amount]
+  - **[Category]**: $[Amount]
+  - **[Category]**: $[Amount]
+  - **[Category]**: $[Amount]
 
 ## Top 3 Risks
 1. **[Risk 1]** - *How we'll handle it: [Mitigation]*

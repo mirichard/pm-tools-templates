@@ -71,9 +71,9 @@ Replace populated examples with project evidence before circulation. Record the 
 
 **Current State Metrics:**
 - [Current cost]: $[Amount] annually
-- [Current performance]: [Metric] 
-- [Current capacity]: [Metric]
-- [Current satisfaction]: [Score]/10
+- **[Current performance]**: [Metric]
+- **[Current capacity]**: [Metric]
+- **[Current satisfaction]**: [Score]/10
 
 **Pain Points and Constraints:**
 1. [Pain point 1] - [Impact]
@@ -212,9 +212,9 @@ Replace populated examples with project evidence before circulation. Record the 
 3. [Assumption 3] - [Confidence level: High/Medium/Low]
 
 **Benefit Validation Methods:**
-- [Method 1]: [Description]
-- [Method 2]: [Description]
-- [Method 3]: [Description]
+- **[Method 1]**: [Description]
+- **[Method 2]**: [Description]
+- **[Method 3]**: [Description]
 
 ---
 

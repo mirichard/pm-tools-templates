@@ -35,12 +35,14 @@ test('U04 reads and downloads canonical content and returns through related prev
   await expect(page.getByRole('columnheader', { name: 'Trigger' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'View on GitHub' })).toHaveAttribute('href', new RegExp('/blob/[a-f0-9]{40}/' + file + '$'));
   await accessible(page);
+  await expect(page.getByRole('button', { name: 'Markdown source' })).toBeEnabled();
   await page.getByRole('button', { name: 'Markdown source' }).press('Enter');
   const original = readFileSync('../../' + file);
   await expect(page.locator('pre[aria-label]')).toHaveText(original.toString());
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: /Download original/ }).press('Enter');
   expect(readFileSync(await (await download).path()).equals(original)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Version History' })).toBeEnabled();
   await page.getByRole('button', { name: 'Version History' }).press('Enter');
   await expect(page.locator('section time').first()).toBeVisible();
   await page.getByRole('button', { name: 'Preview' }).press('Enter');
@@ -60,6 +62,7 @@ test('U04 reads and downloads canonical content and returns through related prev
 test('U04 direct history errors are recoverable', async ({ page }) => {
   await page.route('**/changelog/*.json', route => route.abort(), { times: 1 });
   await page.goto(risk);
+  await expect(page.getByRole('button', { name: 'Version History' })).toBeEnabled();
   await page.getByRole('button', { name: 'Version History' }).press('Enter');
   await expect(page.getByRole('alert')).toContainText('History unavailable');
   await page.getByRole('button', { name: 'Retry history' }).press('Enter');
@@ -91,6 +94,7 @@ test('U05 keyboard favorites persist, remove and restore browse state', async ({
   await page.goto(home);
   await page.locator('#search-input').fill('risk register');
   const add = page.getByRole('button', { name: 'Add Risk Register Template to favorites', exact: true });
+  await expect(add).toBeEnabled();
   await add.press('Enter');
   await expect(page.getByRole('button', { name: 'Remove Risk Register Template from favorites', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await accessible(page);
@@ -143,4 +147,50 @@ test('U04 returns to an expanded result set and preserves keyboard context', asy
   await page.getByRole('link', { name: 'Back to results' }).press('Enter');
   await expect(page.locator('#search-results > li')).toHaveCount(count);
   await expect(page.locator('a[href="' + href + '"]')).toBeFocused();
+});
+
+for (const detail of [false, true]) {
+  test('U04/U05 delayed scripts announce pending actions on ' + (detail ? 'detail' : 'browse'), async ({ page }) => {
+    let release!: () => void;
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/assets/*.js', async route => { await ready; await route.continue(); });
+    await page.goto(detail ? risk : home, { waitUntil: 'domcontentloaded' });
+    const action = page.getByRole('button', {
+      name: detail ? 'Version History' : 'Add Risk Register Template to favorites', exact: true
+    });
+    try {
+      await expect(action).toBeDisabled();
+      if (detail) {
+        await expect(page.getByRole('button', { name: 'Markdown source' })).toBeDisabled();
+        await expect(page.getByRole('link', { name: 'Download original (.md)' })).toHaveAttribute('href', /\.md$/);
+        await expect(page.getByText('Loading preview controls…')).toBeVisible();
+      } else {
+        await expect(page.getByRole('button', { name: 'Show All Favorites' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Clear search and filters' })).toBeDisabled();
+        await expect(page.getByText('Loading favorites and filter actions…')).toBeVisible();
+      }
+    } finally {
+      release();
+    }
+    await expect(action).toBeEnabled();
+    await action.press('Enter');
+    if (detail) await expect(page.locator('section time').first()).toBeVisible();
+    else await expect(page.getByRole('button', { name: 'Remove Risk Register Template from favorites', exact: true })).toBeFocused();
+  });
+}
+
+test('U05 saved favorites never show a false empty state during startup', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pmtt_favs', '["risk-register-template"]'));
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/assets/*.js', async route => { await ready; await route.continue(); });
+  await page.goto(home + 'favorites/', { waitUntil: 'domcontentloaded' });
+  try {
+    await expect(page.getByRole('status')).toHaveText('Loading favorites…');
+    await expect(page.getByText('No favorites yet')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('link', { name: 'Risk Register Template', exact: true })).toBeVisible();
+  await expect(page.getByText('No favorites yet')).toHaveCount(0);
 });

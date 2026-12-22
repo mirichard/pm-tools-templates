@@ -99,8 +99,8 @@ The items below are examples for a software product. Align them with the product
 [Links to designs, mockups, or UI specifications]
 
 ### Dependencies
-- [Dependency 1]: [Description]
-- [Dependency 2]: [Description]
+- **[Dependency 1]**: [Description]
+- **[Dependency 2]**: [Description]
 
 ### Risks and Assumptions
 - **Risks**: [Any risks associated with this story]
@@ -121,8 +121,8 @@ The items below are examples for a software product. Align them with the product
 [Space for ongoing conversation and clarification between team members]
 
 ### Questions and Clarifications
-- [Question 1]: [Answer/Status]
-- [Question 2]: [Answer/Status]
+- **[Question 1]**: [Answer/Status]
+- **[Question 2]**: [Answer/Status]
 
 ### Decisions Made
 - [Decision 1]: [Date and rationale]

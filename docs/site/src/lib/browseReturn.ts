@@ -5,6 +5,7 @@ export const browseHref = base + '?return=results';
 const key = 'pmtt_favs';
 
 export function useFavorites() {
+  const [ready, setReady] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -19,6 +20,7 @@ export function useFavorites() {
       }
     }
     read();
+    setReady(true);
     window.addEventListener('pageshow', read);
     window.addEventListener('storage', read);
     return () => {
@@ -40,7 +42,7 @@ export function useFavorites() {
       return false;
     }
   }
-  return { favorites, toggleFavorite, error };
+  return { favorites, toggleFavorite, error, ready };
 }
 
 type Fields = Record<string, string | number | boolean>;

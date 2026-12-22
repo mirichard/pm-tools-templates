@@ -17,7 +17,8 @@ test('all catalog identities, descriptions and original bytes match the built si
   ]));
   expect(actual).toEqual(catalog.map(c => [c.id, c.canonical_path || c.path, c.description]));
   for (const card of catalog) {
-    const response = await request.get(home + 'downloads/' + card.id + '.md');
+    // Retry transport resets only. Every HTTP status and byte comparison remains mandatory.
+    const response = await request.get(home + 'downloads/' + card.id + '.md', { maxRetries: 2 });
     expect(response.status(), card.id).toBe(200);
     const source = fs.readFileSync(new URL('../../../' + (card.canonical_path || card.path), import.meta.url));
     expect((await response.body()).equals(source), card.id).toBe(true);
@@ -30,7 +31,7 @@ test('keyboard facets select an exact set, include Universal, handle empty and r
   const ids = () => page.locator('.template-grid .template-card').evaluateAll(cards => cards.map(c => c.getAttribute('data-id')));
   const method = page.locator('#methodology-filter');
   await method.selectOption('agile');
-  expect(await ids()).toEqual(catalog.filter(c => c.methodology === 'agile').map(c => c.id));
+  await expect.poll(ids).toEqual(catalog.filter(c => c.methodology === 'agile').map(c => c.id));
   const universal = page.getByLabel(/Include Universal/);
   await universal.focus();
   await page.keyboard.press('Space');

@@ -48,3 +48,37 @@ class PublicJourneys(unittest.TestCase):
                 self.assertEqual(replacements[href], href)
                 self.assertEqual(resolve(root, root / 'README.md', href),
                                  root / href.partition('#')[0])
+
+
+class EditablePrompts(unittest.TestCase):
+    def test_fill_in_labels_render_instead_of_becoming_link_definitions(self):
+        from markdown_it import MarkdownIt
+        import re
+
+        root = Path(__file__).resolve().parents[1]
+        kit = root / 'quick-start-kits/first-time-pm-starter'
+        catalog = json.loads((root / 'templates/templates.json').read_text(encoding='utf-8'))
+        files = [root / (t.get('canonical_path') or t['path']) for t in catalog['templates']]
+        files.extend(kit.glob('*.md'))
+        parser = MarkdownIt('commonmark').enable('table')
+        expected = {
+            'project-charter-simple.md': [f'[Milestone {n}]: [Date]' for n in range(1, 4)]
+                                         + ['[Category]: $[Amount]'] * 3,
+            'user-story-template.md': [f'[Dependency {n}]: [Description]' for n in (1, 2)]
+                                      + [f'[Question {n}]: [Answer/Status]' for n in (1, 2)],
+        }
+        self.assertIn('<li></li>', parser.render('- [Question 1]: [Answer/Status]'))
+        for path in files:
+            with self.subTest(path=path):
+                text = path.read_text(encoding='utf-8')
+                env = {}
+                html = parser.render(text, env)
+                lines = text.splitlines()
+                for ref in env.get('references', {}).values():
+                    self.assertNotRegex(lines[ref['map'][0]], r'^\s*(?:[-*+]|\d+[.)])\s+\[')
+                if path.name in expected:
+                    rendered = re.sub('<[^>]+>', '', html)
+                    prompts = expected.pop(path.name)
+                    for prompt in set(prompts):
+                        self.assertEqual(rendered.count(prompt), prompts.count(prompt), prompt)
+        self.assertFalse(expected, 'Missing template with required prompts')

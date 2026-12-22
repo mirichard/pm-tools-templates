@@ -11,6 +11,8 @@ interface Props {
 }
 
 export default function TemplateViewer({ templateId, title, content, source, children }: Props) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [tab, setTab] = useState('Preview');
   const [history, setHistory] = useState<ChangelogEntry[] | 'loading' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
@@ -36,9 +38,10 @@ export default function TemplateViewer({ templateId, title, content, source, chi
   return <div className="container viewer">
     <a href={browseHref} className="btn btn-secondary">Back to results</a>
     <h1>{title}</h1>
+    {!ready && <p role="status">Loading preview controls…</p>}
     <div className="viewer-actions">
       {['Preview', 'Markdown source', 'Version History'].map(name =>
-        <button key={name} type="button" aria-pressed={tab === name}
+        <button disabled={!ready} key={name} type="button" aria-pressed={tab === name}
           className={tab === name ? 'btn btn-primary' : 'btn btn-secondary'}
           onClick={() => setTab(name)}>{name}</button>)}
       <a className="btn btn-secondary" href={source}>View on GitHub</a>
