@@ -6,6 +6,7 @@ on:
     paths:
       - '**/*.md'
       - '.github/workflows/anchor-link-check.yml'
+      - '.github/workflows/anchor-link-check-strict.yml'
       - 'scripts/check_anchor_links*.py'
       - 'scripts/quick_anchor_check.sh'
       - 'scripts/check-anchor-destinations.py'
@@ -16,23 +17,13 @@ on:
     paths:
       - '**/*.md'
       - '.github/workflows/anchor-link-check.yml'
+      - '.github/workflows/anchor-link-check-strict.yml'
       - 'scripts/check_anchor_links*.py'
       - 'scripts/quick_anchor_check.sh'
       - 'scripts/check-anchor-destinations.py'
       - 'tests/test_anchor_destinations.py'
       - 'check_anchor_links*.py'
   workflow_dispatch:
-    inputs:
-      auto_fix:
-        description: 'Deprecated: automatic source mutation is disabled; use a reviewed PR'
-        required: false
-        default: 'false'
-        type: boolean
-      strict:
-        description: 'Fail on all confident destination findings, including historical debt'
-        required: false
-        default: 'false'
-        type: boolean
 
 permissions:
   contents: read
@@ -56,12 +47,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Reject deprecated automatic source edits
-        if: github.event_name == 'workflow_dispatch' && inputs.auto_fix
-        run: |
-          echo 'Automatic anchor edits are disabled. Make corrections in a reviewed pull request.'
-          exit 1
-
       - name: Install bookmark renderer
         run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
 
@@ -84,7 +69,6 @@ jobs:
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          STRICT: ${{ inputs.strict }}
         run: |
           args=(--report anchor_report.json)
           if [[ "$GITHUB_EVENT_NAME" == 'pull_request' || "$GITHUB_EVENT_NAME" == 'push' ]]; then
@@ -93,8 +77,6 @@ jobs:
               exit 2
             fi
             args+=(--base "$BASE_SHA")
-          elif [[ "$STRICT" == 'true' ]]; then
-            args+=(--strict)
           fi
           status=0
           python3 scripts/check_anchor_links_filtered.py "${args[@]}" > full_check_output.txt 2>&1 || status=$?
@@ -151,3 +133,4 @@ jobs:
             } else {
               await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
             }
+

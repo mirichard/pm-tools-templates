@@ -1,0 +1,60 @@
+name: Anchor Link Check (Strict)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict-anchor-link-check:
+    name: Check Anchor Links (Strict)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+
+      - name: Install bookmark renderer
+        run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
+
+      - name: Quick anchor check (advisory)
+        id: quick_check
+        run: |
+          status=0
+          bash scripts/quick_anchor_check.sh > quick_check_output.txt 2>&1 || status=$?
+          echo "quick_exit_code=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            echo "Quick check stopped with status $status; not a verified pass."
+          fi
+          head -n 80 quick_check_output.txt
+
+      - name: Test rendered anchor destination guard
+        run: python3 -m unittest discover -s tests -p test_anchor_destinations.py -v
+
+      - name: Comprehensive rendered anchor destination check
+        id: full_check
+        run: |
+          status=0
+          python3 scripts/check_anchor_links_filtered.py --report anchor_report.json --strict > full_check_output.txt 2>&1 || status=$?
+          echo "full_exit_code=$status" >> "$GITHUB_OUTPUT"
+          cat full_check_output.txt
+          exit "$status"
+
+      - name: Upload anchor link report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: anchor-link-report
+          path: |
+            anchor_report.json
+            quick_check_output.txt
+            full_check_output.txt
+          retention-days: 30
