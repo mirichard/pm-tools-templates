@@ -1,4 +1,5 @@
 import importlib.util
+import copy
 import io
 import json
 import tempfile
@@ -255,6 +256,27 @@ class SecurityScanValidation(unittest.TestCase):
                 partialFingerprints={'primaryLocationLineHash': 'stable'}))
         self.mutate(b / path, lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=11))
         self.assertEqual(self.compare(a, b)[0], 0)
+
+
+    def test_comparison_rejects_replacement_among_identical_occurrences(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        def add_semgrep_occurrence(root, line):
+            def add_json(j):
+                occurrence = copy.deepcopy(j['results'][0])
+                occurrence['start']['line'] = line
+                occurrence['end']['line'] = line
+                j['results'].append(occurrence)
+            def add_sarif(j):
+                occurrence = copy.deepcopy(j['runs'][0]['results'][0])
+                occurrence['locations'][0]['physicalLocation']['region'].update(startLine=line, endLine=line)
+                j['runs'][0]['results'].append(occurrence)
+            self.mutate(root / 'semgrep.json', add_json)
+            self.mutate(root / 'semgrep.sarif', add_sarif)
+        add_semgrep_occurrence(a, 10)
+        add_semgrep_occurrence(b, 99)
+        code, out = self.compare(a, b)
+        self.assertEqual(code, 1, out)
+        self.assertIn('ambiguous repeated finding', out)
 
 
 if __name__ == '__main__':

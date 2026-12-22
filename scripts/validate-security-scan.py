@@ -7,7 +7,7 @@ prints a coverage line; any problem exits 1. Findings are not failures here:
 they are published to code scanning and compared against the base.
 """
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from types import SimpleNamespace
 from urllib.parse import unquote
 import json
@@ -173,13 +173,35 @@ def artifact_uris(runs):
             for artifact in run.get('artifacts', [])}
 
 
+def coordinates(result):
+    region = result['locations'][0]['physicalLocation'].get('region', {})
+    return tuple(region.get(key) for key in ('startLine', 'startColumn', 'endLine', 'endColumn'))
+
+
 def compare_occurrences(label, baseline, candidate):
-    left = Counter(finding_identity(result) for run in baseline for result in run['results'])
-    right = Counter(finding_identity(result) for run in candidate for result in run['results'])
+    left_results = [result for run in baseline for result in run['results']]
+    right_results = [result for run in candidate for result in run['results']]
+    left = Counter(map(finding_identity, left_results))
+    right = Counter(map(finding_identity, right_results))
     introduced = sum((right - left).values())
     removed = sum((left - right).values())
     if introduced:
         raise Invalid(f'{label}: {introduced} new finding occurrence(s), {removed} removed; baseline {sum(left.values())}, candidate {sum(right.values())}')
+    # Identical semantic signatures can conceal replacement of one among
+    # repeated occurrences. Require surviving coordinates to be a subset
+    # of baseline coordinates; movement of ambiguous duplicates requires
+    # separate reviewed source reconciliation, not a passing comparison.
+    old_locations, new_locations = defaultdict(Counter), defaultdict(Counter)
+    for result in left_results:
+        key = finding_identity(result)
+        if left[key] > 1:
+            old_locations[key][coordinates(result)] += 1
+    for result in right_results:
+        key = finding_identity(result)
+        if left[key] > 1:
+            new_locations[key][coordinates(result)] += 1
+    if any(new_locations[key] - old_locations[key] for key in new_locations):
+        raise Invalid(f'{label}: ambiguous repeated finding moved or was replaced; independent source reconciliation required')
     return f'{label}: {sum(left.values())} -> {sum(right.values())} findings; {removed} removed, 0 introduced'
 
 
