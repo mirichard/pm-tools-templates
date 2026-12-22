@@ -418,6 +418,29 @@ tests.push(['Package .env cannot authorize transmission; explicit process opt-in
   }
 }]);
 
+tests.push(['Short private credentials are blocked in displayed origins, URL paths and model names', async () => {
+  const key = 'a1b2c3';
+  await withTransport(() => response('openai'), async calls => {
+    for (const values of [
+      { LLM_BASE_URL: 'https://' + key + '.example.invalid/v1' },
+      { LLM_BASE_URL: 'https://' + key.toUpperCase() + '.example.invalid/v1' },
+      { LLM_BASE_URL: customUrl + '/%61' + key.slice(1) },
+      { LLM_BASE_URL: customUrl + '/' + key + '/../v1' },
+      { LLM_BASE_URL: localUrl + '/' + key },
+      { LLM_BASE_URL: localUrl, LLM_MODEL: 'model-' + key },
+    ]) {
+      await withProviderEnv({ ...approved, LLM_PROVIDER: 'openai', LLM_API_KEY: key, ...values }, async () => {
+        await assert.rejects(new LLMClient().chat(prompts), error => {
+          assert.equal(error.code, 'LLM_PROVIDER_POLICY');
+          assert.ok(!error.message.includes(key));
+          return true;
+        });
+      });
+    }
+    assert.equal(calls.length, 0);
+  });
+}]);
+
 tests.push(['Configuration mutations cannot redirect a constructed client or substitute credentials', async () => {
   await withTransport(() => response('openai'), async calls => {
     await withProviderEnv({

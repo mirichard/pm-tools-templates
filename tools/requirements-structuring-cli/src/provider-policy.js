@@ -88,9 +88,7 @@ function parseEndpoint(raw) {
 }
 
 function containsCredential(text, keys) {
-  // Reject exact matches and known sufficiently distinctive credentials in
-  // URLs and display fields. Avoid treating short common words as secrets.
-  return keys.some(key => key && (text === key || (key.length >= 8 && text.includes(key))));
+  return keys.some(key => key && text.includes(key));
 }
 
 function resolveProviderPolicy(settings) {
@@ -110,8 +108,7 @@ function resolveProviderPolicy(settings) {
   const defaults = PROVIDERS[provider];
   const knownKeys = [...Object.values(credentials), genericCredential].filter(Boolean);
   const model = provider === 'gemini' ? settings.model?.replace(/^models\//, '') : settings.model;
-  if (!model || !(provider === 'gemini' ? /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/ : /^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,199}$/).test(model)
-    || containsCredential(model, knownKeys)) {
+  if (!model || !(provider === 'gemini' ? /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/ : /^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,199}$/).test(model)) {
     fail('Configure a valid LLM model identifier without credentials or control characters.');
   }
   if (provider === 'gemini' && baseUrl) {
@@ -140,21 +137,29 @@ function resolveProviderPolicy(settings) {
   if (!apiKey || !/^[\x21-\x7e]+$/.test(apiKey)) {
     fail('The selected LLM provider requires its configured API credential.');
   }
-  // Never expose credentials embedded in endpoint data, even though normal
-  // authentication is transmitted exclusively through request headers.
-  let decoded;
-  try { decoded = decodeURIComponent(endpoint.href); } catch { fail('LLM_BASE_URL contains invalid URL encoding.'); }
-  if (containsCredential(endpoint.href, knownKeys) || containsCredential(decoded, knownKeys)) {
-    fail('LLM endpoint URL must not contain API credentials.');
-  }
   const redactions = Object.freeze([...new Set(knownKeys)].sort((a, b) => b.length - a.length));
   // Only the documented public Ollama placeholder can also be ordinary
   // response text. Even short private local credentials remain protected.
   const localPlaceholder = isLoopbackHost(endpoint.hostname) && !official
     && apiKey === genericCredential && apiKey === 'ollama';
+  const protectedKeys = Object.freeze(redactions.filter(key => !localPlaceholder || key !== apiKey));
+  // A private key, however short, must not occur in model metadata or a URL
+  // shown to an operator. Check both the original spelling and normalized
+  // spelling, including decoded URL characters. Authentication travels only
+  // in request headers.
+  if (containsCredential(model, protectedKeys)) {
+    fail('Configure a valid LLM model identifier without credentials or control characters.');
+  }
+  for (const spelling of [baseUrl, endpoint.href]) {
+    let decoded;
+    try { decoded = decodeURIComponent(spelling); } catch { fail('LLM_BASE_URL contains invalid URL encoding.'); }
+    if (containsCredential(spelling, protectedKeys) || containsCredential(decoded, protectedKeys)) {
+      fail('LLM endpoint URL must not contain API credentials.');
+    }
+  }
   return Object.freeze({
     provider, model, destination: endpoint.href, apiKey, redactions,
-    echoChecks: Object.freeze(redactions.filter(key => !localPlaceholder || key !== apiKey)),
+    echoChecks: protectedKeys,
     ...(endpoint.hostname === 'localhost' ? { lookup: loopbackLookup } : {}),
   });
 }
