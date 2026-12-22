@@ -374,7 +374,7 @@ This deployment checklist ensures all critical activities are completed for a su
 - [ ] Monitoring and support systems operational
 - [ ] User acceptance testing completed successfully
 
-**Post-deployment monitoring period:** [Duration - typically 24-72 hours]
+**Post-deployment monitoring period:** [Duration based on release risk, traffic cycles and operational coverage]
 
 ---
 

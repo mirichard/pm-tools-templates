@@ -12502,15 +12502,15 @@
       "methodology": "universal",
       "complexity": "advanced",
       "owner": "mirichard",
-      "updated": "2026-10-08",
+      "updated": "2026-12-22",
       "description": "Define variables, sample boundaries and criteria for testing a high-risk assumption.",
       "tags": [
         "experiment",
         "design",
         "uncertainty"
       ],
-      "size": 12984,
-      "lastModified": "2026-10-08",
+      "size": 14660,
+      "lastModified": "2026-12-22",
       "qualityScore": 100,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -13168,6 +13168,6 @@
       "pivot": 1,
       "decision": 1
     },
-    "recentlyUpdated": 7
+    "recentlyUpdated": 8
   }
 }

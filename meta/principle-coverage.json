@@ -1,8 +1,8 @@
 {
   "version": 1,
   "catalog_commit": "same-commit-as-manifest",
-  "catalog_blob": "7b79e8143d0129ee3e033f9f78fcc526cba38ca3",
-  "catalog_sha256": "af30f5990f625c484a04eba704895f259e3e47862a2523e72856ad02f4858693",
+  "catalog_blob": "a2cef92b7af0ed551ec627b202c425c678704725",
+  "catalog_sha256": "cccdc54ccb977792aa6a9a48019a7708a2b6cf29e89d168b356d25d0c11b1223",
   "schema_sha256": "16c22874616d0e1c0edcf77567fd28d79898e6205329fa48eb408a3363d3c08b",
   "catalog_records": 150,
   "denominator": 150,
@@ -1876,7 +1876,7 @@
     },
     {
       "path": "methodology-frameworks/emerging-methods/lean-startup/experiment-design-template.md",
-      "sha256": "df8e464f11bac95b493c7dc96be9e7eb34437b9082a3455c9157c75bbfa7c5f6",
+      "sha256": "a3f27d7155f9ee90813a0cc9b7fd254031f443fb049f4d5955c925df04031592",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",

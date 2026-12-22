@@ -1,7 +1,17 @@
+---
+title: "Sprint Planning Template"
+methodology: "agile"
+complexity: "intermediate"
+owner: "mirichard"
+updated: "2026-12-22"
+---
+
 # Sprint Planning Template
 
 ## Executive Summary
-This template provides a comprehensive framework for conducting effective sprint planning sessions in Scrum projects, ensuring teams can commit to achievable sprint goals and deliverables.
+The Scrum Team defines a Sprint Goal during planning. Developers commit to that goal and own the Sprint Backlog. Selected work is a forecast. Developers adapt the plan daily and negotiate scope with the Product Owner as needed while protecting the goal and quality.
+
+Use the agenda, readiness prompts, estimation techniques and tracking tools as optional local practices. See the [Scrum Guide](https://scrumguides.org/scrum-guide.html).
 
 ## Sprint Planning Overview
 **Sprint Number:** [Sprint X]
@@ -9,32 +19,43 @@ This template provides a comprehensive framework for conducting effective sprint
 **Sprint Start Date:** [Date]
 **Sprint End Date:** [Date]
 **Planning Meeting Date:** [Date and time]
-**Team Capacity:** [Total story points or hours available]
+**Team Capacity:** [Total available project hours]
 
 ## Pre-Planning Preparation
 
 ### Product Backlog Readiness
-**Backlog Grooming Status:**
+**Backlog Refinement Status:**
 - [ ] Product backlog prioritized by Product Owner
 - [ ] Top stories estimated and refined
 - [ ] Acceptance criteria defined for priority items
 - [ ] Dependencies identified and documented
-- [ ] Definition of Ready criteria met
+- [ ] If used, discuss any gaps in the local Definition of Ready
 
 **Story Readiness Checklist:**
 - [ ] User stories follow INVEST criteria (Independent, Negotiable, Valuable, Estimable, Small, Testable)
 - [ ] Acceptance criteria clearly defined
-- [ ] Story points estimated by development team
+- [ ] If used, story points estimated by Developers
 - [ ] Business value/priority assigned
 - [ ] Dependencies documented
 
 ### Team Capacity Planning
-**Team Member Availability:**
-| Team Member | Role | Days Available | Capacity % | Story Points/Hours |
-|-------------|------|----------------|------------|-------------------|
-| [Name] | [Developer/Tester/etc.] | [8/10 days] | [80%] | [16 points] |
-| [Name] | [Developer/Tester/etc.] | [8/10 days] | [100%] | [20 points] |
-| [Name] | [Developer/Tester/etc.] | [6/10 days] | [60%] | [12 points] |
+**Team Member Availability**
+
+Subtract absences from working days first. Apply the project allocation to the remaining hours only once. Deduct routine overhead separately if the allocation does not already account for it. Record each person's estimates using the blank row.
+
+| Team member | Role | Available days | Hours per day | Project allocation | Available project hours |
+|-------------|------|----------------|---------------|--------------------|-------------------------|
+| [Name] | [Role] | [Days] | [Hours] | [Percent] | [Days × hours × allocation] |
+
+**Fictional example** for ten working days. The allocations include routine overhead.
+
+| Team member | Role | Available days | Hours per day | Project allocation | Available project hours |
+|-------------|------|----------------|---------------|--------------------|-------------------------|
+| Lee | Developer | 8 | 8 | 80% | 51.2 |
+| Ren | Tester | 8 | 8 | 100% | 64 |
+| Kim | Designer | 6 | 8 | 60% | 28.8 |
+
+Total capacity is 51.2 + 64 + 28.8 = 144 hours. Compare the sum of task estimates with this total and check each person's availability. If the team uses points, compare the selected points with historical team results separately.
 
 **Capacity Considerations:**
 - [ ] Team member vacation/time off
@@ -57,7 +78,9 @@ This template provides a comprehensive framework for conducting effective sprint
 
 ## Sprint Planning Meeting Structure
 
-### Part 1: What to Build (1-2 hours)
+The illustrative agenda takes 195–285 minutes before breaks. Shorten it as needed. Scrum allows at most eight hours for a one-month Sprint. Shorter Sprints usually need less time.
+
+### Part 1: What to Build (90–120 minutes)
 **Agenda Items:**
 1. **Review Sprint Goal** (15 minutes)
    - Product Owner presents proposed sprint goal
@@ -71,8 +94,8 @@ This template provides a comprehensive framework for conducting effective sprint
    - Identify potential risks or dependencies
 
 3. **Initial Story Selection** (30-45 minutes)
-   - Team selects stories that align with sprint goal
-   - Estimate total story points/hours
+   - Developers select stories in discussion with the Product Owner that align with sprint goal
+   - Sum the relative sizes of selected items if used
    - Verify selection fits team capacity
    - Identify any missing requirements
 
@@ -82,13 +105,13 @@ This template provides a comprehensive framework for conducting effective sprint
 - [ ] Clarified requirements and acceptance criteria
 - [ ] Identified risks and dependencies
 
-### Part 2: How to Build (1-2 hours)
+### Part 2: How to Build (105–165 minutes)
 **Agenda Items:**
 1. **Task Breakdown** (60-90 minutes)
    - Break down each story into specific tasks
    - Estimate task effort in hours
    - Identify task dependencies
-   - Assign initial task ownership
+   - Developers decide how to organize the work
 
 2. **Technical Planning** (30-45 minutes)
    - Review technical approach for complex stories
@@ -100,13 +123,13 @@ This template provides a comprehensive framework for conducting effective sprint
    - Sum up all task estimates
    - Compare against team capacity
    - Adjust scope if necessary
-   - Finalize sprint commitment
+   - Confirm commitment to the Sprint Goal
 
 **Part 2 Outputs:**
 - [ ] Detailed task breakdown for each story
 - [ ] Task estimates and assignments
 - [ ] Technical approach documented
-- [ ] Final sprint backlog commitment
+- [ ] Adaptable Sprint Backlog with the goal, selected work and delivery plan
 
 ## Sprint Backlog Creation
 
@@ -140,11 +163,12 @@ Tasks:
 ```
 
 ### Commitment and Risk Management
-**Sprint Commitment:**
-- [ ] **Total Story Points:** [X points committed]
-- [ ] **Team Capacity:** [Y points available]
-- [ ] **Commitment Confidence:** [High/Medium/Low]
-- [ ] **Stretch Goals:** [Optional items if ahead of schedule]
+**Sprint Goal and forecast:**
+- [ ] **Commitment:** [Sprint Goal]
+- [ ] **Total Story Points:** [Selected points if used]
+- [ ] **Team Capacity:** [Estimated hours against available hours]
+- [ ] **Forecast Confidence:** [High/Medium/Low]
+- [ ] **Additional work supporting the goal:** [Optional items if ahead of schedule]
 
 **Risk Assessment:**
 | Risk | Probability | Impact | Mitigation Plan |
@@ -156,7 +180,7 @@ Tasks:
 ## Sprint Execution Planning
 
 ### Daily Scrum Preparation
-**Daily Standup Format:**
+**Optional prompts for Developers to inspect progress toward the Sprint Goal and adapt the plan**
 - What did I complete yesterday?
 - What will I work on today?
 - What impediments are blocking my progress?
@@ -168,7 +192,9 @@ Tasks:
 - [ ] **Sprint Goal Progress:** Regular assessment of goal achievement
 
 ### Definition of Done
-**Story-Level DoD:**
+The product Definition of Done governs the Increment. Retain organizational minimum standards. Incomplete work returns to the Product Backlog for future consideration.
+
+**Example quality checks:**
 - [ ] Code completed and peer reviewed
 - [ ] Unit tests written and passing
 - [ ] Integration tests passing
@@ -176,11 +202,12 @@ Tasks:
 - [ ] Documentation updated
 - [ ] Code merged to main branch
 
-**Sprint-Level DoD:**
-- [ ] All committed stories completed
-- [ ] Sprint goal achieved
-- [ ] No critical bugs remain
-- [ ] Product Owner accepts deliverables
+- [ ] No critical defects in the Increment
+
+**Separate review preparation:**
+- [ ] Identify completed and unfinished work
+- [ ] Assess the Sprint Goal against evidence
+- [ ] Gather Product Owner feedback and record any separate local approvals where required
 - [ ] Demo prepared for sprint review
 
 ## Sprint Planning Outputs
@@ -188,7 +215,7 @@ Tasks:
 ### Key Deliverables
 **Planning Artifacts:**
 - [ ] **Sprint Goal:** Clear, achievable objective
-- [ ] **Sprint Backlog:** Committed stories with tasks
+- [ ] **Sprint Backlog:** Sprint Goal, selected items and an adaptable plan
 - [ ] **Capacity Plan:** Team availability and workload
 - [ ] **Risk Register:** Identified risks and mitigation plans
 - [ ] **Definition of Done:** Completion criteria
@@ -203,8 +230,8 @@ Tasks:
 
 ### Success Metrics
 **Sprint Planning Effectiveness:**
-- [ ] **Planning Time:** Completed within time box (4 hours max)
-- [ ] **Team Buy-in:** Full team commitment to sprint goal
+- [ ] **Planning Time:** Completed within the agreed timebox
+- [ ] **Team Buy-in:** Shared understanding of the Sprint Goal
 - [ ] **Scope Accuracy:** Actual vs. planned story completion
 - [ ] **Goal Achievement:** Sprint goal met at sprint end
 - [ ] **Stakeholder Satisfaction:** Value delivered meets expectations
@@ -212,18 +239,18 @@ Tasks:
 ## Common Sprint Planning Challenges
 
 ### Overcommitment
-**Problem:** Team commits to more work than capacity allows
+**Problem:** Forecast exceeds available capacity
 **Solutions:**
 - Use historical velocity data for capacity planning
 - Include buffer time for unexpected issues
 - Focus on sprint goal rather than maximizing story points
-- Practice saying "no" to additional scope during sprint
+- Renegotiate scope with the Product Owner if work changes
 
 ### Unclear Requirements
 **Problem:** Stories lack sufficient detail for estimation and execution
 **Solutions:**
-- Implement Definition of Ready criteria
-- Conduct backlog grooming sessions before planning
+- Consider optional Definition of Ready criteria if helpful
+- Conduct backlog refinement sessions before planning
 - Involve Product Owner in clarifying requirements
 - Break down large stories into smaller, clearer pieces
 
@@ -255,15 +282,15 @@ Tasks:
 **Improvement Actions:**
 - [ ] Adjust planning process based on team feedback
 - [ ] Refine estimation techniques
-- [ ] Improve backlog grooming practices
+- [ ] Improve backlog refinement practices
 - [ ] Enhance communication with Product Owner
 
 ### Planning Maturity Assessment
 **Maturity Indicators:**
 - Planning consistently completed within time box
 - High accuracy in scope prediction
-- Team confidence in commitments
-- Minimal scope changes during sprint
+- Team confidence in the forecast
+- Timely scope adjustments that protect the Sprint Goal
 - Consistent achievement of sprint goals
 
 ---

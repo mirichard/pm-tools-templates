@@ -353,7 +353,7 @@ Project Manager (Overall Coordination)
 ✅ **Build detailed resource calendars** including all known unavailability
 
 ❌ **Not accounting for ramp-up time** for new team members
-✅ **Plan 2-4 weeks reduced productivity** for onboarding and learning
+✅ **Estimate onboarding time from comparable roles** and review it with the new team member.
 
 ### Resource Management Failures
 ❌ **Late identification of resource needs** leading to rushed hiring
