@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-test -s "reports/status/${REPORT_TYPE}-status-$(date +%Y-%m-%d).md"
+case "$REPORT_TYPE" in weekly|monthly|sprint|milestone) ;; *) exit 1 ;; esac
+REPORT_DATE="${REPORT_DATE:-$(date +%Y-%m-%d)}"
+[[ "$REPORT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+REPORT_FILE="reports/status/${REPORT_TYPE}-status-${REPORT_DATE}.md"
+test -s "$REPORT_FILE"
 mkdir -p ./email
-
-# Get the latest status report content
-REPORT_FILE="reports/status/${REPORT_TYPE}-status-$(date +%Y-%m-%d).md"
 
 # Generate Issue #314 compliant program-level email
 cat > ./email/status-email.html << EOF

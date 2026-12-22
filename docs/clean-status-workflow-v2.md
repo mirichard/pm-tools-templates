@@ -65,6 +65,12 @@ gh workflow run clean-status-workflow.yml \
   -f methodology=agile
 ```
 
+The `clean-status-workflow.yml` command defaults to **test mode**. It generates and validates the requested report and a downloadable email preview using public repository links, without write credentials or SMTP secrets. Review the `clean-status-preview` artifact.
+
+To authorize live delivery, dispatch on the current default branch with `-f test_mode=false` and the desired report type and methodology. Generation and validation complete before a separately authorized publication job can receive write permissions. Instead of pushing directly to the default branch, that job submits the validated report in a run-scoped pull request for review (or records no change if the report already exists). The workflow does not merge it; maintainers must run and review applicable checks. Repository Actions settings must permit pull-request creation with the workflow token.
+
+After successful report proposal (or no change), a separate read-only job regenerates and validates the delivery-only HTML with configured dashboard links, checks the existing SMTP sender/recipient credentials, and sends the email. The email describes the generated status, not approval or merge of the report. Configure `EMAIL_USERNAME`, `EMAIL_PASSWORD`, `EMAIL_RECIPIENTS` (one or more comma-separated bare email addresses), and optionally `EMAIL_FROM` (defaults to the configured sender username). Missing or invalid mail configuration stops delivery explicitly. No configured dashboard-link or mail secrets are included in the downloadable artifact; the preview remains available as publication evidence. Unconfigured dashboard links fall back to public repository/issue links, not placeholder external URLs.
+
 ### Separate Issue #314 status-email workflow
 
 The separately named **Enhanced Clean Status Workflow - Issue** (`enhanced-clean-status-workflow.yml`) retains its original default live dispatch, generating the status email and attempting delivery only when manually dispatched on the current default branch and all three SMTP secrets are configured. The sender uses the explicit `EMAIL_USERNAME` address, and `EMAIL_RECIPIENTS` must contain one or more bare email addresses separated by commas; `EMAIL_PASSWORD` must be present. There is no fallback recipient or sender, and missing or invalid configuration or a non-default-branch request produces an explicit no-delivery message. For a no-delivery diagnostic, run **Enhanced Clean Status Workflow - Issue #314 (Preview)** instead. It runs the same project-metrics collection and HTML generation but contains no SMTP action or email-secret reference.
@@ -141,7 +147,7 @@ Neither of these two workflows accepts dispatch inputs. Existing automation usin
 
 | Input | Type | Options | Default | Description |
 |-------|------|---------|---------|-------------|
-| `test_mode` | boolean | `true`/`false` | `false` | Run in test mode |
+| `test_mode` | boolean | `true`/`false` | `true` | Preview only; explicit false on the current default branch opts into publication and delivery |
 | `report_type` | choice | `weekly`, `monthly`, `sprint`, `milestone` | `weekly` | Type of status report |
 | `methodology` | choice | `agile`, `traditional`, `hybrid` | `hybrid` | Project methodology |
 
