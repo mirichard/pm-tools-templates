@@ -3,22 +3,26 @@
  *
  * Multi-provider LLM wrapper. Supports three provider types:
  *
- *   gemini      — Google Gemini SDK (free tier available)
+ *   gemini      — Google Gemini REST API (free tier available)
  *   anthropic   — Anthropic Claude native API
  *   openai      — Any OpenAI-compatible API (OpenAI, Ollama, Together, Groq,
  *                 Azure OpenAI, Mistral, LM Studio, etc.)
  *
- * Provider is auto-detected from whichever API key is set, or can be forced
- * via LLM_PROVIDER. The openai provider uses LLM_BASE_URL so it works with
- * any service that implements the /v1/chat/completions endpoint.
+ * Provider selection, credential authority and operator consent are checked
+ * before any prompt leaves the process. The openai provider also accepts an
+ * explicitly configured compatible endpoint and endpoint-specific credential.
  */
 
 const axios = require('axios');
+const http = require('node:http');
+const https = require('node:https');
+const { captureProviderSettings, resolveProviderPolicy } = require('./provider-policy');
+const { authorizeProviderTransmission } = require('./provider-consent');
 const { randomBytes } = require('node:crypto');
 const path = require('path');
 const nativeFs = require('node:fs');
 const { readNFRData } = require('./nfr-data-input');
-const { validateStructuredResponse, sanitizeErrorPayload, buildSafeOutputPath, buildContainedChildPath, safeWriteJSON } = require('./security');
+const { validateStructuredResponse, buildSafeOutputPath, buildContainedChildPath, safeWriteJSON } = require('./security');
 
 // Reject redirected package data and verify the identity of the descriptor
 // that will actually be read. The file and stat callbacks have fixed paths.
@@ -47,47 +51,109 @@ function readVerifiedPrompt(statFile, readFile) {
   });
 }
 
-// ─── Provider defaults ──────────────────────────────────────────────────────
-const PROVIDER_DEFAULTS = {
-  gemini: {
-    model: 'gemini-2.5-flash',
-    keyEnv: 'GEMINI_API_KEY',
-    label: 'Google Gemini',
-    keyUrl: 'https://aistudio.google.com/apikey',
-  },
-  anthropic: {
-    model: 'claude-sonnet-4-20250514',
-    baseUrl: 'https://api.anthropic.com/v1/messages',
-    keyEnv: 'ANTHROPIC_API_KEY',
-    label: 'Anthropic Claude',
-    keyUrl: 'https://console.anthropic.com/settings/keys',
-  },
-  openai: {
-    model: 'gpt-4',
-    baseUrl: 'https://api.openai.com/v1/chat/completions',
-    keyEnv: 'OPENAI_API_KEY',
-    label: 'OpenAI-compatible',
-    keyUrl: 'https://platform.openai.com/api-keys',
-  },
-};
+// Never pass remote bodies, response headers, exception strings, or axios
+// configuration into diagnostics: a hostile provider can echo any credential
+// or confidential requirement even in an innocuous-looking error field.
+function providerRequestError(label, error) {
+  const status = error?.response?.status;
+  const message = Number.isInteger(status) && status >= 100 && status <= 599
+    ? `${label} API error (${status}). Check the provider configuration or service status.`
+    : `${label} API request failed or returned invalid text. Check the provider configuration or service status.`;
+  const failure = new Error(message);
+  failure.code = 'LLM_PROVIDER_REQUEST';
+  return failure;
+}
+
+function textResponse(value) {
+  if (typeof value !== 'string' || value.trim().length === 0) throw new Error('Invalid provider response text.');
+  return value;
+}
+
+function rejectCredentialEcho(text, keys) {
+  if (keys.some(secret => text.includes(secret))) {
+    const error = new Error('Provider response contains a configured credential and was rejected.');
+    error.code = 'LLM_PROVIDER_REQUEST';
+    throw error;
+  }
+}
+
+// Model JSON is untrusted even after checking the envelope and structural
+// limits. Validate *decoded* keys and values before passing them to a domain
+// validator, terminal, file or next prompt. JSON allows escape sequences for
+// control characters and numeric exponents outside JS's finite range.
+function checkedText(text) {
+  if (typeof text !== 'string' || !text.isWellFormed() ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(text)) {
+    throw new Error('Invalid text in provider data.');
+  }
+  return text;
+}
+
+function providerValue(value, keys) {
+  if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    rejectCredentialEcho(value, keys);
+    return checkedText(value);
+  }
+  return providerDocument(value, keys);
+}
+
+// All supported provider contracts return a record or list. The NFR
+// classifier accepts either, but never a bare JSON scalar.
+function providerDocument(value, keys) {
+  if (Array.isArray(value)) return value.map(item => providerValue(item, keys));
+  if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) {
+    throw new Error('Invalid provider value.');
+  }
+  const entries = [];
+  for (const [name, item] of Object.entries(value)) {
+    rejectCredentialEcho(name, keys);
+    entries.push([checkedText(name), providerValue(item, keys)]);
+  }
+  return Object.fromEntries(entries);
+}
+
+// Never duplicate configured API credentials into either prompt channel.
+// The public loopback placeholder is ordinary text, not a private key.
+function promptText(text, keys) {
+  try {
+    const safe = keys.reduce((current, key) => current.split(key).join('[REDACTED]'), checkedText(text));
+    rejectCredentialEcho(safe, keys);
+    return safe;
+  } catch {
+    const error = new Error('The prompt contains invalid text or credentials that cannot be safely redacted.');
+    error.code = 'LLM_PROVIDER_POLICY';
+    throw error;
+  }
+}
+
+// Set every network boundary explicitly. The native HTTP adapter does not
+// follow redirects at maxRedirects:0. Avoid implicit environment proxy routing
+// and require normal TLS certificate validation even if the process has a
+// permissive global TLS setting.
+function requestOptions(policy, headers, timeout) {
+  return {
+    adapter: 'http',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    maxRedirects: 0,
+    proxy: false,
+    httpAgent: new http.Agent(),
+    httpsAgent: new https.Agent({ rejectUnauthorized: true }),
+    ...(policy.lookup ? { lookup: policy.lookup } : {}),
+    timeout,
+  };
+}
 
 class LLMClient {
+  #settings;
+  #policy;
+
   constructor() {
-    // ── Resolve provider ──────────────────────────────────────────────────
-    this.provider = (process.env.LLM_PROVIDER || '').toLowerCase() || this._detectProvider();
-
-    const defaults = PROVIDER_DEFAULTS[this.provider] || PROVIDER_DEFAULTS.openai;
-
-    // ── API key: check provider-specific env first, then generic LLM_API_KEY
-    this.apiKey = process.env[defaults.keyEnv] || process.env.LLM_API_KEY || '';
-
-    // ── Model: LLM_MODEL overrides everything, then provider-specific, then default
-    this.model = process.env.LLM_MODEL
-      || (this.provider && process.env[`${this.provider.toUpperCase()}_MODEL`])
-      || defaults.model;
-
-    // ── Base URL for openai-compatible providers
-    this.baseUrl = process.env.LLM_BASE_URL || defaults.baseUrl || '';
+    this.#settings = captureProviderSettings(process.env);
+    // Labels are retained for existing local reports; only the private,
+    // immutable policy governs authenticated network requests.
+    this.provider = this.#settings.provider;
+    this.model = this.#settings.model;
 
     // ── Generation params
     this.maxTokens = parseInt(process.env.LLM_MAX_TOKENS || '16384', 10);
@@ -98,51 +164,18 @@ class LLMClient {
     // ── Tracing
     this.saveTraces = process.env.SAVE_LLM_TRACES === 'true';
     this.traceDir = process.env.LLM_TRACE_DIR || './traces';
-
-    // ── Lazy-loaded Gemini client
-    this._geminiModel = null;
   }
 
-  // ─── Auto-detect provider from available keys ───────────────────────────
-  _detectProvider() {
-    if (process.env.GEMINI_API_KEY) return 'gemini';
-    if (process.env.ANTHROPIC_API_KEY) return 'anthropic';
-    if (process.env.OPENAI_API_KEY || process.env.LLM_API_KEY) return 'openai';
-    return null;
-  }
-
-  /**
-   * Validate that an API key is configured
-   */
+  /** Validate the configured provider without initiating a network request. */
   validate() {
-    if (!this.provider) {
-      throw new Error(
-        'No LLM provider configured. Set one of these in your .env file:\n'
-        + '  GEMINI_API_KEY    — Google Gemini (free: https://aistudio.google.com/apikey)\n'
-        + '  ANTHROPIC_API_KEY — Anthropic Claude\n'
-        + '  OPENAI_API_KEY    — OpenAI\n'
-        + '  LLM_API_KEY       — Any OpenAI-compatible endpoint (set LLM_BASE_URL too)'
-      );
-    }
-    if (!this.apiKey) {
-      const defaults = PROVIDER_DEFAULTS[this.provider] || PROVIDER_DEFAULTS.openai;
-      throw new Error(
-        `${defaults.label} API key not set. Add ${defaults.keyEnv} to your .env file.\n`
-        + (defaults.keyUrl ? `  Get a key at: ${defaults.keyUrl}` : '')
-      );
-    }
+    if (!this.#policy) this.#policy = resolveProviderPolicy(this.#settings);
   }
 
-  /**
-   * Get or create the Gemini generative model instance
-   */
-  _getGeminiModel() {
-    if (!this._geminiModel) {
-      const { GoogleGenerativeAI } = require('@google/generative-ai');
-      const genAI = new GoogleGenerativeAI(this.apiKey);
-      this._geminiModel = genAI.getGenerativeModel({ model: this.model });
-    }
-    return this._geminiModel;
+  /** Authorize the exact resolved destination before any prompt transmission. */
+  async authorizeTransmission() {
+    this.validate();
+    const { provider, model, destination } = this.#policy;
+    await authorizeProviderTransmission({ provider, model, destination });
   }
 
   /**
@@ -212,86 +245,88 @@ class LLMClient {
    * @returns {string} The assistant's response content
    */
   async chat({ systemPrompt, userPrompt, mode = 'structure' }) {
-    this.validate();
+    await this.authorizeTransmission();
+    const policy = this.#policy;
+    systemPrompt = promptText(systemPrompt, policy.echoChecks);
+    userPrompt = promptText(userPrompt, policy.echoChecks);
 
     const temperature = mode === 'creative'
       ? this.temperatureCreative
       : this.temperatureStructure;
 
     let content;
-    switch (this.provider) {
+    switch (policy.provider) {
       case 'gemini':
-        content = await this._chatGemini({ systemPrompt, userPrompt, temperature });
+        content = await this.#chatGemini(policy, { systemPrompt, userPrompt, temperature });
         break;
       case 'anthropic':
-        content = await this._chatAnthropic({ systemPrompt, userPrompt, temperature });
+        content = await this.#chatAnthropic(policy, { systemPrompt, userPrompt, temperature });
         break;
-      default:
-        content = await this._chatOpenAI({ systemPrompt, userPrompt, temperature });
+      case 'openai':
+        content = await this.#chatOpenAI(policy, { systemPrompt, userPrompt, temperature });
     }
 
+    rejectCredentialEcho(content, policy.echoChecks);
     if (this.saveTraces) {
       await this._saveTrace(
-        [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }]
+        [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }], policy
       );
     }
 
     return content;
   }
 
-  // ─── Google Gemini ──────────────────────────────────────────────────────
-  async _chatGemini({ systemPrompt, userPrompt, temperature }) {
+  // ─── Google Gemini (v1beta REST; same request shape as the former SDK) ──
+  async #chatGemini(policy, { systemPrompt, userPrompt, temperature }) {
     try {
-      const model = this._getGeminiModel();
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        generationConfig: { temperature, maxOutputTokens: this.maxTokens },
-      });
-      return result.response.text();
+      const response = await axios.post(
+        policy.destination,
+        {
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          systemInstruction: { role: 'system', parts: [{ text: systemPrompt }] },
+          generationConfig: { temperature, maxOutputTokens: this.maxTokens },
+        },
+        requestOptions(policy, { 'x-goog-api-key': policy.apiKey }, this.timeout)
+      );
+      const candidate = response.data?.candidates?.[0];
+      if (candidate?.finishReason && !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason)) {
+        throw new Error('Provider returned blocked or unsupported completion.');
+      }
+      const parts = candidate?.content?.parts;
+      if (!Array.isArray(parts) || parts.some(part => !part || (Object.hasOwn(part, 'text') && typeof part.text !== 'string'))) {
+        throw new Error('Invalid provider response parts.');
+      }
+      return textResponse(parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join(''));
     } catch (error) {
-      throw new Error(`Gemini API error: ${error.message || error}`);
+      throw providerRequestError('Gemini', error);
     }
   }
 
   // ─── Anthropic Claude (native API) ─────────────────────────────────────
-  async _chatAnthropic({ systemPrompt, userPrompt, temperature }) {
+  async #chatAnthropic(policy, { systemPrompt, userPrompt, temperature }) {
     try {
       const response = await axios.post(
-        this.baseUrl,
+        policy.destination,
         {
-          model: this.model,
+          model: policy.model,
           max_tokens: this.maxTokens,
           temperature,
           system: systemPrompt,
           messages: [{ role: 'user', content: userPrompt }],
         },
-        {
-          headers: {
-            'x-api-key': this.apiKey,
-            'anthropic-version': '2023-06-01',
-            'Content-Type': 'application/json',
-          },
-          // Do not forward credentials or prompt data to a server-selected
-          // destination. Configure the final provider endpoint directly.
-          maxRedirects: 0,
-          timeout: this.timeout,
-        }
+        requestOptions(policy, {
+          'x-api-key': policy.apiKey,
+          'anthropic-version': '2023-06-01',
+        }, this.timeout)
       );
-      return response.data.content[0].text;
+      return textResponse(response.data?.content?.[0]?.text);
     } catch (error) {
-      if (error.response) {
-        const status = error.response.status;
-        const body = sanitizeErrorPayload(error.response.data || {});
-        const msg = body?.error?.message || body?.message || JSON.stringify(body).slice(0, 400);
-        throw new Error(`Anthropic API error (${status}): ${msg}`);
-      }
-      throw new Error(`Anthropic API request failed: ${sanitizeErrorPayload(error && error.message ? error.message : String(error))}`);
+      throw providerRequestError('Anthropic', error);
     }
   }
 
   // ─── OpenAI-compatible (OpenAI, Ollama, Together, Groq, etc.) ──────────
-  async _chatOpenAI({ systemPrompt, userPrompt, temperature }) {
+  async #chatOpenAI(policy, { systemPrompt, userPrompt, temperature }) {
     const messages = [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
@@ -299,28 +334,13 @@ class LLMClient {
 
     try {
       const response = await axios.post(
-        this.baseUrl,
-        { model: this.model, messages, temperature, max_tokens: this.maxTokens },
-        {
-          headers: {
-            Authorization: `Bearer ${this.apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          // Do not forward credentials or prompt data to a server-selected
-          // destination. Configure the final provider endpoint directly.
-          maxRedirects: 0,
-          timeout: this.timeout,
-        }
+        policy.destination,
+        { model: policy.model, messages, temperature, max_tokens: this.maxTokens },
+        requestOptions(policy, { Authorization: `Bearer ${policy.apiKey}` }, this.timeout)
       );
-      return response.data.choices[0].message.content;
+      return textResponse(response.data?.choices?.[0]?.message?.content);
     } catch (error) {
-      if (error.response) {
-        const status = error.response.status;
-        const payload = sanitizeErrorPayload(error.response.data || {});
-        const msg = payload?.error?.message || payload?.message || JSON.stringify(payload).slice(0, 400) || 'Unknown API error';
-        throw new Error(`LLM API error (${status}): ${msg}`);
-      }
-      throw new Error(`LLM API request failed: ${sanitizeErrorPayload(error && error.message ? error.message : String(error))}`);
+      throw providerRequestError('LLM', error);
     }
   }
 
@@ -333,40 +353,37 @@ class LLMClient {
     const raw = await this.chat(options);
     const expectedRoot = options.expectedRoot || 'object';
 
-    const fencedMatch = raw.match(/```(?:json)?\s*\n([\s\S]*?)(?:\n```|$)/);
-    let jsonString;
-    if (fencedMatch) {
-      jsonString = fencedMatch[1].trim();
-    } else {
-      const openFenceMatch = raw.match(/```(?:json)?\s*\n([\s\S]+)/);
-      jsonString = openFenceMatch ? openFenceMatch[1].trim() : String(raw).trim();
-    }
-
     try {
-      const parsed = validateStructuredResponse(jsonString, {
+      const parsed = validateStructuredResponse(raw, {
         expectedRoot,
         requiredKeys: Array.isArray(options.requiredKeys) ? options.requiredKeys : [],
       });
-      return parsed;
-    } catch (err) {
-      throw new Error(
-        `Failed to parse validated LLM response as JSON: ${err.message}`
-      );
+      return providerDocument(parsed, this.#policy?.echoChecks || []);
+    } catch {
+      // JSON.parse and validation diagnostics can contain fragments of
+      // arbitrary provider responses. Report the validation failure only.
+      const error = new Error('Failed to parse validated LLM response as JSON.');
+      error.code = 'LLM_PROVIDER_REQUEST';
+      throw error;
     }
   }
 
   /**
    * Save prompt/response traces for debugging
    */
-  async _saveTrace(messages) {
+  async _saveTrace(messages, policy) {
     const safeTraceDir = buildSafeOutputPath(this.traceDir);
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const nonce = randomBytes(16).toString('hex');
     const trace = {
       timestamp: new Date().toISOString(),
-      provider: this.provider,
-      model: this.model,
-      messages: JSON.parse(JSON.stringify(messages, null, 2)),
+      provider: policy?.provider || this.provider,
+      model: policy?.model || this.model,
+      messages: messages.map(({ role, content }) => ({
+        role,
+        // Tracing is opt-in but still must never duplicate configured secrets.
+        content: (policy?.redactions || []).reduce((text, secret) => text.split(secret).join('[REDACTED]'), content),
+      })),
       response: '[REDACTED_REMOTE_RESPONSE]',
     };
     const tracePath = buildContainedChildPath(safeTraceDir, `trace-${timestamp}-${nonce}.json`);

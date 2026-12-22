@@ -601,7 +601,7 @@ class TestRunner {
       try { buildContainedChildPath(root, 'link/file.json'); return false; } catch { return true; }
     });
 
-    for (const [name, test] of [...require('./security-output-tests'), ...require('./security-prompt-tests'), ...require('./provider-redirect-tests')]) {
+    for (const [name, test] of [...require('./security-output-tests'), ...require('./security-prompt-tests'), ...require('./provider-redirect-tests'), ...require('./provider-boundary-tests'), ...require('./provider-consent-tests')]) {
       await this.test(name, async () => { await test(); return true; });
     }
 
@@ -612,7 +612,7 @@ class TestRunner {
     });
 
     await this.test('Real chatJSON validates fenced, malformed, and dangerous JSON', async () => {
-      const client = Object.create(LLMClient.prototype);
+      const client = new LLMClient();
       client.chat = async () => '```json\n{"content":{"text":"ok"}}\n```';
       const valid = await client.chatJSON({ requiredKeys: ['content'] });
       client.chat = async () => '{bad';
@@ -625,14 +625,17 @@ class TestRunner {
     });
 
     await this.test('Provider prompts preserve legitimate multiline content', async () => {
-      const client = Object.create(LLMClient.prototype);
-      let captured;
-      client.provider = 'openai';
-      client.validate = () => {};
-      client._chatOpenAI = async (args) => { captured = args; return 'ok'; };
-      const prompt = 'line one\n\nline two';
-      await client.chat({ systemPrompt: prompt, userPrompt: prompt });
-      return captured.systemPrompt === prompt && captured.userPrompt === prompt;
+      const { withProviderEnv, withTransport } = require('./provider-boundary-tests');
+      return withTransport(() => ({ choices: [{ message: { content: 'ok' } }] }), async calls => withProviderEnv({
+        LLM_PROVIDER: 'openai', OPENAI_API_KEY: 'fixture-credential',
+        LLM_ALLOW_PROVIDER_DATA: 'true',
+      }, async Client => {
+        const client = new Client();
+        const prompt = 'line one\n\nline two';
+        await client.chat({ systemPrompt: prompt, userPrompt: prompt });
+        const captured = calls[0]?.data.messages;
+        return captured?.[0].content === prompt && captured?.[1].content === prompt;
+      }));
     });
 
     await this.test('Trace persistence excludes remote response bodies', async () => {
