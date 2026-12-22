@@ -20,7 +20,9 @@ const { EcosystemGateway, AIInsightsConnector } = context.module.exports;
 test('withdrawn AI is unavailable even when its old files or service might exist', async () => {
   const result = await EcosystemGateway.prototype.checkAIInsightsAvailable.call({});
   assert.equal(result.available, false);
-  const connector = new AIInsightsConnector('/old/repository');
+  // A withdrawn capability must not resolve or inspect a caller-supplied path.
+  const poisonedRoot = { toString() { throw new Error('unused repository path'); } };
+  const connector = new AIInsightsConnector(poisonedRoot);
   assert.equal(await connector.checkAIServiceAvailable(), false);
   const insights = await connector.getProjectIntelligence({ teamSize: 5 });
   assert.equal(insights.available, false);

@@ -33,12 +33,32 @@ function fileStatus(relative) {
   if (typeof relative !== 'string' || !relative || relative.includes('\0') || relative.includes('\\')
       || path.isAbsolute(relative) || path.win32.isAbsolute(relative) || /^[A-Za-z]:/.test(relative)
       || relative.split('/').includes('..')) return 'unsafe';
-  const absolute = path.resolve(root, relative);
-  const child = path.relative(root, absolute);
-  if (!child || child === '..' || child.startsWith('..' + path.sep) || path.isAbsolute(child)) return 'unsafe';
+  const parts = relative.split('/').filter(part => part !== '' && part !== '.');
+  if (parts.length === 0) return 'unsafe';
+
+  // Catalog paths are lookup keys only. Select exact directory-entry names
+  // and inspect each parent before descending, never resolving an untrusted
+  // multi-component path or probing through a symlink into another tree.
+  let directory = root;
   try {
-    const entry = fs.lstatSync(absolute);
-    return entry.isFile() && entry.nlink === 1 && fs.realpathSync(absolute) === absolute ? 'safe' : 'unsafe';
+    for (let index = 0; index < parts.length; index++) {
+      let selected = null;
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        if (entry.name === parts[index]) {
+          selected = entry;
+          break;
+        }
+      }
+      if (!selected) return 'missing';
+      if (selected.isSymbolicLink()) return 'unsafe';
+      const absolute = path.join(directory, selected.name);
+      const entry = fs.lstatSync(absolute);
+      if (entry.isSymbolicLink() || fs.realpathSync(absolute) !== absolute) return 'unsafe';
+      if (index === parts.length - 1) return entry.isFile() && entry.nlink === 1 ? 'safe' : 'unsafe';
+      if (!entry.isDirectory()) return 'unsafe';
+      directory = absolute;
+    }
+    return 'unsafe';
   } catch (error) { return error.code === 'ENOENT' ? 'missing' : 'unsafe'; }
 }
 

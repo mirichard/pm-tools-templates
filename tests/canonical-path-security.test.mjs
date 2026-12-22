@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = fileURLToPath(new URL('../scripts/', import.meta.url));
-for (const scenario of ['ordinary','legacy-array','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','catalog-link','alternate-missing','bare-escape','oversized-catalog','missing-templates-list','invalid-templates-list','invalid-template-record','invalid-canonical-value','invalid-bare-path-value','invalid-alternate-value','invalid-alternate-string','pathless-alternate-escape','pathless-alternate-safe']) {
+for (const scenario of ['ordinary','legacy-array','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','alternate-parent-link-missing','catalog-link','alternate-missing','bare-escape','oversized-catalog','missing-templates-list','invalid-templates-list','invalid-template-record','invalid-canonical-value','invalid-bare-path-value','invalid-alternate-value','invalid-alternate-string','pathless-alternate-escape','pathless-alternate-safe']) {
   test(`canonical gate ${scenario}`,()=>{
     const temp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'canonical-path-')));
     try {
@@ -35,6 +35,10 @@ for (const scenario of ['ordinary','legacy-array','escape','absolute','leaf-link
       }
       Object.assign(item,{path:selected,canonical_path:selected});
       if(scenario==='alternate-escape') item.alternate_paths=['templates/../../outside/example.md'];
+      if(scenario==='alternate-parent-link-missing'){
+        fs.symlinkSync(outside,path.join(root,'templates/linked'),'dir');
+        item.alternate_paths=['templates/linked/does-not-exist.md'];
+      }
       if(scenario==='bare-escape') item.path='templates/../../outside/example.md';
       if(scenario==='alternate-missing') item.alternate_paths=['templates/missing.md'];
       if(scenario==='invalid-canonical-value') item.canonical_path=false;
