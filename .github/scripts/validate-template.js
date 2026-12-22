@@ -5,41 +5,18 @@
  * Comprehensive quality assurance checks for PM templates
  */
 
-const fs = require('fs');
 const path = require('path');
 
-// A validation input is explicitly selected, not limited to the repository.
-// Verify the actual opened regular file and bound the bytes analyzed, rather
-// than following a substituted or linked path or blocking on a special file.
-function readTemplateForValidation(filePath) {
-  const absolute = path.resolve(filePath);
-  const fd = fs.openSync(absolute, fs.constants.O_RDONLY |
-    (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
-  try {
-    const opened = fs.fstatSync(fd);
-    const sameEntry = () => {
-      const current = fs.lstatSync(absolute);
-      return current.isFile() && current.nlink === 1 &&
-        current.dev === opened.dev && current.ino === opened.ino;
-    };
-    if (!opened.isFile() || opened.nlink !== 1 || !sameEntry() ||
-        fs.realpathSync(absolute) !== absolute) {
-      throw new Error('Unsafe validation input');
-    }
-    if (opened.size > 4 * 1024 * 1024) throw new Error('Validation input exceeds 4 MiB');
-    const bytes = Buffer.alloc(opened.size);
-    let offset = 0;
-    while (offset < bytes.length) {
-      const count = fs.readSync(fd, bytes, offset, bytes.length - offset, offset);
-      if (count <= 0) throw new Error('Validation input changed');
-      offset += count;
-    }
-    const final = fs.fstatSync(fd);
-    if (!sameEntry() || final.nlink !== 1 || final.size !== opened.size || final.mtimeMs !== opened.mtimeMs) {
-      throw new Error('Validation input changed');
-    }
-    return { content: bytes.toString('utf8'), size: opened.size };
-  } finally { fs.closeSync(fd); }
+// Reference the existing descriptor-based snapshot reader rather than
+// duplicating the same filesystem boundary and a second read loop.
+// The selected input can be outside the repository; its own directory
+// is the read boundary, and the reader verifies the actual opened file.
+async function readTemplateForValidation(filePath) {
+  const { readRepositoryFileSnapshot } = await import('../../scripts/lib/site-template-catalog.mjs');
+  const { text, stat } = readRepositoryFileSnapshot(
+    path.dirname(filePath), path.basename(filePath), { maxBytes: 4 * 1024 * 1024 }
+  );
+  return { content: text, size: stat.size };
 }
 
 class TemplateValidator {
@@ -70,7 +47,7 @@ class TemplateValidator {
     this.passed = [];
 
     try {
-      const { content, size } = readTemplateForValidation(filePath);
+      const { content, size } = await readTemplateForValidation(filePath);
       const fileName = path.basename(filePath, path.extname(filePath));
       
       // Run all validation checks

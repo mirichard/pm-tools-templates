@@ -2,6 +2,11 @@
 import fs from 'fs';
 import path from 'path';
 import { readRepositoryFile } from './lib/site-template-catalog.mjs';
+// The project generator and selector both accept a user-selected output
+// directory. Use its tested directory boundary instead of implementing
+// a second recursive directory creator.
+import projectFiles from '../tools/template-generator-cli/src/safe-project-files.js';
+const { initializeProjectRoot } = projectFiles;
 
 function loadIndex(root) {
   const raw = readRepositoryFile(root, 'templates/templates.json');
@@ -73,28 +78,6 @@ function printList(list, root) {
       t.path,
     ];
     console.log(cols.join(' | '));
-  }
-}
-
-function ensureDir(p) {
-  // Walk only the ancestors that do not exist yet. Check the actual existing
-  // parent before creating its child, so recursive mkdir cannot create a
-  // directory through a redirected ancestor. An actual directory handle
-  // verifies its type; realpath must equal the requested absolute path.
-  function checkDirectory() {
-    if (fs.realpathSync(p) !== p) throw new Error('Unsafe destination directory');
-    const directory = fs.opendirSync(p);
-    directory.closeSync();
-  }
-  try { checkDirectory(); }
-  catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    const parent = path.dirname(p);
-    if (parent === p) throw error;
-    ensureDir(parent);
-    try { fs.mkdirSync(p); }
-    catch (createError) { if (createError.code !== 'EEXIST') throw createError; }
-    checkDirectory();
   }
 }
 
@@ -173,8 +156,7 @@ function main() {
     process.exit(3);
   }
   const baseName = path.basename(selected);
-  const dstDir = path.resolve(dest);
-  ensureDir(dstDir);
+  const dstDir = initializeProjectRoot(dest);
   const dstPath = path.join(dstDir, baseName);
   const injectObj = parseInjection(args.inject || '');
   if (Object.keys(injectObj).length) {

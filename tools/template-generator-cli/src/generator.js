@@ -98,9 +98,10 @@ class TemplateGenerator {
     let copiedCount = 0;
     
     for (const template of recommendation.templates) {
+      simpleName(template);
       const sourcePath = this.findTemplateSource(template, templateMap);
       if (sourcePath && await fs.pathExists(sourcePath)) {
-        const targetPath = path.join(projectPath, 'templates', simpleName(template));
+        const targetPath = path.join(projectPath, 'templates', template);
         
         // Read template content
         const source = readTemplate(root, path.relative(root, sourcePath));
