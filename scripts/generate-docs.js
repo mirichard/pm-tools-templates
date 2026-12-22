@@ -20,50 +20,149 @@ function requireOutputDirectories(docs, templateDocs) {
   }
 }
 
-function inspectOutput(file) {
-  try {
-    const st = fs.lstatSync(file);
-    if (!st.isFile() || st.nlink !== 1) throw new Error('Unsafe generated documentation output');
+// A bound filesystem entry is a capability, not a reusable raw path. Keep
+// the path private and prohibit arbitrary-path filesystem methods; operations
+// recheck the owning directory and accept only an entry from that directory.
+class CanonicalGeneratedDirectory {
+  #path;
+  #identity;
+  constructor(directory) {
+    if (typeof directory !== 'string' || !path.isAbsolute(directory) ||
+        path.normalize(directory) !== directory) {
+      throw new Error('Unsafe generated documentation directory');
+    }
+    this.#path = directory;
+    this.#identity = this.#inspect();
+    Object.freeze(this);
+  }
+  #inspect() {
+    const st = fs.lstatSync(this.#path);
+    if (!st.isDirectory() || fs.realpathSync(this.#path) !== this.#path) {
+      throw new Error('Unsafe generated documentation directory');
+    }
     return st;
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    return null;
+  }
+  assertUnchanged() {
+    if (!sameInode(this.#inspect(), this.#identity)) {
+      throw new Error('Generated documentation directory changed');
+    }
+  }
+  entry(filename) {
+    return new GeneratedEntry(this, filename);
+  }
+  resolveLeaf(filename) {
+    if (typeof filename !== 'string') throw new Error('Invalid generated output filename');
+    const portable = filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, '');
+    if (!portable || portable !== filename || path.basename(portable) !== portable ||
+        /[. ]$/.test(portable) ||
+        /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(portable)) {
+      throw new Error('Invalid generated output filename');
+    }
+    this.assertUnchanged();
+    return path.join(this.#path, portable);
   }
 }
 
-function replaceGeneratedFile(directory, filename, content) {
-  if (typeof filename !== 'string' || filename === '.' || filename === '..' || !filename ||
-      path.basename(filename) !== filename || /[\\\u0000-\u001f]/.test(filename)) {
-    throw new Error('Invalid generated output filename');
+function sameInode(a, b) {
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+class GeneratedEntry {
+  #directory;
+  #path;
+  constructor(directory, filename) {
+    if (!(directory instanceof CanonicalGeneratedDirectory)) throw new Error('Invalid generated directory capability');
+    this.#directory = directory;
+    this.#path = directory.resolveLeaf(filename);
+    Object.freeze(this);
   }
-  if (fs.realpathSync(directory) !== directory) throw new Error('Unsafe generated documentation directory');
-  const target = path.join(directory, filename);
-  const previous = inspectOutput(target);
-  const temporary = path.join(directory, '.docs-' + randomBytes(16).toString('hex') + '.tmp');
-  let fd;
-  let created = false;
-  try {
-    fd = fs.openSync(temporary, 'wx', previous ? previous.mode & 0o777 : 0o644);
-    created = true;
-    fs.writeFileSync(fd, content, 'utf8');
-    fs.closeSync(fd);
-    fd = undefined;
-    const current = inspectOutput(target);
-    if (fs.realpathSync(directory) !== directory
-        || Boolean(previous) !== Boolean(current)
-        || (previous && (previous.dev !== current.dev || previous.ino !== current.ino))) {
-      throw new Error('Generated documentation target changed before replacement');
+  get filename() { return this.#path; }
+  inspect() {
+    this.#directory.assertUnchanged();
+    try {
+      const stat = fs.lstatSync(this.#path);
+      if (!stat.isFile() || stat.nlink !== 1) throw new Error('Unsafe generated documentation output');
+      return stat;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
     }
-    fs.renameSync(temporary, target);
-    created = false;
-  } finally {
-    if (fd !== undefined) fs.closeSync(fd);
-    if (created) fs.unlinkSync(temporary);
   }
+  assertIdentity(expected) {
+    const stat = this.inspect();
+    if (!stat || !sameInode(stat, expected)) throw new Error('Generated documentation stage changed');
+    return stat;
+  }
+  // Creating, writing, publishing, and removing the stage are a single
+  // capability operation. No caller can substitute a second source path.
+  async publish(content) {
+    const previous = this.inspect();
+    const temporary = this.#directory.entry('.docs-' + randomBytes(16).toString('hex') + '.tmp');
+    let stage;
+    let stageStat;
+    let renamed = false;
+    try {
+      stage = await fs.promises.open(temporary.#path, 'wx', 0o600);
+      stageStat = await stage.stat();
+      if (!stageStat.isFile() || stageStat.nlink !== 1) {
+        throw new Error('Unsafe generated documentation stage');
+      }
+      temporary.assertIdentity(stageStat);
+      await stage.writeFile(content, 'utf8');
+      await stage.chmod(previous ? previous.mode & 0o777 : 0o644 & ~process.umask());
+      const written = await stage.stat();
+      if (!sameInode(written, stageStat) || written.nlink !== 1 ||
+          written.size !== Buffer.byteLength(content, 'utf8')) {
+        throw new Error('Generated documentation stage changed during write');
+      }
+      const current = this.inspect();
+      if (Boolean(previous) !== Boolean(current) || (previous && !sameInode(previous, current))) {
+        throw new Error('Generated documentation target changed before replacement');
+      }
+      const staged = temporary.assertIdentity(written);
+      if (staged.size !== written.size || staged.mtimeMs !== written.mtimeMs || staged.ctimeMs !== written.ctimeMs) {
+        throw new Error('Generated documentation stage changed before replacement');
+      }
+      fs.renameSync(temporary.#path, this.#path);
+      renamed = true;
+      const final = await stage.stat();
+      const published = this.inspect();
+      if (!published || !sameInode(published, written) || final.nlink !== 1 ||
+          final.size !== written.size || final.mtimeMs !== written.mtimeMs) {
+        throw new Error('Generated documentation output changed during replacement');
+      }
+    } finally {
+      try {
+        if (stageStat && !renamed) {
+          let ownStage = false;
+          try { temporary.assertIdentity(stageStat); ownStage = true; }
+          catch (_) { /* Unknown substituted entry must remain untouched. */ }
+          if (ownStage) fs.unlinkSync(temporary.#path);
+        }
+      } finally {
+        if (stage) await stage.close();
+      }
+    }
+  }
+}
+
+async function publishGeneratedFile(capability, filename, content) {
+  return capability.entry(filename).publish(content);
+}
+
+function createGeneratedFilePublisher(directory) {
+  const capability = new CanonicalGeneratedDirectory(directory);
+  return (filename, content) => publishGeneratedFile(capability, filename, content);
+}
+
+async function replaceGeneratedFile(directory, filename, content) {
+  return createGeneratedFilePublisher(directory)(filename, content);
 }
 
 function readCatalog(root) {
-  const filename = path.join(root, 'templates', 'templates.json');
+  if (root !== fs.realpathSync(process.cwd())) throw new Error('Unsafe documentation catalog root');
+  const capability = new CanonicalGeneratedDirectory(path.resolve('templates'));
+  const filename = capability.entry('templates.json').filename;
   const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
@@ -72,6 +171,7 @@ function readCatalog(root) {
         || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync('templates/templates.json') !== filename) {
       throw new Error('Unsafe documentation catalog');
     }
+    capability.assertUnchanged();
     // Cap actual bytes, not just the initial file size: a nearby writer can
     // grow a regular catalog between inspection and reading.
     const maxBytes = 8 * 1024 * 1024;
@@ -84,11 +184,20 @@ function readCatalog(root) {
       offset += count;
     }
     if (offset > maxBytes) throw new Error('Documentation catalog exceeds 8 MiB');
+    const final = fs.fstatSync(fd);
+    const finalEntry = fs.lstatSync('templates/templates.json');
+    capability.assertUnchanged();
+    if (!finalEntry.isFile() || final.nlink !== 1 || finalEntry.nlink !== 1 ||
+        !sameInode(final, finalEntry) || final.size !== opened.size ||
+        final.mtimeMs !== opened.mtimeMs || final.ctimeMs !== opened.ctimeMs ||
+        offset !== opened.size) {
+      throw new Error('Documentation catalog changed during read');
+    }
     return JSON.parse(buffer.toString('utf8', 0, offset));
   } finally { fs.closeSync(fd); }
 }
 
-function generateDocs() {
+async function generateDocs() {
   console.log('🔄 Generating documentation site...');
   
   const root = fs.realpathSync(process.cwd());
@@ -129,8 +238,10 @@ function generateDocs() {
     return { template, filename, href };
   });
   requireOutputDirectories(docs, templateDocs);
-  inspectOutput(path.join(docs, 'index.md'));
-  for (const { filename } of outputs) inspectOutput(path.join(templateDocs, filename));
+  const docsCapability = new CanonicalGeneratedDirectory(docs);
+  const templateCapability = new CanonicalGeneratedDirectory(templateDocs);
+  docsCapability.entry('index.md').inspect();
+  for (const { filename } of outputs) templateCapability.entry(filename).inspect();
   
   // Generate main documentation page
   let mainPage = `# Project Management Templates Documentation
@@ -165,11 +276,11 @@ function generateDocs() {
     mainPage += `- **${tag}**: ${count} templates\n`;
   }
 
-  replaceGeneratedFile(docs, 'index.md', mainPage);
+  await publishGeneratedFile(docsCapability, 'index.md', mainPage);
   console.log('✅ Main documentation page generated');
 
   // Generate individual template documentation
-  outputs.forEach(({ template, filename, href }) => {
+  for (const { template, filename, href } of outputs) {
     let templateDoc = `# ${template.title}
 
 ## 📄 Template Details
@@ -198,13 +309,13 @@ ${template.description}
 *This section will be populated by future feedback integration.*
 `;
     
-    replaceGeneratedFile(templateDocs, filename, templateDoc);
-  });
+    await publishGeneratedFile(templateCapability, filename, templateDoc);
+  }
 
   console.log(`✅ Individual documentation generated for ${db.totalTemplates} templates`);
   console.log('🎉 Documentation generation complete!');
 }
 
 // Also used by changelog generation to protect generated output files.
-if (require.main === module) generateDocs();
-module.exports = { replaceGeneratedFile, readCatalog };
+if (require.main === module) generateDocs().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { replaceGeneratedFile, createGeneratedFilePublisher, readCatalog };
