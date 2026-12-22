@@ -1,156 +1,68 @@
-name: v2.5 incident CodeQL paired comparison (no publication)
+name: Security incident targeted dependency recovery (isolated)
 'on':
-  workflow_dispatch: {}
+  workflow_dispatch:
 permissions:
   contents: read
-  packages: read
-  actions: read
 jobs:
-  codeql-paired:
-    name: CodeQL comparison ${{ matrix.variant }} / ${{ matrix.language }}
+  dependency-recovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: candidate
-            language: javascript
-            source: 35e6cc37ba2fb7466e9fbc8888ddc1509734c214
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Snowflake Demo/frontend
     steps:
-      - name: Checkout exact source
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ matrix.source }}
-          fetch-depth: 0
+          ref: 7cbf71c9616e26c7d5a751a98c6e8eca4ba18e5d
           persist-credentials: false
-      - name: Verify exact source
-        env:
-          EXPECTED_SHA: ${{ matrix.source }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - name: Generate exact transitive remediation with registry lock resolution
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          git diff --quiet HEAD --
-          git rev-parse HEAD
-          git rev-parse HEAD^{tree}
-      - name: Initialize CodeQL using production configuration
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3
-        with:
-          languages: ${{ matrix.language }}
-          config: |
-            name: "Advanced Security Analysis"
-
-            disable-default-queries: false
-
-            queries:
-              - name: security-and-quality
-                uses: security-and-quality
-              - name: security-experimental
-                uses: security-experimental
-
-            query-filters:
-              - exclude:
-                  kind: path-problem
-                  tags: ["maintainability"]
-
-            paths-ignore:
-              - "**/*.test.*"
-              - "**/*.spec.*"
-              - "**/test/**"
-              - "**/tests/**"
-              - "**/node_modules/**"
-              - "**/vendor/**"
-              - "**/__pycache__/**"
-              - "**/target/**"
-              - "**/bin/**"
-              - "**/obj/**"
-      - name: Perform CodeQL analysis without publication
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
-        with:
-          category: /language:${{ matrix.language }}
-          upload: never
-          output: codeql-results
-      - name: Validate and export sanitized exact comparison
-        env:
-          EXPECTED_SHA: ${{ matrix.source }}
-          LANGUAGE: ${{ matrix.language }}
+          test "$(git rev-parse HEAD)" = "7cbf71c9616e26c7d5a751a98c6e8eca4ba18e5d"
+          mkdir -p "$RUNNER_TEMP/dependency-recovery"
+          npm audit --package-lock-only --json --include=dev > "$RUNNER_TEMP/dependency-recovery/baseline-audit.json" || test "$?" = 1
+          npm update probe-image-size --package-lock-only --ignore-scripts --no-audit --no-fund
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const lock = require('./package-lock.json');
+          assert.equal(lock.packages['node_modules/probe-image-size'].version, '7.5.0');
+          for (const [key,pkg] of Object.entries(lock.packages)) {
+            if (pkg.resolved) assert.match(pkg.resolved,/^https:\/\/registry\.npmjs\.org\//,key);
+          }
+          NODE
+          git diff --exit-code -- package.json
+          cp package-lock.json "$RUNNER_TEMP/dependency-recovery/package-lock.json"
+          git diff --stat
+          node -v
+          npm -v
+      - name: Clean install and audit actual candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          python3 scripts/validate-security-scan.py codeql --sarif-dir codeql-results
-          git diff --quiet HEAD --
-          mkdir -p "$RUNNER_TEMP/incident-codeql-evidence"
-          python3 - <<'PY'
-          import collections, glob, hashlib, json, os, pathlib, subprocess, urllib.parse, zipfile
-          root = pathlib.Path.cwd()
-          stem = os.environ["LANGUAGE"]
-          expected = os.environ["EXPECTED_SHA"]
-          actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          assert actual == expected
-          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
-          tracked = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
-          def normalized(path):
-              path = urllib.parse.unquote(path or "").replace("\\", "/")
-              prefix = str(root).replace("\\", "/").lstrip("/") + "/"
-              if path.startswith("file://"):
-                  path = path[7:]
-              path = path.lstrip("/")
-              if path.startswith(prefix):
-                  path = path[len(prefix):]
-              return path
-          def loc(x):
-              place = x.get("physicalLocation", x)
-              return {"path": normalized(place.get("artifactLocation", {}).get("uri")),
-                      "region": {k: v for k, v in place.get("region", {}).items() if k in ("startLine","startColumn","endLine","endColumn")}}
-          def digest_text(s):
-              s = str(s or "").replace(str(root), "<repository>").replace(os.environ["RUNNER_TEMP"], "<runner-temp>")
-              return hashlib.sha256(s.encode()).hexdigest()
-          files = sorted(glob.glob("codeql-results/**/*.sarif", recursive=True))
-          assert files, "Missing CodeQL SARIF"
-          results, tools, notifications, metrics, rules = [], [], [], [], []
-          for filename in files:
-              sarif = json.load(open(filename))
-              assert sarif.get("runs"), "Missing SARIF runs"
-              for run in sarif["runs"]:
-                  driver = run.get("tool", {}).get("driver", {})
-                  tools.append({k: driver.get(k) for k in ("name","version","semanticVersion")})
-                  for comp in [driver] + run.get("tool", {}).get("extensions", []):
-                      rules.append({"name": comp.get("name"), "version": comp.get("version"), "semanticVersion": comp.get("semanticVersion"),
-                                    "ruleIds": sorted(x["id"] for x in comp.get("rules", []) if "id" in x)})
-                  for r in run.get("results", []):
-                      results.append({"rule": r.get("ruleId"), "kind": r.get("kind"), "level": r.get("level"),
-                                      "locations": [loc(v) for v in r.get("locations", [])],
-                                      "fingerprints": r.get("fingerprints", {}),
-                                      "partialFingerprints": r.get("partialFingerprints", {}),
-                                      "messageDigest": digest_text(r.get("message", {}).get("text"))})
-                  for invocation in run.get("invocations", []):
-                      assert invocation.get("executionSuccessful", True), "CodeQL invocation unsuccessful"
-                      for n in invocation.get("toolExecutionNotifications", []) + invocation.get("toolConfigurationNotifications", []):
-                          notifications.append({"rule": n.get("descriptor", {}).get("id"), "level": n.get("level"),
-                                                "locations": [loc(v) for v in n.get("locations", [])],
-                                                "messageDigest": digest_text(n.get("message", {}).get("text"))})
-                  for m in run.get("properties", {}).get("metricResults", []):
-                      metrics.append({"rule": m.get("ruleId"), "value": m.get("value"), "locations": [loc(v) for v in m.get("locations", [])]})
-          database = pathlib.Path(os.environ["RUNNER_TEMP"]) / "codeql_databases" / stem
-          source_archive = database / "src.zip"
-          assert source_archive.is_file(), "CodeQL source archive missing"
-          with zipfile.ZipFile(source_archive) as archive:
-              paths = {normalized(p) for p in archive.namelist() if not p.endswith("/")}
-          tracked_archive = sorted(paths & tracked)
-          assert tracked_archive, "No tracked paths mapped from CodeQL source archive"
-          # Source archive inventory only; never upload source, SARIF, messages, or snippets.
-          report = {"commit": actual, "tree": tree, "language": stem, "tools": tools,
-                    "rules": rules, "results": results, "notifications": notifications,
-                    "metrics": metrics, "trackedArchivePaths": tracked_archive, "archivePathCount": len(paths)}
-          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "incident-codeql-evidence" / "manifest.json"
-          out.write_text(json.dumps(report, sort_keys=True, indent=2))
-          print("Manifest summary:", actual, tree, stem, len(results), len(tracked_archive), len(notifications))
-          PY
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          git diff --quiet HEAD --
-      - uses: actions/upload-artifact@v7
+          npm ci --no-audit --no-fund
+          npm audit --json --omit=dev > "$RUNNER_TEMP/dependency-recovery/runtime-audit.json" || test "$?" = 1
+          npm audit --json --include=dev > "$RUNNER_TEMP/dependency-recovery/full-audit.json" || test "$?" = 1
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const dir = process.env.RUNNER_TEMP + '/dependency-recovery/';
+          for (const f of ['baseline-audit.json','runtime-audit.json','full-audit.json']) {
+            const report = JSON.parse(fs.readFileSync(dir+f,'utf8'));
+            if (!report.metadata?.vulnerabilities) throw new Error('Incomplete audit');
+            console.log(f,report.metadata.vulnerabilities);
+          }
+          NODE
+      - name: Test and build
+        run: |
+          set -euo pipefail
+          npm test
+          npm run build
+          cmp package-lock.json "$RUNNER_TEMP/dependency-recovery/package-lock.json"
+      - name: Export only lock and audit evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: incident-codeql-${{ matrix.variant }}-${{ matrix.language }}
-          path: ${{ runner.temp }}/incident-codeql-evidence/manifest.json
-          retention-days: 3
+          name: snowflake-dependency-recovery
+          path: ${{ runner.temp }}/dependency-recovery/
           if-no-files-found: error
