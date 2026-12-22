@@ -11,6 +11,8 @@ principle_rationale: "Records threats and opportunities with assessed exposure, 
 
 # Risk Register Template
 
+[Jump to the risk worksheet](#risk-register)
+
 ## When to Use
 
 - When uncertain threats or opportunities need assessment and an accountable response.
@@ -65,9 +67,12 @@ Track uncertain events that could harm or benefit an objective. Keep the baselin
 - **Project Name**: [Project Name]
 - **Date**: [Date]
 - **Risk Manager**: [Name]
+- **Scale and initial assessment date**: [Local 1–9 or approved scale, version and date]
 - **Objective and horizon**: [Outcome and end date]
 
 ## Risk Register
+
+The worksheet uses local ranks of 1–3. If the approved plan differs, keep the original and create a separate assessment using the same ID and dated evidence. Re-rate each dimension against that plan. Never transfer raw scores across scales. Use the [status report](../../04-monitoring-control/progress-tracking/status-report-template.md) to show each trend on its own scale.
 
 | ID | Type | Risk Description | Category | Probability | Impact | Risk Score | Response Strategy | Owner | Action and deadline | Status |
 |----|------|------------------|----------|-------------|--------|------------|-------------------|-------|---------------------|--------|
@@ -85,7 +90,8 @@ Use the same ID as above. Reassess the remaining threat or potential gain only a
 
 Risk manager Morgan opened the register on 2026-12-10 to protect the launch and reduce staff setup time through 2027-01-08. For this pilot, a schedule effect under 30 minutes is minor, from 30 through 60 minutes is moderate and over 60 minutes is major. Comparable trials inform estimates but small samples limit confidence.
 
-- R001. Two of five import rehearsals failed (40%, M). Manual recovery took two hours (H).
+- R001. Two of five import rehearsals failed (40%, M). Manual recovery took two hours (H). Local M × H = 6/9.
+  - For comparison only, assume a 16-hour schedule. Under the linked plan, 40% is Low and 2/16 = 12.5% is High. Low × High = 8/25, Medium. The risk owner prepares a basic response plan within two weeks. If the schedule denominator is missing or zero, mark percentage impact and the plan score unknown and request the baseline.
 - R002. One of five pilot teams could reuse the booking layout (20%, L). Reuse saved 45 minutes of setup (M).
 
 | ID | Type | Risk Description | Category | Probability | Impact | Risk Score | Response Strategy | Owner | Action and deadline | Status |

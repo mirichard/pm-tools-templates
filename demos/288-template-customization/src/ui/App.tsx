@@ -9,13 +9,23 @@ import { DiffView } from './DiffView';
 import { schemas, toMarkdown } from '../utils/templates';
 import { validateData } from '../utils/validation';
 
+const emptyDraft = Object.freeze({});
+
+function prepareDraft(template: keyof typeof schemas, data: Record<string, unknown>) {
+  const validation = validateData(schemas[template], data);
+  const md = toMarkdown(template, data);
+  const markdown = validation.valid ? md : `> DRAFT — required information is missing or invalid. Review before use.\n\n${md}`;
+  return { validation, markdown };
+}
+
 export default function App() {
   const [handoff] = useState(() => parseHandoff(window.location.search));
   const [template, setTemplate] = useState<keyof typeof schemas>('charter');
   const [drafts, setDrafts] = useState<Partial<Record<keyof typeof schemas, Record<string, unknown>>>>({});
   const [dirty, setDirty] = useState<Partial<Record<keyof typeof schemas, boolean>>>({});
-  const data = drafts[template] || {};
-  const validation = validateData(schemas[template], data);
+  const data = drafts[template] || emptyDraft;
+  const current = useMemo(() => prepareDraft(template, data), [template, data]);
+  const { validation, markdown: exportedMarkdown } = current;
   const setData = (next: Record<string, unknown>, unsaved: boolean) => {
     setDrafts(previous => ({ ...previous, [template]: next }));
     setDirty(previous => ({ ...previous, [template]: unsaved }));
@@ -29,22 +39,9 @@ export default function App() {
   }, [dirty]);
   const [showDiff, setShowDiff] = useState<{a?: Version, b?: Version}>({});
 
-  const completion = useMemo(() => {
-    const required = ([...(schemas[template].required || [])] as unknown as string[]);
-    const filled = required.filter(k => {
-      const v = (data as any)[k];
-      return v !== undefined && v !== null && String(v).trim().length > 0;
-    }).length;
-    return required.length === 0 ? 100 : Math.round((filled / required.length) * 100);
-  }, [data, template]);
-
-  const md = useMemo(() => toMarkdown(template, data), [template, data]);
-  const exportedMarkdown = validation.valid ? md : `> DRAFT — required information is missing or invalid. Review before use.\n\n${md}`;
-
-  const charter = drafts.charter || {};
-  const charterValidation = validateData(schemas.charter, charter);
-  const charterMarkdown = charterValidation.valid ? toMarkdown('charter', charter)
-    : `> DRAFT — required information is missing or invalid. Review before use.\n\n${toMarkdown('charter', charter)}`;
+  const charter = drafts.charter || emptyDraft;
+  const { validation: charterValidation, markdown: charterMarkdown } =
+    template === 'charter' ? current : prepareDraft('charter', charter);
   const charterFieldTitles = Object.fromEntries(Object.entries(schemas.charter.properties).map(([key, def]) => [key, def.title]));
 
   return (
@@ -52,6 +49,7 @@ export default function App() {
       {handoff.status === 'valid' && (
         <GuidedJourney
           activeTemplate={template}
+          revision={charter}
           onReturnToCharter={() => { setTemplate('charter'); setShowDiff({}); }}
           validation={charterValidation}
           markdown={charterMarkdown}
@@ -62,7 +60,8 @@ export default function App() {
       )}
       {handoff.status === 'invalid' && <HandoffNotice reason={handoff.reason} />}
       <section className="panel" aria-labelledby="editor-h">
-        <h2 id="editor-h">Template Editor <span className="badge">Completion: {completion}%</span></h2>
+        <h2 id="editor-h">Template Editor <span className="badge">Completion: {validation.completion}%</span></h2>
+        <p aria-live="polite">{validation.valid ? 'Required fields complete.' : 'DRAFT — correct the fields below. Any download will include a warning.'} Saving or downloading does not record approval.</p>
         <p>Choose a template, enter your project information, then review and download the generated Markdown document.</p>
         <p>Switching templates retains drafts during this visit. Save a named version before reloading or leaving. Versions are stored only in this browser and may be cleared; download a backup.</p>
         <TemplatePicker value={template} onChange={(t)=>{ setTemplate(t); setShowDiff({}); }} />
@@ -78,7 +77,7 @@ export default function App() {
           }}
           onDiffRequest={(a,b)=> setShowDiff({ a, b })}
         />
-        <SchemaForm schema={schemas[template]} value={data} onChange={(next)=> setData(next, true)} />
+        <SchemaForm key={'form-' + template} validation={validation} schema={schemas[template]} value={data} onChange={(next)=> setData(next, true)} />
         {!validation.valid && (
           <div aria-live="polite" className="error" style={{ marginTop: 8 }}>
             {validation.errors.map((e, i) => <div key={i}>• {e}</div>)}
@@ -95,10 +94,10 @@ export default function App() {
             <h3>Saved version comparison: {showDiff.a.name} vs {showDiff.b.name}</h3>
             <p>Download uses the current draft, not this comparison.</p>
             <button onClick={() => setShowDiff({})}>Return to current preview</button>
-            <DiffView a={toMarkdown(template, showDiff.a.data)} b={toMarkdown(template, showDiff.b.data)} />
+            <DiffView a={prepareDraft(template, showDiff.a.data).markdown} b={prepareDraft(template, showDiff.b.data).markdown} />
           </div>
         ) : (
-          <MarkdownPreview markdown={md} />
+          <MarkdownPreview markdown={exportedMarkdown} />
         )}
       </section>
     </main>

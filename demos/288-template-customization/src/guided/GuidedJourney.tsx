@@ -4,6 +4,7 @@ import type { ValidationResult } from '../utils/validation';
 
 type Props = {
   activeTemplate: string;
+  revision: Record<string, unknown>;
   onReturnToCharter: () => void;
   validation: ValidationResult;
   markdown: string;
@@ -14,14 +15,14 @@ type Props = {
 
 const indexOf = (step: StepKey) => STEPS.findIndex(s => s.key === step);
 
-export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, markdown, requiredFields, fieldTitles, onDownload }: Props) {
+export function GuidedJourney({ revision, activeTemplate, onReturnToCharter, validation, markdown, requiredFields, fieldTitles, onDownload }: Props) {
   const [initial] = useState(() => readProgress(sessionStore()));
   const [step, setStep] = useState<StepKey>('select');
   const [resumeFrom, setResumeFrom] = useState<StepKey | null>(initial.ok && initial.step && initial.step !== 'select' ? initial.step : null);
   const [storageOk, setStorageOk] = useState(initial.ok);
   const [announcement, setAnnouncement] = useState('');
-  const [draftError, setDraftError] = useState('');
-  const [downloadedDraft, setDownloadedDraft] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
+  const [downloadedDraft, setDownloadedDraft] = useState<Record<string, unknown> | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [copyError, setCopyError] = useState('');
@@ -46,18 +47,28 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
     setDownloadError('');
     setStep(next);
     setResumeFrom(null);
-    setDraftError('');
+    setAttempted(false);
     persist(next);
     const position = indexOf(next) + 1;
     setAnnouncement(message || `Step ${position} of ${STEPS.length}: ${STEPS[position - 1].label}`);
   };
 
   const missing = requiredFields.filter(key => validation.byField[`/${key}`]?.length);
+  const names = missing.map(key => fieldTitles[key] || key).join(', ');
+  const draftError = attempted && !validation.valid ? `Complete the required fields before reviewing: ${names}.` : '';
+  useEffect(() => {
+    if (downloadedDraft !== null && downloadedDraft !== revision) {
+      setDownloadedDraft(null);
+      setConfirmed(false);
+      setAnnouncement('The charter has changed. Download the current draft again.');
+    }
+    setCopyError('');
+    setDownloadError('');
+  }, [revision, downloadedDraft]);
   const advanceFromDraft = () => {
     if (validation.valid) { go('review'); return; }
-    const names = missing.map(key => fieldTitles[key] || key).join(', ');
-    setDraftError(`Complete the required fields before reviewing: ${names}.`);
-    setAnnouncement(`Required information missing: ${names}.`);
+    setAttempted(true);
+    setAnnouncement('');
     if (missing[0]) document.getElementById(`field-${missing[0]}`)?.focus();
   };
 
@@ -75,7 +86,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
   };
   const reset = () => {
     moved.current = true;
-    setFinished(false); setDownloadedDraft(null); setConfirmed(false); setResumeFrom(null); setDraftError(''); setStep('select');
+    setFinished(false); setDownloadedDraft(null); setConfirmed(false); setResumeFrom(null); setAttempted(false); setStep('select');
     setCopyError(''); setDownloadError('');
     persist(null);
     setAnnouncement('Tutorial progress cleared. Your fields and saved versions were not changed.');
@@ -86,7 +97,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
     setDownloadError('');
     try {
       onDownload();
-      setDownloadedDraft(markdown);
+      setDownloadedDraft(revision);
       setAnnouncement('Markdown download started. Open the file to continue.');
     } catch {
       setDownloadedDraft(null);
@@ -103,7 +114,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
       setCopyError('Copy was blocked by the browser. Select the text in “Show Markdown to copy manually” instead.');
     }
   };
-  const hasCurrentDownload = validation.valid && downloadedDraft === markdown;
+  const hasCurrentDownload = validation.valid && downloadedDraft === revision;
   const completedCurrentDraft = finished && hasCurrentDownload;
   const revisedAfterCompletion = finished && !hasCurrentDownload;
   const visibleStep = revisedAfterCompletion ? 'draft' : step;
@@ -161,7 +172,7 @@ export function GuidedJourney({ activeTemplate, onReturnToCharter, validation, m
         <div>
           {visibleStep === 'select' && <>
             <h3 ref={heading} tabIndex={-1}>Step 1 of 4: Project Charter selected</h3>
-            <p>In a few minutes you will create a useful first draft of a project charter. It is a starting point for discussion, not project approval.</p>
+            <p>Create a short, editable Markdown draft for a first discussion. For delegated spending or governance boards, use the comprehensive governance charter instead. Sponsor approval is separate. It is a starting point for discussion, not project approval.</p>
             <p>You will need a project name, its purpose and its scope. Your answers stay in this browser and are not sent anywhere.</p>
             <button type="button" onClick={() => go('draft')}>Start drafting</button>
           </>}

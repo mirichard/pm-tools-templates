@@ -1,39 +1,38 @@
 # Advanced Excel Automation Templates
 
-## Overview
-These advanced Excel templates leverage VBA macros, Power Query, and dynamic dashboard technologies to provide enterprise-grade project management automation. Perfect for organizations heavily invested in the Microsoft ecosystem or requiring sophisticated data analysis capabilities.
+Build these examples manually in a disposable workbook. Review recorded macros before use. No workbook download is required.
 
 ## What's Included
 
 ### 📊 Dynamic Dashboard Templates
 - [Executive Dashboard Workbook](executive-dashboard-workbook.md) - Real-time executive reporting
-- [Project Portfolio Dashboard](project-portfolio-dashboard.md) - Multi-project overview and analytics
-- [Resource Utilization Dashboard](resource-utilization-dashboard.md) - Team capacity and allocation tracking
-- [Financial Performance Dashboard](financial-performance-dashboard.md) - Budget and cost analysis
+- [Project Portfolio Dashboard](manual-setup.md#project-portfolio-dashboard) - Multi-project overview and analytics
+- [Resource Utilization Dashboard](manual-setup.md#resource-utilization-dashboard) - Team capacity and allocation tracking
+- [Financial Performance Dashboard](manual-setup.md#financial-performance-dashboard) - Budget and cost analysis
 
 ### 🤖 VBA Macro Automations
-- [Project Status Automation](project-status-automation.md) - Automated status updates and reporting
-- [Task Management Macros](task-management-macros.md) - Advanced task tracking and notifications
-- [Time Tracking Automation](time-tracking-automation.md) - Automated timesheet processing
-- [Budget Monitoring Macros](budget-monitoring-macros.md) - Real-time budget tracking and alerts
+- [Project Status Automation](manual-setup.md#project-status-automation) - Automated status updates and reporting
+- [Task Management Macros](manual-setup.md#task-management-macros) - Sort a task table by due date and owner
+- [Time Tracking Automation](manual-setup.md#time-tracking-automation) - Automated timesheet processing
+- [Budget Monitoring Macros](manual-setup.md#budget-monitoring-macros) - Real-time budget tracking and alerts
 
 ### 🔄 Power Query Integrations
-- [Multi-Source Data Integration](multi-source-data-integration.md) - Connect to various data sources
-- [API Data Connectors](api-data-connectors.md) - Real-time data feeds from PM tools
-- [Database Integration Templates](database-integration-templates.md) - SQL Server, Oracle, MySQL connections
-- [Web Data Extraction](web-data-extraction.md) - Automated web scraping and data collection
+- [Multi-Source Data Integration](manual-setup.md#multi-source-data-integration) - Connect to various data sources
+- [API Data Connectors](manual-setup.md#api-data-connectors) - Real-time data feeds from PM tools
+- [Database Integration Templates](manual-setup.md#database-integration-templates) - SQL Server, Oracle, MySQL connections
+- [Web Data Extraction](manual-setup.md#web-data-extraction) - Automated web scraping and data collection
 
 ### 📈 Advanced Reporting Solutions
-- [Automated Report Generation](automated-report-generation.md) - Schedule and distribute reports
-- [KPI Tracking Workbooks](kpi-tracking-workbooks.md) - Key performance indicator monitoring
-- [Variance Analysis Tools](variance-analysis-tools.md) - Budget vs actual analysis
-- [Trend Analysis Templates](trend-analysis-templates.md) - Historical data analysis and forecasting
+- [Automated Report Generation](manual-setup.md#automated-report-generation) - Schedule and distribute reports
+- [KPI Tracking Workbooks](manual-setup.md#kpi-tracking-workbooks) - Key performance indicator monitoring
+- [Variance Analysis Tools](manual-setup.md#variance-analysis-tools) - Forecast versus baseline dates
+- [Trend Analysis Templates](manual-setup.md#trend-analysis-templates) - Historical data analysis and forecasting
 
 ### 🔗 Integration Solutions
-- [SharePoint Integration](sharepoint-integration.md) - Seamless SharePoint connectivity
-- [Teams Integration Macros](teams-integration-macros.md) - Microsoft Teams notification automation
-- [Power BI Integration](power-bi-integration.md) - Advanced analytics and visualization
-- [Outlook Integration](outlook-integration.md) - Email automation and calendar sync
+- [SharePoint Integration](manual-setup.md#sharepoint-integration) - Seamless SharePoint connectivity
+- [Teams Integration Macros](manual-setup.md#teams-integration-macros) - Microsoft Teams notification automation
+- [Power BI Integration](manual-setup.md#power-bi-integration) - Advanced analytics and visualization
+- [Outlook Integration](manual-setup.md#outlook-integration) - Review an unsent email draft
 
 ## Prerequisites
 
@@ -54,8 +53,8 @@ Recommended:
 ### Security Configuration
 ```yaml
 Excel Security Settings:
-  - Enable VBA macros for trusted workbooks
-  - Configure trusted locations for template storage
+  - Keep unreviewed macros disabled
+  - Follow managed storage policy
   - Set up digital certificates for macro signing
   - Enable external data connections
 
@@ -92,8 +91,8 @@ Advanced Level:
 ```powershell
 # Enable necessary Excel features
 1. Open Excel → File → Options → Trust Center → Trust Center Settings
-2. Enable macros for trusted workbooks
-3. Add template directory to trusted locations
+2. Review macro source and permissions before execution
+3. Keep normal file protections in place
 4. Enable external data connections
 
 # Install required add-ins
@@ -106,9 +105,9 @@ Advanced Level:
 ### 2. Template Installation
 ```yaml
 Installation Process:
-  1. Download template workbooks
-  2. Copy to trusted location
-  3. Enable macros when prompted
+  1. Create a disposable workbook
+  2. Enter fictional records
+  3. Keep unreviewed macros disabled
   4. Configure data connections
   5. Customize for your environment
   6. Test all functionality
@@ -348,7 +347,7 @@ Week 1-2: Assessment
 
 Week 3-4: Environment Setup
   - Configure Excel security settings
-  - Set up trusted locations
+  - Check managed storage requirements
   - Install required add-ins
   - Test connectivity
   - Create backup procedures

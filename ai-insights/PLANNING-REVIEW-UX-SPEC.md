@@ -259,7 +259,7 @@ issue completion state, model gate, branch protection or release approval.
 
 - [Current UAT form](src/dashboard/uat/index.html)
 - [Current submission and rendering](src/dashboard/uat/dashboard.js)
-- [Shared input schema](src/utils/validation.js)
+- [Input validation test cases](tests/unit/project-validation.test.js) — the referenced schema implementation is absent from this snapshot.
 - [Evidence-based evaluator](src/services/planningAssessment.js)
 - [Approved rule contract](RISK-RULES-PROPOSAL.md)
 - [Existing SIT/UAT plan](SPRINT1-VALIDATION-PLAN.md)

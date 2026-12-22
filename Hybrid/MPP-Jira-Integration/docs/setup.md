@@ -91,13 +91,13 @@ python -m venv mpp-jira-env
 source mpp-jira-env/bin/activate  # On Windows: mpp-jira-env\Scripts\activate
 
 # Install required packages
-pip install lxml xmltodict pandas openpyxl
+python -m pip install defusedxml
 ```
 
 ### 2.2 Configure Export Script
 
 1. **Download Export Script**
-   - Copy `mpp_to_jira_export.py` to your local system
+   - Save the [local export script](../export-scripts/mpp_to_jira_export.py) in a private working folder.
    - Make executable: `chmod +x mpp_to_jira_export.py`
 
 2. **Test Export Process**
@@ -110,6 +110,12 @@ pip install lxml xmltodict pandas openpyxl
    ```
 
 3. **Validate Output**
+
+   Start with two fictional tasks. Set Text3 to Story, Number1 to 3 and Flag1 to Yes for “Review pilot”. Leave Flag1 off for “Internal”. Check that the new CSV contains only Review pilot with Issue Type Story and Story Points 3. Preserve previous exports by choosing a new filename each time.
+
+   The local converter reads the Project XML namespace and supports direct field elements or ExtendedAttribute values matched by FieldID to the field names or aliases above. If a field is missing, check the XML definitions and values against the table before using the result. The converter does not connect to Jira or synchronize changes. Keep source and output files private. Review spreadsheet formula prefixes before exporting to CSV. For literal data, select `--format json` and a new JSON output path.
+
+
    - Check CSV format matches Jira import requirements
    - Verify field mappings are correct
    - Test with small dataset first

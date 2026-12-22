@@ -64,24 +64,66 @@ This framework provides a comprehensive approach to User Acceptance Testing (UAT
 
 ### Traditional Templates
 - [UAT Plan Template](Traditional/Templates/uat_plan_template.md)
-- [UAT Test Case Template](Traditional/Templates/uat_test_case_template.md)
-- [UAT Execution Report](Traditional/Templates/uat_execution_report_template.md)
-- [UAT Sign-off Template](Traditional/Templates/uat_signoff_template.md)
-- [UAT Defect Log](Traditional/Tools/uat_defect_log_template.md)
+- [UAT Test Case Template](domains/delivery/templates/traditional/Traditional/Templates/uat_plan_template.md#test-case-template)
+- [UAT Execution Report](#uat-execution-report)
+- [UAT Sign-off Template](#uat-sign-off)
+- [UAT Defect Log](#uat-defect-log)
 
 ### Agile Templates
-- [User Story Acceptance Criteria](Agile/Templates/user_story_acceptance_criteria_template.md)
-- [Sprint Demo Checklist](Agile/Tools/sprint_demo_checklist.md)
-- [Definition of Done for UAT](Agile/Tools/definition_of_done_uat.md)
+- [User Story Acceptance Criteria](domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md#acceptance-criteria)
+- [Sprint Demo Checklist](domains/team/templates/agile/sprint_review_template.md#32-demo-preparation-checklist)
+- [Definition of Done for UAT](user_acceptance_testing_framework.md#completion-and-acceptance)
 - [UAT Feedback Canvas](Agile/Tools/uat_feedback_canvas.md)
-- [Acceptance Test Automation](Agile/Tools/acceptance_test_automation_guide.md)
+- [Acceptance Test Automation](user_acceptance_testing_framework.md#acceptance-test-automation)
 
 ### Hybrid Templates
-- [Hybrid UAT Strategy](Hybrid/Templates/hybrid_uat_strategy_template.md)
+- [Hybrid UAT Strategy](domains/delivery/templates/hybrid/Hybrid/Templates/progressive_acceptance_plan_template.md#multi-level-acceptance-strategy)
 - [Progressive Acceptance Plan](Hybrid/Templates/progressive_acceptance_plan_template.md)
-- [Multi-level Acceptance Criteria](Hybrid/Tools/multi_level_acceptance_criteria.md)
-- [UAT Governance Framework](Hybrid/Templates/uat_governance_framework_template.md)
-- [Acceptance Gate Reviews](Hybrid/Tools/acceptance_gate_review_template.md)
+- [Multi-level Acceptance Criteria](domains/delivery/templates/hybrid/Hybrid/Templates/progressive_acceptance_plan_template.md#acceptance-criteria-framework)
+- [UAT Governance Framework](user_acceptance_testing_framework.md#uat-governance)
+- [Acceptance Gate Reviews](#acceptance-gate-review)
+
+## UAT execution report
+
+Record one row per build and environment. Count every planned case once using its latest result. Reconcile the totals before requesting a decision.
+
+| Build and environment | Window and lead | Planned | Passed | Failed | Blocked | Unrun | Evidence and open defects | Recommendation |
+|---|---|---|---|---|---|---|---|---|
+| [Version and environment] | [Dates and lead] | [Count] | [Count] | [Count] | [Count] | [Count] | [Record links] | [Hold or proceed and why] |
+
+## UAT defect log
+
+| Defect and test ID | Build and steps | Expected and observed | Severity and impact | Owner and due date | State, retest evidence and date |
+|---|---|---|---|---|---|
+| [IDs] | [Version and reproduction steps] | [Difference] | [Priority and affected process] | [Person and date] | [Open until verified] |
+
+## UAT sign-off
+
+| Build and scope | Criteria and result | Exceptions, risk owner and expiry | Authorized decision maker and delegation | Decision, signature reference and date |
+|---|---|---|---|---|
+| [Version and processes] | [Evidence links] | [Defects, conditions and follow-up] | [Role and authority record] | [Pending, approved, conditional or rejected] |
+
+Keep the decision pending until signed by the appropriate authority. Check any separate release gates before deployment.
+
+## Completion and acceptance
+
+Apply the product Definition of Done to each Increment. List relevant checks, test evidence and unresolved defects by story. Return incomplete items to the Product Backlog. Record separate business acceptance where required. Sprint Review feedback alone grants no approval.
+
+## Acceptance test automation
+
+Choose a repeatable rule with a known outcome. Create isolated fictional data and assert the result and resulting state. For a booking limit of two sessions, check one and two succeed, a third is rejected and the count remains two. Reset the fixture, rerun, and attach build, inputs, expected and actual results to the case. Route failures to the defect log. Retain human review of business fit.
+
+## UAT governance
+
+Assign a business owner for criteria, a test lead for execution evidence, and a delegated approver for the decision. Record scope, authority source and exception limits before testing. Escalate missing authority or out-of-limit exceptions to the sponsor and hold the gate until resolved.
+
+## Acceptance gate review
+
+| Gate, scope and date | Criteria and evidence | Exceptions and owners | Decision authority | Decision and next check |
+|---|---|---|---|---|
+| [Sprint, phase or program checkpoint] | [Required tests and evidence] | [Unresolved findings and actions] | [Role and mandate] | [Hold or proceed, record and date] |
+
+Example — a blocked payment test at a phase exit leaves the gate on hold. Assign the test lead to restore the fixture, rerun the case and return the result to the delegated approver.
 
 ## Implementation Guidelines
 
@@ -214,7 +256,7 @@ This framework provides a comprehensive approach to User Acceptance Testing (UAT
 
 ### Agile Quality Gates
 1. **Sprint Planning**: Acceptance criteria definition
-2. **Sprint Review**: User story acceptance
+2. **Sprint Review**: Inspect outcomes and adapt the backlog
 3. **Sprint Retrospective**: Testing process improvement
 4. **Release Planning**: Feature acceptance confirmation
 
@@ -297,7 +339,7 @@ This framework provides a comprehensive approach to User Acceptance Testing (UAT
 - **Product Backlog**: Acceptance criteria definition
 - **Sprint Planning**: UAT task identification
 - **Sprint Execution**: Continuous acceptance testing
-- **Sprint Review**: User story acceptance
+- **Sprint Review**: Inspect outcomes and adapt the backlog
 - **Sprint Retrospective**: UAT process improvement
 
 ### Hybrid Integration

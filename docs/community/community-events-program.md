@@ -58,7 +58,7 @@ The PM Tools & Templates Community Events Program fosters engagement, knowledge 
 ## 🚀 Event Planning Process
 
 ### Event Proposal
-1. **Submit Proposal:** Use [Event Proposal Template](../templates/event-proposal.md)
+1. **Submit Proposal:** Record the title, audience, learning goal, proposed date and time zone, host, format, accessibility needs and contact channel in a [community proposal](https://github.com/mirichard/pm-tools-templates/issues/new/choose).
 2. **Community Review:** 1 week review period
 3. **Approval Process:** Maintainer and community feedback
 4. **Event Scheduling:** Coordinate calendars and resources
@@ -232,6 +232,6 @@ The PM Tools & Templates Community Events Program fosters engagement, knowledge 
 
 ---
 
-**Ready to join our community events?** Check our [Events Calendar](../events/calendar.md) for upcoming sessions!
+**Ready to join our community events?** No live calendar is bundled. Check the [community guide](community-platform-guide.md) and confirm dates with the event host.
 
 **Want to speak or sponsor?** Contact us through [GitHub Discussions](https://github.com/mirichard/pm-tools-templates/discussions) or comment on issue #319.

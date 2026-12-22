@@ -1,3 +1,11 @@
+---
+title: "Schedule Risk Analysis"
+methodology: "traditional"
+complexity: "advanced"
+owner: "mirichard"
+updated: "2026-12-22"
+---
+
 # Schedule Risk Analysis
 
 ## Overview
@@ -293,7 +301,7 @@ Implementing these practices in Microsoft Project, combined with appropriate too
 ## Related Documents
 
 - [Schedule Management Metrics](./schedule_management_metrics.md)
-- [Project Risk Management Plan Template](../../Templates/risk_management_plan.md)
-- [Monte Carlo Simulation Guide](../../Tools/monte_carlo_guide.md)
-- [Microsoft Project Integration Guide](../../Tools/microsoft_project_integration.md)
+- [Project Risk Management Plan Template](../../../../../domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md)
+- [Monte Carlo Simulation Guide](#monte-carlo-simulation)
+- [Microsoft Project Integration Guide](../../../../../integration_guides/microsoft_project_integration/README.md)
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "catalog_commit": "same-commit-as-manifest",
+  "catalog_commit": "2b6293c1281a11a700ba78b8fc7e81161bad0294",
   "catalog_blob": "9ce3f3a98d3b201de2abd60fb93d26facc5661d2",
   "catalog_sha256": "0eb68030f5abff9ff7db20638c38efb55eed57e8dd76fc26c01f6883e0617718",
   "schema_sha256": "16c22874616d0e1c0edcf77567fd28d79898e6205329fa48eb408a3363d3c08b",
@@ -614,7 +614,7 @@
     },
     {
       "path": "domains/delivery/templates/agile/sprint_planning_template.md",
-      "sha256": "3ab28ee05dc671f0cc805c1e8a31b0f24601d37adcf7562bb3de57fe55ad3307",
+      "sha256": "50261a9cab3acbe90858d25f83808b6370bcd6c89efa3b72e7796c1411647e88",
       "annotation_lines": 3,
       "primary_principles": [
         "collaborative-leadership",
@@ -1253,7 +1253,7 @@
     },
     {
       "path": "domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md",
-      "sha256": "63d0088ca75947ac70aa1a279b81e0665343688fb09f3afca8b7ce193d9cacf9",
+      "sha256": "93bee996a481df2b0cf7457320cdca556fbbe61ff14dd7431638f3e22e30710e",
       "annotation_lines": 3,
       "primary_principles": [
         "risk-optimization",
@@ -1624,7 +1624,7 @@
     },
     {
       "path": "domains/team/templates/agile/sprint_review_template.md",
-      "sha256": "fc747170e3d817d930cc7b1b864f362be54faba455a593fb846bb1034b94903c",
+      "sha256": "1ced6f752c738bd9714c92513e35913c17e234230a95e9e1ee0ae1fb368d9638",
       "annotation_lines": 3,
       "primary_principles": [
         "stakeholder-engagement",
@@ -1716,7 +1716,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
-      "sha256": "795ca1ec6890339649cd4c1e724559ac2d3c8c351085aeb562efb9b1e627913b",
+      "sha256": "3ae11d8bbd5fbae7f998f5a949e38b73fda41cd9cbee5e2d1714d0c0c4e813a4",
       "annotation_lines": 3,
       "primary_principles": [
         "risk-optimization"
@@ -1742,7 +1742,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md",
-      "sha256": "37bf67cfed76cecc58ab57ace0a3ccaf98aa9c4e3f09f879ee6e1193d383632f",
+      "sha256": "e2c5c90d13aa1ca57f68f6a2a922a1831b05b1f2336a8981c612ab9e6e0ff8cf",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",

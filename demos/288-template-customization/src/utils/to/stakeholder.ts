@@ -1,3 +1,5 @@
+import { tableRow } from './table';
+
 export function toStakeholderMarkdown(data: any): string {
   const lines: string[] = [];
   lines.push('# Stakeholder Communication Plan');
@@ -9,10 +11,9 @@ export function toStakeholderMarkdown(data: any): string {
     lines.push('| Name | Role | Contact | Info Needs | Frequency | Channel |');
     lines.push('|---|---|---|---|---|---|');
     for (const s of list) {
-      lines.push(`| ${s.name || ''} | ${s.role || ''} | ${s.contact || ''} | ${safe(s.infoNeeds)} | ${s.frequency || ''} | ${s.channel || ''} |`);
+      lines.push(tableRow(s.name, s.role, s.contact, s.infoNeeds, s.frequency, s.channel));
     }
   }
   lines.push('');
   return lines.join('\n');
 }
-function safe(v: any){ return (v ?? '').toString().replace(/\n/g,' '); }

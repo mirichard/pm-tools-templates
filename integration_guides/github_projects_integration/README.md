@@ -172,7 +172,7 @@ Create custom fields in GitHub Projects to track project management metadata:
    assignees: ''
    ---
 
-<a id="sprint-number-planning"></a>
+   <a id="sprint-number-planning"></a>
    ## Sprint [NUMBER] Planning
 
    **Sprint Goal:**
@@ -221,11 +221,11 @@ Create custom fields in GitHub Projects to track project management metadata:
    ## Risk Category
    [Select appropriate category]
 
-<a id="probability-1-5"></a>
+   <a id="probability-1-5"></a>
    ## Probability (1-5)
    [Rating]
 
-<a id="impact-1-5"></a>
+   <a id="impact-1-5"></a>
    ## Impact (1-5)
    [Rating]
 

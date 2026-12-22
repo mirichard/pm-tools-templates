@@ -258,7 +258,7 @@ Measure elapsed time, corrections and adoption on comparable projects before cla
 ### **Within This Repository:**
 - [`/templates/`](../templates/) - Templates that integrate with tools
 - [`/integration-toolkits/`](../integration-toolkits/) - Pre-built integration solutions
-- [`/automation/`](../automation/) - Advanced automation frameworks
+- [Power Automate designs](../integration_guides/power_automate/README.md) - Manual workflow setup
 - [`/docs/api/`](../docs/api/) - API documentation for tool development
 
 ### **External Tool Resources:**

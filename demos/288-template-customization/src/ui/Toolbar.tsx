@@ -23,6 +23,15 @@ export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequ
     return () => window.removeEventListener('storage', refresh);
   }, [templateKey]);
 
+  React.useEffect(() => { setNotice(''); }, [data]);
+  const requestDownload = () => {
+    try {
+      download(`${templateKey}.md`, markdown);
+      setNotice('Download requested. Check your downloads and open the file to verify it.');
+    } catch {
+      setNotice('Download could not start. Keep this tab open, save a version and retry.');
+    }
+  };
   const retry = () => {
     try { setVersions(getVersions(templateKey)); setError(''); setNotice('Saved versions refreshed.'); }
     catch { setError('Saved versions remain unavailable. Download your draft before repairing browser storage.'); }
@@ -49,7 +58,7 @@ export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequ
   };
   return <>
     <div className="toolbar" aria-label="Actions">
-      <button onClick={() => download(`${templateKey}.md`, markdown)}>Download Markdown</button>
+      <button onClick={requestDownload}>Download Markdown</button>
       <div className="version-controls">
         <input aria-label="Version name" placeholder="Version name" value={verName} onChange={e => setVerName(e.target.value)} />
         <button onClick={save}>Save Version</button>

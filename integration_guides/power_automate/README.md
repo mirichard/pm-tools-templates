@@ -1,39 +1,38 @@
 # Power Automate Integration Templates
 
-## Overview
-Microsoft Power Automate enables powerful workflow automation for project management tasks. These templates provide ready-to-use flows that integrate with your existing PM tools and processes to automate routine tasks, improve communication, and ensure consistent project governance.
+These are manual flow designs. No import package is supplied. Use fictional data and Compose for test outputs. Before enabling a connector, restrict access to the required records and confirm the recipient and retry rules.
 
 ## What's Included
 
 ### 📊 Status Reporting Automation
 - [Weekly Status Report Flow](weekly-status-report-flow.md) - Automated status collection and distribution
-- [Milestone Alert System](milestone-alert-system.md) - Automatic milestone tracking and notifications
-- [Stakeholder Dashboard Updates](stakeholder-dashboard-updates.md) - Real-time dashboard synchronization
-- [Executive Summary Generator](executive-summary-generator.md) - Auto-generated executive briefings
+- [Milestone Alert System](manual-setup.md#milestone-alert-system) - Automatic milestone tracking and notifications
+- [Stakeholder Dashboard Updates](manual-setup.md#stakeholder-dashboard-updates) - Real-time dashboard synchronization
+- [Executive Summary Generator](manual-setup.md#executive-summary-generator) - Auto-generated executive briefings
 
 ### 🔔 Notification & Communication Flows
-- [Stakeholder Notification System](stakeholder-notification-system.md) - Smart stakeholder communications
+- [Stakeholder Notification System](manual-setup.md#stakeholder-notification-system) - Smart stakeholder communications
 - [Risk Escalation Automation](risk-escalation-automation.md) - Automated risk monitoring and alerts
-- [Task Assignment Notifications](task-assignment-notifications.md) - Intelligent task routing
-- [Meeting Reminder Automation](meeting-reminder-automation.md) - Automated meeting coordination
+- [Task Assignment Notifications](manual-setup.md#task-assignment-notifications) - Intelligent task routing
+- [Meeting Reminder Automation](manual-setup.md#meeting-reminder-automation) - Automated meeting coordination
 
 ### 📋 Document & Approval Workflows
-- [Document Approval Flow](document-approval-flow.md) - Streamlined approval processes
-- [Change Request Automation](change-request-automation.md) - Automated change management
-- [Quality Gate Approvals](quality-gate-approvals.md) - Milestone approval workflows
-- [Deliverable Review Process](deliverable-review-process.md) - Automated review coordination
+- [Document Approval Flow](manual-setup.md#document-approval-flow) - Streamlined approval processes
+- [Change Request Automation](manual-setup.md#change-request-automation) - Automated change management
+- [Quality Gate Approvals](manual-setup.md#quality-gate-approvals) - Milestone approval workflows
+- [Deliverable Review Process](manual-setup.md#deliverable-review-process) - Automated review coordination
 
 ### 🗓️ Meeting & Schedule Management
-- [Meeting Scheduling Automation](meeting-scheduling-automation.md) - Smart meeting coordination
-- [Resource Booking Flow](resource-booking-flow.md) - Automated resource management
-- [Calendar Integration Sync](calendar-integration-sync.md) - Multi-platform calendar sync
-- [Availability Checker](availability-checker.md) - Team availability coordination
+- [Meeting Scheduling Automation](manual-setup.md#meeting-scheduling-automation) - Smart meeting coordination
+- [Resource Booking Flow](manual-setup.md#resource-booking-flow) - Automated resource management
+- [Calendar Integration Sync](manual-setup.md#calendar-integration-sync) - Multi-platform calendar sync
+- [Availability Checker](manual-setup.md#availability-checker) - Team availability coordination
 
 ### 📈 Data Collection & Reporting
-- [Time Tracking Automation](time-tracking-automation.md) - Automated time collection
-- [Budget Monitoring Flow](budget-monitoring-flow.md) - Real-time budget tracking
-- [Performance Metrics Collection](performance-metrics-collection.md) - Automated KPI gathering
-- [Risk Register Updates](risk-register-updates.md) - Dynamic risk tracking
+- [Time Tracking Automation](manual-setup.md#time-tracking-automation) - Automated time collection
+- [Budget Monitoring Flow](manual-setup.md#budget-monitoring-flow) - Real-time budget tracking
+- [Performance Metrics Collection](manual-setup.md#performance-metrics-collection) - Automated KPI gathering
+- [Risk Register Updates](manual-setup.md#risk-register-updates) - Dynamic risk tracking
 
 ## Prerequisites
 
@@ -60,13 +59,9 @@ Microsoft Power Automate enables powerful workflow automation for project manage
 4. Check SharePoint permissions
 ```
 
-### 2. Import Template Flows
-1. **Download Flow Package**: Get .zip file from template directory
-2. **Import to Power Automate**: Upload package in Flow management
-3. **Configure Connections**: Set up required app connections
-4. **Customize Settings**: Adjust flow parameters for your environment
-5. **Test Flow**: Run initial test with sample data
-6. **Deploy**: Enable flow for production use
+### 2. Build a test flow
+
+Choose a design above. Add the trigger, conditions and Compose actions in a disabled copy. Check expected and excluded cases in run history before approval.
 
 ### 3. Basic Configuration
 ```yaml

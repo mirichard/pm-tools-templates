@@ -1,5 +1,7 @@
 # Simple Project Charter
 
+Use this short editable draft for the first discussion. Sponsor approval is separate. For a small, bounded predictive project, use the [lean traditional charter](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md). For delegated spending and governance boards, choose the [comprehensive charter](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md).
+
 **Project Name:** [Your Project Name]  
 **Date:** [Today's Date]  
 **Project Manager:** [Your Name]  
@@ -37,15 +39,19 @@
 
 ## Budget Overview
 - **Total Budget:** $[Amount]
-- **Major Expenses:**
-  - **[Category]**: $[Amount]
-  - **[Category]**: $[Amount]
-  - **[Category]**: $[Amount]
+- **Major Expenses** from the [budget](budget-simple.md)
+  - **[Category]**: $[Amount] — Personnel
+  - **[Category]**: $[Amount] — Equipment and materials
+  - **[Category]**: $[Amount] — External services
+  - **Contingency**: $[Amount]
 
 ## Top 3 Risks
-1. **[Risk 1]** - *How we'll handle it: [Mitigation]*
-2. **[Risk 2]** - *How we'll handle it: [Mitigation]*
-3. **[Risk 3]** - *How we'll handle it: [Mitigation]*
+
+Copy the [register](risk-register-simple.md) reference into each risk. Example as of 2026-12-11 — R-02 Vendor fails to deliver on time, 6/9, Procurement, Active. Mitigate by confirming a backup vendor by 2026-12-18 and reserving schedule buffer.
+
+1. **[ID, risk 1, score/scale, owner, status and date]** - *How we'll handle it: [Response, action and due date]*
+2. **[ID, risk 2, score/scale, owner, status and date]** - *How we'll handle it: [Response, action and due date]*
+3. **[ID, risk 3, score/scale, owner, status and date]** - *How we'll handle it: [Response, action and due date]*
 
 ## Project Team
 - **Project Manager:** [Your Name]

@@ -169,16 +169,16 @@ This guide provides step-by-step instructions and best practices for implementin
 ## Related Resources
 
 ### Documentation
-- [{{related_doc_1}}]({{doc_link_1}})
-- [{{related_doc_2}}]({{doc_link_2}})
+- {{related_doc_1}} — enter destination {{doc_link_1}}
+- {{related_doc_2}} — enter destination {{doc_link_2}}
 
 ### Training Materials
-- [{{training_1}}]({{training_link_1}})
-- [{{training_2}}]({{training_link_2}})
+- {{training_1}} — enter destination {{training_link_1}}
+- {{training_2}} — enter destination {{training_link_2}}
 
 ### Templates
-- [{{related_template_1}}](../{{template_path_1}})
-- [{{related_template_2}}](../{{template_path_2}})
+- {{related_template_1}} — enter destination ../{{template_path_1}}
+- {{related_template_2}} — enter destination ../{{template_path_2}}
 
 ---
 

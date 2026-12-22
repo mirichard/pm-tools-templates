@@ -3,7 +3,7 @@ title: "Sprint Review Template"
 methodology: "agile"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2026-09-19"
+updated: "2026-12-22"
 primary_principles: ["stakeholder-engagement", "adaptability"]
 secondary_principles: ["value-focus"]
 principle_rationale: "Invites stakeholders and the team to inspect the increment and use outcome feedback to adapt product priorities."
@@ -34,14 +34,17 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 
 ## Document Information
+
+The fictional portal review follows the [Sprint 5 plan](../../../delivery/templates/agile/sprint_planning_template.md). Replace all sample results with evidence from the Sprint.
+
 **Product/Project Name:** *[Customer Portal Application]*  
 **Sprint Number:** *[Sprint 5]*  
-**Sprint Dates:** *[YYYY-MM-DD to YYYY-MM-DD]*  
-**Review Date and Time:** *[YYYY-MM-DD, HH:MM - HH:MM]*  
+**Sprint Dates:** *2026-12-07 to 2026-12-18*
+**Review Date and Time:** *2026-12-18, 10:00 - 12:00*
 **Location/Platform:** *[Conference Room / Virtual Platform]*  
 **Scrum Master:** *[John Doe]*  
 **Product Owner:** *[Jane Smith]*  
-**Last Updated:** *[YYYY-MM-DD]*\
+**Last Updated:** *2026-12-18*
 
 ---
 
@@ -69,13 +72,13 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 ### 1.1 Meeting Logistics
 - **Date and Time:** *[YYYY-MM-DD, HH:MM - HH:MM]*
 - **Location:** *[Meeting Room / Virtual Platform]*
-- **Duration:** *[2 hours maximum]*
+- **Duration:** *[2 hours for this example]*
 - **Facilitator:** *[Usually the Scrum Master]*
 
 ### 1.2 Attendees
 
 #### Core Team (Required)
-- **Development Team:** *[List all team members]*
+- **Developers:** *[List all team members]*
 - **Scrum Master:** *[Name]*
 - **Product Owner:** *[Name]*
 
@@ -115,7 +118,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 ### 2.1 Sprint Goal
 *Copy the sprint goal from sprint planning*
 
-*Example: "Deliver a fully functional user authentication system that allows users to register, log in, reset passwords, and manage their profiles, enabling secure access to the customer portal."*
+**Sprint Goal:** Give visitors secure self-service access to the customer portal. Demonstrate registration, login, logout and password recovery in staging.
 
 ### 2.2 Achievement Assessment
 
@@ -130,7 +133,9 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 ### 2.3 Sprint Narrative
 *Provide a brief narrative of the sprint journey, highlighting successes, challenges, and how the team responded to them.*
 
-*Example: "The team successfully delivered all core authentication functionality as planned. We encountered unexpected complexity with the password reset flow, which required additional security measures not initially identified. The team responded by re-prioritizing tasks and focusing on core functionality first. The additional security enhancements were implemented efficiently without compromising the sprint goal. Overall, the sprint was successful with all critical functionality delivered to a high quality standard."*
+The team obtained email access and configured storage. The required security review preceded deployment to staging. The staging demonstration met the goal. All six selected items met the Definition of Done. US-101 (5), US-102 (3), US-103 (3), US-104 (5), TECH-015 (5) and BUG-042 (2) totaled 23 points. Password visibility was planned. Suggestions to improve it further go into the backlog. US-105 and BUG-043 remained deferred. No items were added or removed during the Sprint.
+
+The forecast was 23 points with 128 estimated hours against 136 available, leaving 8 hours in reserve. These are planning figures. Collect actual hours separately if needed. The preceding four Sprints averaged 25 points. Completed points fell from 26 in Sprint 4 to 23 in Sprint 5, a decrease of 3. The team matched the forecast. The change alone cannot establish productivity or value delivered.
 
 ---
 
@@ -143,8 +148,8 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 - **Demo Environment:** *[Development / Staging / Production]*
 - **Access URL:** *[https://demo.example.com]*
 - **Test Accounts:**
-  - *Admin User: admin@example.com / demo-password*
-  - *Regular User: user@example.com / demo-password*
+  - *Admin User: disposable test account, protected credentials stored separately*
+  - *Regular User: separate disposable account with fictional data*
   - *New User Registration: Will be created during demo*
 
 #### Technical Setup
@@ -197,7 +202,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 ### 4.1 Scenario 1: New User Registration
 
-**User Story Reference:** *US-101*
+**User Story Reference:** *US-101, BUG-042*
 
 **Business Value:** *Allows new users to create accounts and access the platform, expanding our user base.*
 
@@ -215,7 +220,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 **Expected Outcome:** *A new user account is created and accessible after email verification.*
 
 **Key Points to Highlight:**
-- GDPR compliance features
+- approved privacy notice
 - Password strength requirements
 - Email verification security
 - User feedback during each step
@@ -260,7 +265,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 **User Story Reference:** *US-103*
 
-**Business Value:** *Reduces support calls by allowing users to securely recover access to their accounts without assistance.*
+**Expected Business Value:** *May reduce support calls by allowing users to securely recover access to their accounts without assistance.*
 
 **Demonstrator:** *Riley Green*
 
@@ -305,7 +310,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 **Key Points to Highlight:**
 - Protection against brute force attacks
 - Data protection improvements
-- Compliance with security standards
+- Evidence against applicable security requirements
 
 **Potential Questions to Address:**
 - How does this affect legitimate users?
@@ -363,7 +368,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 | ID | Description | Refinement Needed |
 |----|-------------|-------------------|
-| *US-105* | *As a user, I want to delete my account so that I can remove my data from the system* | *Need to consider implementation approach based on new GDPR compliance features* |
+| *US-105* | *As a user, I want to delete my account so that I can remove my data from the system* | *Need to consider implementation approach based on new approved privacy notice* |
 | *US-201* | *As a user, I want to see a dashboard when I log in so that I can access key information* | *Update to consider integration with last login information* |
 
 ### 6.3 Backlog Prioritization Changes
@@ -387,17 +392,19 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 **Progress Summary:**
 - *Sprint 5 of 8 completed*
-- *25 of 54 story points completed (46%)*
+- *123 points completed across Sprints 1–5 (4 × 25 + 23). Calculate release percentage only with a verified release scope.*
 - *3 of 7 epics completed*
 - *On track / Slightly behind / Ahead of schedule*
 
 ### 7.2 Release Scope Updates
 
+These release decisions concern future work. They do not revise the completed Sprint.
+
 | Change | Description | Impact on Release |
 |--------|-------------|-------------------|
 | *Added* | *Two-factor authentication (based on feedback)* | *May require additional sprint, evaluating options* |
 | *Removed* | *Advanced reporting features* | *Moved to future release to maintain focus on core functionality* |
-| *Modified* | *User profile management* | *Expanded to include profile picture capabilities* |
+| *Delivered as planned* | *User profile management* | *US-104 included profile picture upload at planning* |
 
 ### 7.3 Release Timeline Adjustments
 
@@ -421,12 +428,14 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 ### 8.1 Sprint Metrics
 
+These sample results are fictional. For each actual measure give the source, date and denominator. Mark missing evidence unknown. A missed detection target requires review even if the team fixed every defect.
+
 | Metric | Target | Actual | Trend | Comments |
 |--------|--------|--------|-------|----------|
-| *Velocity (Story Points)* | *25* | *23* | *↑* | *Improved over last sprint (20)* |
-| *Scope Changes* | *0* | *1* | *↓* | *One feature added (password requirements display)* |
-| *Bug Count (Found/Fixed)* | *<5/<5* | *3/3* | *→* | *All found bugs fixed* |
-| *Testing Automation Coverage* | *85%* | *87%* | *↑* | *Exceeded target* |
+| *Completed story points* | *23 forecast* | *23* | *Down 3* | *Prior actual 26. Historical average 25.* |
+| *Scope Changes* | *0* | *0* | *Unchanged* | *BUG-042 was already selected* |
+| *Bugs found in testing* | *0 critical, <3 minor* | *0 critical, 3 minor* | *Missed* | *All three fixed and retested. The detection target was missed despite the fixes.* |
+| *Code coverage* | *>85%* | *87%* | *Above target* | *Test coverage report* |
 | *Code Quality (Static Analysis)* | *A* | *A* | *→* | *Maintained code quality standard* |
 | *Technical Debt* | *<10%* | *8%* | *↓* | *Reduced from 12% last sprint* |
 
@@ -434,7 +443,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 | Metric | Baseline | Current | Target | Comments |
 |--------|----------|---------|--------|----------|
-| *Development Cost per Story Point* | *$500* | *$480* | *$450* | *Improving efficiency* |
+| *Development Cost per Story Point* | *$500* | *$480* | *$450* | *Cost per point decreased. Check work mix and outcomes before inferring efficiency.* |
 | *Lead Time (Idea to Implementation)* | *4 weeks* | *3.5 weeks* | *3 weeks* | *Improved refinement process* |
 | *Requirements Stability* | *70%* | *85%* | *90%* | *Better requirements definition* |
 | *Defect Density* | *0.5/SP* | *0.13/SP* | *<0.2/SP* | *Lower than target* |
@@ -471,7 +480,7 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 | *A-001* | *Evaluate two-factor authentication implementation options* | *Jamie Jones* | *YYYY-MM-DD* | *Not Started* | *High* | *Technical* |
 | *A-002* | *Create mockups for password requirements visibility improvements* | *Casey Brown* | *YYYY-MM-DD* | *Not Started* | *Medium* | *UX Design* |
 | *A-003* | *Update product backlog with new items from feedback* | *Jane Smith* | *YYYY-MM-DD* | *Not Started* | *High* | *Product Management* |
-| *A-004* | *Schedule security review for authentication features* | *John Doe* | *YYYY-MM-DD* | *Not Started* | *High* | *Process* |
+| *A-004* | *Schedule additional review for proposed two-factor authentication* | *John Doe* | *YYYY-MM-DD* | *Not Started* | *High* | *Process* |
 | *A-005* | *Create updated release timeline based on new priorities* | *Jane Smith* | *YYYY-MM-DD* | *Not Started* | *Medium* | *Planning* |
 | *A-006* | *Follow up with Security Officer on two-factor requirements* | *John Doe* | *YYYY-MM-DD* | *Not Started* | *Medium* | *Stakeholder* |
 | *A-007* | *Share sprint review outcomes with extended team* | *John Doe* | *YYYY-MM-DD* | *Not Started* | *Low* | *Communication* |

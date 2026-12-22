@@ -16,7 +16,7 @@ A Program Charter is the foundational document that formally authorizes a progra
 ### Supporting Documents
 - **[Program Business Case](program-business-case.md)** - Financial justification and benefits
 - **[Program Scope Statement](program-scope-statement.md)** - Detailed scope definition
-- **[Program Governance Framework](program-governance.md)** - Decision-making structure
+- **[Program Governance Framework](../governance-framework/README.md)** - Decision-making structure
 
 ---
 

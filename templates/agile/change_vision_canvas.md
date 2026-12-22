@@ -1,3 +1,11 @@
+---
+title: "Change Vision Canvas"
+methodology: "agile"
+complexity: "intermediate"
+owner: "mirichard"
+updated: "2026-12-22"
+---
+
 # Change Vision Canvas
 
 ## Overview
@@ -292,10 +300,10 @@ The Change Vision Canvas is an Agile tool for collaboratively creating a shared 
 
 ## Related Agile Change Tools
 
-- [Change Story Map](change_story_map.md) - Plan change journey
-- [Adoption User Stories](../Templates/adoption_user_stories_template.md) - Define user needs
-- [Change Sprint Planning](../Templates/change_sprint_planning_template.md) - Plan change sprints
-- [Change Retrospective](../Templates/change_retrospective_template.md) - Learn and improve
+- [Map the change journey using a user story map](../../domains/uncertainty/industry-specializations/information-technology/software-development/user_story_mapping_template.md) - Plan change journey
+- [Write adoption needs using a user story](../../domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md) - Define user needs
+- [Plan change work in a Sprint](../../domains/delivery/templates/agile/sprint_planning_template.md) - Plan change sprints
+- [Review adoption outcomes in a Sprint retrospective](../../domains/team/templates/agile/sprint_retrospective_template.md) - Learn and improve
 
 ---
 

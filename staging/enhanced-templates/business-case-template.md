@@ -223,10 +223,10 @@ business_case_data:
 
 ## Related Templates
 
-- [Project Charter Template](../planning/project-charter-template.md)
-- [Risk Register Template](../risk/risk-register-template.md)
-- [Stakeholder Analysis Template](../stakeholders/stakeholder-analysis-template.md)
-- [Financial Tracking Template](../cost/financial-tracking-template.md)
+- [Project Charter Template](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)
+- [Risk Register Template](../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md)
+- [Stakeholder Analysis Template](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md)
+- [Financial Tracking Template](../../domains/planning/role-based-toolkits/project-manager/essential-templates/budget-template.md)
 
 ---
 

@@ -47,6 +47,8 @@ export default function TemplateViewer({ templateId, title, content, source, chi
       <a className="btn btn-secondary" href={source}>View on GitHub</a>
       <a className="btn btn-primary" download href={base + 'downloads/' + id + '.md'}>Download original (.md)</a>
     </div>
+    <p>The original is one editable Markdown file. Links to companion resources need the folder structure.
+      Use Preview above to follow links online, or <a href="https://github.com/mirichard/pm-tools-templates/archive/refs/heads/main.zip">download the full ZIP</a> and extract all folders before opening the template in its original location.</p>
     {!content.trim() && <p role="alert">Preview unavailable. Check the original on GitHub.</p>}
     <div hidden={tab !== 'Preview'}>{children}</div>
     <pre hidden={tab !== 'Markdown source'} aria-label={'Markdown source of ' + title}>{content}</pre>

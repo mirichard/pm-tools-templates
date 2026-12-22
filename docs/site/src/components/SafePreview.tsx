@@ -41,6 +41,7 @@ export default function SafePreview(props: Props) {
   const lines = props.content.replaceAll('\r\n', '\n').split('\n');
   const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
   const metadata = end > 0 ? lines.splice(0, end + 1).slice(1, -1) : [];
+  const isRiskRegister = props.ids.get(props.filePath) === 'risk-register-template';
   let heading = 1;
   let section = 'Template';
   let tableNumber = 0;
@@ -61,10 +62,14 @@ export default function SafePreview(props: Props) {
         case 'checkbox': return <span key={i}>{t.checked ? '☑ ' : '☐ '}</span>;
         case 'table': {
           const label = section + ' — table ' + (++tableNumber);
-          return <div key={i} role="region" aria-label={label} tabIndex={0}>
+          const riskRows = isRiskRegister && t.header[0]?.text === 'ID';
+          const worksheet = riskRows && tableNumber === 1;
+          return <div key={i} id={worksheet ? 'risk-worksheet' : undefined}
+            className={riskRows ? 'risk-grid' : undefined} role="region" aria-label={label} tabIndex={0}>
           <table aria-label={label}>
             <thead><tr>{t.header.map((cell, col) => <th scope="col" key={col}>{render(cell.tokens)}</th>)}</tr></thead>
             <tbody>{t.rows.map((row, r) => <tr key={r}>{row.map((cell, col) =>
+              riskRows && col === 0 ? <th key={col} scope="row">{render(cell.tokens)}</th> :
               <td key={col}>{render(cell.tokens)}</td>)}</tr>)}</tbody>
           </table>
         </div>;
@@ -81,6 +86,9 @@ export default function SafePreview(props: Props) {
           // sample text, not calls to action or missing repository files.
           if (t.autolink && (t.href.startsWith('mailto:') || t.href.endsWith(']'))) return t.raw;
           if (t.href.startsWith('[') && t.href.endsWith(']')) return t.raw;
+          if (isRiskRegister && t.href === '#risk-register') {
+            return <a key={i} href="#risk-worksheet">{render(t.tokens)}</a>;
+          }
           const href = resolveLink(t.href, props);
           return href ? <a key={i} href={href} rel="noopener noreferrer">{render(t.tokens)}</a>
             : <span key={i}>{render(t.tokens)} (link unavailable)</span>;
@@ -92,6 +100,8 @@ export default function SafePreview(props: Props) {
     });
   }
   return <article className="readable-preview">
+    {isRiskRegister && !lines.some(line => line.includes('](#risk-register)')) &&
+      <a href="#risk-worksheet">Jump to the risk worksheet</a>}
     {!!metadata.length && <details><summary>Template metadata</summary>
       <dl>{metadata.map((line, i) => {
         const split = line.indexOf(':');

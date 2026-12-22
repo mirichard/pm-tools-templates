@@ -244,10 +244,10 @@ Explore: `Templates/program-management/` → Multi-project coordination tools
 ## 🔗 **Related Resources**
 
 ### **Within This Repository:**
-- [`/Hybrid/`](../Hybrid/) - Hybrid methodology combining traditional and agile
-- [`/project-lifecycle/`](../project-lifecycle/) - Detailed lifecycle templates
-- [`/role-based-toolkits/project-manager/`](../role-based-toolkits/project-manager/) - PM-specific tools
-- [`/business-stakeholder-suite/`](../business-stakeholder-suite/) - Executive reporting tools
+- [`/Hybrid/`](../../../Hybrid/) - Hybrid methodology combining traditional and agile
+- [`/project-lifecycle/`](../../../project-lifecycle/) - Detailed lifecycle templates
+- [`/role-based-toolkits/project-manager/`](../../../role-based-toolkits/project-manager/) - PM-specific tools
+- [`/business-stakeholder-suite/`](../../../business-stakeholder-suite/) - Executive reporting tools
 
 ### **External Standards & Certifications:**
 - [Industry Standard.org](https://pmi.org) - Project Management Community resources

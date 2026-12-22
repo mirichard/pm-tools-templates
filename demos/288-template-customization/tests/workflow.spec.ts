@@ -175,3 +175,107 @@ test('oversized edits retain previous content and explain refusal', async ({ pag
   await page.getByLabel('Project Name').fill('Valid edit');
   await expect(page.getByLabel('Project Name')).toHaveValue('Valid edit');
 });
+
+test('required progress follows edits, even when a prior review attempt failed', async ({ page }) => {
+  await page.goto('/?template=project-charter');
+  await page.getByText('Start drafting').click();
+  await page.getByText('Next: Review').click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Project Name, Purpose, Scope');
+  await page.getByLabel('Project Name').fill('Pilot');
+  await page.getByLabel('Scope').fill('Check access');
+  await page.getByLabel('Purpose').fill('  ');
+  await expect(alert).toHaveText('Complete the required fields before reviewing: Purpose.');
+  await page.getByLabel('Purpose').fill('Assess access');
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator('#editor-h')).toContainText('100%');
+  await page.getByText('Next: Review').click();
+  await page.getByLabel('Scope').fill('');
+  await expect(page.getByRole('region', { name: 'Live Preview' })).toContainText('DRAFT');
+  await page.getByLabel('Scope').fill('Check access');
+  await expect(page.getByRole('region', { name: 'Live Preview' })).not.toContainText('DRAFT');
+});
+
+test('nested progress, ranges, calendar dates and optional fields follow the current draft', async ({ page }) => {
+  const { readFile } = await import('node:fs/promises');
+  const verify = async (valid: boolean, fragment?: string) => {
+    const progress = page.locator('#editor-h');
+    const preview = page.getByRole('region', { name: 'Live Preview' });
+    if (valid) await expect(progress).toContainText('100%');
+    else await expect(progress).not.toContainText('100%');
+    if (fragment) await expect(preview).toContainText(fragment);
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download Markdown' }).click();
+    const output = await readFile((await (await pending).path())!, 'utf8');
+    expect(output.startsWith('> DRAFT')).toBe(!valid);
+    if (fragment) expect(output).toContain(fragment);
+  };
+  const field = (key: string) => page.locator('#field-' + key);
+  const second = async (key: string) => {
+    await field(key + '-add').click();
+    await verify(false);
+    await page.getByRole('button', { name: 'Remove last ' + key + ' item' }).click();
+    await verify(true);
+  };
+  await page.goto('/');
+  await page.getByLabel('Risk Register').check();
+  await field('risks-add').click();
+  await expect(page.locator('form [aria-invalid=true]')).toHaveCount(3);
+  await verify(false);
+  await field('risks-0-description').fill('  ');
+  await field('risks-0-impact').selectOption('High');
+  await field('risks-0-probability').fill('0');
+  await verify(false);
+  await field('risks-0-description').fill('Access delayed');
+  for (const [input, expected] of [['0', '0%'], ['0.004', '0.4%'], ['0.996', '99.6%'], ['1', '100%'], ['-1', '-1 (outside'], ['1.01', '1.01 (outside']]) {
+    await field('risks-0-probability').fill(input);
+    await verify(!expected.includes('outside'), expected);
+  }
+  await field('risks-0-probability').fill('0.25');
+  await second('risks');
+  await page.getByLabel('Stakeholder Plan').check();
+  await field('stakeholders-add').click();
+  await expect(page.locator('form [aria-invalid=true]')).toHaveCount(4);
+  await field('stakeholders-0-name').fill('  ');
+  await field('stakeholders-0-role').fill('  ');
+  await field('stakeholders-0-frequency').selectOption('Weekly');
+  await field('stakeholders-0-channel').selectOption('Email');
+  await expect(page.locator('form [aria-invalid=true]')).toHaveCount(2);
+  await verify(false);
+  await field('stakeholders-0-name').fill('Sam');
+  await field('stakeholders-0-role').fill('Lead');
+  await second('stakeholders');
+  await page.getByLabel('Sprint Planning').check();
+  await field('sprintName').fill('Pilot');
+  await field('startDate').fill('2028-02-29');
+  await field('endDate').fill('2028-02-28');
+  await verify(false);
+  await field('endDate').fill('2028-02-30');
+  await verify(false);
+  await field('endDate').fill('2028-03-01');
+  await field('stories-add').click();
+  await field('stories-0-title').fill(' ');
+  await verify(false);
+  await field('stories-0-title').fill('Provision accounts');
+  await field('stories-0-estimate').fill('-2');
+  await verify(false);
+  await field('stories-0-estimate').clear();
+  await second('stories');
+  await page.getByLabel('Executive Status').check();
+  await field('overallHealth').selectOption('Green');
+  await field('reportingPeriod').fill('  ');
+  await verify(false);
+  await field('reportingPeriod').fill('March');
+  await field('budget').selectOption('At Risk');
+  await field('budget').selectOption('');
+  await verify(true, 'March');
+});
+
+test('table fields preserve literal separators and backslashes in editable exports', async () => {
+  const { toMarkdown } = await import('../src/utils/templates');
+  const raw = 'East | West \\ pilot';
+  const escaped = 'East \\| West \\\\ pilot';
+  expect(toMarkdown('risk', { risks: [{ description: raw, probability: 0.004 }] })).toContain('| ' + escaped + ' | 0.4% |');
+  expect(toMarkdown('stakeholder', { stakeholders: [{ role: raw, contact: 'Ops' }] })).toContain('| ' + escaped + ' | Ops |');
+  expect(toMarkdown('sprint', { stories: [{ title: raw, estimate: 2 }] })).toContain('| ' + escaped + ' | 2 |');
+});

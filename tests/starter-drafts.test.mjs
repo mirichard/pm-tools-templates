@@ -65,7 +65,7 @@ test('U10/U11 follow README and fill three related editable drafts', t => {
     '## Success': '- Publish room calendar\n- Offer cancellations\n- Train the desk team\n- Confirm 10 of 10 scripted bookings',
     '## Key Stakeholders': ['Ali | Sponsor | Cost', 'Kim | Librarian | Coverage', 'Lee | Manager | Delivery'],
     '## Timeline': 'Start 2026-12-01. Design Dec 10, rehearsal Dec 17, validation Jan 5. End 2027-01-08.',
-    '## Budget': 'Total $1,000. Labor $800, software $100 and contingency $100.',
+    '## Budget': 'Total $1,000. Personnel $800, external services $100 and contingency $100.',
     '## Top': 'R-01 Import failure — rehearse rollback. R-02 Absence — cross-train. R-03 Cost increase — cap spend.',
     '## Project Team': 'Manager Lee, sponsor Ali, librarian Kim, tester Tay and developer Pat.',
     '## Sign-Off': ['Project Sponsor | Ali | Pending | Pending', 'Key Stakeholder | Kim | Pending | Pending', 'Project Manager | Lee | Pending | Pending']
@@ -89,7 +89,7 @@ test('U10/U11 follow README and fill three related editable drafts', t => {
     '### Current Issues': ['I-1 | Missing test data | High | Tay | Rebuild sample | 2026-12-18'],
     '### Key Risks': ['R-01 Import failure | Medium | High | Rehearse rollback | Lee'],
     '## Decisions': 'Ali to confirm test coverage by 2026-12-18.',
-    '## Budget Summary': ['Labor | $800 | $400 | $400 | 50%', 'Hardware | $0 | $0 | $0 | —', 'Software | $100 | $0 | $100 | 0%', 'Other | $100 | $0 | $100 | 0%', 'Total | $1,000 | $400 | $600 | 40%'],
+    '## Budget Summary': ['Personnel | $800 | $400 | $0 | $400 | $400 | 50%', 'Equipment and materials | $0 | $0 | $0 | $0 | $0 | —', 'External services | $100 | $0 | $0 | $100 | $100 | 0%', 'Contingency | $100 | $0 | $0 | $100 | $100 | 0%', 'Total | $1,000 | $400 | $0 | $600 | $600 | 40%'],
     '## Milestone Status': ['Design | 2026-12-10 | 2026-12-10 | Complete | Reviewed', 'Rehearsal | 2026-12-17 | 2026-12-19 | Delayed | I-1', 'Validation | 2027-01-05 | 2027-01-05 | Not Started | Tay'],
     '## Team Updates': 'Kim covers desk training.',
     '## Additional Notes': 'Simulated progress assumes authorization after the separate draft charter stage.'

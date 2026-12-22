@@ -64,10 +64,12 @@ Examples are fictional. Replace them with current evidence and carry risk IDs fo
 
 ### Key Risks
 
-| Risk | Likelihood | Impact | Mitigation Plan | Owner |
+Copy current rows from the [register](risk-register-simple.md). Match each ID to the [charter](project-charter-simple.md) when applicable. Call out changes since the last report.
+
+| ID, risk, score/scale and update | Likelihood | Impact | Strategy, action and due date | Owner and status |
 |------|------------|--------|----------------|-------|
-| [Example] Potential vendor delay | Medium | High | Weekly check-ins; identified backup vendor | [Name] |
-| [Example] Subject matter expert availability limited | High | Medium | Scheduling sessions 3 weeks in advance; documenting all discussions | [Name] |
+| R-02 Vendor fails to deliver on time, 6/9, 2026-12-11 | Medium (2) | High (3) | Mitigate. Confirm backup vendor by 2026-12-18 and reserve schedule buffer | Procurement, Active |
+| [ID, event, score/scale, date] | [Rank] | [Rank] | [Response, task, due date] | [Owner, status] |
 
 ## Decisions Needed
 
@@ -79,13 +81,21 @@ Examples are fictional. Replace them with current evidence and carry risk IDs fo
 
 ## Budget Summary
 
-| Category | Budget | Spent | Remaining | % Used |
-|----------|--------|-------|-----------|--------|
-| Labor | $[Amount] | $[Amount] | $[Amount] | [X]% |
-| Hardware | $[Amount] | $[Amount] | $[Amount] | [X]% |
-| Software | $[Amount] | $[Amount] | $[Amount] | [X]% |
-| Other | $[Amount] | $[Amount] | $[Amount] | [X]% |
-| **Total** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **[X]%** |
+Copy the [budget](budget-simple.md) totals at the reporting date. Use one currency. Calculate each line manually and sum each amount column. Unspent = approved − spent. Available = unspent − committed but unpaid. When an invoice is paid, move its amount from unpaid commitments to spent exactly once. Flag negative availability before authorizing further spending. Percent used = spent ÷ approved × 100. Use a dash for zero approved. Calculate the total percentage from totals.
+
+| Category | Approved | Spent | Committed but unpaid | Unspent | Available | % Used |
+| --- | --- | --- | --- | --- | --- | --- |
+| Personnel |  |  |  |  |  |  |
+| Equipment and materials |  |  |  |  |  |  |
+| External services |  |  |  |  |  |  |
+| Contingency |  |  |  |  |  |  |
+| Total |  |  |  |  |  |  |
+
+Fictional example, excluded from totals
+
+| Category | Approved | Spent | Committed but unpaid | Unspent | Available | % Used |
+| --- | --- | --- | --- | --- | --- | --- |
+| Example total | $10,000 | $4,000 | $3,000 | $6,000 | $3,000 | 40% |
 
 ## Milestone Status
 
