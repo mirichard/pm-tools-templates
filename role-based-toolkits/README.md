@@ -62,10 +62,10 @@ Toolkits are designed to work together:
 
 **Toolkit Includes:**
 - **[Project Assessment Suite](../project-assessment-suite/README.md)** - Systematic project health monitoring and corrective action
-- **[Program Governance](program-manager/program-governance/)** - Strategic oversight frameworks
-- **[Portfolio Alignment](program-manager/portfolio-alignment/)** - Strategic planning and prioritization
-- **[Cross-Project Coordination](program-manager/cross-project-coordination/)** - Integration and dependency management
-- **[Strategic Reporting](program-manager/strategic-reporting/)** - Executive-level communication
+- **[Program Governance](../domains/delivery/templates/traditional/Traditional/Templates/program_management_plan_template.md)** - Strategic oversight frameworks
+- **[Portfolio Alignment](../business-stakeholder-suite/financial-governance/portfolio-financial-oversight.md)** - Strategic planning and prioritization
+- **[Cross-Project Coordination](../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/cross_team_coordination_template.md)** - Integration and dependency management
+- **[Strategic Reporting](../business-stakeholder-suite/executive-dashboards/executive-reports/)** - Executive-level communication
 
 <a id="scrum-masterscrum-master-the-facilitator"></a>
 **Team Size:** 50-200+ people | **Program Duration:** 1-5 years
@@ -84,9 +84,9 @@ Toolkits are designed to work together:
 
 **Toolkit Includes:**
 - **[Agile Ceremonies](scrum-master/agile-ceremonies/)** - Sprint planning, standups, reviews, retrospectives
-- **[Team Facilitation](scrum-master/team-facilitation/)** - Meeting management and collaboration tools
-- **[Impediment Removal](scrum-master/impediment-removal/)** - Issue identification and resolution
-- **[Agile Metrics](scrum-master/agile-metrics/)** - Team performance and health tracking
+- **[Team Facilitation](../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)** - Meeting management and collaboration tools
+- **[Impediment Removal](../domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md)** - Issue identification and resolution
+- **[Agile Metrics](../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)** - Team performance and health tracking
 <a id="product-ownerproduct-owner-the-visionary"></a>
 
 **Team Size:** 5-9 people | **Sprint Duration:** 1-4 weeks
@@ -114,7 +114,7 @@ Toolkits are designed to work together:
 
 ---
 
-### [Executive Sponsor](executive-sponsor/) - "The Champion"
+### [Executive Sponsor](../business-stakeholder-suite/) - "The Champion"
 **Primary Focus:** Strategic oversight and organizational alignment
 
 **Core Responsibilities:**
@@ -125,10 +125,10 @@ Toolkits are designed to work together:
 - Success criteria definition and tracking
 
 **Toolkit Includes:**
-- **[Governance Oversight](executive-sponsor/governance-oversight/)** - Strategic control frameworks
-- **[Strategic Alignment](executive-sponsor/strategic-alignment/)** - Business case and portfolio management
-- **[Investment Tracking](executive-sponsor/investment-tracking/)** - ROI and value realization
-- **[Decision Frameworks](executive-sponsor/decision-frameworks/)** - Executive decision support tools
+- **[Governance Oversight](../domains/measurement/project-assessment-suite/governance-assessment-template.md)** - Strategic control frameworks
+- **[Strategic Alignment](../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md)** - Business case and portfolio management
+- **[Investment Tracking](../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md)** - ROI and value realization
+- **[Decision Frameworks](../domains/measurement/role-based-toolkits/project-manager/governance-tools/decision-authority.md)** - Executive decision support tools
 
 **Organizational Scope:** Department to Enterprise | **Strategic Horizon:** 1-5 years
 
@@ -160,7 +160,7 @@ Toolkits are designed to work together:
 
 **I define product requirements** → [Product Owner Toolkit](product-owner/)
 
-**I provide executive oversight** → [Executive Sponsor Toolkit](executive-sponsor/)
+**I provide executive oversight** → [Executive Sponsor Toolkit](../business-stakeholder-suite/)
 
 ### Multi-Role Scenarios
 
@@ -170,7 +170,7 @@ Many professionals wear multiple hats. Here are common combinations:
 #### **Project Manager + Scrum Master**
 - Use [Project Manager Essential Templates](project-manager/essential-templates/) for planning
 - Use [Scrum Master Agile Ceremonies](scrum-master/agile-ceremonies/) for execution
-- Blend [Reporting Dashboards](project-manager/reporting-dashboards/) with [Agile Metrics](scrum-master/agile-metrics/)
+- Blend [Reporting Dashboards](project-manager/reporting-dashboards/) with [Agile Metrics](../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)
 
 <a id="product-owner-project-manager"></a>
 #### **Product Owner + Project Manager**
@@ -180,9 +180,9 @@ Many professionals wear multiple hats. Here are common combinations:
 
 <a id="program-manager-executive-sponsor"></a>
 #### **Program Manager + Executive Sponsor**
-- Use [Executive Sponsor Strategic Alignment](executive-sponsor/strategic-alignment/) for direction
-- Apply [Program Manager Coordination](program-manager/cross-project-coordination/) for execution
-- Blend [Investment Tracking](executive-sponsor/investment-tracking/) with [Strategic Reporting](program-manager/strategic-reporting/)
+- Use [Executive Sponsor Strategic Alignment](../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md) for direction
+- Apply [Program Manager Coordination](../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/cross_team_coordination_template.md) for execution
+- Blend [Investment Tracking](../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md) with [Strategic Reporting](../business-stakeholder-suite/executive-dashboards/executive-reports/)
 
 ---
 
@@ -201,9 +201,9 @@ Many professionals wear multiple hats. Here are common combinations:
 <a id="project-manager-program-manager"></a>
 #### **Project Manager** → **Program Manager**
 1. Master all [Project Manager](project-manager/) toolkit
-2. Add [Program Governance](program-manager/program-governance/)
-3. Learn [Portfolio Alignment](program-manager/portfolio-alignment/)
-4. Develop [Strategic Reporting](program-manager/strategic-reporting/) skills
+2. Add [Program Governance](../domains/delivery/templates/traditional/Traditional/Templates/program_management_plan_template.md)
+3. Learn [Portfolio Alignment](../business-stakeholder-suite/financial-governance/portfolio-financial-oversight.md)
+4. Develop [Strategic Reporting](../business-stakeholder-suite/executive-dashboards/executive-reports/) skills
 
 <a id="individual-contributor-product-owner"></a>
 #### **Individual Contributor** → **Product Owner**
@@ -214,10 +214,10 @@ Many professionals wear multiple hats. Here are common combinations:
 
 <a id="team-lead-scrum-master"></a>
 #### **Team Lead** → **Scrum Master**
-1. Begin with [Team Facilitation](scrum-master/team-facilitation/)
+1. Begin with [Team Facilitation](../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)
 2. Learn [Agile Ceremonies](scrum-master/agile-ceremonies/)
-3. Develop [Impediment Removal](scrum-master/impediment-removal/) skills
-4. Master [Agile Metrics](scrum-master/agile-metrics/)
+3. Develop [Impediment Removal](../domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md) skills
+4. Master [Agile Metrics](../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)
 
 ---
 
@@ -271,4 +271,3 @@ Roles align with different [Methodology Frameworks](../methodology-frameworks/):
 ---
 
 *These role-based toolkits provide focused, practical resources for project management professionals at all levels. Choose your primary role and start building your expertise with proven templates and practices.*
-

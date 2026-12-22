@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { StaleSearchIndexError, createSearchClient, type SearchHit, type SearchResponse, type SnippetSegment } from '../lib/searchClient';
+import { useFavorites, useBrowseReturn } from '../lib/browseReturn';
 import { GUIDED_TEMPLATES } from '../../../../scripts/lib/site-search-core.mjs';
 
 const guidedKey = (id: string): string | undefined => (GUIDED_TEMPLATES as Record<string, string>)[id];
@@ -73,6 +74,9 @@ interface Template {
   path: string;
   tags: string[];
   methodology: string;
+  domain: string;
+  task: string;
+  complexity: string;
 }
 
 interface Props {
@@ -83,7 +87,12 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [methodologyFilter, setMethodologyFilter] = useState('all');
   const [showFavorites, setShowFavorites] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favorites, toggleFavorite, error: favoriteError } = useFavorites();
+  const [domain, setDomain] = useState('all');
+  const [task, setTask] = useState('all');
+  const [complexity, setComplexity] = useState('all');
+  const [includeUniversal, setIncludeUniversal] = useState(false);
+  const byId = useMemo(() => new Map(templates.map(t => [t.id, t])), [templates]);
   const [searchState, setSearchState] = useState<SearchState>({ status: 'idle' });
   const [retry, setRetry] = useState(0);
   const [refresh, setRefresh] = useState(0);
@@ -106,18 +115,40 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
     if (chosen && chosen !== 'all') setMethodologyFilter(chosen);
   }, []);
 
-  useEffect(() => {
-    const favs = JSON.parse(localStorage.getItem('pmtt_favs') || '[]');
-    setFavorites(favs);
-  }, []);
+  useBrowseReturn(
+    { searchTerm, methodologyFilter, showFavorites, limit, domain, task, complexity, includeUniversal },
+    saved => {
+      setSearchTerm(saved.searchTerm);
+      setMethodologyFilter(saved.methodologyFilter);
+      setShowFavorites(saved.showFavorites);
+      setLimit(saved.limit);
+      setDomain(saved.domain);
+      setTask(saved.task);
+      setComplexity(saved.complexity);
+      setIncludeUniversal(saved.includeUniversal);
+    },
+    !query || ((searchState.status === 'ready' || searchState.status === 'error') && searchState.query === query)
+  );
 
-  const toggleFavorite = (id: string) => {
-    const newFavorites = favorites.includes(id)
-      ? favorites.filter(favId => favId !== id)
-      : [...favorites, id];
-    setFavorites(newFavorites);
-    localStorage.setItem('pmtt_favs', JSON.stringify(newFavorites));
-  };
+  function reset() {
+    setSearchTerm('');
+    setMethodologyFilter('all');
+    setDomain('all');
+    setTask('all');
+    setComplexity('all');
+    setIncludeUniversal(false);
+    setShowFavorites(false);
+    setLimit(RESULT_LIMIT);
+    searchInput.current?.focus();
+  }
+
+  const matches = useCallback((method: string, card?: Template) =>
+    (methodologyFilter === 'all' || method === methodologyFilter || (includeUniversal && method === 'universal')) &&
+    (domain === 'all' || card?.domain === domain) &&
+    (task === 'all' || card?.task === task) &&
+    (complexity === 'all' || card?.complexity === complexity) &&
+    (!showFavorites || (!!card && favorites.includes(card.id))),
+    [methodologyFilter, includeUniversal, domain, task, complexity, showFavorites, favorites]);
 
   useEffect(() => {
     let active = true;
@@ -156,12 +187,8 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
 
   const visibleHits = useMemo(() => {
     if (searchState.status !== 'ready') return [];
-    return searchState.hits.filter(({ doc }) => {
-      if (showFavorites && !(doc.kind === 'template' && favorites.includes(doc.id))) return false;
-      if (methodologyFilter !== 'all' && doc.methodology !== methodologyFilter) return false;
-      return true;
-    });
-  }, [searchState, showFavorites, favorites, methodologyFilter]);
+    return searchState.hits.filter(({ doc }) => matches(doc.methodology, byId.get(doc.id)));
+  }, [searchState, matches, byId]);
 
   useEffect(() => {
     if (focusNext.current === null) return;
@@ -172,18 +199,13 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const filteredTemplates = useMemo(() => {
     return templates
       .filter(t => {
-        if (showFavorites && !favorites.includes(t.id)) {
-          return false;
-        }
-        if (methodologyFilter !== 'all' && t.methodology !== methodologyFilter) {
-          return false;
-        }
+        if (!matches(t.methodology, t)) return false;
         if (query && !t.title.toLowerCase().includes(query.toLowerCase()) && !t.description.toLowerCase().includes(query.toLowerCase())) {
           return false;
         }
         return true;
       });
-  }, [templates, query, methodologyFilter, showFavorites, favorites]);
+  }, [templates, query, matches]);
 
   const methodologies = useMemo(() => {
     return ['all', ...new Set(templates.map(t => t.methodology))];
@@ -210,7 +232,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
         {/* Search and Filters */}
         <div className="search-section">
           <div className="search-header">
-            <h2 className="search-title">Find Your Perfect Template</h2>
+            <h1 className="search-title">Find a template</h1>
             <span className="results-count" role="status" aria-live="polite" aria-atomic="true">
               {searchState.status === 'idle' && `${filteredTemplates.length} of ${templates.length} templates`}
               {searchState.status === 'loading' && 'Searching…'}
@@ -222,6 +244,39 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             </span>
           </div>
           
+          {favoriteError && <p role="alert">{favoriteError}</p>}
+          <p>
+            <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/guides/`}>Choose a template</a>.
+            {' '}New to project management? <a href="https://github.com/mirichard/pm-tools-templates/tree/main/quick-start-kits/first-time-pm-starter">Open the beginner kit</a>.
+            {' '}Search also includes guides and simple drafts. Domain, task and complexity narrow results to catalog templates.
+          </p>
+          <div className="search-controls">
+            {([
+              ['Domain', 'domain', domain, setDomain],
+              ['Task', 'task', task, setTask],
+              ['Complexity', 'complexity', complexity, setComplexity]
+            ] as const).map(([label, field, value, set]) => (
+              <div className="form-group" key={field}>
+                <label className="form-label" htmlFor={field + '-filter'}>{label}</label>
+                <select className="form-select" id={field + '-filter'} value={value}
+                  onChange={event => { set(event.target.value); setLimit(RESULT_LIMIT); }}>
+                  <option value="all">All</option>
+                  {[...new Set(templates.map(t => t[field]))].sort().map(option =>
+                    <option key={option} value={option}>
+                      {option === 'starter' ? 'Starter (beginner)' : option.charAt(0).toUpperCase() + option.slice(1)}
+                    </option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <div className="search-controls">
+            <label>
+              <input type="checkbox" checked={includeUniversal}
+                onChange={event => { setIncludeUniversal(event.target.checked); setLimit(RESULT_LIMIT); }} />
+              {' '}Include Universal with Agile, Hybrid or Traditional
+            </label>
+            <button type="button" className="btn btn-secondary" onClick={reset}>Clear search and filters</button>
+          </div>
           <div className="search-controls">
             <div className="form-group">
               <label className="form-label" htmlFor="search-input">
@@ -260,12 +315,13 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             </div>
             
             <div className="form-group">
-              <label className="form-label">Filter</label>
+              <span className="form-label">Favorites</span>
               <button
+                aria-pressed={showFavorites}
                 className={`btn ${showFavorites ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => { setLimit(RESULT_LIMIT); setShowFavorites(!showFavorites); }}
               >
-                {showFavorites ? '⭐ Favorites Only' : '📚 Show All'}
+                {showFavorites ? 'Show all templates' : 'Show All Favorites'}
               </button>
             </div>
           </div>
@@ -282,8 +338,8 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
         {(searchState.status === 'ready' || searchState.status === 'loading') ? (
           searchState.status === 'ready' && visibleHits.length === 0 ? (
             <div className="search-empty">
-              <h3>No results for “{searchState.query}”</h3>
-              <p>Every search word must appear in a template or guide. Try fewer or different words{showFavorites || methodologyFilter !== 'all' ? ', or clear the methodology and favorites filters' : ''}.</p>
+              <h2>No results for “{searchState.query}”</h2>
+              <p>Every search word must appear in a template or guide. Try fewer words or clear your filters.</p>
             </div>
           ) : (
             <>
@@ -291,11 +347,11 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
               {visibleHits.slice(0, limit).map(hit => (
                 <li key={hit.doc.id} className="template-card search-result">
                   <div className="template-card-header">
-                    <h3 className="template-title">
+                    <h2 className="template-title">
                       <a href={hit.doc.href} {...(hit.doc.kind === 'guide' ? { rel: 'noopener noreferrer' } : {})}>
                         {hit.doc.title}
                       </a>
-                    </h3>
+                    </h2>
                     {hit.doc.kind === 'template' && (
                       <button
                         className="favorite-btn"
@@ -333,19 +389,19 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             border: '1px solid var(--border-light)'
           }}>
             <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔍</div>
-            <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+            <h2 style={{ color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
               No templates found
-            </h3>
+            </h2>
             <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto' }}>
               {showFavorites 
-                ? "You haven't favorited any templates yet. Browse all templates and click the star to save your favorites."
+                ? "No favorites match. Clear the filters or use a star to save a template."
                 : "Try adjusting your search terms or methodology filter to find what you're looking for."
               }
             </p>
             {showFavorites && (
               <button 
                 className="btn btn-primary" 
-                onClick={() => setShowFavorites(false)}
+                onClick={reset}
                 style={{ marginTop: '1rem' }}
               >
                 Browse All Templates
@@ -355,16 +411,18 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
         ) : (
           <div className="template-grid">
             {filteredTemplates.map(template => (
-              <div key={template.id} className="template-card">
+              <div key={template.id} className="template-card" data-id={template.id} data-path={template.path}>
                 <div className="template-card-header">
-                  <h3 className="template-title">
+                  <h2 className="template-title">
                     <a href={`/pm-tools-templates/templates/${template.id}`}>
                       {template.title}
                     </a>
-                  </h3>
+                  </h2>
                   <button
                     className="favorite-btn"
                     onClick={() => toggleFavorite(template.id)}
+                    aria-pressed={favorites.includes(template.id)}
+                    aria-label={`${favorites.includes(template.id) ? 'Remove' : 'Add'} ${template.title} ${favorites.includes(template.id) ? 'from' : 'to'} favorites`}
                     title={favorites.includes(template.id) ? 'Remove from favorites' : 'Add to favorites'}
                   >
                     {favorites.includes(template.id) ? '⭐' : '☆'}
@@ -379,6 +437,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                   </span>
                 </div>
                 
+                <p>{template.domain} · {template.task} · {template.complexity}</p>
                 <GuidedLink id={template.id} title={template.title} />
 
                 <div className="template-tags">

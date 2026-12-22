@@ -1,5 +1,7 @@
 # Design Thinking Walkthrough: Volunteer Shift Reminders at a Regional Food Bank
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 **Project**: Riverside Food Bank Volunteer Shift Reliability  
 **Example Type**: Documented worked example (fictional subject, illustrative data)  
 **Prepared By**: Template maintainers  

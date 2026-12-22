@@ -1,5 +1,7 @@
 # Product Backlog: Enterprise Customer Portal
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 ## Product Vision
 
 > To provide a modern, intuitive customer portal that empowers our enterprise clients to manage their accounts, access services, and get support seamlessly - increasing customer satisfaction by 30% and reducing support calls by 50% within 12 months of launch.
@@ -123,4 +125,3 @@
 
 Last Updated: May 7, 2025  
 Product Owner: Sarah Johnson
-

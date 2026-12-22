@@ -16,7 +16,7 @@ const { EcosystemGateway } = require('./ecosystem-gateway');
 console.log(chalk.blue.bold(`
 ┌─────────────────────────────────────────────────────────────┐
 │         Project Intelligence CLI Gateway                   │
-│      AI-Powered Project Management Ecosystem               │
+│      Rule-based project assessment                        │
 └─────────────────────────────────────────────────────────────┘
 `));
 
@@ -140,8 +140,6 @@ async function runInteractiveAssessment() {
   // Process assessment and recommend methodology
   const spinner = ora('Analyzing your project requirements...').start();
   
-  // Simulate AI processing time
-  await new Promise(resolve => setTimeout(resolve, 2000));
   
   const recommender = new MethodologyRecommender();
   const recommendation = recommender.recommend(assessment);
@@ -157,7 +155,7 @@ async function runInteractiveAssessment() {
   
   console.log(chalk.green('\\n🎯 Recommended Methodology:'));
   console.log(chalk.bold.green(`${recommendation.methodology.toUpperCase()}`));
-  console.log(chalk.white(`Confidence: ${recommendation.confidence}%`));
+  console.log(chalk.white(`Heuristic score: ${recommendation.confidence}%`));
   console.log(chalk.white(`Reasoning: ${recommendation.reasoning}`));
   
   // Ask for confirmation
@@ -250,7 +248,6 @@ async function runInteractiveAssessment() {
     // Final ecosystem summary
     console.log(chalk.green.bold('\n🎉 Project Ecosystem Complete!'));
     console.log(chalk.white('Your project now includes:'));
-    console.log(chalk.white('  • AI-powered project insights and risk predictions'));
     console.log(chalk.white('  • Executive and operational dashboards'));
     console.log(chalk.white('  • Methodology-specific templates and practices'));
     console.log(chalk.white('  • Tool integration guides'));
@@ -261,7 +258,6 @@ async function runInteractiveAssessment() {
     console.log(chalk.white('1. Review the generated project structure'));
     console.log(chalk.white('2. Set up recommended tool integrations'));
     console.log(chalk.white('3. Configure dashboards for stakeholders'));
-    console.log(chalk.white('4. Monitor AI insights for project optimization'));
     
   } else {
     console.log(chalk.yellow('Ecosystem setup cancelled. Run the command again to restart.'));
@@ -270,7 +266,7 @@ async function runInteractiveAssessment() {
 
 // Handle default command
 if (process.argv.length === 2) {
-  program.commands[0].action();
+  program.parse([...process.argv, "generate"]);
 } else {
   program.parse();
 }

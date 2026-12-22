@@ -8,7 +8,7 @@
 
 **The Mistake**: Starting a project without clearly defined boundaries and deliverables.
 
-**Real Example**: *"We started building the customer portal based on general conversations, but halfway through, the marketing team wanted to add a complete analytics dashboard that wasn't in our original plan."*
+**Fictional example**: *"We started building the customer portal based on general conversations, but halfway through, the marketing team wanted to add a complete analytics dashboard that wasn't in our original plan."*
 
 **How to Avoid It**:
 - Document specific deliverables in your project charter
@@ -22,7 +22,7 @@
 
 **The Mistake**: Committing to unrealistic timelines to please stakeholders.
 
-**Real Example**: *"I told the executive team we could launch in 3 months because that's what they wanted to hear. We ended up taking 5 months and lost credibility."*
+**Fictional example**: *"I told the executive team we could launch in 3 months because that's what they wanted to hear. We ended up taking 5 months and lost credibility."*
 
 **How to Avoid It**:
 - Add buffer time to estimates (25-50% is common)
@@ -36,7 +36,7 @@
 
 **The Mistake**: Assuming people know what's happening without explicit communication.
 
-**Real Example**: *"I thought everyone understood the database upgrade would cause 4 hours of downtime. When it happened, customer service was flooded with calls because no one had told them."*
+**Fictional example**: *"I thought everyone understood the database upgrade would cause 4 hours of downtime. When it happened, customer service was flooded with calls because no one had told them."*
 
 **How to Avoid It**:
 - Create and follow a communication plan
@@ -50,7 +50,7 @@
 
 **The Mistake**: Hoping problems will resolve themselves without intervention.
 
-**Real Example**: *"The development team mentioned they were having API integration challenges in week 2, but I didn't escalate it. By week 6, it had delayed the entire project by a month."*
+**Fictional example**: *"The development team mentioned they were having API integration challenges in week 2, but I didn't escalate it. By week 6, it had delayed the entire project by a month."*
 
 **How to Avoid It**:
 - Address issues as soon as they appear
@@ -64,7 +64,7 @@
 
 **The Mistake**: Controlling every detail and not trusting team members.
 
-**Real Example**: *"I insisted on reviewing every line of code and attending every customer meeting. The team felt untrusted, and I became a bottleneck for decisions."*
+**Fictional example**: *"I insisted on reviewing every line of code and attending every customer meeting. The team felt untrusted, and I became a bottleneck for decisions."*
 
 **How to Avoid It**:
 - Focus on outcomes rather than methods
@@ -78,7 +78,7 @@
 
 **The Mistake**: Focusing only on the technical work and forgetting about people management.
 
-**Real Example**: *"We delivered the technical solution perfectly, but the VP of Sales felt excluded from decisions and blocked the rollout to her team."*
+**Fictional example**: *"We delivered the technical solution perfectly, but the VP of Sales felt excluded from decisions and blocked the rollout to her team."*
 
 **How to Avoid It**:
 - Identify all stakeholders at the beginning
@@ -92,7 +92,7 @@
 
 **The Mistake**: Failing to identify and plan for potential problems.
 
-**Real Example**: *"We didn't consider what would happen if the third-party data provider had an outage. When they went down for maintenance, our entire system stopped working."*
+**Fictional example**: *"We didn't consider what would happen if the third-party data provider had an outage. When they went down for maintenance, our entire system stopped working."*
 
 **How to Avoid It**:
 - Create and maintain a risk register
@@ -106,7 +106,7 @@
 
 **The Mistake**: Assuming resources will be available when needed without confirmation.
 
-**Real Example**: *"We planned to use the security team for testing in October, but they were fully allocated to a compliance audit and couldn't help us."*
+**Fictional example**: *"We planned to use the security team for testing in October, but they were fully allocated to a compliance audit and couldn't help us."*
 
 **How to Avoid It**:
 - Confirm resource availability in writing
@@ -120,7 +120,7 @@
 
 **The Mistake**: Running inefficient meetings that waste time and don't produce decisions.
 
-**Real Example**: *"Our weekly status meetings regularly ran over the scheduled hour, had no agenda, and most people left without knowing what actions they needed to take."*
+**Fictional example**: *"Our weekly status meetings regularly ran over the scheduled hour, had no agenda, and most people left without knowing what actions they needed to take."*
 
 **How to Avoid It**:
 - Always use an agenda shared in advance
@@ -134,7 +134,7 @@
 
 **The Mistake**: Not taking time to learn from successes and failures.
 
-**Real Example**: *"We rushed straight from one project to the next without discussing what worked and what didn't. We kept making the same estimation mistakes on every project."*
+**Fictional example**: *"We rushed straight from one project to the next without discussing what worked and what didn't. We kept making the same estimation mistakes on every project."*
 
 **How to Avoid It**:
 - Schedule regular retrospectives (not just at project end)

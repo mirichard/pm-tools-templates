@@ -46,7 +46,8 @@ Each phase has a review gate — you approve before the pipeline continues.
 ## Prerequisites
 
 - **Node.js** 22.0.0 or higher
-- **LLM API Key** — one of the following (auto-detected):
+- **Local transcript work** needs no key or provider. Install dependencies once, then follow [local preparation and review](#prepare-and-review-a-sanitized-transcript-locally).
+- **LLM API Key for provider-backed analysis only** — one of the following (auto-detected):
   - **Google Gemini** (`GEMINI_API_KEY`) — free tier, recommended to start. Get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
   - **Anthropic Claude** (`ANTHROPIC_API_KEY`) — [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)
   - **OpenAI** (`OPENAI_API_KEY`) — [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
@@ -56,9 +57,9 @@ Each phase has a review gate — you approve before the pipeline continues.
 
 ```bash
 cd tools/requirements-structuring-cli
-npm install
+npm ci --engine-strict
 
-# Configure your LLM provider
+# Only for provider-backed analysis. Skip these two lines for transcripts.
 cp .env.example .env
 # Edit .env and add your API key (e.g. GEMINI_API_KEY=your-key-here)
 ```
@@ -114,9 +115,9 @@ text before supplying the file. Audio, live feeds, uploads, and telemetry are no
 supported.
 
 ```bash
-npm start -- transcript prepare sanitized.txt workset.json
-npm start -- transcript review sanitized.txt workset.json decisions.json reviewed.json
-npm start -- transcript export sanitized.txt reviewed.json approved-output
+node src/index.js transcript prepare sanitized.txt workset.json
+node src/index.js transcript review sanitized.txt workset.json decisions.json reviewed.json
+node src/index.js transcript export sanitized.txt reviewed.json approved-output
 ```
 
 In the workset, review each proposed `FR-*` row alongside its referenced turns.

@@ -51,7 +51,7 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 ### Step 2: Get Essential Templates
 **[→ Use: Template Selector](template-selector.md)**
 - Find templates based on your project type and methodology
-- Download starter kits for common scenarios
+- Open starter kits for common scenarios
 
 <a id="step-3-set-up-your-project"></a>
 ### Step 3: Set Up Your Project

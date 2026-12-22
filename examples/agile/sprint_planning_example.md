@@ -1,5 +1,7 @@
 # Sprint Planning: Customer Portal Project - Sprint 1
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
 **Duration**: 2 weeks (May 12 - May 26, 2025)  
@@ -179,4 +181,3 @@ During sprint planning, the team refined some acceptance criteria for clarity:
 - [ ] Team Lead: Maria Garcia
 
 Date: May 11, 2025
-

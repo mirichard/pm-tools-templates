@@ -1,4 +1,10 @@
 ---
+import release from '../../../../release.json';
+import { execFileSync } from 'node:child_process';
+const revision = process.env.SEARCH_SOURCE_REVISION || process.env.GITHUB_SHA ||
+  execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+if (!/^[a-f0-9]{40}$/.test(revision)) throw Error('Invalid build revision');
+const repo = 'https://github.com/mirichard/pm-tools-templates';
 export interface Props {
   title: string;
 }
@@ -15,7 +21,7 @@ const { title } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/pm-tools-templates/favicon.svg" />
     <title>{title}</title>
     
-    <style>
+    <style is:global>
       /* Modern Professional UI Design */
       :root {
         --bg-primary: #ffffff;
@@ -23,7 +29,7 @@ const { title } = Astro.props;
         --bg-tertiary: #f1f5f9;
         --text-primary: #0f172a;
         --text-secondary: #475569;
-        --text-muted: #94a3b8;
+        --text-muted: #475569;
         --accent-primary: #2563eb;
         --accent-secondary: #3b82f6;
         --success: #10b981;
@@ -46,7 +52,7 @@ const { title } = Astro.props;
           --bg-tertiary: #334155;
           --text-primary: #f8fafc;
           --text-secondary: #cbd5e1;
-          --text-muted: #64748b;
+          --text-muted: #cbd5e1;
           --border-light: #334155;
           --border-medium: #475569;
         }
@@ -427,11 +433,49 @@ const { title } = Astro.props;
           font-size: 1.875rem;
         }
       }
+      /* Shared by server-rendered content and hydrated React islands. */
+      .viewer, .favorites { max-width: 76rem; margin: auto; overflow-wrap: anywhere; }
+      .viewer-actions, .header-content, .search-header, .template-meta { display: flex; flex-wrap: wrap; gap: .75rem; }
+      .viewer-actions, .viewer h1, .favorites h1, .search-controls { margin-block: 1rem; }
+      .viewer :is(ul, ol) { padding-inline-start: 1.6rem; }
+      .viewer :is(p, li, details, table, pre, blockquote) { margin-block: .6rem; }
+      .viewer :is(h2, h3, h4, h5, h6) { margin-block: 1.5rem .5rem; }
+      .viewer pre { white-space: pre-wrap; background: var(--bg-tertiary); padding: 1rem; }
+      .viewer [role=region] { max-width: 100%; overflow: auto; }
+      .viewer table { border-collapse: collapse; width: 100%; }
+      .viewer :is(th, td) { padding: .6rem; min-width: 8rem; text-align: left; vertical-align: top; border: 1px solid var(--border-medium); }
+      .viewer th { background: var(--bg-tertiary); }
+      .viewer dt { font-weight: 600; }
+      .viewer summary { cursor: pointer; padding-block: .75rem; }
+      .template-card, .form-group, .form-input, .form-select, .search-results { min-width: 0; overflow-wrap: anywhere; }
+      .search-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+      .search-controls > label { padding-block: .75rem; }
+      .favorite-btn, .btn, .form-input, .form-select, .template-title a, .favorites h2 a { min-height: 44px; min-width: 44px; }
+      .template-title a, .favorites h2 a { display: inline-block; }
+      .favorite-btn { color: var(--text-primary); }
+      .template-description { display: block; }
+      .viewer article, .favorites p { font-size: 1.125rem; line-height: 1.65; }
+      a:not(.btn) { text-decoration: underline; text-underline-offset: .16em; }
+      .btn-primary:hover, .btn-secondary.active { background: #1e40af; color: white; }
+      :is(a, button, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 3px; }
+      @media (prefers-color-scheme: dark) {
+        a:not(.btn), .template-title a:hover { color: #bfdbfe; }
+      }
+      @media (max-width: 768px) {
+        .search-controls { grid-template-columns: minmax(0, 1fr); }
+        .template-grid { grid-template-columns: minmax(0, 1fr); }
+        .header { position: static; }
+      }
     </style>
   </head>
   <body>
     <main>
       <slot />
     </main>
+    <footer class="container">
+      <a href={repo + '/tree/' + revision}>Site build {revision.slice(0, 12)}</a>
+      · Supported release <a href={repo + '/releases/tag/' + release.current.tag}>{release.current.tag}</a>
+      for {release.acceptedScope}. <a href={repo + '/issues/' + release.securityIssue}>Later security fixes on main</a>
+    </footer>
   </body>
 </html>

@@ -8,7 +8,9 @@ This roadmap summarizes released capabilities, outstanding follow-up, and future
 
 ## Released
 
-Repository and component versions follow separate histories. The latest repository release is **v2.4.0**, published October 30, 2026 with explicit owner authorization ahead of the former November 29 target. See [release numbering and history](docs/release-versioning.md). The approved next release direction is **v2.5.0**, targeting January 22, 2027 subject to readiness. Detailed scope and capacity remain provisional; see [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556).
+<!-- supported-release -->
+Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+<!-- /supported-release -->
 
 | Delivery | What it provides | Record |
 | --- | --- | --- |
@@ -61,6 +63,8 @@ The 09/24/2026 baseline mapped 60 then-open issues to seven product outcomes and
 The [alignment register](backlog/roadmap-alignment.md#outcome-register) links every issue, including discovery candidates and operational records, to its current next action. Outcome identifiers are navigation/grouping keys, not new epics or a replacement for native parents.
 
 ## Approved v2.5.0 direction — October 30, 2026
+
+Historical planning snapshot. The accepted scope above supersedes forecasts below.
 
 **Product Goal:** Help a PM find an appropriate template and successfully apply it to a real project.
 

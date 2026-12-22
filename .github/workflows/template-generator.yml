@@ -1,0 +1,38 @@
+name: Template generator runtime
+on:
+  pull_request:
+    paths:
+      - 'tools/template-generator-cli/**'
+      - '.github/workflows/template-generator.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/template-generator-cli/**'
+      - '.github/workflows/template-generator.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22', '24']
+    defaults:
+      run:
+        working-directory: tools/template-generator-cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --engine-strict
+      - run: npm test
+      - name: Verify command behavior
+        run: |
+          set -eo pipefail
+          node src/index.js --help | grep -F generate
+          node src/index.js list | grep -F Agile
+          if node src/index.js invalid > invalid.log 2>&1; then exit 1; fi
+          grep -F 'unknown command' invalid.log

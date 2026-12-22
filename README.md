@@ -5,7 +5,7 @@
 
 # Project Management Tools & Templates
 
-Templates, examples, and guides for project and program managers working with traditional, Agile, and hybrid approaches — 139 templates across six work domains. Use them to plan work, coordinate people, manage risks, and communicate progress.
+Templates, examples, and guides for project and program managers working with traditional, Agile, and hybrid approaches — 148 templates across six work domains. Use them to plan work, coordinate people, manage risks, and communicate progress.
 
 <!-- Compatibility anchors for existing README bookmarks. -->
 <a id="need-templates-now"></a>
@@ -32,7 +32,7 @@ Templates, examples, and guides for project and program managers working with tr
 ## Start here
 
 - **New to project management, or running your first project?** Read the [getting-started guide](docs/getting-started/README.md) for orientation, then open the [first-time PM starter kit](quick-start-kits/first-time-pm-starter/README.md) — a small collection of simplified templates and instructions.
-- **Know what you need?** Search and filter all 139 templates in the [template browser](https://mirichard.github.io/pm-tools-templates/), or scan the plain-text [template catalog](TEMPLATE_INDEX.md) if you'd rather browse file paths directly.
+- **Know what you need?** Search and filter all 148 templates in the [template browser](https://mirichard.github.io/pm-tools-templates/), or scan the plain-text [template catalog](TEMPLATE_INDEX.md) if you'd rather browse file paths directly.
 - **Not sure which template fits your situation?** Read the [template selection guide](docs/getting-started/template-selector.md) for suggestions based on your experience and responsibilities.
 
 <!-- Compatibility anchors for existing README bookmarks. -->
@@ -179,6 +179,10 @@ These optional tools have separate installation instructions and prerequisites. 
 - **Questions and shared practice:** [Ask in GitHub Discussions](https://github.com/mirichard/pm-tools-templates/discussions).
 - **Broken links, defects, or missing resources:** [Open an issue](https://github.com/mirichard/pm-tools-templates/issues/new/choose) and include the affected link and what you expected.
 - **Contributing:** [Read the contribution guidelines](CONTRIBUTING.md) and [submission privacy and file-handling guidance](docs/community/submission-handling.md).
-- **Project updates:** [Read releases](https://github.com/mirichard/pm-tools-templates/releases), [view the roadmap](ROADMAP.md), or [check release numbering](docs/release-versioning.md). The latest published repository release is [v2.4.0 — Template workflows, community intake and delivery reliability](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0); the Requirements CLI is versioned separately. [Release announcement](https://github.com/mirichard/pm-tools-templates/discussions/1552).
+- **Project updates:** [Read releases](https://github.com/mirichard/pm-tools-templates/releases), [view the roadmap](ROADMAP.md), or [check release numbering](docs/release-versioning.md).
+
+<!-- supported-release -->
+Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+<!-- /supported-release -->
 
 Maintained by **Michael Richard, PMP**. Free to use and adapt under the [MIT license](LICENSE).

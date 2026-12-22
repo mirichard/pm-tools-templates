@@ -32,3 +32,8 @@ jobs:
 
       - name: Test catalog domain resolution
         run: node --test tests/catalog-domains.test.cjs
+
+      - name: Verify generated inventory, discovery facets and deliberate drift fixtures
+        run: |
+          node scripts/generate-template-index.js --check
+          node --test tests/catalog-inventory.test.cjs

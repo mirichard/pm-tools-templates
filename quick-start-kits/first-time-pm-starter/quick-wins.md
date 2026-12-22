@@ -30,7 +30,7 @@ This guide offers practical actions you can take to achieve visible success in y
 | **Create stakeholder contact list** | Compile names, roles, contact info in a spreadsheet | Shows you're organized and prepared |
 | **Set up communication channels** | Create project-specific chat channel, email list, etc. | Establishes clear communication paths |
 
-**Real Example**: *"On my first day managing the website redesign, I created a project Teams channel, added all team members, and pinned a welcome message with next steps. The client immediately commented that they appreciated the organization."*
+**Fictional example**: *"On my first day managing the website redesign, I created a project Teams channel, added all team members, and pinned a welcome message with next steps. The client immediately commented that they appreciated the organization."*
 
 ## First Week
 
@@ -58,7 +58,7 @@ This guide offers practical actions you can take to achieve visible success in y
 | **Implement a decision log** | Simple document tracking decisions made | Prevents revisiting settled issues |
 | **Create status report template** | Design clear, concise format for updates | Ensures consistent communication |
 
-**Real Example**: *"In my first week leading the CRM implementation, I created a simple decision log. When a stakeholder later questioned why we chose a particular vendor, I could immediately show them the rationale and who approved it. This prevented weeks of delay reopening the discussion."*
+**Fictional example**: *"In my first week leading a software rollout, I created a simple decision log. When a stakeholder later questioned why we chose a particular vendor, I could immediately show them the rationale and who approved it."*
 
 ## First Month
 
@@ -78,7 +78,7 @@ This guide offers practical actions you can take to achieve visible success in y
 | **Solve a nagging problem** | Fix an issue that's been bothering the team | Shows you listen and take action |
 | **Conduct a productive review meeting** | Well-organized session that produces decisions | Demonstrates meeting management skills |
 
-**Real Example**: *"Our intranet project was scheduled to take 6 months, but I identified that we could launch the employee directory feature in just 3 weeks. This early delivery gave users immediate value and built excitement for the rest of the project."*
+**Fictional example**: *"Our intranet project was scheduled to take 6 months, but I identified that we could launch the employee directory feature in just 3 weeks. This early delivery gave users immediate value and built excitement for the rest of the project."*
 
 ## Quick Wins by Project Phase
 

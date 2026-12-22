@@ -1,10 +1,13 @@
 {
   "current": {
-    "version": "2.4.0",
-    "tag": "v2.4.0",
-    "commit": "b82b8eef56ba304ceb54a2fc340de0168f3ebbb3",
-    "title": "Template workflows, community intake and delivery reliability"
+    "version": "2.5.0",
+    "tag": "v2.5.0",
+    "commit": "003bcc07bd52bdea412302c71b1b09b0887a60d1",
+    "title": "Find and apply a template"
   },
-  "nextVersion": "2.5.0",
-  "legacyDraftTag": "v0.0.1"
+  "nextVersion": "2.5.1",
+  "legacyDraftTag": "v0.0.1",
+  "acceptedScope": "unified search, guided Project Charter and local transcript requirements only",
+  "acceptanceIssue": 1564,
+  "securityIssue": 1861
 }

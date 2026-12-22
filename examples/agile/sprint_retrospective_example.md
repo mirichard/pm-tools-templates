@@ -1,5 +1,7 @@
 # Sprint Retrospective: Customer Portal Project - Sprint 1
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
 **Date**: May 27, 2025 (Day after Sprint Review)  
@@ -77,8 +79,7 @@ At the beginning of the session, team members were asked to describe their feeli
 
 ### Burndown and Velocity
 
-![Sprint Burndown Chart](https://example.com/burndown-sprint1.png)
-*Note: Placeholder for actual burndown chart*
+The following observations assume a fictional burndown pattern for this exercise.
 
 **Observations**:
 - The burndown shows an inconsistent pattern with slow progress in the middle of the sprint
@@ -167,4 +168,3 @@ The team rated the retrospective effectiveness as 4.5/5, with feedback that the 
 **Date**: May 27, 2025
 
 *Note: All retrospective discussions are conducted with the principle of psychological safety. The retrospective is a safe space for open and honest feedback, without blame or judgment.*
-

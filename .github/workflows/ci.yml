@@ -31,6 +31,7 @@ jobs:
       - name: Validate release version consistency
         run: |
           python3 scripts/release_management.py
+          python3 scripts/public-release.py
           python3 -m unittest discover -s tests -p 'test_release_management.py' -v
       # actionlint is required by tests/test_workflow_health.py's lint-mode
       # cases; same pinned version/checksum as workflow-health-improvements.yml.
