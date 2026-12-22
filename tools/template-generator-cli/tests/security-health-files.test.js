@@ -300,3 +300,23 @@ test('health alert HTTP handler rejects malformed, oversized and foreign-origin 
     assert.doesNotThrow(() => JSON.stringify(monitor.healthData));
   });
 });
+
+test('health alert HTTP records user text without copying it into operational logs', async t => {
+  await withHealthAlertRoute(t, async (monitor, request) => {
+    const logs = [];
+    const original = console.log;
+    console.log = (...args) => logs.push(args.join(' '));
+    try {
+      const message = 'Synthetic caller-owned alert text';
+      const response = await request({ type: 'system', message, severity: 'warning' });
+      assert.equal(response.status, 201);
+      assert.equal(monitor.healthData.alerts[0].message, message);
+      assert.ok(logs.some(line => line.includes('HTTP health alert recorded')));
+      assert.ok(logs.every(line => !line.includes(message)));
+      await monitor.createAlert('system', 'Synthetic internal diagnostic', 'critical');
+      assert.ok(logs.some(line => line.includes('Synthetic internal diagnostic')));
+    } finally {
+      console.log = original;
+    }
+  });
+});

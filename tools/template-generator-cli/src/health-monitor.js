@@ -641,7 +641,7 @@ class HealthMonitor {
     }
   }
 
-  async createAlert(type, message, severity, metadata = {}) {
+  recordAlert(type, message, severity, metadata = {}) {
     const alert = {
       id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
@@ -661,8 +661,12 @@ class HealthMonitor {
       this.healthData.alerts = this.healthData.alerts.slice(-100);
     }
     
+    return alert;
+  }
+
+  async createAlert(type, message, severity, metadata = {}) {
+    const alert = this.recordAlert(type, message, severity, metadata);
     console.log(chalk.red(`🚨 ALERT [${severity.toUpperCase()}]: ${message}`));
-    
     return alert;
   }
 
@@ -711,7 +715,7 @@ class HealthMonitor {
 
   async createHttpAlert(req, res) {
     // Keep the Express request/response objects out of the internal state.
-    // Only the bounded, documented alert data crosses into createAlert.
+    // Only the bounded, validated alert data crosses into recordAlert.
     const body = req.body;
     const plainObject = value => value !== null && typeof value === 'object' &&
       !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
@@ -733,7 +737,9 @@ class HealthMonitor {
     } catch {
       return res.status(400).json({ error: 'Invalid alert' });
     }
-    const alert = await this.createAlert(type.trim(), message.trim(), severity, metadata);
+    const alert = this.recordAlert(type.trim(), message.trim(), severity, metadata);
+    // Do not place caller-supplied alert text or metadata in operational logs.
+    console.log(chalk.red('🚨 HTTP health alert recorded'));
     return res.status(201).json({ success: true, alertId: alert.id });
   }
 
