@@ -148,3 +148,60 @@ test('bounded template record returns the verified descriptor metadata and prese
   }
   assert.equal(readTemplate(generator.rootPath, 'missing.md'), null);
 });
+
+test('source root is a fixed approved selector, never a caller-supplied path', t => {
+  const { generator, outside } = fixture(t);
+  const escaped = path.relative(generator.rootPath, outside);
+  assert.throws(() => generator.findTemplateSource('protected.md', escaped), /Unsupported template source root/);
+  assert.equal(generator.getTemplateSourceMap('__proto__'), 'Traditional/Templates');
+  assert.equal(generator.getTemplateSourceMap('constructor'), 'Traditional/Templates');
+});
+
+test('industry fallback cannot normalize its inferred prefix out of industry_templates', async t => {
+  const { generator, project, assessment, recommendation } = fixture(t);
+  fs.writeFileSync(path.join(generator.rootPath, '.._protected.md'), 'not an approved source');
+  recommendation.templates = ['.._protected.md'];
+  assert.equal(generator.findTemplateSource('.._protected.md', 'Traditional/Templates'), null);
+  await generator.copyTemplates(project, assessment, recommendation);
+  assert.equal(fs.existsSync(path.join(project, 'templates', '.._protected.md')), false);
+});
+
+test('ordinary industry fallback still reads the correct checked source and writes customized bytes', async t => {
+  const { generator, project, assessment, recommendation } = fixture(t);
+  const industry = path.join(generator.rootPath, 'industry_templates', 'healthcare');
+  fs.mkdirSync(industry, { recursive: true });
+  const source = path.join(industry, 'healthcare_plan.md');
+  fs.writeFileSync(source, '# {{PROJECT_NAME}}');
+  recommendation.templates = ['healthcare_plan.md'];
+  assert.equal(generator.findTemplateSource('healthcare_plan.md', 'Traditional/Templates'), source);
+  await generator.copyTemplates(project, assessment, recommendation);
+  assert.equal(fs.readFileSync(path.join(project, 'templates', 'healthcare_plan.md'), 'utf8'), '# Ordinary $& project');
+});
+
+test('portable template names reject alternate streams, device names, and unsupported characters', async t => {
+  const { generator, project, assessment, recommendation } = fixture(t);
+  for (const name of ['notes.md:payload', 'CON.md', 'LPT1.txt', 'file?.md', 'name.', 'file ']) {
+    recommendation.templates = [name];
+    await assert.rejects(generator.copyTemplates(project, assessment, recommendation), /Invalid portable template filename/);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(project, 'templates')), []);
+});
+
+test('template selection reads only the approved bounded descriptor, with stable fallback precedence', async t => {
+  const { generator, project, assessment, recommendation } = fixture(t);
+  const alternate = path.join(generator.rootPath, 'Waterfall', 'Templates');
+  fs.mkdirSync(alternate, { recursive: true });
+  fs.writeFileSync(path.join(alternate, 'valid.md'), 'alternate');
+  await generator.copyTemplates(project, assessment, recommendation);
+  assert.equal(fs.readFileSync(path.join(project, 'templates', 'valid.md'), 'utf8'), '# Ordinary $& project');
+  const original = fs.openSync;
+  let reads = 0;
+  fs.openSync = function (file, flags, mode) {
+    if (file === path.join(generator.rootPath, 'Traditional', 'Templates', 'valid.md') &&
+        typeof flags === 'number' && !(flags & fs.constants.O_WRONLY)) reads++;
+    return original.call(fs, file, flags, mode);
+  };
+  try { await generator.copyTemplates(project, assessment, recommendation); }
+  finally { fs.openSync = original; }
+  assert.equal(reads, 1);
+});
