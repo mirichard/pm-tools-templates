@@ -1,5 +1,7 @@
 # PROJECT CHARTER
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 ## Document Control Information
 **Document Title:** Project Charter  
 **Project Name:** Enterprise Data Center Migration  
@@ -202,4 +204,3 @@ By signing below, I approve this Project Charter and authorize the project to pr
 ---
 
 **Note:** This Project Charter, once approved, is the authorization for the Project Manager to proceed with the project as outlined. Any significant changes to the information contained in this document will require a formal review and re-approval process.
-

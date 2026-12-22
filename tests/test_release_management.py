@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from scripts.release_management import reconcile, validate, version, DRAFT_MARKER, GitHub
+from scripts.release_management import approved_manifest, check_support_claims, reconcile, validate, version, DRAFT_MARKER, GitHub
 
 
 SHA = 'a' * 40
@@ -171,6 +171,34 @@ class ReleaseTests(unittest.TestCase):
         for bad in ('02.3.0', '2.3', 'v2.3.0', '2.3.0-rc1', '2.3.0\n'):
             with self.subTest(value=bad), self.assertRaises(ValueError):
                 version(bad)
+
+    def test_approved_scope_and_security_decision(self):
+        source = Path(__file__).resolve().parents[1]
+        config = approved_manifest(source)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('package.json', 'package-lock.json'):
+                (root / name).write_bytes((source / name).read_bytes())
+            for field, value in [('acceptedScope', 'Include stakeholder analysis'),
+                                 ('securityIssue', 1), ('acceptanceIssue', 2),
+                                 ('nextVersion', '99.0.0'), ('commit', 'c' * 40),
+                                 ('title', 'Unapproved change')]:
+                altered = copy.deepcopy(config)
+                target = altered['current'] if field in ('commit', 'title') else altered
+                target[field] = value
+                (root / 'release.json').write_text(json.dumps(altered))
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'owner-approved'):
+                    approved_manifest(root)
+
+    def test_unmanaged_support_claims(self):
+        check_support_claims('The previous release was v2.4.0.\nPublished release v2.4.0 (historical).')
+        for claim in ['Current supported release is v2.4.0.', '**Latest release**: [v2.4.0](old)',
+                      'The latest published repository release is [v2.4.0 — Template workflows](old).',
+                      'Supported repository release: v2.4.0', 'v2.4.0 is now supported',
+                      'Current repository version: v2.4.0',
+                      'The active v2.5 release manifest remains unchanged.', 'Next draft target: v3.0.0.']:
+            with self.subTest(claim=claim), self.assertRaisesRegex(ValueError, 'Unmanaged'):
+                check_support_claims(claim)
 
     def test_manifest_and_package_drift(self):
         with tempfile.TemporaryDirectory() as directory:

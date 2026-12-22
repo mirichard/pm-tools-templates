@@ -534,7 +534,7 @@ Solution Level Metrics:
 ## 📄 Additional Resources
 
 - **SAFe Framework:** [www.scaledagileframework.com](https://www.scaledagileframework.com/)
-- **Program Board article:** [www.scaledagileframework.com/program-board](https://www.scaledagileframework.com/program-board/)
+- **ART planning board (formerly Program Board):** [PI Planning outputs](https://framework.scaledagile.com/pi-planning/)
 - **PI Planning article:** [www.scaledagileframework.com/pi-planning](https://www.scaledagileframework.com/pi-planning/)
 - **Agile Release Train article:** [www.scaledagileframework.com/agile-release-train](https://www.scaledagileframework.com/agile-release-train/)
 

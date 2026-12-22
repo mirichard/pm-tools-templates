@@ -1,11 +1,11 @@
 ---
 title: "Process Maturity Assessment Template"
-methodology: "traditional"
+methodology: "universal"
 complexity: "starter"
 process_group: "initiating"
 industry: "universal"
 role: "stakeholder"
-tags: ["traditional", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
+tags: ["universal", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
 version: "1.0.0"
 owner: "mirichard"
 updated: "2026-09-19"

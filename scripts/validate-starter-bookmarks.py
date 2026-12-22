@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCUMENT = Path("quick-start-kits/first-time-pm-starter/README.md")
 BOOKMARKS = {
     "quick-reference": "### 📊 Quick Reference",
-    "getting-started-10-minutes": "## Getting Started (10 Minutes)",
-    "step-1-project-charter-5-minutes": "### Step 1: Project Charter (5 minutes)",
-    "step-2-stakeholder-register-3-minutes": "### Step 2: Stakeholder Register (3 minutes)",
-    "step-3-communication-plan-2-minutes": "### Step 3: Communication Plan (2 minutes)",
+    "getting-started-10-minutes": "## Getting started",
+    "step-1-project-charter-5-minutes": "### Step 1. Draft the charter",
+    "step-2-stakeholder-register-3-minutes": "### Step 2. Identify stakeholders",
+    "step-3-communication-plan-2-minutes": "### Step 3. Agree on communication",
 }
 VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 HEADINGS = {f"h{level}" for level in range(1, 7)}

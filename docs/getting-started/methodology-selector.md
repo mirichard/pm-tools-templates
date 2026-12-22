@@ -148,7 +148,9 @@ If you prefer a simpler approach, answer these key questions:
 
 ## 🎯 Your Results
 
-### Mostly 🟢 Green = Traditional/Traditional Approach
+<a id="mostly--green--traditionaltraditional-approach"></a>
+<a id="mostly-green-traditionaltraditional-approach"></a>
+### Mostly 🟢 Green = Traditional Approach
 
 **Your project characteristics:**
 - Well-defined, stable requirements
@@ -188,7 +190,7 @@ If you prefer a simpler approach, answer these key questions:
 1. **[Scrum Master Toolkit](../../role-based-toolkits/scrum-master/)**
 2. **[Product Owner Backlog Management](../../role-based-toolkits/product-owner/backlog-management/)**
 3. **[Agile Ceremonies Templates](../../role-based-toolkits/scrum-master/agile-ceremonies/)**
-4. **[Agile Metrics Dashboard](../../role-based-toolkits/scrum-master/agile-metrics/)**
+4. **[Agile Metrics Dashboard](../../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)**
 
 **Industry examples:**
 - Software development
@@ -210,7 +212,7 @@ If you prefer a simpler approach, answer these key questions:
 **Recommended methodology:** **Hybrid**
 
 **Your starting toolkit:**
-1. **[Hybrid Frameworks](../../methodology-frameworks/hybrid-approaches/)**
+1. **[Hybrid Frameworks](../../methodology-frameworks/hybrid/)**
 2. **[Project Lifecycle Templates](../../project-lifecycle/)** (adapted for hybrid use)
 3. **[Program Manager Toolkit](../../role-based-toolkits/program-manager/)**
 4. **[Business Stakeholder Suite](../../business-stakeholder-suite/)**
@@ -223,6 +225,7 @@ If you prefer a simpler approach, answer these key questions:
 
 ---
 
+<a id="agile-hybrid-decision"></a>
 ## 🔄 Decision Tree
 
 ```
@@ -253,7 +256,10 @@ Start Here
 
 ---
 
-## 🏢 Traditional/Traditional: When to Choose
+<a id="traditional-waterfall"></a>
+<a id="-traditionaltraditional-when-to-choose"></a>
+<a id="traditionaltraditional-when-to-choose"></a>
+## 🏢 Traditional: When to Choose
 
 ### ✅ Ideal Situations
 - **Construction projects** - Physical deliverables with known specifications
@@ -323,17 +329,18 @@ Start Here
 - Progressive elaboration of requirements
 
 ### 🛠️ Core Templates You'll Use
-- [Hybrid Project Charter](../../methodology-frameworks/hybrid-approaches/)
+- [Hybrid Project Charter](../../domains/planning/templates/hybrid/Hybrid/Templates/hybrid_project_charter_template.md)
 - [Program Management Plan](../../role-based-toolkits/program-manager/)
 - [Agile + Traditional Status Reports](../../business-stakeholder-suite/executive-dashboards/)
 - [Scaled Risk Management](../../project-lifecycle/02-planning/risk-management/)
-- [Multi-methodology Team Coordination](../../role-based-toolkits/program-manager/cross-project-coordination/)
+- [Multi-methodology Team Coordination](../../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/less/cross_team_coordination_template.md)
 
 ---
 
+<a id="methodology-comparison"></a>
 ## 📈 Methodology Comparison Matrix
 
-| Factor | Traditional/Traditional | Agile | Hybrid |
+| Factor | Traditional | Agile | Hybrid |
 |--------|------------------|-------|--------|
 | **Requirements** | Stable, well-defined | Evolving, emergent | Mixed stability |
 | **Planning** | Comprehensive upfront | Adaptive, just-in-time | Layered planning |
@@ -482,10 +489,9 @@ No methodology is one-size-fits-all. Consider these tailoring dimensions:
 ### Still Unsure?
 
 - **Read detailed guides:** [Methodology Guides](../methodology-guides/)
-- **See examples:** [Case Studies](../../examples-case-studies/)
+- **See examples:** [Case Studies](../../examples/README.md)
 - **Start small:** Try templates from [Quick Start Kits](../../quick-start-kits/)
 
 ---
 
 *Remember: You can adapt and combine approaches as needed. These are starting points, not rigid rules.*
-

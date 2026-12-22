@@ -77,7 +77,7 @@ export function readRepositoryFile(root, filePath) {
 
 /**
  * One canonical identity per catalog entry; basename IDs preserve existing favorites.
- * @returns {Array<{id: string, title: string, description: string, path: string, tags: string[], methodology: string, content: string}>}
+ * @returns {Array<{id: string, title: string, description: string, path: string, tags: string[], methodology: string, task: string, complexity: string, domain: string, content: string}>}
  */
 export function loadSiteTemplates(root = repositoryRoot) {
   root = fs.realpathSync(root);
@@ -91,6 +91,9 @@ export function loadSiteTemplates(root = repositoryRoot) {
       throw new Error(`Catalog selects a legacy pointer: ${filePath}`);
     }
     const id = path.basename(filePath, '.md');
+    if (!/^[a-zA-Z0-9_-]+$/.test(id) || (entry.id !== undefined && entry.id !== id)) {
+      throw new Error(`Invalid site template ID for ${filePath}`);
+    }
     if (ids.has(id)) throw new Error(`Duplicate site template ID: ${id}`);
     ids.add(id);
     return {
@@ -98,6 +101,9 @@ export function loadSiteTemplates(root = repositoryRoot) {
       title: entry.title || id,
       description: entry.description || 'No description available.',
       path: filePath,
+      domain: entry.domain,
+      task: entry.task,
+      complexity: entry.complexity,
       tags: entry.tags || [],
       methodology: entry.methodology || 'universal',
       content

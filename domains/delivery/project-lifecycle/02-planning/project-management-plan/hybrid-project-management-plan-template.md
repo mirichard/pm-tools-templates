@@ -1,6 +1,6 @@
 ---
 title: "Hybrid Project Management Plan Template"
-methodology: "universal"
+methodology: "hybrid"
 complexity: "starter"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -26,7 +26,7 @@ principle_rationale: "Integrates predictive milestones and iterative increments 
 - [Hybrid Release Planning Template](../../../../../domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_release_planning_template.md).
 - [Integrated Change Strategy Template](../../../../../domains/delivery/templates/hybrid/Hybrid/Templates/integrated_change_strategy_template.md).
 
-Selection context: Delivery domain; universal methodology; starter complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Delivery domain; hybrid methodology; starter complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Purpose and use
 

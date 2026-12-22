@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import tempfile
 import unittest
 
 from tests import test_principles_guidance as guidance_fixture
@@ -112,3 +114,48 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(manifest['annotated'], manifest['denominator'])
         self.assertEqual(manifest['exclusions'], [])
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ['git', '-C', str(self.root), '-c', 'user.name=Test',
+             '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', *args],
+            text=True, stderr=subprocess.PIPE).strip()
+
+    def write_coverage(self):
+        data, errors = validate(self.root, check_manifest=False)
+        self.assertEqual(errors, [])
+        (self.root / MANIFEST).write_text(json.dumps(data, indent=2) + '\n')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'Fixture')
+        return data
+
+    def test_joint_commit_and_later_manifest_only_update(self):
+        self.git('init', '-q')
+        joined = self.write_coverage()
+        self.assertEqual(joined['catalog_commit'], 'same-commit-as-manifest')
+        self.assertEqual(joined['catalog_blob'], self.git('rev-parse', 'HEAD:templates/templates.json'))
+        original = self.git('rev-parse', 'HEAD')
+        self.assertEqual(validate(self.root), (joined, []))
+        self.assertEqual(validate(self.root, check_manifest=False), (joined, []))
+        self.file.write_text(self.file.read_text() + '\nClarified guidance.\n')
+        separate = self.write_coverage()
+        self.assertEqual(separate['catalog_commit'], original)
+        self.assertEqual(validate(self.root), (separate, []))
+        for field, value in [('catalog_commit', 'same-commit-as-manifest'),
+                             ('catalog_commit', '0' * 40), ('catalog_blob', '0' * 40),
+                             ('catalog_sha256', '0' * 64)]:
+            with self.subTest(field=field, value=value):
+                (self.root / MANIFEST).write_text(json.dumps({**separate, field: value}))
+                self.assertTrue(any('stale' in e for e in validate(self.root)[1]))
+
+    def test_shallow_history_and_uncommitted_catalog_fail(self):
+        self.git('init', '-q')
+        self.write_coverage()
+        catalog = self.root / 'templates/templates.json'
+        catalog.write_text(catalog.read_text() + '\n')
+        self.assertTrue(any('uncommitted' in e for e in validate(self.root)[1]))
+        updated = self.write_coverage()
+        self.assertEqual(validate(self.root), (updated, []))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.git('clone', '--quiet', '--depth=1', '--no-local', '.', tmp)
+            self.assertTrue(any('full Git history' in e for e in validate(Path(tmp))[1]))

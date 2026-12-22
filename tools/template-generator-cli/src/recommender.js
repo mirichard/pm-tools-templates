@@ -245,11 +245,16 @@ class MethodologyRecommender {
 
     let templates = [...(baseTemplates[methodology] || [])];
 
-    // Add industry-specific templates
-    if (assessment.industry !== 'general') {
-      templates.push(`${assessment.industry}_project_charter.md`);
-      templates.push(`${assessment.industry}_risk_register.md`);
-    }
+    // Offer only maintained, generally applicable industry documents.
+    // The clinical trial charter would be inappropriate for general healthcare.
+    const industryFiles = {
+      construction: ['construction_project_charter.md', 'construction_risk_register.md'],
+      software_development: ['software_project_charter.md', 'software_risk_register.md'],
+      information_technology: ['it_project_charter.md', 'it_risk_register.md'],
+      financial_services: ['financial_services_project_charter.md'],
+      healthcare_pharmaceutical: ['healthcare_risk_register.md']
+    };
+    if (Object.hasOwn(industryFiles, assessment.industry)) templates.push(...industryFiles[assessment.industry]);
 
     // Add role-based templates based on team size
     if (assessment.teamSize === 'large' || assessment.teamSize === 'enterprise') {

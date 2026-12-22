@@ -1,5 +1,7 @@
 # PROJECT MANAGEMENT PLAN
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 ## Document Control Information
 **Document Title:** Project Management Plan  
 **Project Name:** Enterprise Data Center Migration  
@@ -776,4 +778,3 @@ Updates to this plan will follow the change control process. The Project Manager
 ---
 
 **Note:** This Project Management Plan and its subsidiary plans provide the framework for managing the Enterprise Data Center Migration project. All project team members and stakeholders should be familiar with the contents of this plan that relate to their areas of responsibility.
-

@@ -371,7 +371,7 @@ repositories](https://docs.github.com/en/actions/reference/workflows-and-actions
 ### Contributor Recognition
 
 We celebrate contributors through:
-- **[Contributors Page](docs/contributors.md)**: Highlighting community members
+- **[Contributors Page](https://github.com/mirichard/pm-tools-templates/graphs/contributors)**: Highlighting community members
 - **Template Attribution**: Crediting template creators
 - **GitHub Stars**: Recommending active contributors for profile recognition
 - **Community Spotlights**: Featuring successful implementations

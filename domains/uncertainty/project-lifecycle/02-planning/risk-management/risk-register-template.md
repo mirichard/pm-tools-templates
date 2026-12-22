@@ -74,6 +74,26 @@ This risk register template provides a systematic approach to identifying, asses
 |----|------------------|----------|-------------|--------|------------|-------------------|-------|--------|
 | R001 | [Risk description] | [Technical/Business/External] | [H/M/L] | [H/M/L] | [1–9; P × I] | [Strategy] | [Owner] | [Open/Closed] |
 
+### Response and residual exposure
+
+Use the same ID as the register above. Record the observable trigger, who acts and when, and the remaining probability × impact after verified controls. Leave unverified estimates marked unknown. Review after each event and at least weekly.
+
+| ID | Trigger | Contingency and owner | Residual exposure (P × I) | Evidence and review date |
+|----|---------|-----------------------|---------------------------|--------------------------|
+| R001 | [Condition and threshold] | [Action, owner, deadline] | [Ranks and score, or unknown] | [Evidence, date and next review] |
+
+#### Fictional example — West branch equipment booking pilot
+
+On 2026-12-10, risk manager Morgan recorded R001 for the pilot through 2027-01-08. Two of five rehearsal imports had failed. A failed final import would delay launch.
+
+| ID | Risk Description | Category | Probability | Impact | Risk Score | Mitigation Strategy | Owner | Status |
+|----|------------------|----------|-------------|--------|------------|-------------------|-------|--------|
+| R001 | Final booking import fails | Technical | M | H | 6 | Validate rows and rehearse rollback | Morgan | Open |
+
+| ID | Trigger | Contingency and owner | Residual exposure (P × I) | Evidence and review date |
+|----|---------|-----------------------|---------------------------|--------------------------|
+| R001 | Any rejected row in the final import | Morgan stops cutover immediately, restores the previous list within one hour and opens an issue | L × M = 2 | 2026-12-17 rehearsal log, five successful imports and 45-minute restore. Small sample, low confidence. Review 2026-12-24. |
+
 ## Risk Categories
 - **Technical Risks**: Technology, integration, performance
 - **Business Risks**: Requirements, stakeholder, funding

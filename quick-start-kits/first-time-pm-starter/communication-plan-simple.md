@@ -70,6 +70,8 @@ This communication plan helps you identify who needs what information during you
 
 ## Example Communications
 
+The following messages are fictional. Replace names, dates and commitments with agreed project details.
+
 ### Example Status Update Email
 
 ```

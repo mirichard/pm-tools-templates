@@ -60,12 +60,12 @@ class StarterBookmarkTests(unittest.TestCase):
 
     def test_wrong_heading_fails_when_bookmark_exists(self):
         text = self.correct.replace(self.anchor + "\n", "").replace(
-            "### Step 1: Project Charter (5 minutes)",
-            self.anchor + "\n### Step 1: Project Charter (5 minutes)",
+            "### Step 1. Draft the charter",
+            self.anchor + "\n### Step 1. Draft the charter",
         )
         # Put the wrong anchor immediately before a wrong heading in its own block.
         text = text.replace(self.anchor + "\n### Step 1", "\n" + self.anchor + "\n### Step 1")
-        self.assert_failure(text, self.bookmark, "### Step 1: Project Charter (5 minutes)")
+        self.assert_failure(text, self.bookmark, "### Step 1. Draft the charter")
 
     def test_every_target_missing_fails(self):
         for bookmark in validator.BOOKMARKS:
@@ -143,7 +143,7 @@ class StarterBookmarkTests(unittest.TestCase):
     def test_hidden_attribute_on_anchor_or_heading_fails(self):
         self.assert_failure(self.correct.replace(self.anchor, self.anchor.replace("></a>", " hidden></a>")),
                             self.bookmark, "hidden attribute")
-        self.assert_failure(self.correct.replace(self.heading, "<h3 hidden>Step 2: Stakeholder Register (3 minutes)</h3>"),
+        self.assert_failure(self.correct.replace(self.heading, "<h3 hidden>Step 2. Identify stakeholders</h3>"),
                             self.bookmark, "hidden attribute")
 
     def test_intervening_rendered_content_fails(self):
@@ -151,10 +151,7 @@ class StarterBookmarkTests(unittest.TestCase):
                             self.bookmark, "Other text")
 
     def test_anchor_embedded_in_list_is_not_at_heading(self):
-        text = self.correct.replace(self.anchor + "\n", "").replace(
-            "3. Get stakeholder approval on the charter\n",
-            "3. Get stakeholder approval on the charter\n" + self.anchor + "\n",
-        )
+        text = self.correct.replace(self.pair, "1. Review the draft\n" + self.anchor + "\n\n" + self.heading)
         self.assert_failure(text, self.bookmark, "inside <li>")
 
     def test_wrong_heading_level_fails(self):

@@ -2,6 +2,8 @@
 """Validate release identity and reconcile GitHub metadata without moving tags."""
 
 import argparse
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -33,6 +35,34 @@ def validate(root):
     if any(v != current['version'] for v in (package['version'], lock['version'], lock['packages']['']['version'])):
         raise ValueError('Root package and lockfile versions must match current.version')
     return config
+
+
+# Reviewed manifest fingerprint. Approval record: #1894, comment 7961289783,
+# scoped acceptance #1564, subsequent main security verification #1861.
+# A new owner decision requires a reviewed change here, never an auto-refresh.
+APPROVED_MANIFEST = '386cf23555f8c8065baf6b17387170b75a787060876a3ac791b14bd7f99a1c03'
+
+
+def approved_manifest(root):
+    config = validate(root)
+    canonical = json.dumps(config, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    if not hmac.compare_digest(hashlib.sha256(canonical).hexdigest(), APPROVED_MANIFEST):
+        raise ValueError('Release manifest differs from the owner-approved decision')
+    return config
+
+
+def check_support_claims(text):
+    # History may legitimately list older tags. Present-tense support claims
+    # belong exclusively to the generated notice, including in Markdown tables.
+    version_number = r'\bv?\d+\.\d+(?:\.\d+)?\b'
+    claim = (r'\b(?:current(?:ly)?(?: supported)? (?:repository )?(?:release|version)|'
+             r'latest (?:published )?(?:repository )?(?:release|version)|supported (?:repository )?(?:release|version)|'
+             r'active ' + version_number + r' release|next draft target|'
+             r'is (?:the |now )?(?:current|latest|supported))\b')
+    for line in text.splitlines():
+        clean = line.lower().translate(str.maketrans('', '', '*_[]`'))
+        if re.search(version_number, clean) and re.search(claim, clean):
+            raise ValueError('Unmanaged release or support claim outside the approved notice')
 
 
 class GitHub:
@@ -166,7 +196,7 @@ def main():
     parser.add_argument('--remote', action='store_true', help='Preflight GitHub state (read-only)')
     parser.add_argument('--apply', action='store_true', help='Apply and verify release metadata and draft changes')
     args = parser.parse_args()
-    config = validate(Path(__file__).resolve().parents[1])
+    config = approved_manifest(Path(__file__).resolve().parents[1])
     if args.remote or args.apply:
         result = reconcile(config, GitHub(os.environ.get('GITHUB_REPOSITORY', '')), args.apply)
         print(json.dumps(result, indent=2))

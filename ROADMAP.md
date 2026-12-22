@@ -8,7 +8,9 @@ This roadmap summarizes released capabilities, outstanding follow-up, and future
 
 ## Released
 
-Repository and component versions follow separate histories. The latest repository release is **v2.4.0**, published October 30, 2026 with explicit owner authorization ahead of the former November 29 target. See [release numbering and history](docs/release-versioning.md). The approved next release direction is **v2.5.0**, targeting January 22, 2027 subject to readiness. Detailed scope and capacity remain provisional; see [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556).
+<!-- supported-release -->
+Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+<!-- /supported-release -->
 
 | Delivery | What it provides | Record |
 | --- | --- | --- |
@@ -37,7 +39,7 @@ The records below are included in v2.4.0 where accepted. #57/#58 and the bounded
 | --- | --- | --- |
 | Catalog-domain export | Recorded as follow-up in the [domain-refactor reconciliation, #711](https://github.com/mirichard/pm-tools-templates/issues/711); excluded from the vNext delivery claim | Confirm remaining scope and tracking before scheduling; [PR #1188](https://github.com/mirichard/pm-tools-templates/pull/1188) was closed without merge |
 
-At the 09/24/2026 baseline review, no GitHub milestones were open. The overall vNext and Sprint 15 milestones are closed. Some closed historical milestones still contain open issues, so their old dates should not be read as active commitments. The v2.5.0 and subsequent v2.6.0 planning targets are recorded below.
+At the 09/24/2026 baseline review, no GitHub milestones were open. The overall vNext and Sprint 15 milestones are closed. Some closed historical milestones still contain open issues, so their old dates should not be read as active commitments. The v2.5.0 planning record below is historical. The subsequent v2.6.0 target remains conditional.
 
 ## Current outcome map
 
@@ -61,6 +63,8 @@ The 09/24/2026 baseline mapped 60 then-open issues to seven product outcomes and
 The [alignment register](backlog/roadmap-alignment.md#outcome-register) links every issue, including discovery candidates and operational records, to its current next action. Outcome identifiers are navigation/grouping keys, not new epics or a replacement for native parents.
 
 ## Approved v2.5.0 direction — October 30, 2026
+
+Historical planning snapshot. The accepted scope above supersedes forecasts below.
 
 **Product Goal:** Help a PM find an appropriate template and successfully apply it to a real project.
 
@@ -97,7 +101,7 @@ Scope: analytics planning and documentation ([#1757](https://github.com/mirichar
 | [Sprint 9](https://github.com/users/mirichard/projects/12/views/13) | Mar 8–28 | [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) worked journey, navigation and release qualification (48h, including 12h qualification) | 48h | 60h / 12h |
 | Total | Nine weeks | Six leaf tickets | 144h | 180h / 36h |
 
-Capacity approved December 21: 20 delivery-equivalent hours/week, 80% planned utilization, 20% reserve, plus 2h owner review per sprint outside delivery capacity. Estimates are not measured AI throughput or staffing guarantees. Parent epics are rollups, not additional effort. The release remains O2 / Next until v2.5 completes; the active v2.5 release manifest and commitments are unchanged. Release qualification, evidence review and owner publication authorization remain required.
+Capacity approved December 21: 20 delivery-equivalent hours/week, 80% planned utilization, 20% reserve, plus 2h owner review per sprint outside delivery capacity. Estimates are not measured AI throughput or staffing guarantees. Parent epics are rollups, not additional effort. The approved O2 plan follows the three outcomes shipped in v2.5.0. Release qualification, evidence review and owner publication authorization remain required.
 
 ## Historical planning decisions
 
@@ -114,7 +118,7 @@ The table below records the agreed 09/26/2026 disposition. It is a decision reco
 | **Later** | Remaining epic/story proposals and #64 | Refine outcomes, resolve overlap and confirm dependencies before promotion. |
 | **Discovery / ongoing** | Research candidates below; #198/#1313/#1314 operational records | Neither category is a delivery commitment or product-throughput measure. |
 
-[Now Epic Sprints](https://github.com/users/mirichard/projects/12) records Sprint 1 (09/25–10/18/2026). These are the sprint's planning dates, not a forecast for a release. The later v2.5.0 planning decision below supersedes this historical no-next-release position. Parent epics summarize their children; completing a child does not establish that the whole epic is delivered.
+[Now Epic Sprints](https://github.com/users/mirichard/projects/12) records Sprint 1 (09/25–10/18/2026). These are the sprint's planning dates, not a forecast for a release. The subsequent v2.5.0 planning decision above supersedes this historical no-next-release position. Parent epics summarize their children; completing a child does not establish that the whole epic is delivered.
 
 ### AI research decision and resumption conditions
 

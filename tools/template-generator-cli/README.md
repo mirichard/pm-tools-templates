@@ -1,76 +1,30 @@
-# Project Intelligence CLI Gateway
+# PM Template Generator
 
-**AI-Powered Project Management Ecosystem Entry Point**
-
-🌟 **Revolutionary Update**: This CLI has been transformed from a simple template generator into an intelligent gateway to the complete PM Tools Templates ecosystem. Now featuring AI-powered insights, predictive analytics, executive dashboards, and community-driven intelligence.
+Use the local questionnaire to compare Traditional, Agile and Hybrid approaches and generate project files. Recommendations use fixed weights. The displayed score is a heuristic, not a calibrated probability. AI insights are withdrawn pending validation. No provider key is needed for assessment or template generation.
 
 <a id="features"></a>
-## 🚀 Features
-
-- **Interactive Project Assessment** - Intelligent questionnaire to understand your project needs
-- **AI-Powered Methodology Recommendation** - Smart algorithm recommends the best PM methodology
-- **Template Customization** - Automatically customizes templates with your project information
-- **Project Structure Generation** - Creates organized directory structure for your methodology
-- **Industry-Specific Guidance** - Tailored recommendations for different industries
-- **Multi-Platform Support** - Works on Windows, macOS, and Linux
-
 <a id="business-value"></a>
-## 🎯 Business Value
-
-- **70% reduction** in project setup time
-- **Standardized template** application across teams
-- **Easier adoption** for non-technical users
-- **Intelligent recommendations** based on project characteristics
-
 <a id="prerequisites"></a>
-## 📋 Prerequisites
+## Prerequisites and installation
 
-- **Node.js** 16.0.0 or higher
-- **npm** or **yarn** package manager
+Use Node.js 22 (22.13.0 or newer within 22) or 24 with npm. Locked ora 10 requires Node 22 or later and the CommonJS launcher loads its ES module synchronously. Use a current patched release in either tested line. Installation requires registry access.
 
-<a id="installation"></a>
-## 🔧 Installation
-
-<a id="option-1-local-development"></a>
-### Option 1: Local Development
 ```bash
-# Clone the repository
 git clone https://github.com/mirichard/pm-tools-templates.git
 cd pm-tools-templates/tools/template-generator-cli
-
-# Install dependencies
-npm install
-
-# Run the CLI
-npm start
+npm ci --engine-strict
+node src/index.js --help
+node src/index.js list
+node src/index.js generate
 ```
 
+Confirmation can write local usage records in `tools/template-generator-cli/analytics/` even if project creation fails. Use fictional or non-sensitive project names. List shows categories. Generate prompts for a project profile. Review the recommendation before confirming file creation in a new or empty destination. Keep the full checkout available so the generator can read the maintained source files. Decline to cancel. For an unknown command, check the spelling against help.
+
+<a id="installation"></a>
+<a id="option-1-local-development"></a>
 <a id="option-2-global-installation-future"></a>
-### Option 2: Global Installation (Future)
-```bash
-# Will be available when published to npm
-npm install -g pm-template-generator
-pm-template generate
-```
-
 <a id="usage"></a>
-## 🎪 Usage
-
 <a id="interactive-mode-recommended"></a>
-### Interactive Mode (Recommended)
-```bash
-# Start interactive assessment
-npm start
-
-# Or specify the command explicitly
-npm start generate
-```
-
-### List Available Templates
-```bash
-npm start list
-```
-
 <a id="how-it-works"></a>
 ## 🧠 How It Works
 
@@ -84,7 +38,7 @@ The CLI asks intelligent questions about:
 - Stakeholder types involved
 
 <a id="2-ai-powered-recommendation"></a>
-### 2. AI-Powered Recommendation
+### 2. Weighted recommendation
 The recommendation engine analyzes your answers using weighted scoring:
 - **Change Frequency** (30% weight) - How often requirements change
 - **Complexity** (25% weight) - Project complexity level
@@ -147,14 +101,7 @@ Based on the recommendation, the CLI:
 <a id="industry-support"></a>
 ## 🏭 Industry Support
 
-The CLI provides specialized recommendations for:
-
-- **🏗️ Construction** - Regulatory compliance, inspection checkpoints
-- **💰 Financial Services** - SOX compliance, security requirements
-- **🏥 Healthcare/Pharmaceutical** - FDA compliance, validation activities
-- **💻 Information Technology** - System integration, cybersecurity
-- **⚡ Software Development** - CI/CD, agile practices
-- **🌐 General/Other** - Universal best practices
+Each method supplies four core Markdown templates. Construction, software and IT add a sector charter and risk register. Financial services adds a charter and healthcare adds a risk register. General projects use the core set. These are editable starting points. Verify industry obligations separately with your reviewers. Team size and complexity can prompt additional files.
 
 <a id="generated-project-structure"></a>
 ## 📁 Generated Project Structure
@@ -171,7 +118,7 @@ your-project/
 ```
 
 <a id="example-output"></a>
-## 🎯 Example Output
+## 🎯 Illustrative output (fictional project)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -194,7 +141,7 @@ Team Size: medium
 Complexity: complex
 
 🎯 Recommended Methodology: AGILE
-Confidence: 87%
+Heuristic score: 87%
 Reasoning: high change frequency suits iterative development, industry strongly benefits from agile practices, complex projects benefit from iterative discovery
 
 ✅ Project setup complete!
@@ -268,22 +215,9 @@ npm run dev
 ```
 
 <a id="success-metrics"></a>
-## 📈 Success Metrics
+## Evaluation
 
-### Target Goals
-- **70% reduction** in project setup time
-- **Support for 5+ industries** with specialized templates
-- **95% user satisfaction** in beta testing
-- **1000+ downloads** in first month after npm publication
-
-### Current Status
-- ✅ Interactive assessment questionnaire
-- ✅ AI-powered methodology recommendation engine
-- ✅ Template customization and generation
-- ✅ Project structure creation
-- ✅ Multi-industry support
-- 🔄 Beta testing in progress
-- ⏳ npm package publication pending
+Review generated content with your team. No measured setup-time benefit is claimed.
 
 <a id="contributing"></a>
 ## 🤝 Contributing
@@ -310,5 +244,5 @@ MIT License - see the main repository LICENSE file for details.
 
 ---
 
-**Generated by PM Template Generator CLI - Making project setup intelligent and effortless! 🚀**
+Keep generated drafts under project review. Configure integrations and dashboards separately.
 

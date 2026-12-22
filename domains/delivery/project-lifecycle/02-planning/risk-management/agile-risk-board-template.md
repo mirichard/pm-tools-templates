@@ -1,6 +1,6 @@
 ---
 title: "Agile Risk Board Template"
-methodology: "universal"
+methodology: "agile"
 complexity: "advanced"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -26,7 +26,7 @@ principle_rationale: "Enables visible, collaborative, and adaptive responses to 
 - [Risk Register Template](../../../../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md).
 - [Issue Log Template](../../../../../domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md).
 
-Selection context: Delivery domain; universal methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Delivery domain; agile methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Scrum tailoring
 

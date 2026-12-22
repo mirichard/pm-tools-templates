@@ -33,7 +33,7 @@ principle_rationale: "Establishes a current-state baseline across processes, tec
 - [Future State Blueprint Template](../../../domains/measurement/project-assessment-suite/future-state-blueprint-template.md).
 - [Gap Analysis Matrix Template](../../../domains/measurement/project-assessment-suite/gap-analysis-matrix-template.md).
 
-Selection context: Measurement domain; universal methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Measurement domain; universal methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Overview
 

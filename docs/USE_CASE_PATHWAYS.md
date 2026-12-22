@@ -13,8 +13,8 @@ Each pathway below gives you a **quick start** (single most important template) 
 **Quick start:** [Project Charter (Simple)](../quick-start-kits/first-time-pm-starter/project-charter-simple.md)
 
 **Complete set:**
-- [Project Charter](project-lifecycle/01-initiation/project-charter/) — Define purpose, scope, and authority
-- [Stakeholder Register](project-lifecycle/01-initiation/stakeholder-analysis/) — Identify and analyze key players
+- [Project Charter](../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) — Define purpose, scope, and authority
+- [Stakeholder Register](../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md) — Identify and analyze key players
 - [Business Case](../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md) — Justify the investment
 - [Communication Plan](../project-lifecycle/02-planning/communication-planning/) — Establish how you'll keep everyone informed
 
@@ -29,8 +29,8 @@ Each pathway below gives you a **quick start** (single most important template) 
 **Quick start:** [Risk Register (Simple)](../quick-start-kits/first-time-pm-starter/risk-register-simple.md)
 
 **Complete set:**
-- [Risk Management Plan](project-lifecycle/02-planning/risk-management/) — Define your approach to risk
-- [Risk Register](templates/traditional/Traditional/Templates/risk_register_template.md) — Track risks, impacts, and responses
+- [Risk Management Plan](../project-lifecycle/02-planning/risk-management/) — Define your approach to risk
+- [Risk Register](../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md) — Track risks, impacts, and responses
 - [Risk Assessment](../domains/measurement/project-assessment-suite/risk-management-assessment-template.md) — Evaluate risk management maturity
 - [Risk Metrics Dashboard](../metrics/risk-data/) — Monitor risk trends over time
 
@@ -45,7 +45,7 @@ Each pathway below gives you a **quick start** (single most important template) 
 **Quick start:** [Status Report (Simple)](../quick-start-kits/first-time-pm-starter/status-report-simple.md)
 
 **Complete set:**
-- [Status Report Template](../templates/traditional/Traditional/Templates/status_report_template.md) — Weekly/monthly progress updates
+- [Status Report Template](../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md) — Weekly/monthly progress updates
 - [Executive Dashboard](../business-stakeholder-suite/executive-dashboards/performance-monitoring-analytics.md) — Leadership-level visibility
 - [Project Health Assessment](../domains/measurement/project-assessment-suite/project-health-assessment-template.md) — Comprehensive health check
 - [ROI Tracking Dashboard](../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md) — Financial performance
@@ -73,12 +73,12 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **You need to:** Get a new team aligned, productive, and clear on roles and processes.
 
-**Quick start:** [Scrum Master Toolkit](role-based-toolkits/scrum-master/) (for agile teams) or [PM Essential Templates](role-based-toolkits/project-manager/) (for traditional teams)
+**Quick start:** [Scrum Master Toolkit](../role-based-toolkits/scrum-master/) (for agile teams) or [PM Essential Templates](../role-based-toolkits/project-manager/) (for traditional teams)
 
 **Complete set:**
 - [Team Charter](../project-lifecycle/03-execution/team-coordination/) — Define team purpose, norms, and ways of working
 - [Communication Plan](../project-lifecycle/02-planning/communication-planning/) — Establish information flow
-- [Role-Based Toolkits](role-based-toolkits/) — Role-specific onboarding for PM, Scrum Master, PO, or Executive
+- [Role-Based Toolkits](../role-based-toolkits/) — Role-specific onboarding for PM, Scrum Master, PO, or Executive
 - [Stakeholder Onboarding Kit](../quick-start-kits/stakeholder-onboarding-kit.md) — Get stakeholders up to speed
 
 **Works for:** All methodologies
@@ -134,7 +134,7 @@ Each pathway below gives you a **quick start** (single most important template) 
 | Compliance requirements | High | Low | Mixed |
 | Team experience | Traditional | Agile | Mixed |
 
-**Deep dive:** [Methodology Frameworks](methodology-frameworks/) — Detailed guides for [Agile/Scrum](methodology-frameworks/agile-scrum/), [Hybrid approaches](methodology-frameworks/hybrid-approaches/)
+**Deep dive:** [Methodology Frameworks](../methodology-frameworks/) — Detailed guides for [Agile/Scrum](../methodology-frameworks/agile-scrum/), [Hybrid approaches](../methodology-frameworks/hybrid/)
 
 ---
 
@@ -146,9 +146,9 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 **Complete set:**
 - [Program Manager Toolkit](../role-based-toolkits/program-manager/) — Governance, portfolio alignment, coordination
-- [Project Assessment Suite](project-assessment-suite/) — Systematic health monitoring across projects
-- [Executive Dashboards](business-stakeholder-suite/executive-dashboards/) — Portfolio-level visibility
-- [Financial Governance](business-stakeholder-suite/financial-governance/) — Investment tracking and ROI
+- [Project Assessment Suite](../project-assessment-suite/) — Systematic health monitoring across projects
+- [Executive Dashboards](../business-stakeholder-suite/executive-dashboards/) — Portfolio-level visibility
+- [Financial Governance](../business-stakeholder-suite/financial-governance/) — Investment tracking and ROI
 
 **Works for:** All methodologies at the program level
 
@@ -156,6 +156,6 @@ Each pathway below gives you a **quick start** (single most important template) 
 
 ## 🔍 Can't Find What You Need?
 
-- **Browse everything:** [Template Index](../TEMPLATE_INDEX.md) — All 154+ templates searchable
+- **Browse everything:** [Template Index](../TEMPLATE_INDEX.md) — Browse by title and path
 - **Navigate by structure:** [System Architecture](SYSTEM_ARCHITECTURE.md) — How the repo is organized
 - **Ask for help:** [Open a discussion](https://github.com/mirichard/pm-tools-templates/discussions)

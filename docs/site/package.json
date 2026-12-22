@@ -16,6 +16,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.5.2",
+    "marked": "18.4.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "reveal.js": "^6.0.2"

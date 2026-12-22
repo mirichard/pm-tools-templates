@@ -1,6 +1,6 @@
 ---
 title: "Traditional Project Management Plan Template"
-methodology: "universal"
+methodology: "traditional"
 complexity: "intermediate"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -26,7 +26,7 @@ principle_rationale: "Coordinates predictive scope, work packages, schedule and 
 - [Project Schedule Template](../../../../../domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/project_schedule_template.md).
 - [Risk Management Plan Template](../../../../../domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md).
 
-Selection context: Delivery domain; universal methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Delivery domain; traditional methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Product-mode applicability
 
