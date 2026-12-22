@@ -28,6 +28,17 @@ jobs:
         with:
           filters: |
             site:
+              - 'release.json'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'CHANGELOG.md'
+              - 'ROADMAP.md'
+              - 'docs/release-versioning.md'
+              - 'scripts/public-release.py'
+              - 'scripts/release_management.py'
+              - 'scripts/update-readme-release.sh'
+              - 'scripts/check_site_provenance.py'
+              - 'tests/test_site_provenance.py'
               - 'website/**'
               - 'docs/site/**'
               - 'templates/**'
@@ -86,6 +97,11 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'docs/site/package-lock.json'
 
+      - name: Verify supported release notices and provenance checks
+        run: |
+          python3 scripts/public-release.py
+          python3 -m unittest discover -s tests -p 'test_site_provenance.py' -v
+
       - name: Install root dependencies (timed)
         run: ./scripts/measure_step.sh "root install" -- bash -lc "if [ -f package-lock.json ]; then npm ci; else npm install; fi"
 
@@ -111,6 +127,9 @@ jobs:
 
       - name: Verify built previews, downloads, search index and editor route
         run: python3 scripts/validate-site-output.py
+
+      - name: Match rendered Pages release and source to checkout
+        run: python3 scripts/check_site_provenance.py
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

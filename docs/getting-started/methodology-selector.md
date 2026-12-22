@@ -148,7 +148,9 @@ If you prefer a simpler approach, answer these key questions:
 
 ## 🎯 Your Results
 
-### Mostly 🟢 Green = Traditional/Traditional Approach
+<a id="mostly--green--traditionaltraditional-approach"></a>
+<a id="mostly-green-traditionaltraditional-approach"></a>
+### Mostly 🟢 Green = Traditional Approach
 
 **Your project characteristics:**
 - Well-defined, stable requirements
@@ -223,6 +225,7 @@ If you prefer a simpler approach, answer these key questions:
 
 ---
 
+<a id="agile-hybrid-decision"></a>
 ## 🔄 Decision Tree
 
 ```
@@ -253,7 +256,10 @@ Start Here
 
 ---
 
-## 🏢 Traditional/Traditional: When to Choose
+<a id="traditional-waterfall"></a>
+<a id="-traditionaltraditional-when-to-choose"></a>
+<a id="traditionaltraditional-when-to-choose"></a>
+## 🏢 Traditional: When to Choose
 
 ### ✅ Ideal Situations
 - **Construction projects** - Physical deliverables with known specifications
@@ -331,9 +337,10 @@ Start Here
 
 ---
 
+<a id="methodology-comparison"></a>
 ## 📈 Methodology Comparison Matrix
 
-| Factor | Traditional/Traditional | Agile | Hybrid |
+| Factor | Traditional | Agile | Hybrid |
 |--------|------------------|-------|--------|
 | **Requirements** | Stable, well-defined | Evolving, emergent | Mixed stability |
 | **Planning** | Comprehensive upfront | Adaptive, just-in-time | Layered planning |
