@@ -31,34 +31,42 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
-      checks: write
+    outputs:
+      comment_ready: ${{ steps.comment.outputs.ready }}
+      comment_b64: ${{ steps.comment.outputs.body }}
 
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: 🔍 Analyze Changes
         id: analysis
         if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
         run: |
-          # Analyze changed files
-          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
-          echo "changed_files<<EOF" >> $GITHUB_OUTPUT
-          echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-          
-          # Count different types of changes
-          TEMPLATE_CHANGES=$(echo "$CHANGED_FILES" | grep -E '\.(md|yml|yaml)$' | wc -l)
-          WORKFLOW_CHANGES=$(echo "$CHANGED_FILES" | grep '.github/workflows' | wc -l)
-          DOC_CHANGES=$(echo "$CHANGED_FILES" | grep -E '(README|CONTRIBUTING|docs/)' | wc -l)
-          
-          echo "template_changes=$TEMPLATE_CHANGES" >> $GITHUB_OUTPUT
-          echo "workflow_changes=$WORKFLOW_CHANGES" >> $GITHUB_OUTPUT
-          echo "doc_changes=$DOC_CHANGES" >> $GITHUB_OUTPUT
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          changed=$(mktemp)
+          trap 'rm -f -- "$changed"' EXIT
+          git diff --name-only -z "$BASE_SHA" "$HEAD_SHA" > "$changed"
+          TEMPLATE_CHANGES=0
+          WORKFLOW_CHANGES=0
+          DOC_CHANGES=0
+          while IFS= read -r -d '' file; do
+            case "$file" in *.md|*.yml|*.yaml) ((TEMPLATE_CHANGES+=1)) ;; esac
+            case "$file" in *.github/workflows*) ((WORKFLOW_CHANGES+=1)) ;; esac
+            case "$file" in *README*|*CONTRIBUTING*|*docs/*) ((DOC_CHANGES+=1)) ;; esac
+          done < "$changed"
+          {
+            printf 'template_changes=%s\n' "$TEMPLATE_CHANGES"
+            printf 'workflow_changes=%s\n' "$WORKFLOW_CHANGES"
+            printf 'doc_changes=%s\n' "$DOC_CHANGES"
+          } >> "$GITHUB_OUTPUT"
 
       - name: 📋 Template Validation
         id: template-validation
@@ -70,10 +78,13 @@ jobs:
           VALIDATION_REPORT=""
           
           # Find all template files
-          TEMPLATE_FILES=$(find . -name "*.md" -path "*/Templates/*" -o -name "*template*.md" | head -20)
-          
-          # Validate each template
-          for file in $TEMPLATE_FILES; do
+          files=$(mktemp)
+          trap 'rm -f -- "$files"' EXIT
+          find . \( -name "*.md" -path "*/Templates/*" -o -name "*template*.md" \) -print0 > "$files"
+          mapfile -d '' -n 20 -t TEMPLATE_FILES < "$files"
+
+          # Validate each template, including names with whitespace.
+          for file in "${TEMPLATE_FILES[@]}"; do
             if [ -f "$file" ]; then
               echo "Validating: $file"
               
@@ -81,7 +92,7 @@ jobs:
               FILE_SIZE=$(wc -c < "$file")
               if [ $FILE_SIZE -lt ${{ env.MIN_TEMPLATE_SIZE }} ]; then
                 VALIDATION_ERRORS=$((VALIDATION_ERRORS + 1))
-                VALIDATION_REPORT="$VALIDATION_REPORT\n❌ $file: File too small ($FILE_SIZE chars, minimum ${{ env.MIN_TEMPLATE_SIZE }})"
+                VALIDATION_REPORT+=$'\n'"❌ $file: File too small ($FILE_SIZE chars, minimum ${{ env.MIN_TEMPLATE_SIZE }})"
               fi
               
               # Check for required sections (basic check)
@@ -89,33 +100,31 @@ jobs:
               
               if ! echo "$CONTENT" | grep -q "purpose\|overview\|description"; then
                 VALIDATION_WARNINGS=$((VALIDATION_WARNINGS + 1))
-                VALIDATION_REPORT="$VALIDATION_REPORT\n⚠️ $file: Missing purpose/overview section"
+                VALIDATION_REPORT+=$'\n'"⚠️ $file: Missing purpose/overview section"
               fi
               
               if ! echo "$CONTENT" | grep -q "usage\|how to\|instructions"; then
                 VALIDATION_WARNINGS=$((VALIDATION_WARNINGS + 1))
-                VALIDATION_REPORT="$VALIDATION_REPORT\n⚠️ $file: Missing usage instructions"
+                VALIDATION_REPORT+=$'\n'"⚠️ $file: Missing usage instructions"
               fi
               
               # Check for placeholder content
               if grep -q "TODO\|TBD\|FIXME\|XXX" "$file"; then
                 VALIDATION_WARNINGS=$((VALIDATION_WARNINGS + 1))
-                VALIDATION_REPORT="$VALIDATION_REPORT\n⚠️ $file: Contains placeholder content (TODO/TBD/FIXME)"
+                VALIDATION_REPORT+=$'\n'"⚠️ $file: Contains placeholder content (TODO/TBD/FIXME)"
               fi
               
               # Check for proper markdown formatting
               if ! grep -q "^# " "$file"; then
                 VALIDATION_WARNINGS=$((VALIDATION_WARNINGS + 1))
-                VALIDATION_REPORT="$VALIDATION_REPORT\n⚠️ $file: Missing main heading (# Title)"
+                VALIDATION_REPORT+=$'\n'"⚠️ $file: Missing main heading (# Title)"
               fi
             fi
           done
           
           echo "validation_errors=$VALIDATION_ERRORS" >> $GITHUB_OUTPUT
           echo "validation_warnings=$VALIDATION_WARNINGS" >> $GITHUB_OUTPUT
-          echo "validation_report<<EOF" >> $GITHUB_OUTPUT
-          echo -e "$VALIDATION_REPORT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          printf "validation_report_b64=%s\n" "$(printf '%s' "$VALIDATION_REPORT" | base64 -w0)" >> "$GITHUB_OUTPUT"
 
       - name: 📚 Documentation Quality Check
         id: documentation-check
@@ -129,7 +138,7 @@ jobs:
           for doc in README.md CONTRIBUTING.md docs/index.md; do
             if [ -f "$doc" ]; then
               # Check for broken internal links
-              BROKEN_LINKS=$(grep -o '\[.*\]([^)]*\.md[^)]*)' "$doc" | sed 's/.*(\([^)]*\)).*/\1/' | while read link; do
+              BROKEN_LINKS=$(grep -o '\[.*\]([^)]*\.md[^)]*)' "$doc" | sed 's/.*(\([^)]*\)).*/\1/' | while IFS= read -r link; do
                 if [ ! -f "$link" ] && [ ! -f "$(dirname "$doc")/$link" ]; then
                   echo "$link"
                 fi
@@ -137,25 +146,23 @@ jobs:
               
               if [ -n "$BROKEN_LINKS" ]; then
                 DOC_ERRORS=$((DOC_ERRORS + 1))
-                DOC_REPORT="$DOC_REPORT\n❌ $doc: Broken internal links: $BROKEN_LINKS"
+                DOC_REPORT+=$'\n'"❌ $doc: Broken internal links: $BROKEN_LINKS"
               fi
               
               # Check for outdated information
               if grep -qi "2024\|TODO\|DRAFT" "$doc"; then
                 DOC_WARNINGS=$((DOC_WARNINGS + 1))
-                DOC_REPORT="$DOC_REPORT\n⚠️ $doc: May contain outdated information"
+                DOC_REPORT+=$'\n'"⚠️ $doc: May contain outdated information"
               fi
             else
               DOC_ERRORS=$((DOC_ERRORS + 1))
-              DOC_REPORT="$DOC_REPORT\n❌ Missing required documentation: $doc"
+              DOC_REPORT+=$'\n'"❌ Missing required documentation: $doc"
             fi
           done
           
           echo "doc_errors=$DOC_ERRORS" >> $GITHUB_OUTPUT
           echo "doc_warnings=$DOC_WARNINGS" >> $GITHUB_OUTPUT
-          echo "doc_report<<EOF" >> $GITHUB_OUTPUT
-          echo -e "$DOC_REPORT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          printf "doc_report_b64=%s\n" "$(printf '%s' "$DOC_REPORT" | base64 -w0)" >> "$GITHUB_OUTPUT"
 
       - name: 🛡️ Security and Compliance Check
         id: compliance-check
@@ -166,50 +173,82 @@ jobs:
           SECURITY_REPORT=""
           
           # Check for sensitive information in templates
-          SENSITIVE_FILES=$(grep -r -l "password\|secret\|api[_-]key\|token" --include="*.md" --include="*.yml" . | head -10)
-          
-          if [ -n "$SENSITIVE_FILES" ]; then
-            for file in $SENSITIVE_FILES; do
+          files=$(mktemp)
+          trap 'rm -f -- "$files"' EXIT
+          grep_status=0
+          grep -r -lZ "password\|secret\|api[_-]key\|token" --include="*.md" --include="*.yml" . > "$files" || grep_status=$?
+          [[ "$grep_status" -le 1 ]]
+          mapfile -d '' -n 10 -t SENSITIVE_FILES < "$files"
+          if [ "${#SENSITIVE_FILES[@]}" -gt 0 ]; then
+            for file in "${SENSITIVE_FILES[@]}"; do
               # Check if it's just in examples or documentation context
               if ! grep -qi "example\|placeholder\|template\|sample" "$file"; then
                 SECURITY_ISSUES=$((SECURITY_ISSUES + 1))
-                SECURITY_REPORT="$SECURITY_REPORT\n🔒 $file: Potential sensitive information detected"
+                SECURITY_REPORT+=$'\n'"🔒 $file: Potential sensitive information detected"
               fi
             done
           fi
           
           # Check for proper file permissions in workflows
-          WORKFLOW_FILES=$(find .github/workflows -name "*.yml" -o -name "*.yaml" 2>/dev/null)
-          for workflow in $WORKFLOW_FILES; do
+          find .github/workflows \( -name "*.yml" -o -name "*.yaml" \) -print0 > "$files"
+          while IFS= read -r -d '' workflow; do
             if [ -f "$workflow" ]; then
               # Check for overly permissive permissions
               if grep -q "permissions:.*write-all" "$workflow"; then
                 SECURITY_ISSUES=$((SECURITY_ISSUES + 1))
-                SECURITY_REPORT="$SECURITY_REPORT\n🔒 $workflow: Overly permissive permissions (write-all)"
+                SECURITY_REPORT+=$'\n'"🔒 $workflow: Overly permissive permissions (write-all)"
               fi
               
               # Check for hardcoded secrets
               if grep -q "password:\|secret:\|token:" "$workflow" && ! grep -q "secrets\." "$workflow"; then
                 SECURITY_ISSUES=$((SECURITY_ISSUES + 1))
-                SECURITY_REPORT="$SECURITY_REPORT\n🔒 $workflow: Potential hardcoded secret"
+                SECURITY_REPORT+=$'\n'"🔒 $workflow: Potential hardcoded secret"
               fi
             fi
-          done
-          
+          done < "$files"
+
           echo "security_issues=$SECURITY_ISSUES" >> $GITHUB_OUTPUT
           echo "compliance_issues=$COMPLIANCE_ISSUES" >> $GITHUB_OUTPUT
-          echo "security_report<<EOF" >> $GITHUB_OUTPUT
-          echo -e "$SECURITY_REPORT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          printf "security_report_b64=%s\n" "$(printf '%s' "$SECURITY_REPORT" | base64 -w0)" >> "$GITHUB_OUTPUT"
 
       - name: 📊 Generate Quality Report
         id: quality-report
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TEMPLATE_OUTCOME: ${{ steps.template-validation.outcome }}
+          DOC_OUTCOME: ${{ steps.documentation-check.outcome }}
+          SECURITY_OUTCOME: ${{ steps.compliance-check.outcome }}
+          TEMPLATE_ERRORS: ${{ steps.template-validation.outputs.validation_errors || '0' }}
+          DOC_ERRORS: ${{ steps.documentation-check.outputs.doc_errors || '0' }}
+          SECURITY_ISSUES: ${{ steps.compliance-check.outputs.security_issues || '0' }}
+          TEMPLATE_WARNINGS: ${{ steps.template-validation.outputs.validation_warnings || '0' }}
+          DOC_WARNINGS: ${{ steps.documentation-check.outputs.doc_warnings || '0' }}
+        shell: bash
         run: |
-          TOTAL_ERRORS=$(( ${{ steps.template-validation.outputs.validation_errors || 0 }} + ${{ steps.documentation-check.outputs.doc_errors || 0 }} + ${{ steps.compliance-check.outputs.security_issues || 0 }} ))
-          TOTAL_WARNINGS=$(( ${{ steps.template-validation.outputs.validation_warnings || 0 }} + ${{ steps.documentation-check.outputs.doc_warnings || 0 }} ))
-          
-          # Determine quality gate status
-          if [ $TOTAL_ERRORS -eq 0 ] && [ $TOTAL_WARNINGS -le 3 ]; then
+          for value in "$TEMPLATE_ERRORS" "$DOC_ERRORS" "$SECURITY_ISSUES" "$TEMPLATE_WARNINGS" "$DOC_WARNINGS"; do
+            [[ "$value" =~ ^[0-9]{1,9}$ ]]
+          done
+          TOTAL_ERRORS=$(( 10#$TEMPLATE_ERRORS + 10#$DOC_ERRORS + 10#$SECURITY_ISSUES ))
+          TOTAL_WARNINGS=$(( 10#$TEMPLATE_WARNINGS + 10#$DOC_WARNINGS ))
+
+          CHECKS_EXECUTED=0
+          for outcome in "$TEMPLATE_OUTCOME" "$DOC_OUTCOME" "$SECURITY_OUTCOME"; do
+            if [[ "$outcome" == success ]]; then
+              ((CHECKS_EXECUTED+=1))
+            fi
+          done
+
+          # Issue-only events select none of the defined checks; report that honestly.
+          # A PR or manual run with no completed check cannot establish a pass.
+          if [ "$CHECKS_EXECUTED" -eq 0 ]; then
+            if [ "$EVENT_NAME" = issues ]; then
+              QUALITY_STATUS="NOT_APPLICABLE"
+              QUALITY_ICON="ℹ️"
+            else
+              QUALITY_STATUS="FAILED"
+              QUALITY_ICON="❌"
+            fi
+          elif [ $TOTAL_ERRORS -eq 0 ] && [ $TOTAL_WARNINGS -le 3 ]; then
             QUALITY_STATUS="PASSED"
             QUALITY_ICON="✅"
           elif [ $TOTAL_ERRORS -eq 0 ] && [ $TOTAL_WARNINGS -le 10 ]; then
@@ -220,122 +259,153 @@ jobs:
             QUALITY_ICON="❌"
           fi
           
+          echo "checks_executed=$CHECKS_EXECUTED" >> $GITHUB_OUTPUT
           echo "total_errors=$TOTAL_ERRORS" >> $GITHUB_OUTPUT
           echo "total_warnings=$TOTAL_WARNINGS" >> $GITHUB_OUTPUT
           echo "quality_status=$QUALITY_STATUS" >> $GITHUB_OUTPUT
           echo "quality_icon=$QUALITY_ICON" >> $GITHUB_OUTPUT
 
-      - name: 💬 Comment on Pull Request
+      - name: Prepare pull request comment as data
+        id: comment
         if: github.event_name == 'pull_request'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUALITY_ICON: ${{ steps.quality-report.outputs.quality_icon }}
+          QUALITY_STATUS: ${{ steps.quality-report.outputs.quality_status }}
+          CHECKS_EXECUTED: ${{ steps.quality-report.outputs.checks_executed }}
+          TOTAL_ERRORS: ${{ steps.quality-report.outputs.total_errors }}
+          TOTAL_WARNINGS: ${{ steps.quality-report.outputs.total_warnings }}
+          TEMPLATE_CHANGES: ${{ steps.analysis.outputs.template_changes }}
+          WORKFLOW_CHANGES: ${{ steps.analysis.outputs.workflow_changes }}
+          DOC_CHANGES: ${{ steps.analysis.outputs.doc_changes }}
+          VALIDATION_ERRORS: ${{ steps.template-validation.outputs.validation_errors || '0' }}
+          VALIDATION_WARNINGS: ${{ steps.template-validation.outputs.validation_warnings || '0' }}
+          DOC_ERRORS: ${{ steps.documentation-check.outputs.doc_errors || '0' }}
+          DOC_WARNINGS: ${{ steps.documentation-check.outputs.doc_warnings || '0' }}
+          SECURITY_ISSUES: ${{ steps.compliance-check.outputs.security_issues || '0' }}
+          COMPLIANCE_ISSUES: ${{ steps.compliance-check.outputs.compliance_issues || '0' }}
+          VALIDATION_REPORT_B64: ${{ steps.template-validation.outputs.validation_report_b64 }}
+          DOC_REPORT_B64: ${{ steps.documentation-check.outputs.doc_report_b64 }}
+          SECURITY_REPORT_B64: ${{ steps.compliance-check.outputs.security_report_b64 }}
+        shell: bash
         run: |
-          # Generate comprehensive quality report comment
-          cat > quality_report.md << EOF
-          ## ${{ steps.quality-report.outputs.quality_icon }} Quality Gate Report
-          
-          **Status:** ${{ steps.quality-report.outputs.quality_status }}
-          **Total Errors:** ${{ steps.quality-report.outputs.total_errors }}
-          **Total Warnings:** ${{ steps.quality-report.outputs.total_warnings }}
-          
+          VALIDATION_REPORT=$(printf '%s' "$VALIDATION_REPORT_B64" | base64 --decode)
+          DOC_REPORT=$(printf '%s' "$DOC_REPORT_B64" | base64 --decode)
+          SECURITY_REPORT=$(printf '%s' "$SECURITY_REPORT_B64" | base64 --decode)
+          report=$(mktemp)
+          trap 'rm -f -- "$report"' EXIT
+          cat > "$report" << EOF
+          ## $QUALITY_ICON Quality Gate Report
+
+          **Status:** $QUALITY_STATUS
+          **Checks completed:** $CHECKS_EXECUTED
+          **Total Errors:** $TOTAL_ERRORS
+          **Total Warnings:** $TOTAL_WARNINGS
+
           ### 📊 Summary
-          - **Template Changes:** ${{ steps.analysis.outputs.template_changes }}
-          - **Workflow Changes:** ${{ steps.analysis.outputs.workflow_changes }}
-          - **Documentation Changes:** ${{ steps.analysis.outputs.doc_changes }}
-          
+          - **Template Changes:** $TEMPLATE_CHANGES
+          - **Workflow Changes:** $WORKFLOW_CHANGES
+          - **Documentation Changes:** $DOC_CHANGES
+
           ### 📋 Template Validation
-          - **Errors:** ${{ steps.template-validation.outputs.validation_errors || 0 }}
-          - **Warnings:** ${{ steps.template-validation.outputs.validation_warnings || 0 }}
-          
-          ${{ steps.template-validation.outputs.validation_report }}
-          
+          - **Errors:** $VALIDATION_ERRORS
+          - **Warnings:** $VALIDATION_WARNINGS
+
+          $VALIDATION_REPORT
+
           ### 📚 Documentation Check
-          - **Errors:** ${{ steps.documentation-check.outputs.doc_errors || 0 }}
-          - **Warnings:** ${{ steps.documentation-check.outputs.doc_warnings || 0 }}
-          
-          ${{ steps.documentation-check.outputs.doc_report }}
-          
+          - **Errors:** $DOC_ERRORS
+          - **Warnings:** $DOC_WARNINGS
+
+          $DOC_REPORT
+
           ### 🛡️ Security & Compliance
-          - **Security Issues:** ${{ steps.compliance-check.outputs.security_issues || 0 }}
-          - **Compliance Issues:** ${{ steps.compliance-check.outputs.compliance_issues || 0 }}
-          
-          ${{ steps.compliance-check.outputs.security_report }}
-          
+          - **Security Issues:** $SECURITY_ISSUES
+          - **Compliance Issues:** $COMPLIANCE_ISSUES
+
+          $SECURITY_REPORT
+
           ### ✅ Quality Gate Criteria
           - **PASS:** 0 errors, ≤3 warnings
-          - **PASS WITH WARNINGS:** 0 errors, ≤10 warnings  
+          - **PASS WITH WARNINGS:** 0 errors, ≤10 warnings
           - **FAIL:** >0 errors or >10 warnings
-          
+
           ---
-          
-          $(if [ "${{ steps.quality-report.outputs.quality_status }}" = "FAILED" ]; then
+
+          $(if [ "$QUALITY_STATUS" = "FAILED" ]; then
             echo "❌ **Quality gate FAILED.** Please address the errors before merging."
-          elif [ "${{ steps.quality-report.outputs.quality_status }}" = "PASSED_WITH_WARNINGS" ]; then
+          elif [ "$QUALITY_STATUS" = "PASSED_WITH_WARNINGS" ]; then
             echo "⚠️ **Quality gate PASSED with warnings.** Consider addressing warnings for better quality."
           else
             echo "✅ **Quality gate PASSED.** All checks successful!"
           fi)
-          
+
           *Quality check completed by GitHub Actions*
           EOF
-          
-          # Post comment on PR
-          gh pr comment ${{ github.event.pull_request.number }} --body-file quality_report.md
+          printf 'body=%s\nready=true\n' "$(base64 -w0 -- "$report")" >> "$GITHUB_OUTPUT"
 
+      # Fail the required quality check independently of whether comment delivery succeeds.
+      # The former automatic issue-creation step after this failing step was never
+      # reachable on an error: normal steps do not run following a failure.
       - name: ❌ Fail Check if Quality Gate Failed
         if: steps.quality-report.outputs.quality_status == 'FAILED'
+        env:
+          TOTAL_ERRORS: ${{ steps.quality-report.outputs.total_errors }}
+          CHECKS_EXECUTED: ${{ steps.quality-report.outputs.checks_executed }}
         run: |
-          echo "Quality gate failed with ${{ steps.quality-report.outputs.total_errors }} errors"
+          if [ "$CHECKS_EXECUTED" = 0 ]; then
+            echo "No selected quality check completed; the quality gate cannot pass."
+          else
+            echo "Quality gate failed with $TOTAL_ERRORS errors"
+          fi
           echo "Please fix all errors before proceeding"
           exit 1
 
-      - name: 📝 Create Quality Issues for Failures
-        if: steps.quality-report.outputs.total_errors > 0 && github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Create issue for quality failures
-          gh issue create \
-            --title "🔍 Quality Gate Failures Detected" \
-            --label "type:operational,quality,bug,high-priority" \
-            --body "## Quality Gate Failures
-
-          **Detection Date:** $(date)
-          **Total Errors:** ${{ steps.quality-report.outputs.total_errors }}
-          **Total Warnings:** ${{ steps.quality-report.outputs.total_warnings }}
-
-          ### Template Validation Issues
-          ${{ steps.template-validation.outputs.validation_report }}
-
-          ### Documentation Issues  
-          ${{ steps.documentation-check.outputs.doc_report }}
-
-          ### Security & Compliance Issues
-          ${{ steps.compliance-check.outputs.security_report }}
-
-          ## Action Required
-          - [ ] Fix all validation errors
-          - [ ] Address security issues
-          - [ ] Update documentation as needed
-          - [ ] Re-run quality checks
-
-          ---
-          *Auto-generated by Quality Gate Enforcement*"
-
       - name: 🎯 Summary
         if: always()
+        env:
+          QUALITY_STATUS: ${{ steps.quality-report.outputs.quality_status }}
+          CHECKS_EXECUTED: ${{ steps.quality-report.outputs.checks_executed }}
+          TOTAL_ERRORS: ${{ steps.quality-report.outputs.total_errors }}
+          TOTAL_WARNINGS: ${{ steps.quality-report.outputs.total_warnings }}
         run: |
           echo "🔍 Quality Gate Summary"
           echo "====================="
-          echo "Status: ${{ steps.quality-report.outputs.quality_status }}"
-          echo "Errors: ${{ steps.quality-report.outputs.total_errors }}"
-          echo "Warnings: ${{ steps.quality-report.outputs.total_warnings }}"
+          echo "Status: $QUALITY_STATUS"
+          echo "Checks completed: $CHECKS_EXECUTED"
+          echo "Errors: $TOTAL_ERRORS"
+          echo "Warnings: $TOTAL_WARNINGS"
           echo ""
-          if [ "${{ steps.quality-report.outputs.quality_status }}" = "PASSED" ]; then
+          if [ "$QUALITY_STATUS" = "NOT_APPLICABLE" ]; then
+            echo "No quality checks selected for this issue-only event; no pass is claimed."
+          elif [ "$QUALITY_STATUS" = "PASSED" ]; then
             echo "✅ All quality checks passed!"
-          elif [ "${{ steps.quality-report.outputs.quality_status }}" = "PASSED_WITH_WARNINGS" ]; then
+          elif [ "$QUALITY_STATUS" = "PASSED_WITH_WARNINGS" ]; then
             echo "⚠️ Quality checks passed with warnings"
           else
             echo "❌ Quality gate failed - action required"
           fi
 
+
+  comment-pr:
+    name: Publish Quality Gate PR Comment
+    needs: quality-enforcement
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.quality-enforcement.outputs.comment_ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post prepared comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMENT_B64: ${{ needs.quality-enforcement.outputs.comment_b64 }}
+        shell: bash
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          report=$(mktemp)
+          trap 'rm -f -- "$report"' EXIT
+          printf '%s' "$COMMENT_B64" | base64 --decode > "$report"
+          test -s "$report"
+          gh pr comment "$PR_NUMBER" --repo "$GH_REPO" --body-file "$report"

@@ -1,0 +1,13 @@
+name: 🔒 Dependency Security (Ruby)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-scan:
+    uses: ./.github/workflows/dependency-security.yml
+    with:
+      scan_scope: ruby

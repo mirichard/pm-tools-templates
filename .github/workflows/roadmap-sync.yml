@@ -11,16 +11,12 @@ on:
       - 'tests/roadmap-sync.test.cjs'
       - '.github/roadmap-sync.json'
       - '.github/workflows/roadmap-sync.yml'
+      - '.github/workflows/roadmap-sync-live.yml'
   schedule:
     - cron: '41 */6 * * *'
   repository_dispatch:
     types: [roadmap-project-changed]
   workflow_dispatch:
-    inputs:
-      preview:
-        description: Generate a report without creating or updating a PR
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -38,9 +34,38 @@ jobs:
           node-version: '24'
       - run: node --test tests/roadmap-sync.test.cjs
 
-  reconcile:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  authorize:
+    if: github.event_name != 'pull_request'
     needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      authorized: ${{ steps.check.outputs.authorized }}
+    steps:
+      - name: Authorize the protected repository and default branch
+        id: check
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const events = new Set(['issues', 'push', 'schedule', 'repository_dispatch', 'workflow_dispatch']);
+            if (!events.has(context.eventName) ||
+                context.repo.owner !== 'mirichard' || context.repo.repo !== 'pm-tools-templates' ||
+                context.ref !== 'refs/heads/main') {
+              core.setFailed('Roadmap synchronization requires the protected repository main branch and a supported event.');
+              return;
+            }
+            const {data} = await github.rest.repos.get(context.repo);
+            if (data.full_name !== 'mirichard/pm-tools-templates' || data.default_branch !== 'main') {
+              core.setFailed('Roadmap synchronization requires main to be the current default branch.');
+              return;
+            }
+            core.setOutput('authorized', 'true');
+
+  reconcile:
+    if: github.event_name != 'workflow_dispatch' && needs.authorize.outputs.authorized == 'true'
+    needs: [test, authorize]
     environment: roadmap-sync-writer
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -55,11 +80,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Never execute PR code with write permissions or the Projects token.
-          ref: ${{ github.event.repository.default_branch }}
+          ref: refs/heads/main
           persist-credentials: false
+      - name: Require Projects read credential before creating a writer token
+        env:
+          PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+        run: |
+          if [ -z "$PROJECT_TOKEN" ]; then
+            echo '::error::ROADMAP_PROJECT_TOKEN is required for read-only user Project access. See docs/roadmap-sync.md. No synchronization was performed.'
+            exit 1
+          fi
       - name: Create repository-scoped roadmap writer token
         id: roadmap-writer
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.preview) }}
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: '6330916'
@@ -71,7 +103,6 @@ jobs:
         env:
           ROADMAP_WRITE_TOKEN: ${{ steps.roadmap-writer.outputs.token }}
           PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
-          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
         with:
           github-token: ${{ github.token }}
           script: |
@@ -79,16 +110,60 @@ jobs:
               core.setFailed('ROADMAP_PROJECT_TOKEN is required for read-only user Project access. See docs/roadmap-sync.md. No synchronization was performed.');
               return;
             }
-            const preview = process.env.PREVIEW === 'true';
-            if (!preview && !process.env.ROADMAP_WRITE_TOKEN) {
+            if (!process.env.ROADMAP_WRITE_TOKEN) {
               throw new Error('Roadmap writer token is required for publication. No fallback is permitted.');
             }
-            const writer = preview ? undefined : getOctokit(process.env.ROADMAP_WRITE_TOKEN);
+            const writer = getOctokit(process.env.ROADMAP_WRITE_TOKEN);
             const graphql = github.graphql.defaults({headers: {
               authorization: `token ${process.env.PROJECT_TOKEN}`
             }});
             await require('./scripts/roadmap-sync.cjs').run({
-              github, writer, graphql, core, preview
+              github, writer, graphql, core, preview: false
+            });
+      - name: Retain preview and drift report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: roadmap-sync-preview
+          path: roadmap-sync-preview/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  preview:
+    if: github.event_name == 'workflow_dispatch' && needs.authorize.outputs.authorized == 'true'
+    needs: [test, authorize]
+    environment: roadmap-sync-writer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: roadmap-sync-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Never execute PR code with write permissions or the Projects token.
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Generate read-only preview
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            if (!process.env.PROJECT_TOKEN) {
+              core.setFailed('ROADMAP_PROJECT_TOKEN is required for read-only user Project access. See docs/roadmap-sync.md. No synchronization was performed.');
+              return;
+            }
+            const graphql = github.graphql.defaults({headers: {
+              authorization: `token ${process.env.PROJECT_TOKEN}`
+            }});
+            await require('./scripts/roadmap-sync.cjs').run({
+              github, graphql, core, preview: true
             });
       - name: Retain preview and drift report
         if: always()

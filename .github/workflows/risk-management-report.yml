@@ -1,0 +1,60 @@
+name: Risk Management - Generate Metrics Report
+
+on:
+  workflow_dispatch:
+
+env:
+  HIGH_RISK_THRESHOLD: 15
+  CRITICAL_RISK_THRESHOLD: 20
+
+permissions:
+  issues: read
+
+jobs:
+  assessment:
+    permissions:
+      issues: write
+    uses: ./.github/workflows/risk-management-assessment.yml
+
+  report:
+    name: Generate Risk Metrics
+    needs: assessment
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: 📊 Generate Risk Metrics
+        run: |
+          # Create metrics directory
+          mkdir -p metrics/risk-data
+          
+          # Generate risk metrics JSON
+          cat > metrics/risk-data/risk-metrics-$(date +%Y-%m-%d).json << EOF
+          {
+            "assessment_date": "$(date -Iseconds)",
+            "total_risk_score": ${{ needs.assessment.outputs.total_risk_score }},
+            "risk_level": "${{ needs.assessment.outputs.risk_level }}",
+            "risk_breakdown": {
+              "critical_risks": ${{ needs.assessment.outputs.critical_risks }},
+              "high_risks": ${{ needs.assessment.outputs.high_risks }},
+              "blockers": ${{ needs.assessment.outputs.blockers }}
+            },
+            "score_breakdown": {
+              "critical_score": ${{ needs.assessment.outputs.critical_score }},
+              "high_score": ${{ needs.assessment.outputs.high_score }},
+              "blocker_score": ${{ needs.assessment.outputs.blocker_score }}
+            },
+            "thresholds": {
+              "critical_threshold": ${{ env.CRITICAL_RISK_THRESHOLD }},
+              "high_threshold": ${{ env.HIGH_RISK_THRESHOLD }}
+            }
+          }
+          EOF
+
+      - name: Upload risk metrics
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: risk-metrics-${{ github.run_id }}
+          path: metrics/risk-data/
+          if-no-files-found: error
+          retention-days: 14
+
