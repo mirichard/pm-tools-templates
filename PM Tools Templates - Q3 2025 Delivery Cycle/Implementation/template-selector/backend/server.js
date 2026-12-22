@@ -8,8 +8,6 @@ function sanitizeForLogging(input) {
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-const fs = require('fs');
 const app = express();
 const { requestBoundary } = require('./request-boundary');
 const boundary = requestBoundary();

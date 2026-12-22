@@ -188,3 +188,96 @@ module.exports.push(
     assert.deepEqual(await fs.readdir(ordinary), []);
   })]
 );
+
+const { appendSectionIfMissing, rebuildSectionSafe } = require('../src/nfr-output');
+const NFR_LIMIT = 8 * 1024 * 1024;
+module.exports.push(
+  ['NFR output refuses oversized reads, append and rebuild without modification', fixture(async root => {
+    const dest = path.join(root, 'large.feature');
+    await fs.writeFile(dest, 'marker');
+    await fs.truncate(dest, NFR_LIMIT + 1);
+    await assert.rejects(readSafeIfExists(dest), /maximum supported size/);
+    await assert.rejects(appendSectionIfMissing(dest, 'missing', 'section'), /maximum supported size/);
+    await assert.rejects(rebuildSectionSafe(dest, 'marker', 'section'), /maximum supported size/);
+    assert.equal((await fs.stat(dest)).size, NFR_LIMIT + 1);
+  })],
+  ['NFR output refuses oversized append before writing', fixture(async root => {
+    const dest = path.join(root, 'limit.feature');
+    await fs.writeFile(dest, 'x'.repeat(NFR_LIMIT));
+    const before = await fs.stat(dest);
+    await assert.rejects(appendSectionIfMissing(dest, 'missing', 'section'), /maximum supported size/);
+    assert.equal((await fs.stat(dest)).size, before.size);
+  })],
+  ['NFR output rejects malformed UTF-8 without rewriting it', fixture(async root => {
+    const dest = path.join(root, 'malformed.feature');
+    const bytes = Buffer.from([0xff, 0x6d, 0x61, 0x72, 0x6b, 0x65, 0x72]);
+    await fs.writeFile(dest, bytes);
+    await assert.rejects(readSafeIfExists(dest));
+    await assert.rejects(rebuildSectionSafe(dest, 'marker', 'section'));
+    assert.deepEqual(await fs.readFile(dest), bytes);
+  })],
+  ['NFR output preserves UTF-8 and BOM during normal rebuild and append', fixture(async root => {
+    const dest = path.join(root, 'valid.feature');
+    await fs.writeFile(dest, '\ufeffé\nmarkerOLD');
+    assert.equal(await readSafeIfExists(dest), '\ufeffé\nmarkerOLD');
+    await rebuildSectionSafe(dest, 'marker', '\nmarkerNEW');
+    assert.equal(await readSafeIfExists(dest), '\ufeffé\nmarkerNEW');
+    assert.equal(await appendSectionIfMissing(dest, 'absent', '\nother'), true);
+    assert.equal(await appendSectionIfMissing(dest, 'other', '\nother'), false);
+    assert.equal(await readSafeIfExists(dest), '\ufeffé\nmarkerNEW\nother');
+  })]
+);
+
+module.exports.push(
+  ['NFR output rejects growth after the initial descriptor stat', fixture(async root => {
+    const dest = path.join(root, 'growing.feature');
+    await fs.writeFile(dest, 'initial');
+    const open = nativeFs.promises.open;
+    nativeFs.promises.open = async (name, ...args) => {
+      const handle = await open.call(nativeFs.promises, name, ...args);
+      if (name !== dest) return handle;
+      const stat = handle.stat.bind(handle);
+      let first = true;
+      handle.stat = async () => {
+        const result = await stat();
+        if (first) { first = false; await fs.appendFile(dest, 'grown'); }
+        return result;
+      };
+      return handle;
+    };
+    try { await assert.rejects(readSafeIfExists(dest), /changed while being read/); }
+    finally { nativeFs.promises.open = open; }
+  })],
+  ['NFR output accepts a regular exact-limit UTF-8 file', fixture(async root => {
+    const dest = path.join(root, 'exact.feature');
+    await fs.writeFile(dest, 'é'.repeat(NFR_LIMIT / 2));
+    assert.equal(Buffer.byteLength(await readSafeIfExists(dest), 'utf8'), NFR_LIMIT);
+  })]
+);
+module.exports.push(
+  ['NFR output refuses an append if concurrent growth reaches the limit before the write check', fixture(async root => {
+    const dest = path.join(root, 'late-growth.feature');
+    await fs.writeFile(dest, 'initial');
+    const open = nativeFs.promises.open;
+    nativeFs.promises.open = async (name, ...args) => {
+      const handle = await open.call(nativeFs.promises, name, ...args);
+      if (name !== dest) return handle;
+      const stat = handle.stat.bind(handle);
+      let calls = 0;
+      handle.stat = async () => {
+        const result = await stat();
+        if (++calls === 2) {
+          // The read has finished and its final stat obtained. Grow before append's
+          // next size check, without changing the descriptor identity.
+          await fs.truncate(dest, NFR_LIMIT);
+        }
+        return result;
+      };
+      return handle;
+    };
+    try {
+      await assert.rejects(appendSectionIfMissing(dest, 'missing', 'section'), /maximum supported size/);
+      assert.equal((await fs.stat(dest)).size, NFR_LIMIT);
+    } finally { nativeFs.promises.open = open; }
+  })]
+);
