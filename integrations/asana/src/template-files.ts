@@ -1,8 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 
-export const MAX_TEMPLATE_BYTES = 2_000_000;
-
 /** Template display names never determine a directory or absolute pathname. */
 export function templateIdFromName(name: string): string {
   const id = name.trim().toLowerCase().replace(/\s+/g, '-');
@@ -36,28 +34,6 @@ export function listTemplateFiles(directory: string): string[] {
     .map(entry => checkedName(entry.name));
 }
 
-// A pathname is never accepted by this byte-reader. Only an already verified
-// descriptor and its expected inode are accepted; recheck the opened object
-// immediately before reading, including link count and current size.
-function readVerifiedTemplateDescriptor(fd: number, expected: fs.Stats): string {
-  const opened = fs.fstatSync(fd);
-  if (!opened.isFile() || opened.nlink !== 1 ||
-      opened.dev !== expected.dev || opened.ino !== expected.ino) {
-    throw new Error('Template file changed');
-  }
-  if (opened.size > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
-  // Bound the actual descriptor read, including growth after fstat.
-  const buffer = Buffer.alloc(MAX_TEMPLATE_BYTES + 1);
-  let length = 0;
-  for (;;) {
-    const count = fs.readSync(fd, buffer, length, buffer.length - length, null);
-    if (count === 0) break;
-    length += count;
-    if (length > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
-  }
-  return buffer.subarray(0, length).toString('utf8');
-}
-
 export function readTemplateFile(directory: string, name: string): string {
   const root = checkedDirectory(directory);
   const rootStat = fs.statSync(root);
@@ -74,14 +50,13 @@ export function readTemplateFile(directory: string, name: string): string {
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    return readVerifiedTemplateDescriptor(fd, opened);
+    return fs.readFileSync(fd, 'utf8');
   } finally {
     fs.closeSync(fd);
   }
 }
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
-  if (Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
   if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
   // The CLI uses its fixed examples/templates directory; create only that
   // final directory when its real parent is available.
