@@ -65,6 +65,8 @@ A modern, accessible, and performant template selection interface for project ma
    docker-compose down
    ```
 
+The archived development API defaults to the loopback interface, and Compose publishes its development ports on loopback only. Direct browser calls from the documented local frontend and same-origin local proxy are accepted. A separately administered deployment must explicitly configure `HOST`, `TEMPLATE_SELECTOR_ALLOWED_ORIGINS` (comma-separated exact HTTP(S) origins), and `TEMPLATE_SELECTOR_ALLOWED_HOSTS` (comma-separated exact Host values); the local demo endpoints are not a substitute for production authentication. The bundled MongoDB credentials are demonstration-only and must not be reused in production.
+
 The standalone production image runs as a non-root user and listens internally on port `8080`; publish it with a host mapping such as `-p 8080:8080`. The separate Compose development proxy and frontend ports are unchanged.
 
 ### Step 1: Start the Backend Server

@@ -11,12 +11,18 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const app = express();
-const PORT = process.env.PORT || 3001;
+const { requestBoundary } = require('./request-boundary');
+const boundary = requestBoundary();
+const PORT = boundary.port;
 
 // Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  if (!boundary.permits(req.headers)) return res.status(403).json({ error: 'Request origin or host denied' });
+  next();
+});
+app.use(cors({ origin: boundary.allowedOrigins }));
+app.use(express.json({ limit: '16kb' }));
+app.use(express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 32 }));
 
 // Import template data and services
 const { getTemplateData, searchTemplates, getTemplateMetadata } = require('./services/templateDataService');
@@ -263,6 +269,8 @@ app.get('/api/health', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  if (err.status === 413) return res.status(413).json({ error: 'Request too large' });
+  if (err.status === 400) return res.status(400).json({ error: 'Invalid request' });
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -274,7 +282,7 @@ app.use((req, res) => {
 
 // Start server only if not in test environment
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, boundary.host, () => {
     console.log(`Template Selector API server running on port ${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/api/health`);
   });
