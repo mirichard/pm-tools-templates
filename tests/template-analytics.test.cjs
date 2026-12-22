@@ -115,14 +115,20 @@ test('API failures propagate instead of claiming publication', async t => {
   await assert.rejects(reports({github, context: {repo}, now, directory, publish: true}), /API unavailable/);
 });
 
-test('manual dispatch fails closed unless publication is explicitly selected', () => {
+test('manual publication is a distinct default-branch workflow, never a preview input', () => {
   const {shouldPublish} = require('../scripts/template-analytics.cjs');
-  for (const preview of [undefined, null, true, false, '', 'true', 'yes']) {
-    assert.equal(shouldPublish({eventName: 'workflow_dispatch', payload: {inputs: {preview}}}), false);
+  for (const preview of [undefined, null, true, false, '', 'true', 'false', 'yes']) {
+    assert.equal(shouldPublish({eventName: 'workflow_dispatch', workflow: 'Template Analytics & Usage Tracking',
+      ref: 'refs/heads/main', payload: {repository: {default_branch: 'main'}, inputs: {preview}}}), false);
   }
-  assert.equal(shouldPublish({eventName: 'workflow_dispatch', payload: {inputs: {preview: 'false'}}}), true);
+  const manual = {eventName: 'workflow_dispatch', workflow: 'Publish Template Analytics Reports',
+    ref: 'refs/heads/main', payload: {repository: {default_branch: 'main'}}};
+  assert.equal(shouldPublish(manual), true);
+  assert.equal(shouldPublish({...manual, ref:'refs/heads/feature'}), false);
+  assert.equal(shouldPublish({...manual, ref:'refs/tags/main'}), false);
+  assert.equal(shouldPublish({...manual, payload:{}}), false);
+  assert.equal(shouldPublish({...manual, eventName:'pull_request'}), false);
   assert.equal(shouldPublish({eventName: 'schedule', payload: {}}), true);
-  assert.equal(shouldPublish({eventName: 'pull_request', payload: {inputs: {preview: 'false'}}}), false);
 });
 
 test('repeat publication updates both reports, including an empty candidate shortlist', async t => {
@@ -285,5 +291,49 @@ test('current-form events preserve the receipt and clear obsolete analytics labe
     assert.doesNotMatch(updates[0][1].body, /SYNTHETIC_NOTE_ONLY|Template Name|\/ 5/);
     const removed = edited.calls.filter(([name]) => name === 'removeLabel').map(([,a]) => a.name);
     assert.deepEqual(removed, labels.slice(3).filter(name => !desired.includes(name)));
+  }
+});
+
+test('workflow dispatch has fixed preview and publication entry points with scoped permissions', () => {
+  const readWorkflow = name => fs.readFileSync(path.join(__dirname, '../.github/workflows', name), 'utf8');
+  const workflow = readWorkflow('template-analytics.yml');
+  const manual = readWorkflow('publish-template-analytics.yml');
+  const block = (source, name) => {
+    const start = source.indexOf('\n  ' + name + ':\n');
+    assert.notEqual(start, -1, 'missing separate ' + name + ' job');
+    const rest = source.slice(start + name.length + 5);
+    const next = rest.search(/\n  [a-z][a-z0-9-]*:\n/);
+    return next === -1 ? rest : rest.slice(0, next);
+  };
+  for (const source of [workflow, manual]) {
+    assert.match(source, /workflow_dispatch:\s*\n(?:  pull_request:|\npermissions:)/);
+    assert.doesNotMatch(source, /github\.event\.inputs|inputs:|inputs\.preview/);
+    assert.match(source, /permissions:\s*\n  contents: read/);
+  }
+  const preview = block(workflow, 'preview-analytics-report');
+  const scheduled = block(workflow, 'generate-analytics-report');
+  const control = block(manual, 'test-analytics');
+  const publish = block(manual, 'publish-analytics-report');
+  assert.match(preview, /if: github\.event_name == 'workflow_dispatch'/);
+  assert.match(preview, /permissions:\s*\n\s*contents: read\s*\n\s*issues: read/);
+  assert.doesNotMatch(preview, /issues: write|publish: true/);
+  assert.match(preview, /reports\(\{github, context, publish: false\}\)/);
+  assert.match(scheduled, /if: github\.event_name == 'schedule'/);
+  assert.match(control, /Require reviewed default branch before publication/);
+  assert.doesNotMatch(control, /issues: write/);
+  assert.match(control, /exit 2/);
+  assert.match(publish, /needs: test-analytics/);
+  assert.match(publish, /github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
+  assert.match(manual, /group: template-analytics-reports/);
+  assert.match(workflow, /publish-template-analytics\.yml/);
+  for (const job of [scheduled,publish]) {
+    assert.match(job, /permissions:\s*\n\s*contents: read\s*\n\s*issues: write/);
+    assert.match(job, /if \(!analytics\.shouldPublish\(context\)\) throw/);
+    assert.match(job, /reports\(\{github, context, publish: true\}\)/);
+  }
+  for (const job of [preview,scheduled,publish]) {
+    assert.match(job, /name: template-analytics-reports/);
+    assert.match(job, /path: analytics-reports\/\*\.md/);
+    assert.match(job, /persist-credentials: false/);
   }
 });

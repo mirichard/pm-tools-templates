@@ -197,8 +197,14 @@ async function track({github, context}) {
 }
 
 function shouldPublish(context) {
-  return context.eventName === 'schedule' ||
-    (context.eventName === 'workflow_dispatch' && context.payload.inputs?.preview === 'false');
+  if (context.eventName === 'schedule') return true;
+  // Manual preview and publication are distinct entry points. The former
+  // preview input (including a legacy preview=false payload) has no authority.
+  const branch = context.payload?.repository?.default_branch;
+  return context.eventName === 'workflow_dispatch' &&
+    context.workflow === 'Publish Template Analytics Reports' &&
+    typeof branch === 'string' && branch.length > 0 &&
+    context.ref === `refs/heads/${branch}`;
 }
 
 module.exports = {parseRating, aggregate, render, reports, track, upsertReport, shouldPublish};
