@@ -1,4 +1,5 @@
 import React from 'react';
+import { copyBoundedDraft } from '../utils/draft-boundary';
 import { FieldSchema, validateData, ValidationResult } from '../utils/validation';
 export type { ValidationResult } from '../utils/validation';
 
@@ -9,16 +10,25 @@ type Props = {
 };
 
 export function SchemaForm({ schema, value, onChange }: Props) {
-  const validation = validateData(schema, value);
+  const [boundaryError, setBoundaryError] = React.useState('');
+  const bounded = React.useMemo(() => {
+    try { return copyBoundedDraft(schema, value); } catch { return null; }
+  }, [schema, value]);
+  const validation = React.useMemo(() => validateData(schema, bounded || {}), [schema, bounded]);
   const updateValue = (path: string[], next: unknown) => {
-    const updated = setAtPath(value, path, next) as Record<string, unknown>;
-    onChange(updated, validateData(schema, updated));
+    try {
+      const updated = copyBoundedDraft(schema, setAtPath(bounded, path, next));
+      setBoundaryError('');
+      onChange(updated, validateData(schema, updated));
+    } catch {
+      setBoundaryError('Draft exceeds supported limits or has invalid data. Previous draft retained.');
+    }
   };
   const renderField = (path: string[], def: FieldSchema, required = false, title?: string): React.ReactNode => {
     const id = `field-${path.join('-')}`;
     const errId = `${id}-error`;
     const label = title || def.title || path[path.length - 1];
-    const val = getAtPath(value, path);
+    const val = getAtPath(bounded, path);
     const errors = validation.byField[`/${path.join('/')}`] || [];
     const error = errors.length > 0 && <div id={errId} className="error">{errors.join('; ')}</div>;
     const aria = { 'aria-required': required, 'aria-invalid': errors.length > 0, 'aria-describedby': errors.length ? errId : undefined };
@@ -54,14 +64,16 @@ export function SchemaForm({ schema, value, onChange }: Props) {
       {error}
     </div>;
   };
+  if (!bounded) return <p role="alert">Draft exceeds supported limits or has invalid data. Current draft has not been changed.</p>;
   return <form onSubmit={e => e.preventDefault()} aria-describedby="form-help">
+    {boundaryError && <p role="alert" className="error">{boundaryError}</p>}
     <p id="form-help">Fields marked * are required. Incomplete work can be saved or downloaded as a draft.</p>
     {Object.entries(schema.properties || {}).map(([key, def]) => renderField([key], def, schema.required?.includes(key)))}
   </form>;
 }
 
 function getAtPath(value: unknown, path: string[]): unknown {
-  return path.reduce<unknown>((current, key) => current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined, value);
+  return path.reduce<unknown>((current, key) => current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current, key) ? (current as Record<string, unknown>)[key] : undefined, value);
 }
 function setAtPath(value: unknown, path: string[], next: unknown): unknown {
   if (!path.length) return next;

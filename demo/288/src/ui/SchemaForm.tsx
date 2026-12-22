@@ -1,5 +1,6 @@
 import React from 'react';
 import Ajv, { ErrorObject } from 'ajv';
+import { copyBoundedDraft } from '../utils/draft-boundary';
 
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
 const ajv = new Ajv({ allErrors: true, strict: false });
@@ -13,20 +14,33 @@ type Props = {
 export function SchemaForm({ schema, value, onChange }: Props) {
   const validate = React.useMemo(() => ajv.compile(schema), [schema]);
 
+  const [boundaryError, setBoundaryError] = React.useState('');
+  const bounded = React.useMemo(() => {
+    try { return copyBoundedDraft(schema, value); } catch { return null; }
+  }, [schema, value]);
+  const grouped = React.useMemo(() => {
+    if (!bounded) return Object.create(null) as Record<string, string[]>;
+    validate(bounded);
+    return groupErrorsByField(validate.errors || []);
+  }, [validate, bounded]);
   const updateValue = (path: string[], next: any) => {
-    const updated = setAtPath(value, path, next);
-    const valid = validate(updated);
-    const ajvErrors = validate.errors || [];
-    const errors = ajvErrors.map(formatAjvError);
-    const byField = groupErrorsByField(ajvErrors);
-    onChange(updated, { valid: !!valid, errors, byField });
+    if (!bounded) return;
+    try {
+      const updated = copyBoundedDraft(schema, setAtPath(bounded, path, next));
+      const valid = validate(updated);
+      const ajvErrors = validate.errors || [];
+      const errors = ajvErrors.map(formatAjvError);
+      const byField = groupErrorsByField(ajvErrors);
+      onChange(updated, { valid: !!valid, errors, byField });
+      setBoundaryError('');
+    } catch { setBoundaryError('This edit exceeds supported draft limits or is invalid. Your previous draft has been retained.'); }
   };
 
   const renderField = (path: string[], key: string, def: any) => {
     const id = `field-${[...path, key].join('-')}`;
     const errId = `err-${[...path, key].join('-')}`;
     const fullPath = [...path, key];
-    const val = getAtPath(value, fullPath);
+    const val = getAtPath(bounded, fullPath);
     const label = def.title || key;
     const requiredList: string[] = (path.length === 0 ? (schema.required || []) : (def.required || [])) as string[];
     const isRequired = requiredList?.includes(key) || false;
@@ -49,14 +63,25 @@ export function SchemaForm({ schema, value, onChange }: Props) {
             ))}
             <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
               <button type="button" onClick={() => {
-                const newObj: any = {};
-                Object.keys(items.properties || {}).forEach(k => newObj[k] = '');
-                updateValue(fullPath, [...arr, newObj]);
+                updateValue(fullPath, [...arr, {}]);
               }}>Add Item</button>
               {arr.length > 0 && (
                 <button type="button" onClick={() => updateValue(fullPath, arr.slice(0, -1))}>Remove Last</button>
               )}
             </div>
+          </div>
+        );
+      }
+      if (items.type === 'string') {
+        return (
+          <div key={id}>
+            <label>{label}{isRequired ? ' *' : ''}</label>
+            {arr.map((item, idx) => (
+              <input key={idx} aria-label={`${label} item ${idx + 1}`} type="text" value={String(item)}
+                onChange={e => updateValue(fullPath, arr.map((v, i) => i === idx ? e.target.value : v))} />
+            ))}
+            <button type="button" onClick={() => updateValue(fullPath, [...arr, ''])}>Add Item</button>
+            {arr.length > 0 && <button type="button" onClick={() => updateValue(fullPath, arr.slice(0, -1))}>Remove Last</button>}
           </div>
         );
       }
@@ -115,7 +140,8 @@ export function SchemaForm({ schema, value, onChange }: Props) {
 
   return (
     <form onSubmit={(e) => e.preventDefault()} aria-describedby="form-help">
-      {Object.entries(schema.properties || {}).map(([k, def]) => renderField([], k, def))}
+      {bounded ? Object.entries(schema.properties || {}).map(([k, def]) => renderField([], k, def)) : <p role="alert">This draft is invalid or exceeds supported limits.</p>}
+      {boundaryError && <p role="alert">{boundaryError}</p>}
       <p id="form-help" style={{ fontSize: 12, color: '#666', marginTop: 12 }}>Required fields: {(schema.required || []).join(', ') || 'None'}</p>
     </form>
   );
@@ -139,8 +165,6 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     );
   }
   function byFieldRef(): Record<string, string[]> {
-    const ok = validate(value);
-    const grouped = groupErrorsByField(validate.errors || []);
     return grouped;
   }
 }
@@ -152,7 +176,7 @@ function formatAjvError(e: ErrorObject): string {
 }
 
 function groupErrorsByField(errors: ErrorObject[]): Record<string, string[]> {
-  const map: Record<string, string[]> = {};
+  const map: Record<string, string[]> = Object.create(null);
   for (const e of errors) {
     const path = e.instancePath ? e.instancePath.replace(/^\//, '') : '';
     const key = path.split('/')[0] || (e.params as any)?.missingProperty || '';
