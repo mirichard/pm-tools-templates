@@ -117,7 +117,9 @@ test('artifact lifecycle keeps young artifacts and critical evidence through eve
     artifact(1, 'young-large', 1, 200), artifact(2, 'young-test-results', 4, 1),
     artifact(3, 'security-sast-large-tests', 80, 200), artifact(4, 'release-production', 80),
     artifact(5, 'old-large', 40, 200), artifact(6, 'old-test-results', 40, 1),
-    artifact(7, 'old-security-sast', 100), artifact(8, 'ordinary', 40)
+    artifact(7, 'old-security-sast', 100), artifact(8, 'ordinary', 40),
+    artifact(9, 'incident-evidence-large-test', 700, 500), artifact(10, 'semgrep-results-main', 89, 500),
+    artifact(11, 'remediation-recovery-record', 700, 500)
   ];
   for (const [scope, ids] of [
     ['all', [7,5,6,8]], ['expired', [7,5,6,8]], ['large', [5]], ['test', [6]]
@@ -177,6 +179,33 @@ test('artifact lifecycle revalidates immutable metadata, caps deletions and repo
   assert.equal(result.total_size_cleaned_mb,16);
 });
 
+test('artifact lifecycle uses exact plain decimals and never calls incomplete work healthy', () => {
+  for (const value of [0,1/1073741824,1e-12,0.8,5,1000000]) {
+    const plain = lifecycle.decimal(value);
+    assert.match(plain,/^[0-9]+(?:\.[0-9]+)?$/);
+    assert.equal(Number(plain),value);
+  }
+  const ready = {discovery:'success',storage:'success',cleanup:'skipped',policy:'success',liveRequested:false,
+    total:'3',candidates:'1',usage:'0.0000000009313225746154785',warning:'4',critical:'5'};
+  assert.equal(lifecycle.assessLifecycle(ready).status,'healthy');
+  assert.equal(lifecycle.assessLifecycle({...ready,usage:'4'}).status,'warning');
+  assert.equal(lifecycle.assessLifecycle({...ready,usage:'5'}).status,'critical');
+  assert.equal(lifecycle.assessLifecycle({...ready,liveRequested:true,cleanup:'success'}).status,'healthy');
+  for (const invalid of [
+    {discovery:'failure',total:'',usage:''}, {storage:'failure'}, {policy:'cancelled'},
+    {liveRequested:true,cleanup:'skipped'}, {liveRequested:true,cleanup:'failure'},
+    {cleanup:'success'}, {usage:'1e-8'}, {candidates:'4'}, {warning:'',critical:''}
+  ]) {
+    const summary = lifecycle.renderLifecycleSummary({...ready,...invalid});
+    assert.equal(summary.status,'incomplete');
+    assert.match(summary.report,/Incomplete/);
+    assert.doesNotMatch(summary.report,/completed within configured thresholds/);
+  }
+  assert.match(lifecycle.renderLifecycleSummary({...ready,discovery:'failure'}).report,/Unavailable/);
+  assert.match(lifecycle.renderLifecycleSummary({...ready,cleanup:'failure',liveRequested:true}).report,/cleanup \| Failed/);
+  assert.match(lifecycle.renderLifecycleSummary({...ready,usage:'10'}).report,/report-only/);
+});
+
 test('artifact lifecycle workflow uses read-only planning, guards the sole write job, and executes only mocked APIs', async () => {
   const workflow = path.join(source,'.github','workflows','artifact-lifecycle-manager.yml');
   const yaml = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',workflow],{encoding:'utf8'});
@@ -188,7 +217,9 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   assert.match(jobs['automated-cleanup'].if,/inputs\.force_cleanup == true/);
   assert.match(jobs['automated-cleanup'].if,/repository\.default_branch/);
   assert.deepEqual(jobs['automated-cleanup'].needs,['manage-artifacts','storage-analysis']);
-  assert.match(fs.readFileSync(workflow,'utf8'),/force_cleanup:[\s\S]*?default: false/);
+  const workflowSource = fs.readFileSync(workflow,'utf8');
+  assert.match(workflowSource,/force_cleanup:[\s\S]*?default: false/);
+  assert.doesNotMatch(workflowSource,/gh issue create|issues: write/);
   for (const job of Object.values(jobs)) {
     for (const step of job.steps) {
       if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.['persist-credentials'],false);
@@ -218,11 +249,13 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
     }}
   };
   const summary = {addRaw:()=>summary,write:async()=>{}};
-  const core = {summary,setOutput:()=>{},setFailed:message=>{throw new Error(message);}};
+  const outputs = new Map();
+  const core = {summary,setOutput:(key,value)=>outputs.set(key,value),setFailed:message=>{throw new Error(message);}};
   const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
     payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
   await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
   assert.deepEqual(calls,[]);
+  assert.match(outputs.get('total_size_gb'),/^[0-9]+(?:\.[0-9]+)?$/);
   const preview = JSON.parse(files.get('artifact_analysis.json'));
   assert.deepEqual(preview.cleanup_candidates.map(x=>x.id),[1]);
   files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
@@ -234,4 +267,16 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   await new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core);
   assert.deepEqual(calls,[['get',1],['delete',1]]);
   assert.deepEqual(JSON.parse(files.get('cleanup_results.json')).deleted_ids,[1]);
+
+  const summarySource = jobs['lifecycle-summary'].steps.find(step=>step.with?.script?.includes('renderLifecycleSummary')).with.script;
+  const runSummary = new AsyncFunction('require','core','process','context',summarySource);
+  const complete = {DISCOVERY_RESULT:'success',STORAGE_RESULT:'success',CLEANUP_RESULT:'success',
+    POLICY_RESULT:'success',LIVE_REQUESTED:'true',TOTAL_ARTIFACTS:'2',TOTAL_SIZE_GB:'0.0000000009313225746154785',
+    CLEANUP_CANDIDATES:'1',WARNING_GB:'4',BUDGET_GB:'5'};
+  await runSummary(fakeRequire,core,{env:complete},{repo:{owner:'fixture',repo:'test'},runId:123});
+  assert.match(files.get('lifecycle-summary.md'),/completed within configured thresholds/);
+  await assert.rejects(runSummary(fakeRequire,core,{env:{...complete,CLEANUP_RESULT:'failure'}},{repo:{owner:'fixture',repo:'test'},runId:123}));
+  assert.match(files.get('lifecycle-summary.md'),/Incomplete/);
+  await assert.rejects(runSummary(fakeRequire,core,{env:{...complete,DISCOVERY_RESULT:'failure',TOTAL_SIZE_GB:''}},{repo:{owner:'fixture',repo:'test'},runId:123}));
+  assert.match(files.get('lifecycle-summary.md'),/Unavailable/);
 });

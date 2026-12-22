@@ -3,7 +3,7 @@
 const DAY = 86400000;
 const MIB = 1048576;
 const MAX_DELETIONS = 20;
-const RETENTION_DAYS = Object.freeze({security: 90, release: 90, performance: 30, quality: 30, build: 14, cache: 14, test: 7, other: 1});
+const RETENTION_DAYS = Object.freeze({protected: 0, security: 90, release: 90, performance: 30, quality: 30, build: 14, cache: 14, test: 7, other: 1});
 
 function normalizeRequest(inputs = {}) {
   const action = inputs.action ?? 'analyze';
@@ -34,9 +34,12 @@ function canDelete(request, eventName, ref, defaultBranch) {
 }
 
 function categoryFor(name) {
+  // This workflow is not an authorization to dispose of named incident
+  // or remediation evidence, irrespective of its age or selected scope.
+  if (/incident|remediation|recovery|forensic|evidence|legal[-_ ]?hold/i.test(name)) return 'protected';
   // Retain audit/release evidence for at least the existing documented
   // critical retention window, even if the selected scope is large or test.
-  if (/security|sast|codeql|semgrep|checkov|vulnerab|sarif|audit/i.test(name)) return 'security';
+  if (/security|sast|codeql|semgrep|checkov|vulnerab|sarif|audit|trivy|hadolint|gitleaks|dependency|pr-vuln/i.test(name)) return 'security';
   if (/release|deployment|production/i.test(name)) return 'release';
   if (/performance|benchmark/i.test(name)) return 'performance';
   if (/quality|coverage/i.test(name)) return 'quality';
@@ -63,6 +66,7 @@ function getRecord(artifact, now) {
 }
 
 function candidateFor(record, request) {
+  if (record.category === 'protected') return null;
   if (record.age_days < Math.max(request.retention, RETENTION_DAYS[record.category])) return null;
   // "expired" retains the former age-based meaning. Large and test scopes
   // are narrower filters, never exceptions to the minimum age.
@@ -148,4 +152,73 @@ async function executeCleanup({plan, request, eventName, ref, defaultBranch, get
   return results;
 }
 
-module.exports = {normalizeRequest, canDelete, buildPlan, executeCleanup, MAX_DELETIONS};
+// Workflow outputs also feed shell numeric comparisons. Never transport
+// exponential notation, which tools such as bc do not interpret as decimal.
+function decimal(value) {
+  if (!Number.isFinite(value) || value < 0) throw new Error('Invalid numeric artifact metric');
+  const str = String(value);
+  if (!str.includes('e')) return str;
+  const [mantissa, exponentText] = str.split('e');
+  const digits = mantissa.replace('.', '');
+  const point = (mantissa.includes('.') ? mantissa.indexOf('.') : mantissa.length) + Number(exponentText);
+  if (point <= 0) return '0.' + '0'.repeat(-point) + digits;
+  if (point >= digits.length) return digits + '0'.repeat(point - digits.length);
+  return digits.slice(0, point) + '.' + digits.slice(point);
+}
+
+function assessLifecycle(input) {
+  const jobStates = Object.fromEntries(['discovery','storage','cleanup','policy'].map(key =>
+    [key, ['success','failure','cancelled','skipped'].includes(input[key]) ? input[key] : 'unknown']));
+  const count = /^[0-9]+$/;
+  const numeric = /^[0-9]+(?:\.[0-9]+)?$/;
+  const metricText = [input.total, input.candidates, input.usage, input.warning, input.critical];
+  const [total, candidates, usage, warning, critical] = metricText.map(Number);
+  const metricsValid = typeof input.total === 'string' && count.test(input.total) &&
+    typeof input.candidates === 'string' && count.test(input.candidates) &&
+    metricText.slice(2).every(value => typeof value === 'string' && numeric.test(value)) &&
+    Number.isSafeInteger(total) && Number.isSafeInteger(candidates) && candidates <= total &&
+    [usage, warning, critical].every(Number.isFinite) && warning > 0 && critical >= warning;
+  const inventoryValid = jobStates.discovery === 'success' && metricsValid;
+  const complete = inventoryValid && jobStates.storage === 'success' && jobStates.policy === 'success' &&
+    (input.liveRequested === true ? jobStates.cleanup === 'success' : jobStates.cleanup === 'skipped');
+  if (!complete) return {status:'incomplete', inventoryValid, jobStates};
+  const status = usage >= critical ? 'critical' : usage >= warning ? 'warning' :
+    candidates > MAX_DELETIONS ? 'attention' : 'healthy';
+  return {status, inventoryValid, jobStates};
+}
+
+function renderLifecycleSummary(input) {
+  const assessment = assessLifecycle(input);
+  const labels = {incomplete:'Incomplete: one or more required lifecycle operations did not succeed.',
+    critical:'Critical: inventory storage usage meets or exceeds the budget.',
+    warning:'Warning: inventory storage usage is approaching the budget.',
+    attention:'Attention: more cleanup candidates than the per-run deletion cap.',
+    healthy:'Inventory and required lifecycle operations completed within configured thresholds.'};
+  const icon = {success:'Passed', failure:'Failed', cancelled:'Cancelled', skipped:'Not run', unknown:'Unknown'};
+  const metric = key => assessment.inventoryValid ? input[key] : 'Unavailable';
+  const identity = typeof input.repository === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(input.repository) &&
+    typeof input.runId === 'string' && /^[0-9]+$/.test(input.runId) ?
+    ['**Repository:** ' + input.repository, '**Management run:** https://github.com/' + input.repository + '/actions/runs/' + input.runId, ''] : [];
+  const report = [
+    '# Artifact Lifecycle Management Summary', '', ...identity, '## Overall status', '',
+    '**' + labels[assessment.status] + '**', '', '## Inventory snapshot', '',
+    '| Metric | Value |', '|---|---|',
+    '| Artifacts | ' + metric('total') + ' |',
+    '| Storage usage (GB) | ' + metric('usage') + ' |',
+    '| Eligible candidates | ' + metric('candidates') + ' |',
+    '| Warning threshold (GB) | ' + metric('warning') + ' |',
+    '| Storage budget (GB) | ' + metric('critical') + ' |', '',
+    '| Component | Result |', '|---|---|',
+    ...Object.entries(assessment.jobStates).map(([key, state]) => '| ' + key + ' | ' + icon[state] + ' |'), '',
+    'The metrics describe the inventory before any deletion. Inspect the retained cleanup report for actual deletions or failures.', '',
+    'Named incident/remediation evidence is excluded from janitorial deletion. Security and release evidence has at least a 90-day janitorial retention floor; platform expiry remains governed by the artifact origin.', '',
+    'High-storage notifications are report-only. No GitHub issue is published by this workflow.', '',
+    assessment.status === 'incomplete' ? 'Review the failed or missing component; do not infer success or authorize further deletion from an incomplete report.' :
+      assessment.status === 'critical' || assessment.status === 'warning' ? 'Review the retained plan, identify noncritical artifacts eligible for cleanup, and decide whether to dispatch an explicitly authorized bounded cleanup.' :
+      assessment.status === 'attention' ? 'Review the retained plan; candidate count exceeds the bounded live-cleanup batch.' :
+      'Continue normal monitoring and preserve retention policies.', ''
+  ].join('\n');
+  return {status:assessment.status, report};
+}
+
+module.exports = {normalizeRequest, canDelete, buildPlan, executeCleanup, decimal, assessLifecycle, renderLifecycleSummary, MAX_DELETIONS};

@@ -94,11 +94,11 @@ jobs:
             const plan = lifecycle.buildPlan(artifacts, request);
             fs.writeFileSync('artifact_analysis.json', JSON.stringify(plan, null, 2));
             core.setOutput('total_artifacts', plan.summary_stats.total_artifacts);
-            core.setOutput('total_size_gb', plan.summary_stats.total_size_gb);
+            core.setOutput('total_size_gb', lifecycle.decimal(plan.summary_stats.total_size_gb));
             core.setOutput('retention_summary', JSON.stringify(plan.retention_summary));
             core.setOutput('cleanup_candidates', plan.cleanup_candidates.length);
-            core.setOutput('storage_limit_gb', request.budget);
-            core.setOutput('storage_warning_gb', request.budget * 0.8);
+            core.setOutput('storage_limit_gb', lifecycle.decimal(request.budget));
+            core.setOutput('storage_warning_gb', lifecycle.decimal(request.budget * 0.8));
             core.summary.addRaw('Read-only plan: ' + plan.cleanup_candidates.length + ' eligible artifacts. ' +
               'The separate authorized cleanup job can delete at most ' + lifecycle.MAX_DELETIONS + ' per run.');
             await core.summary.write();
@@ -329,6 +329,7 @@ jobs:
           - **Cache Artifacts:** {os.environ.get('CACHE_RETENTION_DAYS', 14)} days
 
           ### Policy Effectiveness
+          - **Protected incident/evidence artifacts:** {analysis['retention_summary']['protected_artifacts']} total
           - **Security artifacts:** {analysis['retention_summary']['security_artifacts']} total
           - **Performance artifacts:** {analysis['retention_summary']['performance_artifacts']} total
           - **Quality artifacts:** {analysis['retention_summary']['quality_artifacts']} total
@@ -461,7 +462,11 @@ jobs:
           if results.get('attempted', 0) > 0:
               success_rate = (results.get('successful', 0) / results.get('attempted', 1)) * 100
 
-          if success_rate >= 90:
+          if results.get('error'):
+              report += "❌ No verified cleanup report was produced; review the failed job.\n"
+          elif results.get('attempted', 0) == 0:
+              report += "No eligible candidates were selected for deletion.\n"
+          elif success_rate >= 90:
               report += "🟢 **Excellent**: Cleanup executed successfully with minimal issues\n"
           elif success_rate >= 75:
               report += "🟡 **Good**: Cleanup mostly successful with some minor issues\n"
@@ -534,7 +539,7 @@ jobs:
     name: 📋 Retention Policy Manager
     runs-on: ubuntu-latest
     needs: [manage-artifacts, automated-cleanup]
-    if: always()
+    if: always() && needs.manage-artifacts.result == 'success'
 
     steps:
       - name: 📥 Checkout Repository
@@ -655,6 +660,7 @@ jobs:
           ## 📊 Current State
 
           ### Artifact Distribution
+          - **Protected Incident/Evidence Artifacts:** {analysis['retention_breakdown'].get('protected_artifacts', 0)}
           - **Security Artifacts:** {analysis['retention_breakdown'].get('security_artifacts', 0)}
           - **Performance Artifacts:** {analysis['retention_breakdown'].get('performance_artifacts', 0)}
           - **Quality Artifacts:** {analysis['retention_breakdown'].get('quality_artifacts', 0)}
@@ -782,7 +788,8 @@ jobs:
             retention-policy-report.md
           retention-days: ${{ env.CRITICAL_RETENTION_DAYS }}
 
-  # Lifecycle Summary and Alerting
+  # Read-only lifecycle summary. High-storage alerts remain report-only;
+  # publishing an issue would require a separately authorized write job.
   lifecycle-summary:
     name: 📊 Lifecycle Summary
     runs-on: ubuntu-latest
@@ -790,210 +797,45 @@ jobs:
     if: always()
 
     steps:
-      - name: 📊 Generate Lifecycle Summary
+      - name: Checkout summary logic
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Generate lifecycle summary
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          LIFECYCLE_WARNING_GB: ${{ needs.manage-artifacts.outputs.storage_warning_gb }}
-          LIFECYCLE_CRITICAL_GB: ${{ needs.manage-artifacts.outputs.storage_limit_gb }}
-        run: |
-          echo "📊 Generating artifact lifecycle management summary..."
-
-          TOTAL_ARTIFACTS="${{ needs.manage-artifacts.outputs.total_artifacts }}"
-          TOTAL_SIZE_GB="${{ needs.manage-artifacts.outputs.total_size_gb }}"
-          CLEANUP_CANDIDATES="${{ needs.manage-artifacts.outputs.cleanup_candidates }}"
-
-          # Determine overall status
-          if (( $(echo "$TOTAL_SIZE_GB >= $LIFECYCLE_CRITICAL_GB" | bc -l) )); then
-            LIFECYCLE_STATUS="critical"
-            STATUS_EMOJI="🔴"
-            STATUS_MESSAGE="Critical: Storage usage exceeds limits"
-          elif (( $(echo "$TOTAL_SIZE_GB >= $LIFECYCLE_WARNING_GB" | bc -l) )); then
-            LIFECYCLE_STATUS="warning"
-            STATUS_EMOJI="🟡"
-            STATUS_MESSAGE="Warning: Storage usage approaching limits"
-          elif [ "$CLEANUP_CANDIDATES" -gt 20 ]; then
-            LIFECYCLE_STATUS="attention"
-            STATUS_EMOJI="🟠"
-            STATUS_MESSAGE="Attention: High number of cleanup candidates"
-          else
-            LIFECYCLE_STATUS="healthy"
-            STATUS_EMOJI="🟢"
-            STATUS_MESSAGE="Healthy: Artifact lifecycle well managed"
-          fi
-
-          cat > lifecycle-summary.md << EOF
-          # 📦 Artifact Lifecycle Management Summary
-
-          **Generated:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-          **Repository:** ${{ github.repository }}
-          **Management Run:** [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-
-          ## 🎯 Overall Status
-
-          $STATUS_EMOJI **$STATUS_MESSAGE**
-
-          ## 📊 Key Metrics
-
-          | Metric | Value | Status |
-          |--------|-------|--------|
-          | Total Artifacts | $TOTAL_ARTIFACTS | $([ "$TOTAL_ARTIFACTS" -lt 100 ] && echo "✅ Good" || echo "⚠️ High") |
-          | Storage Usage | ${TOTAL_SIZE_GB}GB | $([ "$(echo "$TOTAL_SIZE_GB < 3" | bc -l)" -eq 1 ] && echo "✅ Good" || [ "$(echo "$TOTAL_SIZE_GB < 4" | bc -l)" -eq 1 ] && echo "🟡 Moderate" || echo "🔴 High") |
-          | Cleanup Candidates | $CLEANUP_CANDIDATES | $([ "$CLEANUP_CANDIDATES" -lt 10 ] && echo "✅ Good" || [ "$CLEANUP_CANDIDATES" -lt 20 ] && echo "🟡 Moderate" || echo "🔴 High") |
-
-          ## 🔧 Management Components Status
-
-          | Component | Status | Result |
-          |-----------|--------|--------|
-          | Artifact Discovery | ${{ needs.manage-artifacts.result }} | ✅ |
-          | Storage Analysis | ${{ needs.storage-analysis.result }} | ✅ |
-          | Automated Cleanup | ${{ needs.automated-cleanup.result || 'Skipped' }} | $([ "${{ needs.automated-cleanup.result }}" = "success" ] && echo "✅" || [ "${{ needs.automated-cleanup.result }}" = "skipped" ] && echo "⏭️" || echo "❌") |
-          | Policy Management | ${{ needs.retention-policy-manager.result }} | ✅ |
-
-          ## 📋 Available Reports
-
-          - **Discovery Report**: Comprehensive artifact inventory and analysis
-          - **Storage Report**: Usage patterns and optimization recommendations
-          - **Cleanup Report**: Execution results and freed storage
-          - **Policy Report**: Retention policy effectiveness and recommendations
-
-          ## 🚨 Alert Thresholds
-
-          - **Critical**: ≥ 5GB storage OR ≥ 50 cleanup candidates
-          - **Warning**: ≥ 4GB storage OR ≥ 20 cleanup candidates
-          - **Attention**: High artifact count OR policy violations
-          - **Healthy**: All metrics within acceptable ranges
-
-          ## 📋 Recommended Actions
-
-          EOF
-
-          # Add status-specific recommendations
-          if [ "$LIFECYCLE_STATUS" = "critical" ]; then
-            cat >> lifecycle-summary.md << 'EOF'
-          ### 🔴 CRITICAL - Immediate Action Required
-          1. **Execute emergency cleanup** with force_cleanup=true
-          2. **Review and reduce retention periods** for non-critical artifacts
-          3. **Implement size limits** on new artifact generation
-          4. **Consider workflow optimization** to reduce artifact size
-          EOF
-          elif [ "$LIFECYCLE_STATUS" = "warning" ]; then
-            cat >> lifecycle-summary.md << 'EOF'
-          ### 🟡 WARNING - Action Needed Soon
-          1. **Schedule cleanup execution** within 24 hours
-          2. **Review artifact generation patterns** and optimize
-          3. **Update retention policies** for better efficiency
-          4. **Monitor storage growth** trends
-          EOF
-          elif [ "$LIFECYCLE_STATUS" = "attention" ]; then
-            cat >> lifecycle-summary.md << 'EOF'
-          ### 🟠 ATTENTION - Monitoring Recommended
-          1. **Review cleanup candidates** and execute if beneficial
-          2. **Monitor artifact growth** patterns
-          3. **Consider policy adjustments** for optimization
-          4. **Schedule regular reviews** of lifecycle management
-          EOF
-          else
-            cat >> lifecycle-summary.md << 'EOF'
-          ### ✅ HEALTHY - Maintenance Mode
-          1. **Continue regular monitoring** and cleanup schedules
-          2. **Review policies quarterly** for optimization opportunities
-          3. **Monitor for changes** in artifact generation patterns
-          4. **Maintain current** retention and cleanup practices
-          EOF
-          fi
-
-          cat >> lifecycle-summary.md << 'EOF'
-
-          ---
-          *Artifact lifecycle management helps optimize storage costs and maintain repository performance*
-          EOF
-
-          echo "Lifecycle summary generated with status: $LIFECYCLE_STATUS"
-
-      - name: 🔔 Create Lifecycle Alert (if needed)
-        if: needs.manage-artifacts.outputs.total_size_gb > 4
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "🔔 Creating lifecycle management alert..."
-
-          TOTAL_SIZE_GB="${{ needs.manage-artifacts.outputs.total_size_gb }}"
-          TOTAL_ARTIFACTS="${{ needs.manage-artifacts.outputs.total_artifacts }}"
-          CLEANUP_CANDIDATES="${{ needs.manage-artifacts.outputs.cleanup_candidates }}"
-
-          ISSUE_TITLE="🚨 Artifact Lifecycle Alert: High Storage Usage (${TOTAL_SIZE_GB}GB)"
-
-          ISSUE_BODY=$(cat << 'EOF'
-          ## 📦 Artifact Lifecycle Management Alert
-
-          **Alert Triggered:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-          **Storage Usage:** ${{ needs.manage-artifacts.outputs.total_size_gb }}GB
-          **Total Artifacts:** ${{ needs.manage-artifacts.outputs.total_artifacts }}
-          **Cleanup Candidates:** ${{ needs.manage-artifacts.outputs.cleanup_candidates }}
-          **Management Run:** [View Details](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-
-          ### 🚨 Alert Details
-
-          Storage usage has exceeded acceptable thresholds and requires immediate attention.
-
-          ### 📊 Current Metrics
-
-          - **Storage Threshold**: 4GB (Warning) / 5GB (Critical)
-          - **Current Usage**: ${{ needs.manage-artifacts.outputs.total_size_gb }}GB
-          - **Cleanup Potential**: Significant artifacts eligible for removal
-
-          ### 🔧 Immediate Actions Required
-
-          - [ ] Review artifact cleanup candidates
-          - [ ] Execute emergency cleanup if storage > 5GB
-          - [ ] Update retention policies for high-volume workflows
-          - [ ] Investigate artifact growth patterns
-          - [ ] Optimize workflow artifact generation
-
-          ### 📋 Investigation Steps
-
-          1. **Download Reports**: Check workflow artifacts for detailed analysis
-          2. **Review Cleanup Candidates**: Identify safe artifacts for removal
-          3. **Execute Cleanup**: Use `force_cleanup=true` for immediate action
-          4. **Monitor Impact**: Verify storage reduction after cleanup
-
-          ### 📈 Reports Available
-
-          - Comprehensive storage analysis in workflow artifacts
-          - Cleanup execution results and recommendations
-          - Retention policy effectiveness analysis
-
-          ---
-          *This alert was automatically created by the Artifact Lifecycle Manager*
-          EOF
-          )
-
-          gh issue create \
-            --title "$ISSUE_TITLE" \
-            --body "$ISSUE_BODY" \
-            --label "type:operational,artifact-lifecycle,storage,alert"
-
-      - name: 📤 Upload Lifecycle Summary
-        uses: actions/upload-artifact@v7
+          DISCOVERY_RESULT: ${{ needs.manage-artifacts.result }}
+          STORAGE_RESULT: ${{ needs.storage-analysis.result }}
+          CLEANUP_RESULT: ${{ needs.automated-cleanup.result }}
+          POLICY_RESULT: ${{ needs.retention-policy-manager.result }}
+          LIVE_REQUESTED: ${{ inputs.action == 'cleanup' && inputs.force_cleanup == true }}
+          TOTAL_ARTIFACTS: ${{ needs.manage-artifacts.outputs.total_artifacts }}
+          TOTAL_SIZE_GB: ${{ needs.manage-artifacts.outputs.total_size_gb }}
+          CLEANUP_CANDIDATES: ${{ needs.manage-artifacts.outputs.cleanup_candidates }}
+          WARNING_GB: ${{ needs.manage-artifacts.outputs.storage_warning_gb }}
+          BUDGET_GB: ${{ needs.manage-artifacts.outputs.storage_limit_gb }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const lifecycle = require('./scripts/artifact-lifecycle.cjs');
+            const result = lifecycle.renderLifecycleSummary({
+              discovery: process.env.DISCOVERY_RESULT, storage: process.env.STORAGE_RESULT,
+              cleanup: process.env.CLEANUP_RESULT, policy: process.env.POLICY_RESULT,
+              liveRequested: process.env.LIVE_REQUESTED === 'true',
+              total: process.env.TOTAL_ARTIFACTS, usage: process.env.TOTAL_SIZE_GB,
+              candidates: process.env.CLEANUP_CANDIDATES,
+              warning: process.env.WARNING_GB, critical: process.env.BUDGET_GB,
+              repository: context.repo.owner + '/' + context.repo.repo, runId: String(context.runId)
+            });
+            fs.writeFileSync('lifecycle-summary.md', result.report);
+            core.summary.addRaw(result.report);
+            await core.summary.write();
+            if (result.status === 'incomplete') core.setFailed('Artifact lifecycle report is incomplete');
+      - name: Upload lifecycle summary
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: lifecycle-summary-${{ github.run_number }}
           path: lifecycle-summary.md
           retention-days: ${{ env.CRITICAL_RETENTION_DAYS }}
-
-      - name: 📊 Final Summary
-        run: |
-          echo "📊 Artifact Lifecycle Management Summary"
-          echo "========================================"
-          GITHUB_REPO="${{ github.repository }}"
-          echo "Repository: $GITHUB_REPO"
-          echo "Total Artifacts: ${{ needs.manage-artifacts.outputs.total_artifacts }}"
-          echo "Storage Usage: ${{ needs.manage-artifacts.outputs.total_size_gb }}GB"
-          echo "Cleanup Candidates: ${{ needs.manage-artifacts.outputs.cleanup_candidates }}"
-          echo ""
-          echo "Management Components:"
-          echo "- Discovery: ${{ needs.manage-artifacts.result }}"
-          echo "- Analysis: ${{ needs.storage-analysis.result }}"
-          echo "- Cleanup: ${{ needs.automated-cleanup.result || 'Skipped' }}"
-          echo "- Policy: ${{ needs.retention-policy-manager.result }}"
-          echo ""
-          echo "📋 Artifact lifecycle management completed!"
-          echo "🔍 Check artifacts for detailed reports and recommendations"
+          if-no-files-found: error
