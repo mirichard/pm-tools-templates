@@ -2,11 +2,12 @@
 """Validate release identity and reconcile GitHub metadata without moving tags."""
 
 import argparse
+from http.client import HTTPSConnection, HTTPException
 import json
 import os
 from pathlib import Path
 import re
-import subprocess
+import ssl
 
 DRAFT_MARKER = '<!-- repository-release-draft -->'
 
@@ -36,26 +37,56 @@ def validate(root):
 
 
 class GitHub:
+    """Repository-scoped REST transport; no subprocess, redirects, or arbitrary hosts."""
+
+    # One GitHub page may include 100 complete release descriptions.
+    MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+
     def __init__(self, repository):
-        if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository):
+        if not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', repository) or repository.split('/')[1] in ('.', '..'):
             raise ValueError('GITHUB_REPOSITORY must be owner/repository')
-        self.prefix = f'repos/{repository}'
+        self.prefix = f'/repos/{repository}'
 
     def __call__(self, method, path, payload=None):
-        command = ['gh', 'api', '--method', method, f'{self.prefix}/{path}']
+        read_path = re.fullmatch(r'(?:tags|releases)(?:\?per_page=100&page=[1-9][0-9]*)?|releases/[1-9][0-9]*', path)
+        create_path = path in ('releases/generate-notes', 'git/refs', 'releases')
+        patch_path = re.fullmatch(r'releases/[1-9][0-9]*', path)
+        if not ((method == 'GET' and read_path and payload is None)
+                or (method == 'POST' and create_path and isinstance(payload, dict))
+                or (method == 'PATCH' and patch_path and isinstance(payload, dict))):
+            raise ValueError('Unsupported release API operation')
+        token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+        if not token or not re.fullmatch(r'[!-~]+', token):
+            raise ValueError('Set GH_TOKEN or GITHUB_TOKEN for remote release management')
+
+        # Direct TLS to the fixed public API host; no redirect following or
+        # external process that could resolve an unintended gh executable.
+        headers = {'Accept': 'application/vnd.github+json',
+                   'Authorization': f'Bearer {token}',
+                   'User-Agent': 'pm-tools-release-management',
+                   'X-GitHub-Api-Version': '2022-11-28'}
+        body = None
         if payload is not None:
-            command += ['--input', '-']
+            headers['Content-Type'] = 'application/json'
+            body = json.dumps(payload).encode('utf-8')
+        connection = HTTPSConnection('api.github.com', timeout=30, context=ssl.create_default_context())
         try:
-            result = subprocess.run(command, input=json.dumps(payload) if payload is not None else None,
-                                    text=True, capture_output=True, check=True)
-        except subprocess.CalledProcessError as error:
-            detail = (error.stderr or '').strip() or f'gh exited with status {error.returncode}'
-            for key in ('GH_TOKEN', 'GITHUB_TOKEN'):
-                token = os.environ.get(key)
-                if token:
-                    detail = detail.replace(token, '[REDACTED]')
-            raise ValueError(f'GitHub {method} {path} failed: {detail}') from error
-        return json.loads(result.stdout) if result.stdout.strip() else None
+            connection.request(method, f'{self.prefix}/{path}', body=body, headers=headers)
+            response = connection.getresponse()
+            if not 200 <= response.status < 300:
+                # Never print server-supplied response text or authentication data.
+                raise ValueError(f'GitHub {method} {path} failed: HTTP {response.status}')
+            data = response.read(self.MAX_RESPONSE_BYTES + 1)
+            if len(data) > self.MAX_RESPONSE_BYTES:
+                raise ValueError('GitHub release API response exceeds the size limit')
+            try:
+                return json.loads(data) if data else None
+            except (ValueError, UnicodeError):
+                raise ValueError('GitHub release API returned invalid JSON') from None
+        except (OSError, HTTPException) as error:
+            raise ValueError(f'GitHub {method} {path} failed: {type(error).__name__}') from None
+        finally:
+            connection.close()
 
 
 def pages(api, endpoint):
@@ -138,7 +169,7 @@ def reconcile(config, api, apply=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog='Remote operations require GH_TOKEN or GITHUB_TOKEN.')
     parser.add_argument('--remote', action='store_true', help='Preflight GitHub state (read-only)')
     parser.add_argument('--apply', action='store_true', help='Apply and verify release metadata and draft changes')
     args = parser.parse_args()
@@ -153,5 +184,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError) as error:
         raise SystemExit(f'Release validation failed: {error}') from error

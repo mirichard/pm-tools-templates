@@ -243,6 +243,29 @@ class LinkDestinationTests(unittest.TestCase):
 
 
 class ReadOnlyMaintenanceTests(unittest.TestCase):
+    def test_filtered_wrapper_matches_direct_audit_without_rewriting_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'README.md'
+            source.write_text(GOOD)
+            subprocess.run(['git', '-C', str(root), 'init', '-q'], check=True)
+            subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
+            subprocess.run(['git', '-C', str(root), '-c', 'user.name=Test', '-c',
+                            'user.email=test@example.invalid', 'commit', '-qm', 'base'], check=True)
+            base = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+            source.write_text(BAD)
+            for args, code in (([], 0), (['--strict'], 1), (['--base', base], 1), (['--base', 'invalid-ref'], 2)):
+                with self.subTest(args=args):
+                    results = []
+                    for script in ('check-anchor-destinations.py', 'check_anchor_links_filtered.py'):
+                        report = root / f'{script}.json'
+                        run = subprocess.run([sys.executable, str(ROOT / 'scripts' / script), '--root', tmp,
+                                              '--report', str(report), *args], cwd=root, capture_output=True, text=True)
+                        self.assertEqual(run.returncode, code, run.stderr)
+                        results.append((run.stdout, json.loads(report.read_text()) if report.exists() else None))
+                    self.assertEqual(*results)
+                    self.assertEqual(source.read_text(), BAD)
+
     def test_legacy_mutation_flags_reject_without_modifying_document(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
