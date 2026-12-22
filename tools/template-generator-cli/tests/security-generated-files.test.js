@@ -236,7 +236,10 @@ for (const [method, industry, size, duration, complexity, change, expected] of [
     // Supply only the human choices. All reads, transformations and writes use the CLI implementation.
     t.mock.method(inquirer, 'prompt', async ([question]) => {
       if (question.name === 'outputDir') return { outputDir: project };
+      if (question.name === 'visibility') return { visibility: 'private' };
+      if (question.name === 'reviewed') return { reviewed: true };
       assert.equal(question.name, 'selectedIntegrations');
+      assert.ok(question.choices.every(choice => !choice.checked));
       return { selectedIntegrations: ['github'] };
     });
     await new TemplateGenerator().generateTemplates(assessment, recommendation);
@@ -304,4 +307,51 @@ test('reject ambiguous output roots before creating files', async t => {
   for (outputDir of ['', ' ', '../other', 'draft/../other', 'draft\\..\\other', 'C:draft', '//server/share', 'draft\nother']) {
     await assert.rejects(generator.generateTemplates(assessment, recommendation), /local project directory/);
   }
+});
+
+test('interactive generation retries with the same answers and creates only requested local files', async t => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'draft-selection-')));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const sentinel = path.join(temp, 'README.md');
+  fs.writeFileSync(sentinel, 'edited project');
+  const profile = {
+    projectName: 'Pilot', industry: 'construction', teamSize: 'small', duration: 'short',
+    complexity: 'simple', changeFrequency: 'rarely', stakeholderTypes: ['executive'], experience: 'beginner'
+  };
+  const generator = new TemplateGenerator();
+  const answers = [];
+  t.mock.method(inquirer, 'prompt', async ([q]) => {
+    if (q.name === 'selectedIntegrations') assert.ok(q.choices.every(c => !c.checked));
+    if (q.name === 'reviewed') assert.equal(q.default, false);
+    const answer = answers.shift();
+    assert.ok(answer && Object.hasOwn(answer, q.name), q.name);
+    return answer;
+  });
+  for (const [mode, charter] of [
+    ['none', 'project-charter-simple.md'], ['private', 'traditional-project-charter-template.md'],
+    ['restricted', 'project_charter_template.md'], ['public', 'construction_project_charter.md']
+  ]) {
+    const dest = path.join(temp, mode);
+    const recommendation = new Recommender().recommend(profile);
+    answers.push({ charter }, { outputDir: '../bad' }, { retry: true }, { outputDir: temp }, { retry: true },
+      { outputDir: dest }, { selectedIntegrations: mode === 'none' ? [] : ['github'] });
+    if (mode !== 'none') answers.push({ visibility: mode }, { reviewed: true });
+    recommendation.templates = await generator.selectCharter(recommendation);
+    const files = await generator.generateTemplates(profile, recommendation, { retry: true });
+    assert.deepEqual(files.filter(name => name.includes('charter')), [charter]);
+    assert.match(fs.readFileSync(path.join(dest, 'templates', charter), 'utf8'), /Draft for Pilot/);
+    assert.equal(fs.existsSync(path.join(dest, '.github')), mode !== 'none');
+    assert.equal(fs.existsSync(path.join(dest, 'integrations')), mode !== 'none');
+    if (mode !== 'none') assert.ok(fs.readFileSync(path.join(dest, 'integrations/github-setup.md'), 'utf8').includes('(' + mode + ')'));
+    assert.equal(fs.readFileSync(sentinel, 'utf8'), 'edited project');
+  }
+  const recommendation = new Recommender().recommend(profile);
+  answers.push({ outputDir: temp }, { retry: false });
+  assert.equal(await generator.generateTemplates(profile, recommendation, { retry: true }), null);
+  const cancelled = path.join(temp, 'cancelled');
+  answers.push({ outputDir: cancelled }, { selectedIntegrations: ['github'] }, { visibility: 'public' }, { reviewed: false });
+  assert.equal(await generator.generateTemplates(profile, recommendation, { retry: true }), null);
+  assert.deepEqual(fs.readdirSync(cancelled), []);
+  assert.equal(fs.readFileSync(sentinel, 'utf8'), 'edited project');
+  assert.deepEqual(answers, []);
 });

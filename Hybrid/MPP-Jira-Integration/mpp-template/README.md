@@ -1,7 +1,7 @@
 # MPP Template for Jira Integration
 
 ## Overview
-This Microsoft Project template is configured with custom fields to support integration with Jira. It maintains traditional project management capabilities while adding fields necessary for agile work item creation.
+Configure a new Microsoft Project file with custom fields to support integration with Jira. It maintains traditional project management capabilities while adding fields necessary for agile work item creation.
 
 ## Custom Fields Configuration
 
@@ -30,9 +30,9 @@ Add these custom fields to your Microsoft Project template:
 | Start | Start Date | Planned start |
 | Finish | Due Date | Planned completion |
 | % Complete | Progress | Completion percentage |
-| Status | Status | Workflow status |
-| Resource Names | Assignee | Primary assignee |
-| Duration | Original Estimate | Time estimate |
+| Status | Status | Copied when present. Review workflow mapping separately. |
+| Text7 | Assignee | Enter the intended assignee explicitly. Resource Names are not inferred. |
+| Duration | Original Estimate | Whole minutes or hours. Review unconverted source durations before import. |
 
 ## Template Structure
 
@@ -50,7 +50,7 @@ Add these custom fields to your Microsoft Project template:
 ## Usage Instructions
 
 ### Initial Setup
-1. Open the MPP template
+1. Create a blank project using the [manual setup instructions](../docs/setup.md)
 2. Configure custom fields (see above)
 3. Set up your project hierarchy
 4. Define Epics and Stories
@@ -89,9 +89,9 @@ Add these custom fields to your Microsoft Project template:
 4. **Regular Updates**: Update dates and progress weekly
 5. **Export Validation**: Test exports before full sync
 
-## Sample Template Download
+## Create the project file manually
 
-*Note: Add link to actual .mpp template file when available*
+No .mpp or .mpt file is supplied. Follow the [Microsoft Project setup steps](../docs/setup.md) to create the project, configure custom fields and map tasks. Save a local copy and check one fictional task against its field mapping before connecting any service.
 
 ## Troubleshooting
 

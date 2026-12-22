@@ -33,9 +33,9 @@ Step-by-step instructions for using this template.
 - Regular updates and maintenance
 
 ## Related Templates
-- [Project Charter](../project-charter/)
-- [Risk Management](../risk-management/)
-- [Communication Plan](../communication-plan/)
+- [Project Charter](../domains/planning/templates/hybrid/Hybrid/Templates/hybrid_project_charter_template.md)
+- [Risk Management](../project-lifecycle/02-planning/risk-management/README.md)
+- [Communication Plan](../domains/delivery/templates/traditional/Traditional/Templates/communication_plan_template.md)
 
 ## Version History
 - v1.0 - Initial template creation

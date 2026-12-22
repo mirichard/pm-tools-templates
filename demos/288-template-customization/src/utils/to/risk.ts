@@ -1,3 +1,5 @@
+import { tableRow } from './table';
+
 export function toRiskMarkdown(data: any): string {
   const lines: string[] = [];
   lines.push('# Risk Register');
@@ -9,11 +11,15 @@ export function toRiskMarkdown(data: any): string {
     lines.push('| ID | Description | Probability | Impact | Mitigation | Owner |');
     lines.push('|---|---|---|---|---|---|');
     for (const r of risks) {
-      lines.push(`| ${r.id || ''} | ${safe(r.description)} | ${fmtProb(r.probability)} | ${r.impact || ''} | ${safe(r.mitigation)} | ${r.owner || ''} |`);
+      lines.push(tableRow(r.id, r.description, fmtProb(r.probability), r.impact, r.mitigation, r.owner));
     }
   }
   lines.push('');
   return lines.join('\n');
 }
-function safe(v: any){ return (v ?? '').toString().replace(/\n/g,' '); }
-function fmtProb(p: any){ return (typeof p === 'number') ? `${Math.round(p*100)}%` : ''; }
+function fmtProb(p: unknown) {
+  if (typeof p !== 'number') return '';
+  if (p < 0 || p > 1) return String(p) + ' (outside 0–1)';
+  if (p > 0 && p < 1e-12) return String(p) + ' (probability)';
+  return new Intl.NumberFormat('en-US', { style: 'percent', maximumSignificantDigits: 17 }).format(p);
+}

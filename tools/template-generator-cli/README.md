@@ -18,7 +18,11 @@ node src/index.js list
 node src/index.js generate
 ```
 
-Confirmation can write local usage records in `tools/template-generator-cli/analytics/` even if project creation fails. Use fictional or non-sensitive project names. List shows categories. Generate prompts for a project profile. Review the recommendation before confirming file creation in a new or empty destination. Keep the full checkout available so the generator can read the maintained source files. Decline to cancel. For an unknown command, check the spelling against help.
+Before confirmation, choose the Charter that fits the decision. A first discussion uses a short draft, a bounded predictive project uses the traditional draft, and delegated spending or governance boards call for the comprehensive Charter. Sponsor approval is separate.
+
+Successful generation saves one local record with the project name, answers, recommendation, timestamp and session ID in `tools/template-generator-cli/analytics/`. Exclude that directory from sharing. An occupied or invalid destination allows retry with the same answers or cancellation without a record. Integration files are optional and unselected. Review the visibility and files before opting in. The CLI does not publish or verify a remote connection.
+
+Use fictional or non-sensitive project names. List shows categories. Generate prompts for a project profile. Review the recommendation before confirming file creation in a new or empty destination. Keep the full checkout available so the generator can read the maintained source files. Decline to cancel. For an unknown command, check the spelling against help.
 
 <a id="installation"></a>
 <a id="option-1-local-development"></a>

@@ -171,10 +171,10 @@ template_data:
 
 ## Related Templates
 
-- [Project Charter Template](../planning/project-charter-template.md)
-- [Risk Register Template](../risk/risk-register-template.md)
-- [Status Report Template](../status/status-report-template.md)
-- [Stakeholder Analysis Template](../stakeholders/stakeholder-analysis-template.md)
+- [Project Charter Template](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)
+- [Risk Register Template](../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md)
+- [Status Report Template](../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md)
+- [Stakeholder Analysis Template](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md)
 
 ---
 

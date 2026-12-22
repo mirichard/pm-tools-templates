@@ -56,7 +56,7 @@ export const schemas = {
       stories: { type: 'array', items: { type: 'object', properties: {
         id: { type: 'string', title: 'id' },
         title: { type: 'string', minLength: 1, title: 'title' },
-        estimate: { type: 'number', title: 'estimate' }
+        estimate: { type: 'number', minimum: 0, title: 'estimate' }
       }, required: ['title'] } }
     }, required: ['sprintName','startDate','endDate']
   },

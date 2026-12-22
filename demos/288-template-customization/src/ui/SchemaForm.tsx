@@ -1,25 +1,25 @@
 import React from 'react';
 import { copyBoundedDraft } from '../utils/draft-boundary';
-import { FieldSchema, validateData, ValidationResult } from '../utils/validation';
+import { FieldSchema, ValidationResult } from '../utils/validation';
 export type { ValidationResult } from '../utils/validation';
 
 type Props = {
   schema: FieldSchema;
   value: Record<string, unknown>;
-  onChange: (value: Record<string, unknown>, validation: ValidationResult) => void;
+  validation: ValidationResult;
+  onChange: (value: Record<string, unknown>) => void;
 };
 
-export function SchemaForm({ schema, value, onChange }: Props) {
+export function SchemaForm({ schema, value, validation, onChange }: Props) {
   const [boundaryError, setBoundaryError] = React.useState('');
   const bounded = React.useMemo(() => {
     try { return copyBoundedDraft(schema, value); } catch { return null; }
   }, [schema, value]);
-  const validation = React.useMemo(() => validateData(schema, bounded || {}), [schema, bounded]);
   const updateValue = (path: string[], next: unknown) => {
     try {
       const updated = copyBoundedDraft(schema, setAtPath(bounded, path, next));
       setBoundaryError('');
-      onChange(updated, validateData(schema, updated));
+      onChange(updated);
     } catch {
       setBoundaryError('Draft exceeds supported limits or has invalid data. Previous draft retained.');
     }
@@ -54,7 +54,8 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     const text = typeof val === 'string' || typeof val === 'number' ? val : '';
     return <div key={id}>
       <label htmlFor={id}>{label}{required ? ' *' : ''}</label>
-      {def.enum ? <select id={id} {...aria} value={text} onChange={e => updateValue(path, e.target.value)}>
+      {['startDate', 'endDate'].includes(id.slice(6)) && <small> YYYY-MM-DD or MM/DD/YYYY</small>}
+      {def.enum ? <select id={id} {...aria} value={text} onChange={e => updateValue(path, e.target.value || undefined)}>
         <option value="">Select…</option>
         {def.enum.map(option => <option key={option}>{option}</option>)}
       </select> : def.type === 'number' || def.type === 'integer' ?

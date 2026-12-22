@@ -7,19 +7,20 @@ const { spawnSync } = require('node:child_process');
 const IntegrationManager = require(process.env.INTEGRATIONS_TEST_SOURCE || '../src/integrations');
 const manager = new IntegrationManager();
 
-for (const methodology of ['Agile', 'Traditional']) {
+for (const methodology of ['Agile', 'Traditional', 'Hybrid']) {
   test(methodology + ': generated workflow treats project fields as data', t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'generated-workflow-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const marker = 'unexpected-command-marker';
     const hostile = 'Project $(touch ' + marker + ') "${{ github.token }}"\n::warning::synthetic';
     const assessment = { projectName: hostile, teamSize: hostile, complexity: hostile, duration: hostile, industry: hostile };
-    const workflow = methodology === 'Agile'
-      ? manager.generateAgileGitHubWorkflow(assessment)
-      : manager.generateTraditionalGitHubWorkflow(assessment);
+    const workflow = manager['generate' + methodology + 'GitHubWorkflow'](assessment);
     assert.ok(!workflow.includes(hostile));
     assert.ok(!workflow.includes('${{ github.token }}'));
-    assert.ok(workflow.includes('permissions:\n  contents: read\n  issues: write'));
+    assert.match(workflow, /^permissions: \{\}$/m);
+    assert.match(workflow, /^    permissions:\n      issues: write$/m);
+    assert.doesNotMatch(workflow, /contents:|write-all|read-all/);
+    if (methodology === 'Hybrid') return;
     const env = {};
     for (const match of workflow.matchAll(/^          ([A-Z_]+_B64): "([A-Za-z0-9+/=]*)"$/gm)) env[match[1]] = match[2];
     assert.equal(Object.keys(env).length, 3);
@@ -43,6 +44,8 @@ test('Issue form values cannot introduce a YAML key or structure', () => {
 
 test('Setup guide uses a constrained repository slug in shell examples', () => {
   const guide = manager.generateGitHubSetupGuide({ projectName: '-Demo $(touch marker) ; "xyz"' }, { methodology: 'agile' });
-  const commands = guide.split('\n').filter(line => /gh repo create|cd --/.test(line));
-  assert.deepEqual(commands, ["   gh repo create --public 'demo-touch-marker-xyz'", "   cd -- 'demo-touch-marker-xyz'"]);
+  assert.match(guide, /Suggested repository name: demo-touch-marker-xyz\./);
+  assert.doesNotMatch(guide, /gh repo create|git add \.|git push|Allow all actions|Admin access/);
+  assert.match(guide, /git add -- README.md/);
+  assert.match(guide, /git diff --cached/);
 });

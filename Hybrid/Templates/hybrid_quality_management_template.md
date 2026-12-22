@@ -784,9 +784,9 @@ This template is most appropriate for:
    - [Role 3]: [Responsibilities]
 
 4. **Quality Metrics and Targets**
-   - [Metric 1]: [Target]
-   - [Metric 2]: [Target]
-   - [Metric 3]: [Target]
+   - **[Metric 1]**: [Target]
+   - **[Metric 2]**: [Target]
+   - **[Metric 3]**: [Target]
 
 5. **Quality Tools and Techniques**
    - [Tool/Technique 1]: [Purpose/Usage]

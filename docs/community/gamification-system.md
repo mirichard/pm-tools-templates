@@ -278,6 +278,6 @@ The PM Tools & Templates Community uses gamification to recognize contributions,
 
 ---
 
-**Ready to start earning recognition?** Check your current status and available achievements in your [Personal Dashboard](../dashboard/personal-dashboard.md)!
+No live personal dashboard is provided. Track the date, contribution link and confirmed recognition in a private log. Check the criteria above before claiming an achievement.
 
 **Questions about the recognition system?** Join the discussion in [GitHub Discussions](https://github.com/mirichard/pm-tools-templates/discussions) or comment on issue #319.

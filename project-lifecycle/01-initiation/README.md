@@ -9,7 +9,13 @@ The initiation phase is where project ideas transform into formal, authorized en
 <a id="what-youll-find-here"></a>
 ## 📋 What You'll Find Here
 
-- **[Project Charter](project-charter/)** - Official project authorization and high-level scope
+Choose an editable Markdown draft. Sponsor approval is a separate decision. Confirm applicable policy and authority before committing resources.
+
+- For a first discussion, use the [short project charter](../../quick-start-kits/first-time-pm-starter/project-charter-simple.md) to propose the objective and boundaries.
+- For a small, bounded predictive project, use the [lean traditional charter](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) for scope, milestones and one budget.
+- For governance boards and delegated spending, adapt the [comprehensive charter](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md) with a worked example and separate decision limits.
+
+- **[Project Charter](project-charter/)** - Proposed scope and authorization for sponsor review
 - **[Stakeholder Analysis](stakeholder-analysis/)** - Stakeholder identification and engagement planning
 - **[Feasibility Study](feasibility-study/)** - Technical, financial, and operational viability assessment
 - **[Business Case](business-case/)** - Justification and value proposition documentation
@@ -83,7 +89,7 @@ The initiation phase is where project ideas transform into formal, authorized en
 <a id="phase-3-project-authorization-week-5"></a>
 ### Phase 3: Project Authorization (Week 5)
 **Charter Development:**
-- [ ] Draft comprehensive project charter
+- [ ] Draft the selected project charter
 - [ ] Define project scope and deliverables
 - [ ] Establish success criteria and acceptance criteria
 - [ ] Document assumptions and constraints

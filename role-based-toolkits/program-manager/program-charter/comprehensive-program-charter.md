@@ -376,7 +376,7 @@ By signing below, the approvers acknowledge:
 - [Program Scope Statement](program-scope-statement.md)  
 - [Benefits Realization Plan](../benefits-realization/benefits-realization-plan.md)
 - [Program Risk Register](../risk-management/program-risk-register.md)
-- [Stakeholder Analysis](../stakeholder-management/stakeholder-analysis.md)
+- [Stakeholder Analysis](../stakeholder-management/stakeholder-analysis-mapping.md)
 
 ### Templates and Standards
 - [Program Management Plan Template](../program-planning/program-management-plan.md)

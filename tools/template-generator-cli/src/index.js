@@ -50,7 +50,7 @@ async function runInteractiveAssessment() {
       type: 'input',
       name: 'projectName',
       message: 'What is your project name?',
-      validate: input => input.length > 0 || 'Project name is required'
+      validate: input => input.trim().length > 0 || 'Project name is required'
     },
     {
       type: 'list',
@@ -156,7 +156,14 @@ async function runInteractiveAssessment() {
   console.log(chalk.white(`Heuristic score: ${recommendation.confidence}%`));
   console.log(chalk.white(`Reasoning: ${recommendation.reasoning}`));
   
-  // Ask for confirmation
+  const generator = new TemplateGenerator();
+  const selection = await generator.selectCharter(recommendation);
+  if (!selection) return console.log('Cancelled. No project or assessment saved.');
+  recommendation.templates = selection;
+  console.log('Drafts:', selection.join(', '));
+  console.log('Successful generation saves one local assessment in tools/template-generator-cli/analytics/ ' +
+    '(project name, answers, recommendation, time and session ID). Keep these records private. ' +
+    'Cancel to skip generation and recording. No integration connects or publishes remotely.');
   const { confirmed } = await inquirer.prompt([
     {
       type: 'confirm',
@@ -238,8 +245,10 @@ async function runInteractiveAssessment() {
       console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.communityResources.length} community resource categories`));
     }
     
-    const generator = new TemplateGenerator();
-    const files = await generator.generateTemplates(assessment, recommendation);
+    const files = await generator.generateTemplates(assessment, recommendation, { retry: true });
+    if (!files) return console.log('Cancelled. No project files or assessment saved.');
+    await ecosystemGateway.analyticsCollector.captureProjectSetup(assessment, recommendation);
+    console.log('One local assessment saved.');
     console.log(chalk.green(files.length + ' editable templates generated.'));
     console.log('Review the drafts and setup instructions. Dashboard suggestions require separate configuration.');
   } else {

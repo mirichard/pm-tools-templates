@@ -3,7 +3,7 @@ title: "Risk Management Plan Template"
 methodology: "universal"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2026-09-19"
+updated: "2026-12-22"
 primary_principles: ["risk-optimization", "stewardship"]
 secondary_principles: ["collaborative-leadership"]
 principle_rationale: "Establishes shared risk appetite, scoring, response ownership and escalation rules for maintaining and acting on the project risk register."
@@ -83,22 +83,30 @@ This plan covers all project-related risks including:
 
 ## 3. Risk Assessment Framework
 
+Use one approved scale per assessment. Rank Very Low through Very High from 1 through 5. Multiply the two ranks. Keep the original scale, evidence and dates when comparing with a local register. Re-rate the evidence here without converting the raw score.
+
+Read ranges without rounding. Endpoints are inclusive except where > or < excludes one. Flag probabilities outside 0–100% as invalid. Verify apparent certainty or impossibility before deciding whether to manage an issue or retire a risk.
+
 ### 3.1 Probability Scale
+
 | Level | Description | Probability Range |
 |-------|-------------|-------------------|
-| Very High | Almost certain to occur | 81-100% |
-| High | Likely to occur | 61-80% |
-| Medium | May occur | 41-60% |
-| Low | Unlikely to occur | 21-40% |
-| Very Low | Rare, but possible | 1-20% |
+| Very High | Almost certain to occur | >80–100% |
+| High | Likely to occur | >60–80% |
+| Medium | May occur | >40–60% |
+| Low | Unlikely to occur | >20–40% |
+| Very Low | Very unlikely | 0–20% |
 
 ### 3.2 Impact Scale
+
+Use the magnitude of the change relative to the approved baseline. For opportunities use savings, time gained or improvements of equivalent magnitude. Record the governing objective and rationale. If the denominator is missing or zero, mark percentage impact and score unknown and ask the owner for evidence.
+
 | Level | Cost Impact | Schedule Impact | Quality Impact | Scope Impact |
 |-------|-------------|-----------------|----------------|--------------|
 | Very High | >20% increase | >20% delay | Major degradation | Major scope reduction |
-| High | 10-20% increase | 10-20% delay | Significant degradation | Significant scope reduction |
-| Medium | 5-10% increase | 5-10% delay | Moderate degradation | Moderate scope reduction |
-| Low | 1-5% increase | 1-5% delay | Minor degradation | Minor scope reduction |
+| High | 10–20% increase | 10–20% delay | Significant degradation | Significant scope reduction |
+| Medium | 5–<10% increase | 5–<10% delay | Moderate degradation | Moderate scope reduction |
+| Low | 1–<5% increase | 1–<5% delay | Minor degradation | Minor scope reduction |
 | Very Low | <1% increase | <1% delay | Negligible impact | Negligible impact |
 
 ### 3.3 Risk Scoring Matrix
@@ -115,7 +123,7 @@ This plan covers all project-related risks including:
 - **High (15-19)**: Senior management attention
 - **Medium (8-14)**: Management attention
 - **Low (4-7)**: Monitor and manage
-- **Very Low (1-3)**: Accept and monitor
+- **Very Low (1-3)**: Document for routine review
 
 ## 4. Risk Response Strategies
 
@@ -123,7 +131,7 @@ This plan covers all project-related risks including:
 - **Avoid**: Eliminate the risk by changing the project plan
 - **Mitigate**: Reduce probability or impact
 - **Transfer**: Shift risk to third party (insurance, contracts)
-- **Accept**: Acknowledge risk and take no action
+- **Accept**: Acknowledge exposure and follow the required monitoring and response rules
 
 ### 4.2 Positive Risk (Opportunity) Responses
 - **Exploit**: Ensure the opportunity is realized
@@ -146,6 +154,9 @@ This plan covers all project-related risks including:
 | Field | Description |
 |-------|-------------|
 | Risk ID | Unique identifier |
+| Type | Threat or Opportunity |
+| Scale and assessment date | Approved scale, baseline and initial date |
+| Evidence and trigger | Observation, denominator, trigger and contingency |
 | Risk Description | Clear description of the risk |
 | Risk Category | Category from defined list |
 | Probability | Likelihood of occurrence |
@@ -153,17 +164,22 @@ This plan covers all project-related risks including:
 | Risk Score | Probability × Impact |
 | Risk Priority | Critical/High/Medium/Low/Very Low |
 | Risk Owner | Person responsible for managing |
-| Response Strategy | Avoid/Mitigate/Transfer/Accept |
+| Response Strategy | Threat — Avoid/Mitigate/Transfer/Accept. Opportunity — Exploit/Enhance/Share/Accept. |
 | Response Actions | Specific actions to be taken |
 | Target Date | When response should be completed |
 | Status | Open/In Progress/Closed |
-| Residual Risk | Risk remaining after response |
+| Residual Risk | Dated residual ranks and score on the same scale, evidence, next action and review date |
 
 ### 5.2 Sample Risk Register
-| Risk ID | Description | Category | Prob | Impact | Score | Priority | Owner | Response | Actions | Due Date | Status |
-|---------|-------------|----------|------|--------|-------|----------|-------|----------|---------|----------|--------|
-| R001 | [Risk description] | [Category] | H | M | 12 | Medium | [Name] | Mitigate | [Actions] | [Date] | Open |
-| R002 | [Risk description] | [Category] | M | H | 12 | Medium | [Name] | Transfer | [Actions] | [Date] | In Progress |
+
+This fictional comparison re-rates evidence from the [local register](../../../../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md). Assume a 16-hour baseline for each illustration only. Retain the original local ratings separately.
+
+| Risk ID | Type | Description | Category | Prob | Impact | Score | Priority | Owner | Response | Actions | Due Date | Status |
+|---------|------|-------------|----------|------|--------|-------|----------|-------|----------|---------|----------|--------|
+| R001 | Threat | Import failure, 2/5 trials, 2 hours lost | Technical | Low (40%) | High (12.5%) | 8/25 | Medium | Morgan | Mitigate | Prepare a basic response plan and rehearse rollback | 2026-12-24 | Open |
+| R002 | Opportunity | Layout reuse, 1/5 trials, 45 minutes saved | Project | Very Low (20%) | Low (4.6875%) | 2/25 | Very Low | Sam | Enhance | Document potential reuse under existing work | As needed | Open |
+
+Rated 2026-12-10. Morgan owns the basic plan within two weeks. Document the R002 benefit without authorizing additional work. Retain triggers and follow-up evidence by ID. Reassess after testing, using this plan again for any comparison to these results.
 
 ## 6. Roles and Responsibilities
 
@@ -186,7 +202,7 @@ This plan covers all project-related risks including:
 ### 7.1 Risk Review Schedule
 - **Daily**: Risk owner monitoring
 - **Weekly**: Team risk review
-- **Bi-weekly**: Risk register update
+- **At each review or material change**: Risk register update
 - **Monthly**: Stakeholder risk report
 - **Phase Gates**: Comprehensive risk review
 
@@ -214,8 +230,8 @@ This plan covers all project-related risks including:
 | Steering Committee | Top risks, trends | Executive summary | Monthly | Project Manager |
 
 ### 8.2 Risk Communication Guidelines
-- **Transparency**: All risks should be openly communicated
-- **Timeliness**: New risks communicated within 24 hours
+- **Transparency**: Communicate material risks promptly to authorized recipients using approved channels
+- **Timeliness**: Escalate critical exposure immediately. Notify other new risks within 24 hours or sooner under local policy
 - **Clarity**: Use plain language, avoid jargon
 - **Actionable**: Include specific actions and timelines
 
@@ -236,9 +252,12 @@ This plan covers all project-related risks including:
 ## 10. Training and Competency
 
 ### 10.1 Training Requirements
+
+Illustrative hours for planning only. Confirm local qualification requirements separately.
+
 | Role | Training Required | Duration |
 |------|-------------------|----------|
-| Project Manager | Risk management certification | 16 hours |
+| Project Manager | Risk management training | 16 hours |
 | Risk Owners | Risk identification and response | 8 hours |
 | Team Members | Risk awareness | 4 hours |
 

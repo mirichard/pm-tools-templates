@@ -378,18 +378,7 @@ Developers commit to the Sprint Goal. Their Sprint Backlog is an adaptable plan.
 4. Being transparent about challenges that may impact the Sprint Goal
 5. Adapting the plan daily and renegotiating scope with the Product Owner as needed without jeopardizing the Sprint Goal or lowering quality
 
-### 9.2 Commitment Signatures
-
-Optional local record only. Scrum requires no signatures. Where policy requires acknowledgment, record the Sprint Goal and applicable authority. Signing does not freeze the selected work. The fictional team uses no signatures.
-
-| Team Member | Role | Signature | Date |
-|-------------|------|-----------|------|
-| *Alex Smith* | *Frontend Developer* | ______________ | *YYYY-MM-DD* |
-| *Jamie Jones* | *Backend Developer* | ______________ | *YYYY-MM-DD* |
-| *Riley Green* | *QA Engineer* | ______________ | *YYYY-MM-DD* |
-| *Casey Brown* | *UX Designer* | ______________ | *YYYY-MM-DD* |
-| *Jane Smith* | *Product Owner* | ______________ | *YYYY-MM-DD* |
-| *John Doe* | *Scrum Master* | ______________ | *YYYY-MM-DD* |
+The fictional example is complete without signatures. Use [Appendix D](#appendix-d) only if local policy requires acknowledgment or approval.
 
 ---
 
@@ -398,6 +387,8 @@ Optional local record only. Scrum requires no signatures. Where policy requires 
 ### 10.1 Sprint Overview
 
 **Product and Sprint:** Customer Portal Application, Sprint 5. Updated 2026-12-07.
+
+Carry the goal, six selected IDs and forecast into the [Sprint Review](../../../team/templates/agile/sprint_review_template.md). Record actual outcomes separately once the work meets the Definition of Done.
 
 **People:** Alex, Jamie, Riley and Casey are the Developers. Jane is Product Owner and John is Scrum Master.
 
@@ -571,3 +562,22 @@ Focus for Today:
 
 *Adapt these prompts to the work. The Developers use the Daily Scrum to inspect progress toward the Sprint Goal and adjust their plan.*
 
+
+<a id="appendix-d"></a>
+<a id="92-commitment-signatures"></a>
+## Appendix D — Conditional local signatures
+
+Complete only when required by local policy. Scrum requires no signatures. Follow the applicable approval process and retain the signed record under local policy. Signing does not freeze the selected work. Replace the sample roles as needed.
+
+- Policy and authority — [Reference]
+- Sprint Goal — [Agreed outcome]
+- Decision and effective date — [Outcome, date]
+
+| Team Member | Role | Signature | Date |
+|-------------|------|-----------|------|
+| *Alex Smith* | *Frontend Developer* | ______________ | *YYYY-MM-DD* |
+| *Jamie Jones* | *Backend Developer* | ______________ | *YYYY-MM-DD* |
+| *Riley Green* | *QA Engineer* | ______________ | *YYYY-MM-DD* |
+| *Casey Brown* | *UX Designer* | ______________ | *YYYY-MM-DD* |
+| *Jane Smith* | *Product Owner* | ______________ | *YYYY-MM-DD* |
+| *John Doe* | *Scrum Master* | ______________ | *YYYY-MM-DD* |

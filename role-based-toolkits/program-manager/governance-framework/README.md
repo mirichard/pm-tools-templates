@@ -15,9 +15,9 @@ Define the decision-making structure, roles, forums, and controls for effective 
 - Hybrid: Minimal viable governance with risk-based rigor.
 
 ## Files
-- governance-charter.md
-- decision-authority-matrix.md
-- steering-committee-charter.md
-- change-control-board-charter.md
-- program-quality-management-plan.md
+- [governance-charter.md](governance-charter.md)
+- [decision-authority-matrix.md](decision-authority-matrix.md)
+- [steering-committee-charter.md](steering-committee-charter.md)
+- [change-control-board-charter.md](change-control-board-charter.md)
+- [program-quality-management-plan.md](program-quality-management-plan.md)
 

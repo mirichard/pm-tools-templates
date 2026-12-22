@@ -1,6 +1,6 @@
 # Exporting Templates to Office Formats
 
-Start in the repository root. Keep your original Markdown and work in a new output folder. Use Pandoc 3 and Python 3 with openpyxl 3. Install openpyxl in a virtual environment if needed (`python -m pip install openpyxl`).
+Start in the repository root. Keep your original Markdown and work in a new output folder. Both routes use Python 3 and create missing folders. Word requires Pandoc 3 and defusedxml (`python -m pip install defusedxml` in your virtual environment). Excel requires openpyxl 3. Either route works independently. If a destination exists, keep your edits and choose another folder in place of `drafts`. Install openpyxl in a virtual environment if needed (`python -m pip install openpyxl`).
 
 ## Install Pandoc
 
@@ -9,13 +9,10 @@ Install the Pandoc package through your operating system and confirm the version
 ## Convert to Word
 
 ```bash
-mkdir drafts
-kit=quick-start-kits/first-time-pm-starter
-pandoc -f gfm "$kit/project-charter-simple.md" -o drafts/charter.docx
-pandoc -f gfm "$kit/status-report-simple.md" -o drafts/status.docx
+python scripts/export-starter-word.py drafts
 ```
 
-Open the documents in LibreOffice Writer. Replace the prompts and fictional entries, check tables and page breaks, then save a new copy. Headings and tables are editable. Emoji and spacing depend on installed fonts. A checkbox is text, not a form control.
+The command creates `charter.docx` and `status.docx`. To create only one file, append `charter` or `status` to the command. Links to companion templates open the repository online. Open the documents in LibreOffice Writer. Replace the prompts and fictional entries, check tables and page breaks, then save a new copy. Headings and tables are editable. Emoji and spacing depend on installed fonts. A checkbox is text, not a form control.
 
 ## Convert to Excel
 

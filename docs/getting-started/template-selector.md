@@ -26,6 +26,12 @@
 
 ## First-Time PM Kit
 
+Choose an editable Markdown draft. Sponsor approval is a separate decision. Confirm applicable policy and authority before committing resources.
+
+- For a first discussion, use the [short project charter](../../quick-start-kits/first-time-pm-starter/project-charter-simple.md) to propose the objective and boundaries.
+- For a small, bounded predictive project, use the [lean traditional charter](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) for scope, milestones and one budget.
+- For governance boards and delegated spending, adapt the [comprehensive charter](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md) with a worked example and separate decision limits.
+
 [Open kit](../../quick-start-kits/first-time-pm-starter/README.md) for the full sequence. Copy the Markdown text into a text editor or word processor. Replace the examples and save your own editable draft.
 
 1. [Project charter](../../quick-start-kits/first-time-pm-starter/project-charter-simple.md) — propose the objective, scope and decision owner. Send the draft for approval separately.

@@ -317,8 +317,8 @@ ${this.generateNextSteps()}
 
 ## Resources
 
-- [Full PM Tools Templates Library](../README.md)
-- [Methodology Frameworks](../methodology-frameworks/)
+- [Full PM Tools Templates Library](../../README.md)
+- [Methodology Frameworks](../../methodology-frameworks/)
 - [Getting Started Guide](../docs/getting-started/)
 
 ## Support

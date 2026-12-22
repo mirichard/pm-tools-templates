@@ -104,9 +104,9 @@ checklist_data:
 
 ## Related Templates
 
-- [Quality Review Template](../quality/quality-review-template.md)
-- [Issue Log Template](../monitoring/issue-log-template.md)
-- [Lessons Learned Template](../closing/lessons-learned-template.md)
+- [Quality Review Template](../../domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md)
+- [Issue Log Template](../../domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md)
+- [Lessons Learned Template](../../docs/governance/lessons-learned-template.md)
 
 ---
 
