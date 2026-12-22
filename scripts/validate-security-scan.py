@@ -7,6 +7,8 @@ prints a coverage line; any problem exits 1. Findings are not failures here:
 they are published to code scanning and compared against the base.
 """
 import argparse
+from collections import Counter
+from types import SimpleNamespace
 import json
 import os
 import re
@@ -135,6 +137,157 @@ def git_secrets(args):
     return 'git-secrets: full history scanned, no prohibited patterns'
 
 
+def finding_identity(result):
+    """Use semantic occurrence identity, not mutable line positions or totals."""
+    loc = result['locations'][0]['physicalLocation']
+    region = loc.get('region', {})
+    detail = region.get('snippet', {}).get('text')
+    if not detail:
+        detail = result.get('partialFingerprints', {}).get('primaryLocationLineHash', '')
+    identity = (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'], detail)
+    if not all(isinstance(part, str) and part for part in identity):
+        raise Invalid('Finding lacks stable occurrence identity evidence')
+    return identity
+
+
+def tool_signature(runs, *, include_rules=True):
+    signature = []
+    for run in runs:
+        tool = run['tool']
+        if not (tool['driver'].get('semanticVersion') or tool['driver'].get('version')):
+            raise Invalid('Scanner version evidence missing')
+        for component in [tool['driver'], *tool.get('extensions', [])]:
+            version = component.get('semanticVersion') or component.get('version')
+            signature.append((component['name'], version,
+                              tuple(sorted(rule['id'] for rule in component.get('rules', [])))
+                              if include_rules else ()))
+    return sorted(signature, key=repr)
+
+
+def artifact_uris(runs):
+    return {artifact['location']['uri'] for run in runs
+            for artifact in run.get('artifacts', [])}
+
+
+def compare_occurrences(label, baseline, candidate):
+    left = Counter(finding_identity(result) for run in baseline for result in run['results'])
+    right = Counter(finding_identity(result) for run in candidate for result in run['results'])
+    introduced = sum((right - left).values())
+    removed = sum((left - right).values())
+    if introduced:
+        raise Invalid(f'{label}: {introduced} new finding occurrence(s), {removed} removed; baseline {sum(left.values())}, candidate {sum(right.values())}')
+    return f'{label}: {sum(left.values())} -> {sum(right.values())} findings; {removed} removed, 0 introduced'
+
+
+def checkov_scope(path):
+    report = load_json(path)
+    reports = report if isinstance(report, list) else [report]
+    scope = {}
+    failed = 0
+    for item in reports:
+        framework = item['check_type']
+        summary = item['summary']
+        if framework in scope or summary.get('parsing_errors') or summary.get('skipped'):
+            raise Invalid('Checkov duplicate framework, skipped checks or parsing errors')
+        passed, failures = summary['passed'], summary['failed']
+        version = summary['checkov_version']
+        if not version or not isinstance(passed, int) or not isinstance(failures, int) or min(passed, failures) < 0:
+            raise Invalid('Checkov missing or invalid coverage metadata')
+        scope[framework] = (version, passed + failures, summary.get('resource_count'))
+        failed += failures
+    return scope, failed
+
+
+def verify_compare_pair(baseline, candidate):
+    """Compare full scanner artifacts of same-scope revisions, not diff-aware PR output.
+
+    Directory layout: semgrep.json and semgrep.sarif; checkov-results and
+    hadolint-results as retained by SAST; secondary-js and secondary-python
+    containing their single SARIF. This does not establish commit provenance:
+    obtain full artifacts from independently verified exact-sha runs first.
+    Scanner configuration and intentional scope changes need separate review.
+    """
+    base, head = Path(baseline), Path(candidate)
+    if base.resolve() == head.resolve():
+        raise Invalid('Baseline and candidate must be distinct directories')
+    summaries = []
+    # Semgrep JSON proves scanned file coverage and catches non-fatal parser errors.
+    reports = []
+    sem_runs = []
+    for root in (base, head):
+        args = SimpleNamespace(json=root / 'semgrep.json', sarif=root / 'semgrep.sarif', min_scanned=1)
+        semgrep(args)
+        report = load_json(args.json)
+        if report.get('errors') or not report.get('version'):
+            raise Invalid('Semgrep reports parsing errors or lacks version evidence')
+        scanned = report['paths']['scanned']
+        if len(set(scanned)) != len(scanned):
+            raise Invalid('Semgrep duplicate scanned-file entry')
+        reports.append((report['version'], set(scanned)))
+        sem_runs.append(check_sarif(args.sarif, 'semgrep'))
+    if reports[0] != reports[1] or tool_signature(sem_runs[0]) != tool_signature(sem_runs[1]):
+        raise Invalid('Semgrep version, rules or scanned path set changed')
+    summaries.append(compare_occurrences('Semgrep', *sem_runs))
+
+    # CodeQL full source coverage and exact suite metadata are mandatory.
+    for label, path in (('Secondary JS CodeQL', 'secondary-js'), ('Secondary Python CodeQL', 'secondary-python')):
+        runs = []
+        configs = []
+        for root in (base, head):
+            folder = root / path
+            codeql(SimpleNamespace(sarif_dir=folder))
+            report = check_sarif(next(folder.glob('*.sarif')), 'codeql')
+            if any(run.get('properties', {}).get('incrementalMode') is not None for run in report):
+                raise Invalid(f'{label}: incremental output is not full-scope evidence')
+            config = [run.get('properties', {}).get('codeqlConfigSummary') for run in report]
+            if not all(config) or not artifact_uris(report):
+                raise Invalid(f'{label}: missing query-suite or artifact-scope evidence')
+            runs.append(report)
+            configs.append(config)
+        if (configs[0] != configs[1] or tool_signature(runs[0]) != tool_signature(runs[1])
+                or artifact_uris(runs[0]) != artifact_uris(runs[1])):
+            raise Invalid(f'{label}: query suite, rules, version or analyzed artifact set changed')
+        summaries.append(compare_occurrences(label, *runs))
+
+    # Checkov's compact report only advertises failed rule IDs, not its full rule catalog.
+    # Compare framework coverage and version independently rather than treating an empty
+    # failed-rule list as evidence of a rule change.
+    scopes = []
+    check_runs = []
+    for root in (base, head):
+        folder = root / 'checkov-results'
+        args = SimpleNamespace(json=folder / 'results_json.json', sarif=folder / 'results_sarif.sarif',
+                               require=['dockerfile', 'github_actions'])
+        checkov(args)
+        scope, failed = checkov_scope(args.json)
+        run = check_sarif(args.sarif, 'checkov')
+        if failed != result_count(run):
+            raise Invalid('Checkov JSON and SARIF disagree on failed count')
+        scopes.append(scope)
+        check_runs.append(run)
+    if scopes[0] != scopes[1] or tool_signature(check_runs[0], include_rules=False) != tool_signature(check_runs[1], include_rules=False):
+        raise Invalid('Checkov version or framework check counts changed')
+    summaries.append(compare_occurrences('Checkov', *check_runs))
+
+    # Hadolint: compare each retained Dockerfile SARIF; do not accept missing evidence.
+    hlists = [sorted((root / 'hadolint-results').glob('*.sarif')) for root in (base, head)]
+    if not hlists[0] or [p.name for p in hlists[0]] != [p.name for p in hlists[1]]:
+        raise Invalid('Hadolint retained report set changed or absent')
+    for p, q in zip(*hlists):
+        lrun, rrun = check_sarif(p, 'hadolint'), check_sarif(q, 'hadolint')
+        if tool_signature(lrun, include_rules=False) != tool_signature(rrun, include_rules=False):
+            raise Invalid('Hadolint version changed')
+        summaries.append(compare_occurrences(f'Hadolint {p.name}', lrun, rrun))
+    return '; '.join(summaries)
+
+
+def compare(args):
+    try:
+        return verify_compare_pair(args.baseline, args.candidate)
+    except (KeyError, TypeError, ValueError, IndexError, OSError) as error:
+        raise Invalid(f'Incomplete or malformed comparison evidence ({type(error).__name__})') from None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='tool', required=True)
@@ -146,6 +299,8 @@ def main(argv=None):
     p = sub.add_parser('hadolint'); p.add_argument('sarif', nargs='*'); p.set_defaults(func=hadolint)
     p = sub.add_parser('git-secrets'); p.add_argument('--log', required=True)
     p.add_argument('--exit-code', type=int, required=True); p.set_defaults(func=git_secrets)
+    p = sub.add_parser('compare'); p.add_argument('--baseline', required=True)
+    p.add_argument('--candidate', required=True); p.set_defaults(func=compare)
     args = parser.parse_args(argv)
     try:
         line = args.func(args)

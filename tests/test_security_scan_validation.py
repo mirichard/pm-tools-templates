@@ -126,5 +126,101 @@ class SecurityScanValidation(unittest.TestCase):
         self.assertEqual(self.run_cli('git-secrets', '--log', found, '--exit-code', '1')[0], 1)
 
 
+    def make_compare_fixture(self, name):
+        root = self.dir / name
+        def result(rule='r1', message='synthetic finding'):
+            return {'ruleId': rule, 'message': {'text': message}, 'locations': [
+                {'physicalLocation': {'artifactLocation': {'uri': 'a.js'},
+                                      'region': {'snippet': {'text': 'synthetic'}}}}]}
+        def write(path, value):
+            self.write(str(Path(name) / path), value)
+        def report(tool, findings, **run_extra):
+            document = sarif(tool, **run_extra)
+            run = document['runs'][0]
+            run['tool']['driver']['version'] = '1.0'
+            run['results'] = findings
+            return document
+        write('semgrep.json', {'results': [{}], 'errors': [], 'version': '1.0',
+                               'paths': {'scanned': ['a.js', 'b.py']}})
+        write('semgrep.sarif', report('Semgrep OSS', [result()]))
+        for language, filename in (('js', 'javascript'), ('python', 'python')):
+            props = {'metricResults': [{'ruleId': language + '/summary/lines-of-code', 'value': 12}],
+                     'codeqlConfigSummary': {'queries': ['synthetic-suite']}}
+            write(f'secondary-{language}/{filename}.sarif',
+                  report('CodeQL', [result()], properties=props, artifacts=[{'location': {'uri': 'a.js'}}]))
+        write('checkov-results/results_json.json', [
+            {'check_type': kind, 'summary': {'passed': 3, 'failed': 0, 'skipped': 0,
+                                             'parsing_errors': 0, 'checkov_version': '1.0', 'resource_count': 1}}
+            for kind in ['dockerfile', 'github_actions']])
+        write('checkov-results/results_sarif.sarif', report('Checkov', []))
+        write('hadolint-results/dockerfile-1.sarif', report('Hadolint', []))
+        return root
+
+    def mutate(self, path, callback):
+        value = json.loads(path.read_text())
+        callback(value)
+        path.write_text(json.dumps(value))
+
+    def compare(self, baseline, candidate):
+        return self.run_cli('compare', '--baseline', str(baseline), '--candidate', str(candidate))
+
+    def test_comparison_accepts_removal_and_line_movement(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        self.mutate(b / 'semgrep.json', lambda j: j['results'].clear())
+        self.mutate(b / 'semgrep.sarif', lambda j: j['runs'][0]['results'].clear())
+        self.mutate(b / 'secondary-js/javascript.sarif',
+                    lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=99))
+        code, out = self.compare(a, b)
+        self.assertEqual(code, 0, out)
+        self.assertIn('Semgrep: 1 -> 0 findings; 1 removed, 0 introduced', out)
+
+    def test_comparison_rejects_replacement_at_same_total(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        self.mutate(b / 'secondary-js/javascript.sarif',
+                    lambda j: j['runs'][0]['results'][0]['message'].update(text='different finding'))
+        code, out = self.compare(a, b)
+        self.assertEqual(code, 1, out)
+        self.assertIn('1 new finding occurrence(s), 1 removed', out)
+        self.assertNotIn('different finding', out)
+
+    def test_comparison_rejects_duplicate_occurrence(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        self.mutate(b / 'secondary-python/python.sarif',
+                    lambda j: j['runs'][0]['results'].extend(j['runs'][0]['results'][:1]))
+        code, out = self.compare(a, b)
+        self.assertEqual(code, 1, out)
+        self.assertIn('1 new finding occurrence(s)', out)
+
+    def test_comparison_rejects_scope_and_parser_regressions(self):
+        a = self.make_compare_fixture('base')
+        changes = [
+            ('semgrep.json', lambda j: j['paths']['scanned'].pop()),
+            ('semgrep.json', lambda j: j['errors'].append({'level': 'warn'})),
+            ('semgrep.sarif', lambda j: j['runs'][0]['tool']['driver']['rules'].append({'id': 'extra'})),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['properties'].update(incrementalMode='diff-informed')),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['properties'].update(codeqlConfigSummary={'queries': ['different-suite']})),
+            ('secondary-python/python.sarif', lambda j: j['runs'][0]['artifacts'].append({'location': {'uri': 'extra.py'}})),
+            ('checkov-results/results_json.json', lambda j: j[0]['summary'].update(skipped=1)),
+            ('checkov-results/results_json.json', lambda j: j[0]['summary'].update(passed=2)),
+            ('hadolint-results/dockerfile-1.sarif', lambda j: j['runs'][0]['tool']['driver'].update(version='2.0')),
+        ]
+        for i, (path, mutation) in enumerate(changes):
+            with self.subTest(path=path, i=i):
+                b = self.make_compare_fixture(f'candidate-{i}')
+                self.mutate(b / path, mutation)
+                code, out = self.compare(a, b)
+                self.assertEqual(code, 1, out)
+                self.assertIn('::error::', out)
+
+    def test_comparison_rejects_missing_or_malformed_artifacts(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        (b / 'hadolint-results/dockerfile-1.sarif').unlink()
+        self.assertEqual(self.compare(a, b)[0], 1)
+        self.assertEqual(self.compare(a, a)[0], 1)
+        c = self.make_compare_fixture('malformed')
+        self.mutate(c / 'secondary-js/javascript.sarif', lambda j: j['runs'][0]['results'].append({}))
+        self.assertEqual(self.compare(a, c)[0], 1)
+
+
 if __name__ == '__main__':
     unittest.main()
