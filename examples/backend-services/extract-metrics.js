@@ -4,6 +4,13 @@ const path = require('path');
 // The legacy and canonical entrypoints select their own existing scan roots.
 function runMetrics(baseDirectory = path.join(__dirname, '..')) {
     const rootDir = fs.realpathSync(baseDirectory);
+    // Fail without replacing existing metrics when the input exceeds the supported budget.
+    const maxTemplateBytes = 2 * 1024 * 1024;
+    const maxEntries = 20000;
+    const maxDepth = 64;
+    let visitedEntries = 0;
+    let totalBytes = 0;
+    const maxTotalBytes = 128 * 1024 * 1024;
     const outputFilePath = path.join(rootDir, 'public', 'metrics', 'curation-metrics.json');
 
     // Reject redirected directory components, including the top-level scan roots.
@@ -29,6 +36,29 @@ function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         return true;
     }
 
+    // The content reader accepts no filename: revalidate the already-open
+    // inode, then enforce the byte budget even if the file grows.
+    function readVerifiedTemplate(fd, expected) {
+        const stats = fs.fstatSync(fd);
+        if (!stats.isFile() || stats.nlink !== 1 ||
+            stats.dev !== expected.dev || stats.ino !== expected.ino) return null;
+        if (stats.size > maxTemplateBytes) throw new Error('Metrics template exceeds byte limit');
+        const buffer = Buffer.alloc(Math.min(maxTemplateBytes + 1, Math.max(stats.size + 1, 4096)));
+        const chunks = [];
+        let bytes = 0;
+        for (;;) {
+            const count = fs.readSync(fd, buffer, 0, Math.min(buffer.length, maxTemplateBytes + 1 - bytes), null);
+            if (!count) break;
+            bytes += count;
+            totalBytes += count;
+            if (bytes > maxTemplateBytes || totalBytes > maxTotalBytes) {
+                throw new Error('Metrics input exceeds byte limit');
+            }
+            chunks.push(Buffer.from(buffer.subarray(0, count)));
+        }
+        return { content: Buffer.concat(chunks).toString('utf8'), stats };
+    }
+
     function readTemplate(filePath) {
         if (!safeDirectory(path.dirname(filePath))) return null;
         // Open without following leaf links or waiting on special files, then validate
@@ -46,7 +76,7 @@ function runMetrics(baseDirectory = path.join(__dirname, '..')) {
             if (!stats.isFile() || stats.nlink !== 1 || !current.isFile() || current.nlink !== 1
                 || stats.dev !== current.dev || stats.ino !== current.ino
                 || !safeDirectory(path.dirname(filePath)) || fs.realpathSync(filePath) !== filePath) return null;
-            return { content: fs.readFileSync(fd, 'utf8'), stats };
+            return readVerifiedTemplate(fd, stats);
         } finally {
             fs.closeSync(fd);
         }
@@ -134,18 +164,21 @@ function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         return metadata;
     }
 
-    function findMarkdownFiles(dir, baseDir = dir) {
+    function findMarkdownFiles(dir, baseDir = dir, depth = 0) {
+        if (depth > maxDepth) throw new Error('Metrics directory depth limit exceeded');
         let results = [];
         if (!safeDirectory(dir)) return results;
         const list = fs.readdirSync(dir, { withFileTypes: true });
         
+        visitedEntries += list.length;
+        if (visitedEntries > maxEntries) throw new Error('Metrics directory entry limit exceeded');
         list.forEach(entry => {
             const file = entry.name;
             const filePath = path.join(dir, file);
             if (entry.isSymbolicLink()) return;
             
             if (entry.isDirectory()) {
-                results = results.concat(findMarkdownFiles(filePath, baseDir));
+                results = results.concat(findMarkdownFiles(filePath, baseDir, depth + 1));
             } else if (entry.isFile() && file.endsWith('.md') && !file.startsWith('README')) {
                 const relativePath = path.relative(baseDir, filePath);
                 results.push({ filePath, relativePath });
