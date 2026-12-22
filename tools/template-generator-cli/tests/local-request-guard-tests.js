@@ -225,3 +225,28 @@ module.exports.push(['AI history refuses to report a complete dataset when its r
     assert.equal(service.historicalData.length, 0);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 }]);
+
+module.exports.push(['AI endpoints reject legacy browser-simple submissions before assessment work', async () => {
+  const service = isolatedAIService();
+  const server = await new Promise(resolve => {
+    const listener = service.app.listen(0, LOOPBACK_HOST, () => resolve(listener));
+  });
+  try {
+    for (const route of ['risk-analysis', 'resource-optimization', 'schedule-forecast', 'success-factors', 'project-intelligence']) {
+      for (const media of ['text/plain', 'application/x-www-form-urlencoded']) {
+        const result = await new Promise((resolve, reject) => {
+          const req = http.request({
+            hostname: LOOPBACK_HOST, port: server.address().port, path: '/api/ai/' + route,
+            method: 'POST', headers: { 'Content-Type': media }
+          }, res => {
+            res.resume();
+            res.on('end', () => resolve(res.statusCode));
+          });
+          req.on('error', reject);
+          req.end(JSON.stringify({ assessment: validAssessment }));
+        });
+        assert.equal(result, 400);
+      }
+    }
+  } finally { await new Promise(resolve => server.close(resolve)); }
+}]);

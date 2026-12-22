@@ -475,7 +475,7 @@ Priority: `GEMINI_API_KEY` → `ANTHROPIC_API_KEY` → `OPENAI_API_KEY` → `LLM
 - `LLM_API_KEY` — Generic key for any OpenAI-compatible endpoint
 - `LLM_PROVIDER` — Force provider: `gemini`, `anthropic`, or `openai` (default: auto)
 - `LLM_MODEL` — Override the model name (defaults per provider)
-- `LLM_BASE_URL` — Base URL for OpenAI-compatible APIs
+- `LLM_BASE_URL` — Base URL for OpenAI-compatible APIs. Configure the final completion endpoint directly (HTTP redirects are not followed for credentialed OpenAI-compatible or Anthropic requests).
 - `LLM_MAX_TOKENS` — Max output tokens (default: `16384`)
 - `LLM_TEMPERATURE_STRUCTURE` — Temperature for structuring tasks (default: `0.2`)
 - `LLM_TEMPERATURE_CREATIVE` — Temperature for analysis/creative tasks (default: `0.5`)
