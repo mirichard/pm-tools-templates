@@ -1,4 +1,6 @@
 const cache = new Map();
+const MAX_CACHE_ENTRIES = 256;
+const MAX_CACHE_KEY_LENGTH = 4096;
 
 /**
  * Get data from cache only
@@ -46,8 +48,13 @@ function getCacheOrFetch(key, fetchFunction) {
  * @param {number} ttlSeconds - Time to live in seconds
  */
 function setCacheData(key, value, ttlSeconds = 60) {
-  const expiry = new Date();
-  expiry.setSeconds(expiry.getSeconds() + ttlSeconds);
+  if (typeof key !== 'string' || key.length > MAX_CACHE_KEY_LENGTH ||
+      !Number.isFinite(ttlSeconds) || ttlSeconds <= 0) return;
+  clearExpiredCache();
+  // Refreshing an existing entry must not consume another slot.
+  cache.delete(key);
+  if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value);
+  const expiry = new Date(Date.now() + Math.min(ttlSeconds, 3600) * 1000);
   cache.set(key, { value, expiry });
 }
 
