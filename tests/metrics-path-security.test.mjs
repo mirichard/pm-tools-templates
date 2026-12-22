@@ -47,6 +47,34 @@ for (const script of ['backend/extract-metrics.js', 'examples/backend-services/e
         assert.notEqual(run().status, 0);
         assert.deepEqual(fs.readdirSync(outside), ['secret.md']);
     });
+    test(script + ': oversized input fails without replacing prior metrics', t => {
+        const { templates, output, run } = fixture(t);
+        assert.equal(run().status, 0);
+        const previous = fs.readFileSync(output);
+        fs.writeFileSync(path.join(templates, 'large.md'), Buffer.alloc(2 * 1024 * 1024 + 1, 65));
+        const result = run();
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /byte limit/);
+        assert.deepEqual(fs.readFileSync(output), previous);
+    });
+    test(script + ': a limit-sized UTF-8 template retains its heading', t => {
+        const { templates, output, run } = fixture(t);
+        const title = Buffer.from('# Café metrics\n');
+        fs.writeFileSync(path.join(templates, 'limit.md'), Buffer.concat([title, Buffer.alloc(2 * 1024 * 1024 - title.length, 65)]));
+        const result = run();
+        assert.equal(result.status, 0, result.stderr);
+        assert.ok(JSON.parse(fs.readFileSync(output, 'utf8')).templates.some(x => x.name === 'Café metrics'));
+    });
+    test(script + ': excessive tree depth fails without replacing prior metrics', t => {
+        const { templates, output, run } = fixture(t);
+        assert.equal(run().status, 0);
+        const previous = fs.readFileSync(output);
+        fs.mkdirSync(path.join(templates, ...Array(65).fill('d')), { recursive: true });
+        const result = run();
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /depth limit/);
+        assert.deepEqual(fs.readFileSync(output), previous);
+    });
     for (const type of ['symlink', 'hardlink']) test(script + ': output ' + type + ' cannot overwrite external file', t => {
         const { outside, output, run } = fixture(t);
         fs.mkdirSync(path.dirname(output), { recursive: true });
