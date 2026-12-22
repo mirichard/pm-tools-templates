@@ -5,7 +5,7 @@
   "templates": [
     {
       "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md",
-      "sha256": "2f422c6e956af4c20aa70ccbc1cc22923a5f0b8d2538003fdb485d4351937d7b",
+      "sha256": "f01c67ff7d6a94d12fef70fc53b89057ca191dce88b91e0b02731e2a8981790e",
       "status": "reviewed",
       "word_count": 2629,
       "findings": [],
@@ -14,7 +14,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 2f422c6e956af4c20aa70ccbc1cc22923a5f0b8d2538003fdb485d4351937d7b. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -2833,7 +2834,7 @@
     },
     {
       "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md",
-      "sha256": "488fdf06d7d4d91434497aeee19c8f025411c3c05dd0e00e70e45fc3e5bf9ae0",
+      "sha256": "45ce9577024adb50522cec1980ea53b6becbb7aa1c0ea1d0e16274b890f15d04",
       "status": "reviewed",
       "word_count": 6212,
       "findings": [],
@@ -2843,7 +2844,8 @@
       "evidence": [
         "Quality worksheet covers risk-tiered criteria, assurance, testing, metrics, applicability, roles, review and improvement. Numeric targets remain project planning inputs and audit objectives, not evidence that compliance has been achieved.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 488fdf06d7d4d91434497aeee19c8f025411c3c05dd0e00e70e45fc3e5bf9ae0. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Overview",
@@ -4175,7 +4177,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/portfolio_kanban_template.md",
-      "sha256": "265e47c244eaa31c3868c375bf6308acd9aede6f8ab45cdaba606f2fb196ebfc",
+      "sha256": "2fb5850842deab708fe719241b6a26e17ada0902bcbe7a64733598b293bbf9b2",
       "status": "reviewed",
       "word_count": 2469,
       "findings": [],
@@ -4185,7 +4187,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 265e47c244eaa31c3868c375bf6308acd9aede6f8ab45cdaba606f2fb196ebfc. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -4610,7 +4613,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/product-vision-template.md",
-      "sha256": "b047239ced9d8ecddbd02bf32bfd816df7c7e7d8fa748f2f67861aeb469d243d",
+      "sha256": "5bf3dcefb9781da04f20e294646217c57ef68a505fde5be3d37480257658c35e",
       "status": "reviewed",
       "word_count": 681,
       "findings": [],
@@ -4620,7 +4623,8 @@
       "evidence": [
         "Reviewed purpose, user segments, value proposition, measurable goals, constraints, validation, and review cadence. Fields are usable planning prompts; no time-sensitive factual claim requires revision.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 b047239ced9d8ecddbd02bf32bfd816df7c7e7d8fa748f2f67861aeb469d243d. Prior full-content review date retained."
       ]
     },
     {
@@ -7551,7 +7555,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md",
-      "sha256": "969698e624bd6cbc57b6035e4dd892ddde803470c9fd911ad48d707f52b467ed",
+      "sha256": "9b2a8254a45d70959e6ebbb3d6a43cb0ca1e3dae9cb03f70a679322a370858f0",
       "status": "reviewed",
       "word_count": 742,
       "findings": [],
@@ -7561,7 +7565,8 @@
       "evidence": [
         "Separated optional readiness guidance, story acceptance and product Definition of Done; removed implied Product Owner approval requirement for Done.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 969698e624bd6cbc57b6035e4dd892ddde803470c9fd911ad48d707f52b467ed. Prior full-content review date retained."
       ]
     },
     {
