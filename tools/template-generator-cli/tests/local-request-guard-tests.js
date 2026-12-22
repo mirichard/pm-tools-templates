@@ -60,3 +60,162 @@ module.exports = [
     assert.equal(allowLocalRequest(req({ host: 'example.invalid:3000' })), false);
   }],
 ];
+
+const { AIService } = require('../src/ai-service');
+const axios = require('axios');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const validAssessment = {
+  projectName: 'Synthetic project', industry: 'software_development', teamSize: 'medium',
+  duration: 'short', complexity: 'moderate', changeFrequency: 'rarely',
+  stakeholderTypes: ['technical'], experience: 'intermediate'
+};
+
+function isolatedAIService() {
+  // No real analytics directory or provider is used in tests.
+  class IsolatedService extends AIService { async loadHistoricalData() {} }
+  const service = new IsolatedService();
+  service.aiConfig.openai.enabled = false;
+  return service;
+}
+
+async function withAIService(test) {
+  const service = isolatedAIService();
+  const server = await new Promise(resolve => {
+    const listener = service.app.listen(0, LOOPBACK_HOST, () => resolve(listener));
+  });
+  try {
+    const request = (route, body) => new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: LOOPBACK_HOST, port: server.address().port, path: '/api/ai/' + route,
+        method: 'POST', headers: { 'Content-Type': 'application/json' }
+      }, res => {
+        let result = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { result += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(result) }));
+      });
+      req.on('error', reject);
+      req.end(JSON.stringify(body));
+    });
+    await test(service, request);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+module.exports.push(
+  ['AI service validates assessment before route work and keeps supported inputs', async () => {
+    await withAIService(async (_service, request) => {
+      for (const body of [
+        { assessment: null }, { assessment: [] }, { assessment: { complexity: 'constructor' } },
+        { assessment: { projectName: 'x'.repeat(513) } },
+        { assessment: { stakeholderTypes: 'technical' } }, { assessment: { teamSize: '__proto__' } }
+      ]) {
+        const response = await request('risk-analysis', body);
+        assert.equal(response.status, 400);
+      }
+      assert.equal((await request('risk-analysis', { assessment: { projectName: 'x'.repeat(40000) } })).status, 413);
+      for (const route of ['risk-analysis', 'resource-optimization', 'schedule-forecast', 'success-factors', 'project-intelligence']) {
+        assert.equal((await request(route, { assessment: validAssessment })).status, 200);
+      }
+      assert.equal((await request('resource-optimization', { assessment: {} })).status, 200);
+    });
+  }],
+  ['AI provider has bounded request/response and time limits, no redirects and capped concurrency', async () => {
+    const service = isolatedAIService();
+    service.aiConfig.openai.enabled = true;
+    service.aiConfig.openai.apiKey = 'synthetic-not-a-credential';
+    const originalPost = axios.post;
+    const calls = [];
+    const pending = [];
+    axios.post = (url, body, options) => {
+      calls.push({ url, body, options });
+      return new Promise(resolve => pending.push(() => resolve({ data: { choices: [{ message: { content: 'synthetic' } }] } })));
+    };
+    let requests;
+    try {
+      requests = Array.from({ length: 3 }, () => service.getExternalAIInsights(validAssessment));
+      assert.equal(calls.length, 2);
+      assert.equal(calls[0].options.timeout, 30000);
+      assert.equal(calls[0].options.maxRedirects, 0);
+      assert.equal(calls[0].options.maxContentLength, 262144);
+      assert.equal(calls[0].options.maxBodyLength, 32768);
+      assert.equal(calls[0].options.signal.aborted, false);
+      assert.match((await requests[2]).message, /temporarily unavailable/);
+      pending.forEach(resolve => resolve());
+      assert.equal((await requests[0]).insights, 'synthetic');
+      assert.equal((await requests[1]).insights, 'synthetic');
+      const resumed = service.getExternalAIInsights(validAssessment);
+      assert.equal(calls.length, 3);
+      pending[pending.length - 1]();
+      assert.equal((await resumed).insights, 'synthetic');
+    } finally {
+      pending.forEach(resolve => resolve());
+      if (requests) await Promise.all(requests);
+      axios.post = originalPost;
+    }
+    assert.equal((await requests[0]).insights, 'synthetic');
+  }],
+  ['AI provider rate budget is enforced across completed requests and invalid content fails closed', async () => {
+    const service = isolatedAIService();
+    service.aiConfig.openai.enabled = true;
+    service.aiConfig.openai.apiKey = 'synthetic-not-a-credential';
+    const originalPost = axios.post;
+    let requests = 0;
+    axios.post = async () => {
+      requests++;
+      if (requests === 2) throw new Error('synthetic sensitive diagnostic');
+      return { data: { choices: [{ message: { content: requests === 1 ? { unexpected: true } : 'synthetic' } }] } };
+    };
+    try {
+      assert.match((await service.getExternalAIInsights(validAssessment)).message, /unavailable/);
+      assert.equal((await service.getExternalAIInsights(validAssessment)).message, 'External AI analysis unavailable');
+      for (let index = 0; index < 8; index++) {
+        assert.equal((await service.getExternalAIInsights(validAssessment)).insights, 'synthetic');
+      }
+      assert.match((await service.getExternalAIInsights(validAssessment)).message, /temporarily unavailable/);
+      assert.equal(requests, 10);
+    } finally { axios.post = originalPost; }
+  }],
+  ['AI historical loader accepts valid analytics but refuses malformed, linked and oversized entries', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-history-'));
+    const service = isolatedAIService();
+    service.analyticsPath = path.join(dir, 'analytics');
+    service.modelsPath = path.join(dir, 'models');
+    try {
+      await fs.mkdir(service.analyticsPath);
+      const validRecord = JSON.stringify({ assessment: validAssessment });
+      const outside = path.join(dir, 'outside.json');
+      await fs.writeFile(outside, validRecord);
+      await fs.writeFile(path.join(service.analyticsPath, 'valid.json'), validRecord);
+      await fs.writeFile(path.join(service.analyticsPath, 'null.json'), 'null');
+      await fs.writeFile(path.join(service.analyticsPath, 'invalid.json'), '{}');
+      await fs.writeFile(path.join(service.analyticsPath, 'oversize.json'), validRecord + ' '.repeat(262145));
+      await fs.symlink(outside, path.join(service.analyticsPath, 'linked.json'));
+      await fs.link(outside, path.join(service.analyticsPath, 'hardlinked.json'));
+      await AIService.prototype.loadHistoricalData.call(service);
+      assert.equal(service.historicalData.length, 1);
+      assert.equal(service.findSimilarProjects(validAssessment).length, 1);
+      assert.equal(await fs.readFile(outside, 'utf8'), validRecord);
+    } finally { await fs.rm(dir, { recursive: true, force: true }); }
+  }]
+);
+
+module.exports.push(['AI history refuses to report a complete dataset when its record budget is exceeded', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-history-budget-'));
+  const service = isolatedAIService();
+  service.analyticsPath = path.join(dir, 'analytics');
+  service.modelsPath = path.join(dir, 'models');
+  try {
+    await fs.mkdir(service.analyticsPath);
+    const record = JSON.stringify({ assessment: validAssessment });
+    for (let index = 0; index < 501; index++) {
+      await fs.writeFile(path.join(service.analyticsPath, index + '.json'), record);
+    }
+    await AIService.prototype.loadHistoricalData.call(service);
+    assert.equal(service.historicalData.length, 0);
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+}]);
