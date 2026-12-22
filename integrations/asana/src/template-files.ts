@@ -150,21 +150,43 @@ export class TemplateDirectory {
     if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) {
       throw new Error('Template exceeds supported size');
     }
+    return new NewTemplateFile(this.root, id, () => this.checkIdentity()).write(json);
+  }
+}
+
+// A creation capability holds one validated leaf under the directory whose
+// identity was pinned by TemplateDirectory. Descriptor operations receive
+// document content only; no path or new destination can be supplied later.
+class NewTemplateFile {
+  private readonly file: string;
+
+  constructor(root: string, id: string, private readonly checkDirectoryIdentity: () => void) {
+    if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
     const filename = sanitizeTemplateFilename(`${id}.json`);
-    const file = path.join(this.root, filename);
-    this.checkIdentity();
+    const canonicalRoot = path.resolve(sanitizeTemplateDirectoryInput(root));
+    if (canonicalRoot !== root) throw new Error('Unsafe template directory');
+    this.file = path.join(canonicalRoot, filename);
+    if (path.dirname(this.file) !== canonicalRoot) throw new Error('Unsafe template filename');
+    this.checkDirectoryIdentity();
+  }
+
+  write(json: string): string {
+    if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) {
+      throw new Error('Template exceeds supported size');
+    }
+    this.checkDirectoryIdentity();
 
     // Exclusive creation never overwrites an existing template. Verify the
     // parent and the new descriptor before committing any bytes; a directory
     // replaced while opening must not redirect template contents elsewhere.
-    const descriptor = fs.openSync(file, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL |
+    const descriptor = fs.openSync(this.file, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL |
       (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0), 0o644);
     let opened: fs.Stats | undefined;
     try {
       opened = fs.fstatSync(descriptor);
       const verify = () => {
-        this.checkIdentity();
-        const entry = fs.lstatSync(file);
+        this.checkDirectoryIdentity();
+        const entry = fs.lstatSync(this.file);
         const current = fs.fstatSync(descriptor);
         if (!opened || !entry.isFile() || !current.isFile() || entry.nlink !== 1 || current.nlink !== 1 ||
             !sameFile(entry, current) || !sameFile(opened, current)) {
@@ -175,14 +197,14 @@ export class TemplateDirectory {
       fs.writeFileSync(descriptor, json, { encoding: 'utf8' });
       fs.fsyncSync(descriptor);
       verify();
-      return file;
+      return this.file;
     } catch (error) {
       // Clean up only our own exclusive creation in the unchanged directory.
       if (opened) {
         try {
-          this.checkIdentity();
-          const current = fs.lstatSync(file);
-          if (current.isFile() && current.nlink === 1 && sameFile(current, opened)) fs.unlinkSync(file);
+          this.checkDirectoryIdentity();
+          const current = fs.lstatSync(this.file);
+          if (current.isFile() && current.nlink === 1 && sameFile(current, opened)) fs.unlinkSync(this.file);
         } catch (_) { /* never unlink through changed or inaccessible directory */ }
       }
       throw error;
