@@ -14,7 +14,7 @@
  */
 
 const axios = require('axios');
-const fs = require('fs-extra');
+const { randomBytes } = require('node:crypto');
 const path = require('path');
 const nativeFs = require('node:fs');
 const { readNFRData } = require('./nfr-data-input');
@@ -354,8 +354,8 @@ class LLMClient {
    */
   async _saveTrace(messages) {
     const safeTraceDir = buildSafeOutputPath(this.traceDir);
-    await fs.ensureDir(safeTraceDir);
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const nonce = randomBytes(16).toString('hex');
     const trace = {
       timestamp: new Date().toISOString(),
       provider: this.provider,
@@ -363,8 +363,10 @@ class LLMClient {
       messages: JSON.parse(JSON.stringify(messages, null, 2)),
       response: '[REDACTED_REMOTE_RESPONSE]',
     };
-    const tracePath = buildContainedChildPath(safeTraceDir, `trace-${timestamp}.json`);
-    await safeWriteJSON(tracePath, trace, { spaces: 2, rootDir: safeTraceDir });
+    const tracePath = buildContainedChildPath(safeTraceDir, `trace-${timestamp}-${nonce}.json`);
+    // Traces retain user prompts. The generated-output writer verifies the
+    // directory before creating anything and only creates a new owner-only file.
+    await safeWriteJSON(tracePath, trace, { spaces: 2, rootDir: safeTraceDir, privateFile: true, exclusive: true });
   }
 }
 
