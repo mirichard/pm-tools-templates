@@ -5,15 +5,14 @@ on:
     types: [opened, edited, labeled]
   schedule:
     - cron: '0 6 * * *'
+  # Manual runs always generate a read-only preview. Use the separately
+  # named Publish Template Analytics Reports workflow for explicit writes.
   workflow_dispatch:
-    inputs:
-      preview:
-        description: Generate artifacts without publishing issue reports
-        type: boolean
-        default: true
   pull_request:
     paths:
       - '.github/workflows/template-analytics.yml'
+      - '.github/workflows/publish-template-analytics.yml'
+      - 'docs/issues-management.md'
       - '.github/ISSUE_TEMPLATE/template-rating.yml'
       - 'scripts/template-analytics.cjs'
       - 'tests/template-analytics.test.cjs'
@@ -59,9 +58,38 @@ jobs:
           script: |
             await require('./scripts/template-analytics.cjs').track({github, context});
 
+  preview-analytics-report:
+    needs: test-analytics
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      issues: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Generate rating reports
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const analytics = require('./scripts/template-analytics.cjs');
+            await analytics.reports({github, context, publish: false});
+            core.summary.addRaw('Preview only: no issue reports published.');
+            await core.summary.write();
+      - name: Retain report evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: template-analytics-reports
+          path: analytics-reports/*.md
+          retention-days: 14
+          if-no-files-found: warn
+
   generate-analytics-report:
     needs: test-analytics
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule'
     permissions:
       contents: read
       issues: write
@@ -76,9 +104,9 @@ jobs:
         with:
           script: |
             const analytics = require('./scripts/template-analytics.cjs');
-            const publish = analytics.shouldPublish(context);
-            await analytics.reports({github, context, publish});
-            core.summary.addRaw(publish ? 'Rating reports published.' : 'Preview only: no issue reports published.');
+            if (!analytics.shouldPublish(context)) throw new Error('Publication was not explicitly requested');
+            await analytics.reports({github, context, publish: true});
+            core.summary.addRaw('Rating reports published.');
             await core.summary.write();
       - name: Retain report evidence
         if: always()
