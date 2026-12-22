@@ -25,11 +25,11 @@ def load_templates() -> List[Dict[str, Any]]:
         if len(content) > max_bytes:
             raise SystemExit("Documentation catalog exceeds 8 MiB")
         data = json.loads(content.decode("utf-8"))
-        if isinstance(data, dict) and "templates" in data:
+        if isinstance(data, dict) and isinstance(data.get("templates"), list):
             return data["templates"]
         if isinstance(data, list):
             return data
-        raise SystemExit("templates.json format not recognized (expected list or object with 'templates')")
+        raise SystemExit("templates.json format not recognized (expected list or object with a templates array)")
 
 
 def path_exists(rel_path: str) -> bool:
@@ -55,8 +55,14 @@ def main() -> int:
     canonical_owner: Dict[str, str] = {}
 
     for t in templates:
-        title = t.get("title") or t.get("name") or t.get("path", "<unknown>")
+        if not isinstance(t, dict):
+            errors.append("[INVALID] Template record must be an object")
+            continue
+        title = next((value for value in (t.get("title"), t.get("name"), t.get("path")) if isinstance(value, str) and value), "<unknown>")
         canonical = t.get("canonical_path")
+        if "canonical_path" in t and (not isinstance(canonical, str) or not canonical):
+            errors.append(f"[INVALID] canonical_path must be a non-empty string for '{title}'")
+            canonical = None
         if canonical:
             if not path_exists(canonical):
                 errors.append(f"[MISSING] canonical_path is missing or unsafe for '{title}': {canonical}")
@@ -68,14 +74,14 @@ def main() -> int:
             else:
                 canonical_owner[canonical] = title
 
-        alts = t.get("alternate_paths") or []
+        alts = t.get("alternate_paths", [])
         if not isinstance(alts, list):
             errors.append(f"[INVALID] alternate_paths must be an array for '{title}' (got {type(alts).__name__})")
             alts = []
         # Validate alternates exist and are distinct from canonical
         for ap in alts:
-            if not isinstance(ap, str):
-                errors.append(f"[INVALID] alternate_paths contains non-string entry for '{title}': {ap!r}")
+            if not isinstance(ap, str) or not ap:
+                errors.append(f"[INVALID] alternate_paths must contain non-empty strings; invalid entry for '{title}': {ap!r}")
                 continue
             if canonical and ap == canonical:
                 errors.append(f"[REDUNDANT] alternate path equals canonical for '{title}': {ap}")
@@ -84,8 +90,10 @@ def main() -> int:
 
         # If a bare 'path' field exists, sanity check it too
         p = t.get("path")
-        if isinstance(p, str) and p:
-            if not path_exists(p):
+        if "path" in t:
+            if not isinstance(p, str) or not p:
+                errors.append(f"[INVALID] path must be a non-empty string for '{title}'")
+            elif not path_exists(p):
                 errors.append(f"[MISSING] declared path is missing or unsafe for '{title}': {p}")
 
     if errors:

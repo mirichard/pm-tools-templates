@@ -329,3 +329,42 @@ screenshot: async options => {
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WorkflowTokenBoundaryTests(unittest.TestCase):
+    def load(self, filename):
+        return yaml.safe_load((ROOT / ".github" / "workflows" / filename).read_text(encoding="utf-8"))
+
+    def effective(self, workflow, job):
+        return workflow["jobs"][job].get("permissions", workflow["permissions"])
+
+    def assert_no_retained_credentials(self, workflow):
+        checkouts = [
+            step for job in workflow["jobs"].values()
+            for step in job["steps"]
+            if str(step.get("uses", "")).startswith("actions/checkout@")
+        ]
+        self.assertTrue(checkouts)
+        for step in checkouts:
+            self.assertIs(step.get("with", {}).get("persist-credentials"), False)
+
+    def test_monitoring_read_and_alert_write_are_separate(self):
+        workflow = self.load("enhanced-monitoring-dashboard.yml")
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        self.assertEqual(self.effective(workflow, "collect-metrics"),
+                         {"contents": "read", "actions": "read"})
+        self.assertEqual(self.effective(workflow, "generate-alerts"),
+                         {"contents": "read", "issues": "write"})
+        self.assertEqual(self.effective(workflow, "summary"), {"contents": "read"})
+        self.assert_no_retained_credentials(workflow)
+
+    def test_visual_write_token_only_on_report(self):
+        workflow = self.load("visual-regression-testing.yml")
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        for job in workflow["jobs"]:
+            expected = {"contents": "read"}
+            if job == "visual-report":
+                expected["pull-requests"] = "write"
+            self.assertEqual(self.effective(workflow, job), expected)
+        self.assert_no_retained_credentials(workflow)
+

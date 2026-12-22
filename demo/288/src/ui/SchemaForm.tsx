@@ -21,7 +21,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
   const grouped = React.useMemo(() => {
     if (!bounded) return Object.create(null) as Record<string, string[]>;
     validate(bounded);
-    return groupErrorsByField(validate.errors || []);
+    return groupErrorsForRendering(validate.errors || []);
   }, [validate, bounded]);
   const updateValue = (path: string[], next: any) => {
     if (!bounded) return;
@@ -44,7 +44,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     const label = def.title || key;
     const requiredList: string[] = (path.length === 0 ? (schema.required || []) : (def.required || [])) as string[];
     const isRequired = requiredList?.includes(key) || false;
-    const fieldKey = fullPath[0];
+    const fieldKey = fieldPathKey(fullPath);
 
     if (def.type === 'array') {
       const arr = Array.isArray(val) ? (val as any[]) : [];
@@ -69,6 +69,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
                 <button type="button" onClick={() => updateValue(fullPath, arr.slice(0, -1))}>Remove Last</button>
               )}
             </div>
+            {renderErrors(fieldKey, errId)}
           </div>
         );
       }
@@ -76,12 +77,21 @@ export function SchemaForm({ schema, value, onChange }: Props) {
         return (
           <div key={id}>
             <label>{label}{isRequired ? ' *' : ''}</label>
-            {arr.map((item, idx) => (
-              <input key={idx} aria-label={`${label} item ${idx + 1}`} type="text" value={String(item)}
-                onChange={e => updateValue(fullPath, arr.map((v, i) => i === idx ? e.target.value : v))} />
-            ))}
+            {arr.map((item, idx) => {
+              const itemKey = fieldPathKey([...fullPath, String(idx)]);
+              const itemErrId = `${errId}-${idx}`;
+              return (
+                <React.Fragment key={idx}>
+                  <input aria-label={`${label} item ${idx + 1}`} type="text" value={String(item)}
+                    aria-invalid={hasFieldError(itemKey)} aria-describedby={hasFieldError(itemKey) ? itemErrId : undefined}
+                    onChange={e => updateValue(fullPath, arr.map((v, i) => i === idx ? e.target.value : v))} />
+                  {renderErrors(itemKey, itemErrId)}
+                </React.Fragment>
+              );
+            })}
             <button type="button" onClick={() => updateValue(fullPath, [...arr, ''])}>Add Item</button>
             {arr.length > 0 && <button type="button" onClick={() => updateValue(fullPath, arr.slice(0, -1))}>Remove Last</button>}
+            {renderErrors(fieldKey, errId)}
           </div>
         );
       }
@@ -92,6 +102,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
         <fieldset key={id} style={{ border: '1px solid #eee', padding: 8, marginTop: 8 }}>
           <legend>{label}</legend>
           {Object.entries(def.properties).map(([k, subDef]: any) => renderField(fullPath, k as string, subDef))}
+          {renderErrors(fieldKey, errId)}
         </fieldset>
       );
     }
@@ -173,6 +184,23 @@ function formatAjvError(e: ErrorObject): string {
   const path = e.instancePath ? e.instancePath.replace(/\//g, '.').replace(/^\./, '') : '';
   const at = path ? ` at ${path}` : '';
   return `${e.message || 'Invalid value'}${at}`;
+}
+
+// Attach every inline error to its actual field rather than duplicating an
+// entire array's error list in each row. Preserve top-level callback grouping.
+function fieldPathKey(path: string[]): string {
+  return path.map(key => key.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
+}
+function groupErrorsForRendering(errors: ErrorObject[]): Record<string, string[]> {
+  const map: Record<string, string[]> = Object.create(null);
+  for (const e of errors) {
+    const parts = e.instancePath ? e.instancePath.slice(1).split('/').map(key => key.replace(/~1/g, '/').replace(/~0/g, '~')) : [];
+    if (e.keyword === 'required' && typeof e.params.missingProperty === 'string') parts.push(e.params.missingProperty);
+    const key = fieldPathKey(parts);
+    if (!key) continue;
+    (map[key] ||= []).push(e.message || 'Invalid value');
+  }
+  return map;
 }
 
 function groupErrorsByField(errors: ErrorObject[]): Record<string, string[]> {
