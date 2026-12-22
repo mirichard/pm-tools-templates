@@ -1,0 +1,101 @@
+name: Publish dashboard report to develop
+on:
+  workflow_call:
+    inputs:
+      dashboard_type:
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: dashboard-publication-develop
+  cancel-in-progress: false
+jobs:
+  authorize-publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      contents: read
+    steps:
+      - name: Require a trusted publication context
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LEGACY_DASHBOARD_TYPE: ${{ github.event.inputs.dashboard_type }}
+          REQUESTED_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DASHBOARD_TYPE: ${{ inputs.dashboard_type }}
+        run: |
+          case "$EVENT_NAME" in schedule|issues|workflow_dispatch) ;; *) exit 2 ;; esac
+          case "$DASHBOARD_TYPE" in comprehensive|executive) ;; *) exit 2 ;; esac
+          if [[ "$EVENT_NAME" == workflow_dispatch && -n "$LEGACY_DASHBOARD_TYPE" ]]; then
+            echo "Legacy dashboard_type is not accepted by this fixed publication workflow." >&2
+            exit 2
+          fi
+          if [[ -z "$DEFAULT_BRANCH" || "$REQUESTED_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "Dashboard publication requires the repository default branch." >&2
+            exit 2
+          fi
+
+  publish-dashboard:
+    needs: authorize-publication
+    if: (github.event_name == 'schedule' || github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && !github.event.inputs.dashboard_type)) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (inputs.dashboard_type == 'comprehensive' || inputs.dashboard_type == 'executive')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/heads/develop
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dashboard-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/dashboard-output
+      - name: Publish only the generated Markdown report
+        env:
+          DASHBOARD_TYPE: ${{ inputs.dashboard_type }}
+          REPORT_DIR: ${{ runner.temp }}/dashboard-output
+        run: |
+          case "$DASHBOARD_TYPE" in
+            comprehensive)
+              relative=project-health-dashboard.md
+              target=dashboards/project-health-dashboard.md ;;
+            executive)
+              relative=executive/executive-dashboard.md
+              target=dashboards/executive/executive-dashboard.md ;;
+            *) exit 2 ;;
+          esac
+          source="$REPORT_DIR/$relative"
+          # Use a verified regular file from this run, never a path supplied by an issue or user.
+          if [[ ! -f "$source" || -L "$source" || "$(realpath -- "$source")" != "$source" ]]; then
+            echo "Expected generated report is missing or not a regular file." >&2
+            exit 2
+          fi
+          # Start from the fetched develop tip, not the triggering branch.
+          base=$(git rev-parse refs/remotes/origin/develop)
+          if [[ "$(git rev-parse HEAD)" != "$base" ]] || ! git diff --cached --quiet; then
+            echo "Unexpected develop checkout or staged changes; refusing publication." >&2
+            exit 2
+          fi
+          git config --local user.email "action@github.com"
+          git config --local user.name "Dashboard Generator"
+          # Populate a single fixed index entry without writing through working-tree links.
+          blob=$(git hash-object -w --no-filters -- "$source")
+          git update-index --add --cacheinfo "100644,$blob,$target"
+          if git diff --cached --quiet; then
+            echo "No dashboard changes to commit"
+            exit 0
+          fi
+          if [[ "$(git diff --cached --no-renames --name-only)" != "$target" ]]; then
+            echo "Unexpected staged paths; refusing publication." >&2
+            exit 2
+          fi
+          git commit -m "Update project health dashboard"
+          if [[ "$(git rev-parse HEAD^)" != "$base" || "$(git diff-tree --no-commit-id --no-renames --name-only -r HEAD)" != "$target" ]]; then
+            echo "Unexpected commit parent or changed paths; refusing publication." >&2
+            exit 2
+          fi
+          # A concurrent develop update must fail closed; never rebase or force push.
+          git push origin HEAD:refs/heads/develop
