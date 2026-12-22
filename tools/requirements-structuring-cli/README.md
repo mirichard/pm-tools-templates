@@ -74,6 +74,9 @@ npm link
 
 ## Quick Start
 
+For commands that use a model, first review [what the CLI sends and how to approve it](#llm-configuration).
+Remove personal data, secrets and material you cannot share with the chosen provider.
+
 ```bash
 # 1. Copy the requirements template to your working directory
 npm start init
@@ -464,23 +467,68 @@ Rules 1 & 2 require an activity diagram JSON (`--activity`). Rule 3 requires sta
 
 ## LLM Configuration
 
-The tool auto-detects your provider from whichever API key is set.
-Priority: `GEMINI_API_KEY` → `ANTHROPIC_API_KEY` → `OPENAI_API_KEY` → `LLM_API_KEY`.
+### Review the first send
+
+Before the first provider request, the terminal shows the provider and destination
+origin (scheme, host and port). Review the full endpoint in your trusted configuration.
+An invocation can send raw requirements, prompts, feedback and earlier model output
+for subsequent phases. Approve only data you can share with that provider. A model's
+response is untrusted input, even when it passes JSON and source checks. Review it
+before relying on it. The CLI cannot enforce a remote service's storage or retention policy.
+
+Type `y` or `yes` to approve. The default is **no**. Approval applies within that process
+to the selected provider, full endpoint and model, including subsequent calls in a pipeline.
+It also applies to local servers. The transcript preparation, review and export commands,
+overlay listing and offline classification evaluation do not contact a provider.
+
+For automation, use a trusted job environment, pin the intended provider and endpoint,
+and explicitly approve the data for that invocation. For example, with a configured
+provider and a sanitized file in a POSIX shell:
+
+```sh
+LLM_ALLOW_PROVIDER_DATA=true node src/index.js detect sanitized.md
+```
+
+Only the exact string `true` in the environment at startup opts in. The CLI's own
+package `.env` loader cannot grant approval. Avoid exporting this setting globally.
+The same requirement applies to `eval:classification --live`. Approval to send data
+does not automatically approve subsequent workflow review gates.
+
+### Select the destination and key
+
+Use a single provider-specific key for the default service or select `LLM_PROVIDER`
+explicitly when several keys are present. The built-in HTTPS destinations are
+`generativelanguage.googleapis.com`, `api.anthropic.com` and `api.openai.com`.
+Use the corresponding provider key only for its own origin. Gemini always uses its
+official endpoint and refuses a base URL override.
+
+For a custom server, set the complete final request URL in `LLM_BASE_URL` and supply
+a separate `LLM_API_KEY` for that server. Use `LLM_PROVIDER=openai` for compatible
+servers or `LLM_PROVIDER=anthropic` for the Anthropic message format. The generic
+key alone does not select a remote endpoint. Never copy a provider key into the
+generic variable. The CLI can detect reuse only when it can compare both values.
+
+Remote servers require HTTPS. Plain HTTP is limited to `localhost`, `127.0.0.1` or
+`[::1]`. Keep credentials out of the URL and model name. User information, fragments
+and query parameters are rejected except for a validated Azure OpenAI `api-version`.
+Provider requests go directly to the selected destination without following redirects.
+If your network requires a proxy or redirect, configure an approved final endpoint
+before using the CLI.
 
 ### Environment Variables
 
 - `GEMINI_API_KEY` — Google Gemini API key
 - `ANTHROPIC_API_KEY` — Anthropic Claude API key
 - `OPENAI_API_KEY` — OpenAI API key
-- `LLM_API_KEY` — Generic key for any OpenAI-compatible endpoint
+- `LLM_API_KEY` — Dedicated credential for the explicitly configured endpoint
 - `LLM_PROVIDER` — Force provider: `gemini`, `anthropic`, or `openai` (default: auto)
 - `LLM_MODEL` — Override the model name (defaults per provider)
-- `LLM_BASE_URL` — Base URL for OpenAI-compatible APIs. Configure the final completion endpoint directly (HTTP redirects are not followed for credentialed OpenAI-compatible or Anthropic requests).
+- `LLM_BASE_URL` — Final completion or messages URL
 - `LLM_MAX_TOKENS` — Max output tokens (default: `16384`)
 - `LLM_TEMPERATURE_STRUCTURE` — Temperature for structuring tasks (default: `0.2`)
 - `LLM_TEMPERATURE_CREATIVE` — Temperature for analysis/creative tasks (default: `0.5`)
 - `LLM_TIMEOUT` — Request timeout in ms (default: `120000`)
-- `SAVE_LLM_TRACES` — Save raw LLM request/response pairs (default: `false`)
+- `SAVE_LLM_TRACES` — Save local prompt traces with remote responses redacted (default: `false`). Prompts can contain sensitive source text. Keep traces private.
 - `LLM_TRACE_DIR` — Directory for trace files (default: `./traces`)
 
 ### Example `.env` for Gemini (free tier)
@@ -492,10 +540,16 @@ GEMINI_API_KEY=your-key-here
 ### Example `.env` for local Ollama
 
 ```env
+LLM_PROVIDER=openai
 LLM_API_KEY=ollama
 LLM_BASE_URL=http://localhost:11434/v1/chat/completions
 LLM_MODEL=llama3
 ```
+
+The literal value `ollama` on loopback is a public placeholder for a server
+that needs no authentication. Never use it as a password. The CLI rejects
+responses that repeat configured credentials, including decoded JSON values.
+This check cannot detect every transformation or remove secrets from your inputs.
 
 ---
 
