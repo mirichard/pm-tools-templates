@@ -191,7 +191,7 @@ Theme 4: Technology Modernization
 |-----------|-------|----------|---------------------|---------|
 | Increase Customer NPS by 10 points | CPO | 80% | 2 of 3 | On Track |
 | Reduce operational costs by 15% | COO | 60% | 1 of 2 | At Risk |
-| Launch 3 new markets | VP Sales | 0.0% | 3 of 3 | Complete |
+| Launch 3 new markets | VP Sales | 100% | 3 of 3 | Complete |
 | Modernize core platform | CTO | 45% | 1 of 4 | Behind |
 
 ---

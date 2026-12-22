@@ -27,6 +27,22 @@ class BenefitClaims(unittest.TestCase):
         self.assertEqual(checks['unsupported'](
             'Fictional budget: $1,500 per person. Target: cut processing time from 4 hours to 3 (25%).'), [])
 
+    def test_completed_objectives_are_distinct_from_return_on_investment(self):
+        dashboard = ROOT / 'business-stakeholder-suite/safe-executive-dashboards/README.md'
+        rows = [[cell.strip() for cell in line.split('|')[1:-1]]
+                for line in dashboard.read_text(encoding='utf-8').splitlines() if line.startswith('|')]
+        completed = [row for row in rows if len(row) == 5 and row[-1] == 'Complete']
+        self.assertTrue(completed)
+        for objective, owner, progress, count, status in completed:
+            with self.subTest(objective=objective):
+                done, total = map(int, count.split(' of '))
+                self.assertGreater(total, 0)
+                self.assertEqual(done, total)
+                self.assertEqual(float(progress.removesuffix('%')), 100)
+        platform, = [row for row in rows if row[0] == 'Technology Platform' and len(row) == 5]
+        self.assertEqual(platform[1:4], ['$1.5M', '$900K', '$600K'])
+        self.assertEqual(float(platform[-1].removesuffix('%')), (900 + 600 - 1500) / 1500 * 100)
+
     def test_scenarios(self):
         text = (ROOT / checks['SELECTOR']).read_text(encoding='utf-8')
         self.assertEqual(checks['score_errors'](text), [])
