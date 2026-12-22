@@ -818,7 +818,7 @@
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "aa10eee873c4fb6f9755e59c3dbe9a48f40dd8a2452d5231c92fa3e3361548ee",
       "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. Reviewed additive #751 product-mode applicability guidance; prior body and dates retained. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
-      "current_sha256": "e2c5c90d13aa1ca57f68f6a2a922a1831b05b1f2336a8981c612ab9e6e0ff8cf"
+      "current_sha256": "d19e7726681363856d6f2921c56134757cba0726797b55cbba1c1c043b8fb441"
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md",

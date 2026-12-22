@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test('switching templates preserves the current draft', async ({ page }) => {
   await page.goto('/');
@@ -196,7 +196,9 @@ test('required progress follows edits, even when a prior review attempt failed',
   await expect(page.getByRole('region', { name: 'Live Preview' })).not.toContainText('DRAFT');
 });
 
-test('nested progress, ranges, calendar dates and optional fields follow the current draft', async ({ page }) => {
+// Keep unrelated downloads in separate browser contexts. A burst of files
+// can trigger the browser's automatic download protection.
+async function draftChecks(page: Page) {
   const { readFile } = await import('node:fs/promises');
   const verify = async (valid: boolean, fragment?: string) => {
     const progress = page.locator('#editor-h');
@@ -218,6 +220,11 @@ test('nested progress, ranges, calendar dates and optional fields follow the cur
     await verify(true);
   };
   await page.goto('/');
+  return { field, verify, second };
+}
+
+test('risk progress requires complete rows and nonblank descriptions', async ({ page }) => {
+  const { field, verify, second } = await draftChecks(page);
   await page.getByLabel('Risk Register').check();
   await field('risks-add').click();
   await expect(page.locator('form [aria-invalid=true]')).toHaveCount(3);
@@ -227,12 +234,26 @@ test('nested progress, ranges, calendar dates and optional fields follow the cur
   await field('risks-0-probability').fill('0');
   await verify(false);
   await field('risks-0-description').fill('Access delayed');
+  await field('risks-0-probability').fill('0.25');
+  await second('risks');
+});
+
+test('risk probabilities preserve precision at the range boundaries', async ({ page }) => {
+  const { field, verify } = await draftChecks(page);
+  await page.getByLabel('Risk Register').check();
+  await field('risks-add').click();
+  await field('risks-0-description').fill('Access delayed');
+  await field('risks-0-impact').selectOption('High');
   for (const [input, expected] of [['0', '0%'], ['0.004', '0.4%'], ['0.996', '99.6%'], ['1', '100%'], ['-1', '-1 (outside'], ['1.01', '1.01 (outside']]) {
     await field('risks-0-probability').fill(input);
     await verify(!expected.includes('outside'), expected);
   }
   await field('risks-0-probability').fill('0.25');
-  await second('risks');
+  await verify(true, '25%');
+});
+
+test('stakeholder progress requires names and roles on each row', async ({ page }) => {
+  const { field, verify, second } = await draftChecks(page);
   await page.getByLabel('Stakeholder Plan').check();
   await field('stakeholders-add').click();
   await expect(page.locator('form [aria-invalid=true]')).toHaveCount(4);
@@ -245,6 +266,10 @@ test('nested progress, ranges, calendar dates and optional fields follow the cur
   await field('stakeholders-0-name').fill('Sam');
   await field('stakeholders-0-role').fill('Lead');
   await second('stakeholders');
+});
+
+test('sprint progress validates dates and optional estimates', async ({ page }) => {
+  const { field, verify, second } = await draftChecks(page);
   await page.getByLabel('Sprint Planning').check();
   await field('sprintName').fill('Pilot');
   await field('startDate').fill('2028-02-29');
@@ -261,6 +286,10 @@ test('nested progress, ranges, calendar dates and optional fields follow the cur
   await verify(false);
   await field('stories-0-estimate').clear();
   await second('stories');
+});
+
+test('executive progress requires period and permits cleared optional selections', async ({ page }) => {
+  const { field, verify } = await draftChecks(page);
   await page.getByLabel('Executive Status').check();
   await field('overallHealth').selectOption('Green');
   await field('reportingPeriod').fill('  ');

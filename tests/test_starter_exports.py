@@ -1,10 +1,13 @@
 """Exercise the documented Office routes from empty output directories."""
+import runpy
 import subprocess
+from io import BytesIO
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from xml.etree import ElementTree
+from defusedxml import ElementTree
+from defusedxml.common import DTDForbidden
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
@@ -30,6 +33,14 @@ class StarterExports(unittest.TestCase):
             self.assertIn('Already exists', result.stderr)
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_word_layout_refuses_document_type_declarations(self):
+        layout = runpy.run_path(str(ROOT / 'scripts/export-starter-word.py'))['page_layout']
+        data = BytesIO()
+        with ZipFile(data, 'w') as archive:
+            archive.writestr('word/document.xml', '<!DOCTYPE example><example/>')
+        with self.assertRaises(DTDForbidden):
+            layout(data.getvalue(), False)
 
     def test_independent_word_routes(self):
         for name in ['charter', 'status']:

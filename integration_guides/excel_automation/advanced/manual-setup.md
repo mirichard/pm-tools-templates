@@ -12,7 +12,7 @@ Group assigned hours by person and week in a PivotTable. Divide by available hou
 
 ## Financial Performance Dashboard
 
-Enter budget in B2 and actual cost in C2. Use `=C2-B2` for cost overrun. Confirm 120 against 100 displays +20 and filter positive values for review.
+Enter budget in B2 and actual cost in C2. Use `=C2-B2` for cost overrun. Confirm 120 against 100 returns 20. Apply the custom format `+0;-0;0` to display +20 and filter positive values for review.
 
 ## Project Status Automation
 

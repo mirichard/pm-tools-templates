@@ -423,7 +423,7 @@ For senior leadership requiring high-level view:
 - [Critical decision point] - [Date]
 ```
 
-*Carry material exceptions into either brief version. Attach the dated risk table from section 3.1 with separate threat and opportunity trends. Include unpaid commitments and available funds whenever a spending decision is requested.
+Carry material exceptions into either brief version. Attach the dated risk table from section 3.1 with separate threat and opportunity trends. Include unpaid commitments and available funds whenever a spending decision is requested.
 
-Choose the appropriate template based on your audience and reporting frequency. Customize sections to match your project's specific needs and stakeholder requirements.*
+*Choose the appropriate template based on your audience and reporting frequency. Customize sections to match your project's specific needs and stakeholder requirements.*
 

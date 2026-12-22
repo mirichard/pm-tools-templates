@@ -1,6 +1,6 @@
 # Exporting Templates to Office Formats
 
-Start in the repository root. Keep your original Markdown and work in a new output folder. Both routes use Python 3 and create missing folders. Word requires Pandoc 3. Excel requires openpyxl 3. Either route works independently. If a destination exists, keep your edits and choose another folder in place of `drafts`. Install openpyxl in a virtual environment if needed (`python -m pip install openpyxl`).
+Start in the repository root. Keep your original Markdown and work in a new output folder. Both routes use Python 3 and create missing folders. Word requires Pandoc 3 and defusedxml (`python -m pip install defusedxml` in your virtual environment). Excel requires openpyxl 3. Either route works independently. If a destination exists, keep your edits and choose another folder in place of `drafts`. Install openpyxl in a virtual environment if needed (`python -m pip install openpyxl`).
 
 ## Install Pandoc
 

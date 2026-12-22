@@ -6942,7 +6942,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md",
-      "sha256": "e2c5c90d13aa1ca57f68f6a2a922a1831b05b1f2336a8981c612ab9e6e0ff8cf",
+      "sha256": "d19e7726681363856d6f2921c56134757cba0726797b55cbba1c1c043b8fb441",
       "status": "reviewed",
       "word_count": 2560,
       "findings": [],

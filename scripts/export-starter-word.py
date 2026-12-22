@@ -5,8 +5,12 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urljoin
 from io import BytesIO
-from xml.dom.minidom import parseString
 from zipfile import ZipFile
+
+try:
+    from defusedxml.minidom import parseString
+except ImportError as exc:
+    raise SystemExit('Install defusedxml with python -m pip install defusedxml') from exc
 
 
 KIT = Path(__file__).resolve().parents[1] / 'quick-start-kits' / 'first-time-pm-starter'
@@ -21,7 +25,7 @@ def page_layout(document, landscape):
         for member in source.infolist():
             data = source.read(member)
             if member.filename == 'word/document.xml':
-                xml = parseString(data)
+                xml = parseString(data, forbid_dtd=True)
                 section = xml.getElementsByTagName('w:sectPr')[0]
                 for tag in ['w:pgSz', 'w:pgMar']:
                     for node in list(section.getElementsByTagName(tag)):

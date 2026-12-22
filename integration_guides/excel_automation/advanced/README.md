@@ -5,33 +5,33 @@ Build these examples manually in a disposable workbook. Review recorded macros b
 ## What's Included
 
 ### 📊 Dynamic Dashboard Templates
-- [Executive Dashboard Workbook](executive-dashboard-workbook.md) - Real-time executive reporting
-- [Project Portfolio Dashboard](manual-setup.md#project-portfolio-dashboard) - Multi-project overview and analytics
-- [Resource Utilization Dashboard](manual-setup.md#resource-utilization-dashboard) - Team capacity and allocation tracking
-- [Financial Performance Dashboard](manual-setup.md#financial-performance-dashboard) - Budget and cost analysis
+- [Executive Dashboard Workbook](executive-dashboard-workbook.md) - Plan an executive reporting workbook
+- [Project Portfolio Dashboard](manual-setup.md#project-portfolio-dashboard) - Compare budget, spend and open projects
+- [Resource Utilization Dashboard](manual-setup.md#resource-utilization-dashboard) - Compare weekly assignments against capacity
+- [Financial Performance Dashboard](manual-setup.md#financial-performance-dashboard) - Calculate actual cost overrun
 
 ### 🤖 VBA Macro Automations
-- [Project Status Automation](manual-setup.md#project-status-automation) - Automated status updates and reporting
+- [Project Status Automation](manual-setup.md#project-status-automation) - Copy unfinished overdue tasks to a dated sheet
 - [Task Management Macros](manual-setup.md#task-management-macros) - Sort a task table by due date and owner
-- [Time Tracking Automation](manual-setup.md#time-tracking-automation) - Automated timesheet processing
-- [Budget Monitoring Macros](manual-setup.md#budget-monitoring-macros) - Real-time budget tracking and alerts
+- [Time Tracking Automation](manual-setup.md#time-tracking-automation) - Calculate elapsed time across midnight
+- [Budget Monitoring Macros](manual-setup.md#budget-monitoring-macros) - Filter negative headroom after unpaid commitments
 
 ### 🔄 Power Query Integrations
-- [Multi-Source Data Integration](manual-setup.md#multi-source-data-integration) - Connect to various data sources
-- [API Data Connectors](manual-setup.md#api-data-connectors) - Real-time data feeds from PM tools
-- [Database Integration Templates](manual-setup.md#database-integration-templates) - SQL Server, Oracle, MySQL connections
-- [Web Data Extraction](manual-setup.md#web-data-extraction) - Automated web scraping and data collection
+- [Multi-Source Data Integration](manual-setup.md#multi-source-data-integration) - Join project and cost records and reconcile totals
+- [API Data Connectors](manual-setup.md#api-data-connectors) - Check record counts and pagination for a web source
+- [Database Integration Templates](manual-setup.md#database-integration-templates) - Read a filtered SQL Server view
+- [Web Data Extraction](manual-setup.md#web-data-extraction) - Validate a permitted web table before refresh
 
 ### 📈 Advanced Reporting Solutions
-- [Automated Report Generation](manual-setup.md#automated-report-generation) - Schedule and distribute reports
-- [KPI Tracking Workbooks](manual-setup.md#kpi-tracking-workbooks) - Key performance indicator monitoring
+- [Automated Report Generation](manual-setup.md#automated-report-generation) - Refresh a PivotTable and preview a report
+- [KPI Tracking Workbooks](manual-setup.md#kpi-tracking-workbooks) - Handle rates and missing denominators
 - [Variance Analysis Tools](manual-setup.md#variance-analysis-tools) - Forecast versus baseline dates
-- [Trend Analysis Templates](manual-setup.md#trend-analysis-templates) - Historical data analysis and forecasting
+- [Trend Analysis Templates](manual-setup.md#trend-analysis-templates) - Chart monthly observations and preserve gaps
 
 ### 🔗 Integration Solutions
-- [SharePoint Integration](manual-setup.md#sharepoint-integration) - Seamless SharePoint connectivity
-- [Teams Integration Macros](manual-setup.md#teams-integration-macros) - Microsoft Teams notification automation
-- [Power BI Integration](manual-setup.md#power-bi-integration) - Advanced analytics and visualization
+- [SharePoint Integration](manual-setup.md#sharepoint-integration) - Filter and combine files from an approved folder
+- [Teams Integration Macros](manual-setup.md#teams-integration-macros) - Update a summary range before sharing a restricted link
+- [Power BI Integration](manual-setup.md#power-bi-integration) - Load a named Excel table and reconcile a total
 - [Outlook Integration](manual-setup.md#outlook-integration) - Review an unsent email draft
 
 ## Prerequisites
@@ -114,6 +114,9 @@ Installation Process:
 ```
 
 ### 3. Configuration Example
+
+This pseudocode illustrates the sequence only. Replace the example URL and supply reviewed implementations of both helper routines before use.
+
 ```vba
 ' Basic configuration for project dashboard
 Sub ConfigureDashboard()
@@ -134,6 +137,8 @@ End Sub
 ```
 
 ## Feature Categories
+
+These are optional design ideas. Each requires separate setup and testing. Refresh frequency depends on the source and environment. The manual examples above cover only the listed tasks.
 
 ### Dynamic Dashboards
 Transform static spreadsheets into interactive, real-time dashboards.
@@ -445,14 +450,17 @@ Training Formats:
 ## ROI & Business Impact
 
 ### Quantified Benefits
-```yaml
-Time Savings:
-  - 75% reduction in manual reporting
-  - 60% faster data analysis
-  - 50% less time on status updates
-  - 80% improvement in data accuracy
 
-Cost Benefits:
+The percentages below and the success metrics that follow are fictional planning targets. No measured savings are implied. Replace them with agreed goals and compare similar periods and workloads. For a reduction use (baseline − current) ÷ baseline × 100. A zero or missing baseline leaves relative change unknown. Include configuration and operating costs before assessing net benefit.
+
+```yaml
+Example targets:
+  - 75% reduction in manual reporting
+  - 60% less time for equivalent analysis
+  - 50% less time on status updates
+  - 80% fewer incorrect records per 100 checked
+
+Potential benefits to test:
   - Reduced consulting costs
   - Lower software licensing
   - Improved decision making
@@ -470,7 +478,7 @@ Operational Metrics:
 Business Metrics:
   - Project delivery improvement: >20%
   - Cost variance reduction: >15%
-  - Decision speed: >40% faster
+  - Decision time reduction: >40%
   - Stakeholder satisfaction: >4.0/5
 ```
 
