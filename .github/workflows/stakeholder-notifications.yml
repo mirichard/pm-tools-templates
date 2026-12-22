@@ -11,17 +11,6 @@ on:
     # Weekly roadmap updates every Monday at 7AM Eastern (11AM UTC)
     - cron: '0 11 * * 1'
   workflow_dispatch:
-    inputs:
-      notification_type:
-        description: 'Type of notification to send'
-        required: true
-        default: 'weekly-digest'
-        type: choice
-        options:
-          - weekly-digest
-          - milestone-update
-          - critical-alert
-          - project-summary
 
 env:
   STAKEHOLDER_GROUPS: "executives,project-managers,team-leads,business-users"
@@ -34,9 +23,8 @@ jobs:
     name: Stakeholder Notifications
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      issues: write
-      pull-requests: read
+      contents: read
+      issues: read
 
     steps:
       - name: 📥 Checkout Repository

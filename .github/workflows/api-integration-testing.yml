@@ -5,16 +5,6 @@ on:
     # Run API health checks daily at 6 AM UTC
     - cron: '0 6 * * *'
   workflow_dispatch:
-    inputs:
-      test_scope:
-        description: 'API testing scope'
-        required: false
-        default: 'health-checks-only'
-        type: choice
-        options:
-          - health-checks-only
-          - basic-integration
-          - mock-testing
 
 permissions:
   contents: read

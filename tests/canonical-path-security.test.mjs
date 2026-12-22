@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = fileURLToPath(new URL('../scripts/', import.meta.url));
-for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','catalog-link','alternate-missing','bare-escape']) {
+for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','catalog-link','alternate-missing','bare-escape','oversized-catalog']) {
   test(`canonical gate ${scenario}`,()=>{
     const temp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'canonical-path-')));
     try {
@@ -19,7 +19,7 @@ for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link'
       const secret=path.join(outside,'example.md');
       fs.writeFileSync(secret,'outside fixture');
       fs.writeFileSync(path.join(root,'templates/valid.md'),'# Valid');
-      for(const name of ['validate_canonical_paths.py','validate-canonical-paths.js']) fs.copyFileSync(path.join(source,name),path.join(root,'scripts',name));
+      for(const name of ['validate_canonical_paths.py','validate-canonical-paths.js','generate-docs.js']) fs.copyFileSync(path.join(source,name),path.join(root,'scripts',name));
       let selected='./templates/valid.md';
       const item={title:'Fixture',path:selected,canonical_path:selected};
       if(scenario==='escape') selected='templates/../../outside/example.md';
@@ -37,7 +37,7 @@ for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link'
       if(scenario==='alternate-escape') item.alternate_paths=['templates/../../outside/example.md'];
       if(scenario==='bare-escape') item.path='templates/../../outside/example.md';
       if(scenario==='alternate-missing') item.alternate_paths=['templates/missing.md'];
-      const catalog=JSON.stringify({templates:[item]});
+      const catalog=JSON.stringify({templates:[item]}) + (scenario==='oversized-catalog' ? ' '.repeat(8*1024*1024) : '');
       if(scenario==='catalog-link'){
         fs.writeFileSync(path.join(outside,'catalog.json'),catalog);
         fs.symlinkSync(path.join(outside,'catalog.json'),path.join(root,'templates/templates.json'));
