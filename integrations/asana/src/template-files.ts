@@ -36,6 +36,28 @@ export function listTemplateFiles(directory: string): string[] {
     .map(entry => checkedName(entry.name));
 }
 
+// A pathname is never accepted by this byte-reader. Only an already verified
+// descriptor and its expected inode are accepted; recheck the opened object
+// immediately before reading, including link count and current size.
+function readVerifiedTemplateDescriptor(fd: number, expected: fs.Stats): string {
+  const opened = fs.fstatSync(fd);
+  if (!opened.isFile() || opened.nlink !== 1 ||
+      opened.dev !== expected.dev || opened.ino !== expected.ino) {
+    throw new Error('Template file changed');
+  }
+  if (opened.size > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
+  // Bound the actual descriptor read, including growth after fstat.
+  const buffer = Buffer.alloc(MAX_TEMPLATE_BYTES + 1);
+  let length = 0;
+  for (;;) {
+    const count = fs.readSync(fd, buffer, length, buffer.length - length, null);
+    if (count === 0) break;
+    length += count;
+    if (length > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
+  }
+  return buffer.subarray(0, length).toString('utf8');
+}
+
 export function readTemplateFile(directory: string, name: string): string {
   const root = checkedDirectory(directory);
   const rootStat = fs.statSync(root);
@@ -52,17 +74,7 @@ export function readTemplateFile(directory: string, name: string): string {
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    if (opened.size > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
-    // Bound the actual descriptor read, including growth after fstat.
-    const buffer = Buffer.alloc(MAX_TEMPLATE_BYTES + 1);
-    let length = 0;
-    for (;;) {
-      const count = fs.readSync(fd, buffer, length, buffer.length - length, null);
-      if (count === 0) break;
-      length += count;
-      if (length > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
-    }
-    return buffer.subarray(0, length).toString('utf8');
+    return readVerifiedTemplateDescriptor(fd, opened);
   } finally {
     fs.closeSync(fd);
   }

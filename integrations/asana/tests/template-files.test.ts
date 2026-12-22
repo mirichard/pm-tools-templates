@@ -108,3 +108,20 @@ test('file growth after the opened descriptor check cannot exceed template read 
     assert.equal(grown,true);
   } finally { fs.readSync = original; fs.rmSync(tmp,{recursive:true,force:true}); }
 });
+
+test('a descriptor whose link count changes before the byte read is rejected', () => {
+  if (process.platform === 'win32') return;
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-link-race-'));
+  const original = fs.fstatSync;
+  let inspected = 0;
+  try {
+    const file = path.join(tmp, 'fixture.json');
+    fs.writeFileSync(file, '{}');
+    fs.fstatSync = ((...args: Parameters<typeof fs.fstatSync>) => {
+      if (++inspected === 2) fs.linkSync(file, path.join(tmp, 'alias.json'));
+      return (original as any)(...args);
+    }) as typeof fs.fstatSync;
+    assert.throws(() => readTemplateFile(tmp, 'fixture.json'), /Template file changed/);
+    assert.equal(inspected, 2);
+  } finally { fs.fstatSync = original; fs.rmSync(tmp, {recursive:true,force:true}); }
+});
