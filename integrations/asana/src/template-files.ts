@@ -1,5 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+import type { FileHandle } from 'fs/promises';
+
+export const MAX_TEMPLATE_BYTES = 2_000_000;
 
 /** Template display names never determine a directory or absolute pathname. */
 export function templateIdFromName(name: string): string {
@@ -34,15 +37,37 @@ export function listTemplateFiles(directory: string): string[] {
     .map(entry => checkedName(entry.name));
 }
 
-export function readTemplateFile(directory: string, name: string): string {
+// A pathname is never accepted by this byte-reader. Only an already verified
+// descriptor and its expected inode are accepted; recheck the opened object
+// immediately before reading, including link count and current size.
+async function readVerifiedTemplateDescriptor(handle: FileHandle, expected: fs.Stats): Promise<string> {
+  const opened = await handle.stat();
+  if (!opened.isFile() || opened.nlink !== 1 ||
+      opened.dev !== expected.dev || opened.ino !== expected.ino) {
+    throw new Error('Template file changed');
+  }
+  if (opened.size > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
+  // Bound the actual descriptor read, including growth after fstat.
+  const buffer = Buffer.alloc(MAX_TEMPLATE_BYTES + 1);
+  let length = 0;
+  for (;;) {
+    const { bytesRead: count } = await handle.read(buffer, length, buffer.length - length, null);
+    if (count === 0) break;
+    length += count;
+    if (length > MAX_TEMPLATE_BYTES) throw new Error('Template file exceeds supported size');
+  }
+  return buffer.subarray(0, length).toString('utf8');
+}
+
+export async function readTemplateFile(directory: string, name: string): Promise<string> {
   const root = checkedDirectory(directory);
   const rootStat = fs.statSync(root);
   const file = path.join(root, checkedName(name));
   // Open without a separate leaf check, then verify that the descriptor
   // refers to the current regular, unlinked entry in the same directory.
-  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  const handle = await fs.promises.open(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
-    const opened = fs.fstatSync(fd);
+    const opened = await handle.stat();
     const current = fs.lstatSync(file);
     const currentRoot = fs.statSync(checkedDirectory(directory));
     if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
@@ -50,13 +75,14 @@ export function readTemplateFile(directory: string, name: string): string {
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    return fs.readFileSync(fd, 'utf8');
+    return await readVerifiedTemplateDescriptor(handle, opened);
   } finally {
-    fs.closeSync(fd);
+    await handle.close();
   }
 }
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
+  if (Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
   if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
   // The CLI uses its fixed examples/templates directory; create only that
   // final directory when its real parent is available.

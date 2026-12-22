@@ -187,14 +187,14 @@ class AsanaCLI {
       
       const templateFiles = listTemplateFiles(templatesDir);
       
-      templateFiles.forEach((file, index) => {
-        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
+      for (const [index, file] of templateFiles.entries()) {
+        const templateData = JSON.parse(await readTemplateFile(templatesDir, file));
         
         console.log(`${index + 1}. ${chalk.cyan(templateData.name)} (${templateData.methodology})`);
         console.log(`   ${chalk.gray(templateData.metadata.description)}`);
         console.log(`   ${chalk.yellow(`Complexity: ${templateData.metadata.complexity}, Duration: ${templateData.metadata.estimatedDuration}`)}`);
         console.log();
-      });
+      }
 
     } catch (error) {
       console.error(chalk.red('✗ Failed to list templates:'), error instanceof Error ? error.message : error);
@@ -209,13 +209,14 @@ class AsanaCLI {
       const templatesDir = path.join(__dirname, '..', 'examples', 'templates');
       const templateFiles = listTemplateFiles(templatesDir);
       
-      const templateChoices = templateFiles.map(file => {
-        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
-        return {
+      const templateChoices: Array<{name: string; value: string}> = [];
+      for (const file of templateFiles) {
+        const templateData = JSON.parse(await readTemplateFile(templatesDir, file));
+        templateChoices.push({
           name: `${templateData.name} (${templateData.methodology})`,
           value: file
-        };
-      });
+        });
+      }
 
       const answers = await inquirer.prompt([
         {
@@ -251,7 +252,7 @@ class AsanaCLI {
 
       // Load template
       if (!templateFiles.includes(answers.template)) throw new Error('Invalid template selection');
-      const template: PMTemplate = JSON.parse(readTemplateFile(templatesDir, answers.template));
+      const template: PMTemplate = JSON.parse(await readTemplateFile(templatesDir, answers.template));
 
       console.log(chalk.blue('🚀 Creating project...'));
 
