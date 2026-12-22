@@ -46,7 +46,7 @@ export class TemplateDirectory {
   private bytesRead = 0;
 
   constructor(directory: string) {
-    this.root = path.resolve(directory);
+    this.root = checkedDirectory(directory);
     this.identity = this.inspect();
   }
 
