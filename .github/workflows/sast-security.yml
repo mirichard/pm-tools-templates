@@ -334,6 +334,14 @@ jobs:
           test -n "$SARIF_ID" || { echo '::error::CodeQL SARIF was not published to code scanning'; exit 1; }
           echo "Published SARIF id $SARIF_ID"
 
+      - name: Retain secondary CodeQL SARIF for comparable acceptance
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sast-codeql-results-${{ matrix.language }}-${{ github.run_number }}
+          path: codeql-results/
+          retention-days: 30
+          if-no-files-found: error
+
   # Semgrep SAST Analysis
   semgrep-analysis:
     name: 🛡️ Semgrep SAST Analysis
