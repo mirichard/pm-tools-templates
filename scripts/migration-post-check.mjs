@@ -21,29 +21,67 @@ const DEFAULT_POLICY = {
 const normalize = value => String(value || '').replaceAll('\\', '/').replace(/^\.\//, '');
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function isProbablyTextFile(file) {
-  const fd = fs.openSync(file, 'r');
+function repositoryPath(root, relative) {
+  if (typeof relative !== 'string' || !relative || relative.includes('\0')) throw new Error('unsafe migration path');
+  const normalized = normalize(relative);
+  if (path.posix.isAbsolute(normalized) || path.win32.isAbsolute(normalized) || /^[A-Za-z]:/.test(normalized)
+      || normalized.split('/').some(segment => segment === '..')) throw new Error('unsafe migration path');
+  const absolute = path.resolve(root, normalized);
+  const child = path.relative(root, absolute);
+  if (!child || child === '..' || child.startsWith('..' + path.sep) || path.isAbsolute(child)) throw new Error('unsafe migration path');
+  return absolute;
+}
+
+function checkedFile(root, relative, allowMissing = false) {
+  const absolute = repositoryPath(root, relative);
+  let entry;
+  try { entry = fs.lstatSync(absolute); }
+  catch (error) {
+    if (allowMissing && error.code === 'ENOENT') return null;
+    throw error;
+  }
+  if (!entry.isFile() || entry.nlink !== 1 || fs.realpathSync(absolute) !== absolute) throw new Error('unsafe migration file');
+  return { absolute, entry };
+}
+function withFile(root, relative, read) {
+  const { absolute, entry } = checkedFile(root, relative);
+  const fd = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
+    const opened = fs.fstatSync(fd);
+    const current = checkedFile(root, relative).entry;
+    if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== entry.dev || opened.ino !== entry.ino
+        || opened.dev !== current.dev || opened.ino !== current.ino) throw new Error('unsafe migration file');
+    return read(fd);
+  } finally { fs.closeSync(fd); }
+}
+function exists(root, relative) {
+  return checkedFile(root, relative, true) !== null;
+}
+function readText(root, relative) {
+  return withFile(root, relative, fd => fs.readFileSync(fd, 'utf8'));
+}
+
+function isProbablyTextFile(root, relative) {
+  return withFile(root, relative, fd => {
     const buffer = Buffer.alloc(8192);
     const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
     for (let index = 0; index < bytesRead; index += 1) {
       if (buffer[index] === 0) return false;
     }
     return true;
-  } finally {
-    fs.closeSync(fd);
-  }
+  });
 }
 
 function walk(root, relative = '') {
-  const current = path.join(root, relative);
+  const current = relative ? repositoryPath(root, relative) : root;
+  if (fs.realpathSync(current) !== current || !fs.lstatSync(current).isDirectory()) throw new Error('unsafe migration directory');
   const entries = fs.readdirSync(current, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
     if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === 'coverage') continue;
     const rel = normalize(path.join(relative, entry.name));
     if (entry.isDirectory()) files.push(...walk(root, rel));
-    else if (isProbablyTextFile(path.join(root, rel))) files.push(rel);
+    else if (isProbablyTextFile(root, rel)) files.push(rel);
   }
   return files;
 }
@@ -55,7 +93,7 @@ function isHistoricalOrIntentional(file, policy) {
 }
 
 function readJson(root, relative) {
-  return JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
+  return JSON.parse(readText(root, relative));
 }
 
 function containsPathReference(content, target) {
@@ -118,9 +156,29 @@ function validateCatalog(catalog, executed) {
   return errors;
 }
 
-export function validatePostMigrationState({ root, inventory, policy = DEFAULT_POLICY, files = null }) {
+export function validatePostMigrationState(options) {
+  try {
+    return validateMigrationState({ ...options, root: fs.realpathSync(options.root) });
+  } catch (error) {
+    if (/^unsafe migration (path|file|directory)$/.test(error.message)) return [error.message];
+    throw error;
+  }
+}
+
+function validateMigrationState({ root, inventory, policy = DEFAULT_POLICY, files = null }) {
   const errors = [];
   if (!Array.isArray(inventory?.moves)) return ['meta/migration-inventory.json: moves must be an array'];
+
+  // Validate all paths before opening anything, including planned destinations,
+  // affected references, and explicitly supplied scope files.
+  for (const move of inventory.moves) {
+    repositoryPath(root, move.source);
+    repositoryPath(root, move.destination);
+    for (const reference of [...(move.affected_internal_references || []), ...(move.dependencies || [])]) {
+      repositoryPath(root, reference);
+    }
+  }
+  if (files) for (const file of files) checkedFile(root, file);
 
   const unsupported = inventory.moves.filter(move => !SUPPORTED_ACTIONS.has(move.action));
   for (const move of unsupported) errors.push(`${move.source}: unsupported migration action ${JSON.stringify(move.action)}`);
@@ -130,10 +188,10 @@ export function validatePostMigrationState({ root, inventory, policy = DEFAULT_P
 
   for (const move of inventory.moves) {
     const source = normalize(move.source);
-    if (!fs.existsSync(path.join(root, source))) errors.push(`${source}: migration source file is missing`);
+    if (!exists(root, source)) errors.push(`${source}: migration source file is missing`);
     for (const affected of move.affected_internal_references || []) {
       const file = normalize(affected);
-      if (!fs.existsSync(path.join(root, file))) errors.push(`${file}: affected reference file is missing for ${source}`);
+      if (!exists(root, file)) errors.push(`${file}: affected reference file is missing for ${source}`);
     }
     for (const dependency of move.dependencies || []) {
       const executedTarget = executedBySource.get(normalize(dependency));
@@ -143,27 +201,25 @@ export function validatePostMigrationState({ root, inventory, policy = DEFAULT_P
     }
   }
 
-  const catalogPath = path.join(root, CATALOG_FILE);
-  if (!fs.existsSync(catalogPath)) errors.push(`${CATALOG_FILE}: required template catalog is missing`);
+  if (!exists(root, CATALOG_FILE)) errors.push(`${CATALOG_FILE}: required template catalog is missing`);
   else errors.push(...validateCatalog(readJson(root, CATALOG_FILE), executed));
 
   const scanFiles = files || walk(root);
   const textCache = new Map();
   const text = file => {
-    if (!textCache.has(file)) textCache.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
+    if (!textCache.has(file)) textCache.set(file, readText(root, file));
     return textCache.get(file);
   };
 
   for (const move of executed) {
     const source = normalize(move.source);
     const destination = normalize(move.destination);
-    const sourcePath = path.join(root, source);
-    const destinationPath = path.join(root, destination);
+    const sourcePath = repositoryPath(root, source);
 
-    if (!fs.existsSync(destinationPath)) errors.push(`${destination}: canonical destination is missing`);
+    if (!exists(root, destination)) errors.push(`${destination}: canonical destination is missing`);
 
-    if (fs.existsSync(sourcePath)) {
-      const pointer = fs.readFileSync(sourcePath, 'utf8').match(/^\s*\*{0,2}Canonical location:?\*{0,2}\s*\[[^\]]+\]\(([^)]+)\)/im);
+    if (exists(root, source)) {
+      const pointer = readText(root, source).match(/^\s*\*{0,2}Canonical location:?\*{0,2}\s*\[[^\]]+\]\(([^)]+)\)/im);
       if (!pointer?.[1]) errors.push(`${source}: legacy pointer lacks Canonical location link`);
       else {
         const target = pointer[1].split('#')[0].trim().replace(/^<|>$/g, '');
@@ -181,8 +237,7 @@ export function validatePostMigrationState({ root, inventory, policy = DEFAULT_P
 
     for (const affected of move.affected_internal_references || []) {
       const file = normalize(affected);
-      const fullPath = path.join(root, file);
-      if (!fs.existsSync(fullPath) || isHistoricalOrIntentional(file, policy) || file === CATALOG_FILE) continue;
+      if (!exists(root, file) || isHistoricalOrIntentional(file, policy) || file === CATALOG_FILE) continue;
       const content = text(file);
       if (containsPathReference(content, source)) errors.push(`${file}: affected reference was not canonicalized from ${source}`);
       if (file === 'meta/needs-review.md' && !containsPathReference(content, destination)) {
@@ -195,10 +250,9 @@ export function validatePostMigrationState({ root, inventory, policy = DEFAULT_P
 }
 
 function main() {
-  const root = process.cwd();
+  const root = fs.realpathSync(process.cwd());
   const inventory = readJson(root, 'meta/migration-inventory.json');
-  const policyPath = path.join(root, 'meta/migration-reference-policy.json');
-  const policy = fs.existsSync(policyPath) ? readJson(root, 'meta/migration-reference-policy.json') : DEFAULT_POLICY;
+  const policy = exists(root, 'meta/migration-reference-policy.json') ? readJson(root, 'meta/migration-reference-policy.json') : DEFAULT_POLICY;
   const errors = validatePostMigrationState({ root, inventory, policy });
   if (errors.length) {
     console.error(`Migration post-check failed with ${errors.length} error(s):`);
