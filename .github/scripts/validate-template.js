@@ -5,8 +5,19 @@
  * Comprehensive quality assurance checks for PM templates
  */
 
-const fs = require('fs');
 const path = require('path');
+
+// Reference the existing descriptor-based snapshot reader rather than
+// duplicating the same filesystem boundary and a second read loop.
+// The selected input can be outside the repository; its own directory
+// is the read boundary, and the reader verifies the actual opened file.
+async function readTemplateForValidation(filePath) {
+  const { readRepositoryFileSnapshot } = await import('../../scripts/lib/site-template-catalog.mjs');
+  const { text, stat } = readRepositoryFileSnapshot(
+    path.dirname(filePath), path.basename(filePath), { maxBytes: 4 * 1024 * 1024 }
+  );
+  return { content: text, size: stat.size };
+}
 
 class TemplateValidator {
   constructor() {
@@ -36,17 +47,11 @@ class TemplateValidator {
     this.passed = [];
 
     try {
-      // Check if file exists
-      if (!fs.existsSync(filePath)) {
-        this.errors.push(`File does not exist: ${filePath}`);
-        return this.getResults();
-      }
-
-      const content = fs.readFileSync(filePath, 'utf8');
+      const { content, size } = await readTemplateForValidation(filePath);
       const fileName = path.basename(filePath, path.extname(filePath));
       
       // Run all validation checks
-      await this.validateFileStructure(filePath, content);
+      await this.validateFileStructure(filePath, content, size);
       await this.validateContent(content, fileName);
       await this.validateMarkdownFormat(content);
       await this.validateTemplateSpecific(content, fileName);
@@ -64,7 +69,7 @@ class TemplateValidator {
   /**
    * Validate file structure and naming conventions
    */
-  async validateFileStructure(filePath, content) {
+  async validateFileStructure(filePath, content, size = Buffer.byteLength(content, 'utf8')) {
     const fileName = path.basename(filePath);
     const fileExtension = path.extname(filePath);
     
@@ -84,8 +89,7 @@ class TemplateValidator {
     }
 
     // Check file size (reasonable limits)
-    const stats = fs.statSync(filePath);
-    const fileSizeKB = stats.size / 1024;
+    const fileSizeKB = size / 1024;
     
     if (fileSizeKB > 500) {
       this.warnings.push(`File size (${fileSizeKB.toFixed(1)}KB) is quite large. Consider breaking into smaller templates.`);
@@ -467,3 +471,4 @@ if (require.main === module) {
 }
 
 module.exports = TemplateValidator;
+

@@ -1,21 +1,28 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
+import { readRepositoryFile } from './lib/site-template-catalog.mjs';
+// The project generator and selector both accept a user-selected output
+// directory. Use its tested directory boundary instead of implementing
+// a second recursive directory creator.
+import projectFiles from '../tools/template-generator-cli/src/safe-project-files.js';
+const { initializeProjectRoot } = projectFiles;
 
 function loadIndex(root) {
-  const idxPath = path.join(root, 'templates', 'templates.json');
-  const raw = fs.readFileSync(idxPath, 'utf-8');
+  const raw = readRepositoryFile(root, 'templates/templates.json');
   const data = JSON.parse(raw);
   if (!Array.isArray(data.templates)) throw new Error('Invalid templates.json: missing templates array');
   return data.templates;
 }
 
 function parseArgs(argv) {
-  const args = {};
+  const args = Object.create(null);
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
-      const [k, v] = a.split('=');
+      const equals = a.indexOf('=');
+      const k = equals === -1 ? a : a.slice(0, equals);
+      const v = equals === -1 ? undefined : a.slice(equals + 1);
       const key = k.replace(/^--/, '');
       if (typeof v === 'undefined') {
         // flags without equals consume next token if present and not another flag
@@ -74,10 +81,6 @@ function printList(list, root) {
   }
 }
 
-function ensureDir(p) {
-  fs.mkdirSync(p, { recursive: true });
-}
-
 function injectFrontMatter(srcContent, kvPairs) {
   // kvPairs is { key: value }
   if (!kvPairs || Object.keys(kvPairs).length === 0) return srcContent;
@@ -100,7 +103,7 @@ function injectFrontMatter(srcContent, kvPairs) {
 
 function parseInjection(str) {
   // format: key=value,key2=value2
-  const obj = {};
+  const obj = Object.create(null);
   if (!str) return obj;
   const parts = str.split(',');
   for (const p of parts) {
@@ -112,7 +115,7 @@ function parseInjection(str) {
 }
 
 function main() {
-  const root = process.cwd();
+  const root = fs.realpathSync(process.cwd());
   const args = parseArgs(process.argv);
   const list = loadIndex(root);
   const filtered = filterTemplates(list, args);
@@ -144,21 +147,43 @@ function main() {
     return rank(aPath) - rank(bPath) || aPath.localeCompare(bPath);
   });
   const choice = ordered[0];
-  const srcPath = path.join(root, choice.canonical_path || choice.path);
-  if (!fs.existsSync(srcPath)) {
-    console.error('Source file not found:', srcPath);
+  const selected = choice.canonical_path || choice.path;
+  let content;
+  try { content = readRepositoryFile(root, selected); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.error('Source file not found:', selected);
     process.exit(3);
   }
-  const baseName = path.basename(srcPath);
-  const dstDir = path.resolve(dest);
-  ensureDir(dstDir);
+  const baseName = path.basename(selected);
+  const dstDir = initializeProjectRoot(dest);
   const dstPath = path.join(dstDir, baseName);
-  let content = fs.readFileSync(srcPath, 'utf-8');
   const injectObj = parseInjection(args.inject || '');
   if (Object.keys(injectObj).length) {
     content = injectFrontMatter(content, injectObj);
   }
-  fs.writeFileSync(dstPath, content, 'utf-8');
+  // Check the open inode and parent before writing any content. Exclusive
+  // creation prevents source clobbering and pre-existing links.
+  const parent = fs.lstatSync(dstDir);
+  let fd;
+  try {
+    fd = fs.openSync(dstPath, 'wx');
+    const opened = fs.fstatSync(fd);
+    const current = fs.lstatSync(dstPath);
+    const directory = fs.lstatSync(dstDir);
+    if (!opened.isFile() || !current.isFile() || opened.nlink !== 1 || current.nlink !== 1 ||
+        opened.dev !== current.dev || opened.ino !== current.ino ||
+        !directory.isDirectory() || directory.dev !== parent.dev || directory.ino !== parent.ino ||
+        fs.realpathSync(dstPath) !== dstPath) {
+      throw new Error('Unsafe opened destination');
+    }
+    fs.writeFileSync(fd, content, 'utf8');
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error('Destination already exists; choose a new output directory');
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
   console.log('Copied:', choice.title, '\nFrom:', choice.path, '\nTo  :', dstPath);
 }
 

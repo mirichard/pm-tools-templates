@@ -1,7 +1,6 @@
-const fs = require('fs-extra');
-const path = require('path');
 const chalk = require('chalk');
 const inquirer = require('inquirer');
+const { initializeProjectRoot, createProjectDirectory, writeProjectComponents } = require('./safe-project-files');
 
 // User-entered text is data, not YAML, Actions expressions, or shell source.
 function singleLine(value) {
@@ -60,7 +59,8 @@ class IntegrationManager {
     }
 
     // Create integrations directory
-    await fs.ensureDir(path.join(projectPath, 'integrations'));
+    projectPath = initializeProjectRoot(projectPath);
+    createProjectDirectory(projectPath, 'integrations');
 
     for (const integration of selectedIntegrations) {
       await this.setupIntegration(integration, projectPath, assessment, recommendation);
@@ -81,9 +81,9 @@ class IntegrationManager {
   }
 
   async setupGitHubIntegration(projectPath, assessment, recommendation) {
+    projectPath = initializeProjectRoot(projectPath);
     // Create GitHub Actions workflow for the project
-    const workflowsPath = path.join(projectPath, '.github', 'workflows');
-    await fs.ensureDir(workflowsPath);
+    createProjectDirectory(projectPath, '.github', 'workflows');
 
     // Generate project-specific workflow based on methodology
     let workflowContent = '';
@@ -96,30 +96,29 @@ class IntegrationManager {
       workflowContent = this.generateHybridGitHubWorkflow(assessment);
     }
 
-    await fs.writeFile(
-      path.join(workflowsPath, 'project-automation.yml'),
+    writeProjectComponents(projectPath,
+      ['.github', 'workflows', 'project-automation.yml'],
       workflowContent
     );
 
     // Create GitHub issue templates
-    const issueTemplatesPath = path.join(projectPath, '.github', 'ISSUE_TEMPLATE');
-    await fs.ensureDir(issueTemplatesPath);
+    createProjectDirectory(projectPath, '.github', 'ISSUE_TEMPLATE');
 
     // Bug report template
-    await fs.writeFile(
-      path.join(issueTemplatesPath, 'bug_report.yml'),
+    writeProjectComponents(projectPath,
+      ['.github', 'ISSUE_TEMPLATE', 'bug_report.yml'],
       this.generateBugReportTemplate(assessment)
     );
 
     // Feature request template
-    await fs.writeFile(
-      path.join(issueTemplatesPath, 'feature_request.yml'),
+    writeProjectComponents(projectPath,
+      ['.github', 'ISSUE_TEMPLATE', 'feature_request.yml'],
       this.generateFeatureRequestTemplate(assessment)
     );
 
     // Create project board configuration
-    await fs.writeFile(
-      path.join(projectPath, 'integrations', 'github-setup.md'),
+    writeProjectComponents(projectPath,
+      ['integrations', 'github-setup.md'],
       this.generateGitHubSetupGuide(assessment, recommendation)
     );
 
@@ -522,8 +521,9 @@ For questions, refer to the main PM Tools Templates documentation.`;
   }
 
   async setupJiraIntegration(projectPath, assessment, recommendation) {
-    await fs.writeFile(
-      path.join(projectPath, 'integrations', 'jira-setup.md'),
+    projectPath = initializeProjectRoot(projectPath);
+    writeProjectComponents(projectPath,
+      ['integrations', 'jira-setup.md'],
       this.generateJiraSetupGuide(assessment, recommendation)
     );
     
@@ -531,8 +531,9 @@ For questions, refer to the main PM Tools Templates documentation.`;
   }
 
   async setupAzureDevOpsIntegration(projectPath, assessment, recommendation) {
-    await fs.writeFile(
-      path.join(projectPath, 'integrations', 'azure-setup.md'),
+    projectPath = initializeProjectRoot(projectPath);
+    writeProjectComponents(projectPath,
+      ['integrations', 'azure-setup.md'],
       this.generateAzureSetupGuide(assessment, recommendation)
     );
     
@@ -611,4 +612,5 @@ For detailed setup, refer to Azure DevOps documentation.`;
 }
 
 module.exports = IntegrationManager;
+
 

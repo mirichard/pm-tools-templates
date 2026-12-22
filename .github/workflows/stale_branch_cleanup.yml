@@ -18,7 +18,7 @@ on:
         type: boolean
         default: true
       max_deletions:
-        description: "Maximum branches to delete in this run"
+        description: "Maximum branches to delete in this run (0–1000; zero deletes nothing)"
         type: string
         default: "100"
 
@@ -47,7 +47,11 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const dryRun = process.env.DRY_RUN !== 'false';
-            const maxDeletions = Math.max(0, parseInt(process.env.MAX_DELETIONS, 10) || 100);
+            const requestedMax = process.env.MAX_DELETIONS ?? '100';
+            if (!/^(?:0|[1-9][0-9]{0,3})$/.test(requestedMax) || Number(requestedMax) > 1000) {
+              throw new Error('Maximum deletions must be an integer from 0 through 1000.');
+            }
+            const maxDeletions = Number(requestedMax);
             const DAY = 86400000;
             const AUTO_MAX_AGE_DAYS = 30;     // auto/* generated branches
             const MERGED_MAX_AGE_DAYS = 14;   // fully merged branches
@@ -121,6 +125,20 @@ jobs:
             if (!dryRun) {
               for (const b of batch) {
                 try {
+                  // The initial list may be stale. Recheck the current SHA and
+                  // protection immediately before any destructive operation.
+                  const { data: current } = await github.rest.repos.getBranch({ owner, repo, branch: b.name });
+                  if (current.protected || current.commit.sha !== b.sha) {
+                    core.warning(`Branch ${b.name} changed or became protected; leaving it alone.`);
+                    continue;
+                  }
+                  const { data: open } = await github.rest.pulls.list({
+                    owner, repo, state: 'open', head: `${owner}:${b.name}`, per_page: 1
+                  });
+                  if (open.length) {
+                    core.warning(`Branch ${b.name} now has an open PR; leaving it alone.`);
+                    continue;
+                  }
                   await github.rest.git.deleteRef({ owner, repo, ref: `heads/${b.name}` });
                   deleted.push(b);
                 } catch (error) {

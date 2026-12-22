@@ -73,7 +73,7 @@ class VisualWorkflowTests(unittest.TestCase):
 
     def compare(self, passed=False, mode='pr_diff', **env):
         result = subprocess.run(['python3', '-c', COMPARE], cwd=self.root,
-                                env={**os.environ, 'VISUAL_MODE': mode, **env}, capture_output=True, text=True)
+                                env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': mode, **env}, capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, passed, result.stdout + result.stderr)
         return json.loads((self.root / 'visual-comparison-results/summary.json').read_text())
 
@@ -87,6 +87,35 @@ class VisualWorkflowTests(unittest.TestCase):
         Image.new('RGB', (8, 8), 'black').save(self.root / 'screenshots/chromium_mobile/sample.png')
         summary = self.compare(passed=True)
         self.assertEqual((summary['status'], summary['regressions_found']), ('changes_for_review', 1))
+
+    def test_invalid_threshold_cannot_report_passing_comparison(self):
+        self.fixture()
+        Image.new('RGB', (8, 8), 'black').save(self.root / 'screenshots/chromium_mobile/sample.png')
+        for threshold in ('NaN', 'Infinity', '-1', '100.000000000000001', '101', '1e2', '2junk'):
+            with self.subTest(threshold=threshold):
+                result = subprocess.run(
+                    ['python3', '-c', COMPARE], cwd=self.root,
+                    env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': 'pr_diff',
+                         'VISUAL_DIFF_THRESHOLD': threshold},
+                    capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / 'visual-comparison-results/summary.json').exists())
+
+    def test_threshold_accepts_normal_decimal_percentages(self):
+        self.fixture()
+        for threshold in ('0', '2.5', '100'):
+            with self.subTest(threshold=threshold):
+                summary = self.compare(passed=True, VISUAL_DIFF_THRESHOLD=threshold)
+                self.assertEqual(summary['threshold_percent'], float(threshold))
+
+    def test_bad_threshold_fails_before_discovery_outputs(self):
+        (self.root / 'visual-discovery').mkdir()
+        result = subprocess.run(
+            ['python3', '-c', DISCOVER], cwd=self.root,
+            env={**os.environ, 'PYTHONPATH': str(ROOT), 'GITHUB_OUTPUT': str(self.root / 'outputs'),
+                 'VISUAL_DIFF_THRESHOLD': 'NaN'}, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / 'visual-discovery/targets.json').exists())
 
     def test_pr_dimension_change_is_reported_without_failing(self):
         self.fixture()
@@ -134,7 +163,7 @@ class VisualWorkflowTests(unittest.TestCase):
     def discover(self, **env):
         (self.root / 'visual-discovery').mkdir(exist_ok=True)
         result = subprocess.run(['python3', '-c', DISCOVER], cwd=self.root,
-                                env={**os.environ, 'GITHUB_OUTPUT': str(self.root / 'outputs'), **env},
+                                env={**os.environ, 'PYTHONPATH': str(ROOT), 'GITHUB_OUTPUT': str(self.root / 'outputs'), **env},
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         targets = json.loads((self.root / 'visual-discovery/targets.json').read_text())
@@ -268,7 +297,8 @@ screenshot: async options => {
     # ---- report -----------------------------------------------------------------------
     def report(self, upstream_ok):
         return subprocess.run(['python3', '-c', REPORT], cwd=self.root,
-                              env={**os.environ, 'VISUAL_UPSTREAM_OK': upstream_ok}, capture_output=True, text=True)
+                              env={**os.environ, 'VISUAL_UPSTREAM_OK': upstream_ok,
+                                   'REPORT_TEST_SCOPE': 'comprehensive', 'REPORT_TEST_RESOLUTION': 'standard'}, capture_output=True, text=True)
 
     def summary_file(self):
         return json.loads((self.root / 'visual-testing-summary.json').read_text())

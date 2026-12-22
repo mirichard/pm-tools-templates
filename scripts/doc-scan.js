@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const vm = require('node:vm');
 const { glob } = require('glob');
 const { readRepositoryFile } = require('./lib/site-template-catalog.mjs');
 
@@ -95,6 +96,39 @@ const TEST_IP_RANGES = [
   /\b203\.0\.113\.\d{1,3}\b/g
 ];
 
+// Configured patterns are data, not executable code. A fixed script and a
+// per-operation deadline keep malformed or expensive expressions from hanging
+// the security check. Any limit or syntax error fails the scan, never allows it.
+const CONFIGURED_REGEX = new vm.Script(`
+  (() => {
+    const regex = new RegExp(pattern, mode === 'indices' ? 'gi' : 'i');
+    if (mode === 'validate') return true;
+    if (mode === 'test') return regex.test(input);
+    const indices = [];
+    for (const match of input.matchAll(regex)) {
+      if (indices.length >= 10000) throw new Error('Too many matches');
+      indices.push(match.index);
+    }
+    return indices;
+  })()
+`);
+
+function configuredRegex(context, pattern, mode, input = '') {
+  if (typeof pattern !== 'string' || pattern.length > 512) {
+    throw new Error('Configured pattern exceeds its safety limit');
+  }
+  context.pattern = pattern;
+  context.mode = mode;
+  context.input = input;
+  try {
+    return CONFIGURED_REGEX.runInContext(context, { timeout: 100 });
+  } catch {
+    throw new Error('Configured pattern is invalid or exceeds its safety limit');
+  } finally {
+    context.pattern = context.mode = context.input = '';
+  }
+}
+
 // Reports have fixed names and must not overwrite a linked file.
 function writeScanReport(reportType, report) {
   const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT |
@@ -127,6 +161,7 @@ class DocumentScanner {
       relevanceIssues: 0,
       scanErrors: 0
     };
+    this.regexContext = vm.createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false } });
     this.allowlistPatterns = this.loadAllowlist();
     this.blocklistTerms = this.loadBlocklist();
   }
@@ -137,7 +172,10 @@ class DocumentScanner {
       return content.split('\n')
         .map(line => line.trim())
         .filter(line => line && !line.startsWith('#'))
-        .map(pattern => new RegExp(pattern, 'gi'));
+        .map(pattern => {
+          configuredRegex(this.regexContext, pattern, 'validate');
+          return pattern;
+        });
     } catch (error) {
       if (error.code !== 'ENOENT') {
         throw error;
@@ -183,11 +221,11 @@ class DocumentScanner {
   }
 
   isTestIPRange(match) {
-    return TEST_IP_RANGES.some(pattern => pattern.test(match));
+    return TEST_IP_RANGES.some(pattern => { pattern.lastIndex = 0; return pattern.test(match); });
   }
 
   isAllowlisted(match) {
-    return this.allowlistPatterns.some(pattern => pattern.test(match));
+    return this.allowlistPatterns.some(pattern => configuredRegex(this.regexContext, pattern, 'test', match));
   }
 
   hasCommandProximity(content, match, matchIndex) {
@@ -209,6 +247,7 @@ class DocumentScanner {
     }
 
     Object.entries(SECURITY_PATTERNS).forEach(([key, pattern]) => {
+      pattern.regex.lastIndex = 0;
       let match;
       while ((match = pattern.regex.exec(content)) !== null) {
         const matchText = match[0];
@@ -277,10 +316,8 @@ class DocumentScanner {
     
     // Check for blocked terms
     this.blocklistTerms.forEach(term => {
-      const regex = new RegExp(`\\b${term}\\b`, 'gi');
-      let match;
-      while ((match = regex.exec(content)) !== null) {
-        const matchIndex = match.index;
+      const indices = configuredRegex(this.regexContext, `\\b${term}\\b`, 'indices', content);
+      for (const matchIndex of indices) {
         const beforeMatch = content.substring(0, matchIndex);
         const lineNumber = beforeMatch.split('\n').length;
         
@@ -452,7 +489,7 @@ class DocumentScanner {
       try {
         await this.scanFile(file);
       } catch (error) {
-        console.error(`Error scanning ${file}:`, error.message);
+        console.error('Error scanning %s: scanner operation failed', file);
         this.stats.scanErrors++;
       }
     }
@@ -501,7 +538,7 @@ async function main() {
     const exitCode = await scanner.scan();
     process.exit(exitCode);
   } catch (error) {
-    console.error('Fatal error:', error);
+    console.error('Fatal error: scanner initialization or output operation failed');
     process.exit(1);
   }
 }

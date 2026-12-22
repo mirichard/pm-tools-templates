@@ -16,6 +16,7 @@ on:
       - 'styles/**'
       - 'themes/**'
       - 'tests/test_visual_workflow.py'
+      - 'scripts/visual_threshold.py'
       - '.github/workflows/visual-regression-testing.yml'
   schedule:
     # Run visual regression tests weekly on Sundays at 2 AM UTC
@@ -109,7 +110,11 @@ jobs:
           import yaml
           import subprocess
           from pathlib import Path
-          
+          from scripts.visual_threshold import parse_threshold
+
+          # Fail before expensive capture work if a supplied threshold is invalid.
+          parse_threshold(os.environ.get('VISUAL_DIFF_THRESHOLD', '2'))
+
           def discover_visual_targets():
               """Discover files and components for visual testing"""
               
@@ -1103,7 +1108,8 @@ jobs:
               return baseline_files
           
           # Main comparison process
-          threshold_percent = float(os.environ.get('VISUAL_DIFF_THRESHOLD', '2'))
+          from scripts.visual_threshold import parse_threshold
+          threshold_percent = parse_threshold(os.environ.get('VISUAL_DIFF_THRESHOLD', '2'))
           mode = os.environ.get('VISUAL_MODE', 'full')
           
           print(f"Visual comparison threshold: {threshold_percent}%")

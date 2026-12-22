@@ -108,3 +108,83 @@ module.exports.push(
     assert.equal(await readSafeIfExists(file), 'updated');
   })]
 );
+
+// Exercise the real CLI init callback in isolation with the actual security
+// writer and filesystem, without loading provider clients or starting an LLM.
+async function runInit(root, confirm, onRead = null, logs = []) {
+  const vm = require('node:vm');
+  const source = await fs.readFile(path.join(__dirname, '../src/index.js'), 'utf8');
+  const start = source.indexOf(".command('init')");
+  const bodyStart = source.indexOf('.action(', start) + '.action('.length;
+  const bodyEnd = source.indexOf('\n  });', bodyStart) + '\n  }'.length;
+  const init = vm.runInNewContext('(' + source.slice(bodyStart, bodyEnd) + ')', {
+    path, __dirname: path.join(__dirname, '../src'),
+    process: { cwd: () => root },
+    fs: {
+      ...fs,
+      pathExists: async p => fs.access(p).then(() => true, () => false),
+      copy: (src, dest) => fs.copyFile(src, dest),
+      readFile: async (...args) => {
+        if (onRead) await onRead();
+        return fs.readFile(...args);
+      }
+    },
+    inquirer: { prompt: async () => ({ overwrite: await confirm() }) },
+    chalk: { yellow: String, green: String, dim: String },
+    terminalLog: value => logs.push(value),
+    ...require('../src/security')
+  });
+  await init();
+}
+
+const templateName = 'requirements-input.md';
+module.exports.push(
+  ['Init creates the exact bundled template and supports explicit ordinary overwrite', fixture(async root => {
+    const dest = path.join(root, templateName);
+    const expected = await fs.readFile(path.join(__dirname, '../templates', templateName), 'utf8');
+    await runInit(root, async () => { throw new Error('unexpected prompt'); });
+    assert.equal(await fs.readFile(dest, 'utf8'), expected);
+    await fs.writeFile(dest, 'keep this');
+    await runInit(root, async () => false);
+    assert.equal(await fs.readFile(dest, 'utf8'), 'keep this');
+    await runInit(root, async () => true);
+    assert.equal(await fs.readFile(dest, 'utf8'), expected);
+  })],
+  ['Init refuses linked destinations even when ordinary overwrite is confirmed', fixture(async (root, outside) => {
+    const dest = path.join(root, templateName);
+    for (const link of [fs.symlink, fs.link]) {
+      await link(outside, dest);
+      await assert.rejects(runInit(root, async () => true));
+      assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+      await fs.unlink(dest);
+    }
+  })],
+  ['Init retains a destination substituted after the overwrite prompt', fixture(async root => {
+    const dest = path.join(root, templateName);
+    await fs.writeFile(dest, 'original');
+    await assert.rejects(runInit(root, async () => {
+      await fs.rename(dest, dest + '.original');
+      await fs.writeFile(dest, 'substituted');
+      return true;
+    }));
+    assert.equal(await fs.readFile(dest, 'utf8'), 'substituted');
+    assert.equal(await fs.readFile(dest + '.original', 'utf8'), 'original');
+  })],
+  ['Init refuses an unexpectedly created destination without an overwrite prompt', fixture(async root => {
+    const dest = path.join(root, templateName);
+    await assert.rejects(runInit(root, async () => { throw new Error('unexpected prompt'); }, async () => {
+      await fs.writeFile(dest, 'concurrent output');
+    }));
+    assert.equal(await fs.readFile(dest, 'utf8'), 'concurrent output');
+  })],
+  ['Pipeline output preparation refuses redirected ancestors before provider work', fixture(async (root, outside) => {
+    const { prepareGeneratedOutputRoot } = require('../src/security');
+    const redirected = path.join(root, 'redirect');
+    await fs.symlink(path.dirname(outside), redirected, 'dir');
+    await assert.rejects(prepareGeneratedOutputRoot(path.join(redirected, 'new')));
+    await assert.rejects(fs.stat(path.join(path.dirname(outside), 'new')), { code: 'ENOENT' });
+    const ordinary = path.join(root, 'ordinary', 'nested');
+    await prepareGeneratedOutputRoot(ordinary);
+    assert.deepEqual(await fs.readdir(ordinary), []);
+  })]
+);
