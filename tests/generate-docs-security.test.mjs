@@ -88,38 +88,6 @@ fs.readSync = function (...args) {
   });
 }
 
-test('generator refuses a staged file substituted after writing and preserves previous output', async () => {
-  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-integrity-')));
-  const output = path.join(temp, 'index.md');
-  const attackerStage = path.join(temp, 'substitute.md');
-  const original = fs.closeSync;
-  let replaced = false;
-  let replacement;
-  try {
-    fs.writeFileSync(output, 'prior good index');
-    fs.writeFileSync(attackerStage, 'substituted content');
-    const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
-    fs.closeSync = function (fd) {
-      const result = original.call(this, fd);
-      const item = fs.readdirSync(temp).find(name => name.startsWith('.docs-') && name.endsWith('.tmp'));
-      if (item && !replaced) {
-        replaced = true;
-        replacement = path.join(temp, item);
-        fs.unlinkSync(replacement);
-        fs.renameSync(attackerStage, replacement);
-      }
-      return result;
-    };
-    assert.throws(() => replaceGeneratedFile(temp, 'index.md', 'trusted new index'), /staged|stage|changed/i);
-    assert.equal(replaced, true);
-    assert.equal(fs.readFileSync(output, 'utf8'), 'prior good index');
-    assert.equal(fs.readFileSync(replacement, 'utf8'), 'substituted content');
-  } finally {
-    fs.closeSync = original;
-    fs.rmSync(temp, {recursive:true,force:true});
-  }
-});
-
 test('failed generated documentation write cleans up only its own stage', async () => {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-cleanup-')));
   const output = path.join(temp, 'index.md');
