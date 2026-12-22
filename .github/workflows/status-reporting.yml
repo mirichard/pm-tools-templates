@@ -35,7 +35,6 @@ on:
           - hybrid
 
 env:
-  EMAIL_CONFIGURED: ${{ secrets.EMAIL_USERNAME != '' }}
   MAIL_RECIPIENTS: project-team@example.com, stakeholders@example.com
   MAIL_FROM: project-status@example.com
 
@@ -44,80 +43,180 @@ permissions:
 
 jobs:
   status-reporting:
-    # Run on schedule events and manual workflow_dispatch
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     outputs:
-      report_file: ${{ steps.report_path.outputs.path }}
-      report_branch: ${{ steps.commit.outputs.branch }}
+      report_file: ${{ steps.metrics.outputs.report_file }}
+      metrics_file: ${{ steps.metrics.outputs.metrics_file }}
+      base_sha: ${{ steps.metrics.outputs.base_sha }}
       completion_rate: ${{ steps.metrics.outputs.completion_rate }}
       strategic_progress: ${{ steps.metrics.outputs.strategic_progress }}
       critical_risks: ${{ steps.metrics.outputs.critical_risks }}
       high_priority: ${{ steps.metrics.outputs.high_priority }}
-    name: Generate Status Report
+    name: Generate Status Report (read only)
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       issues: read
-      pull-requests: write
-      actions: read
 
     steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
+      - name: Checkout reviewed repository source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
           ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
 
-      - name: 📊 Collect Project Metrics and Generate Report
+      - name: Collect Project Metrics and Generate Report
         id: metrics
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
           METHODOLOGY: ${{ github.event.inputs.methodology || 'agile' }}
         run: |
-          python3 scripts/status_report.py --repository "$GITHUB_REPOSITORY" \
-            --report-type "$REPORT_TYPE" --methodology "$METHODOLOGY"
+          base_sha=$(git rev-parse HEAD)
+          mkdir -p "$RUNNER_TEMP/status-report-output"
+          cd "$RUNNER_TEMP/status-report-output"
+          report_file=$(python3 "$GITHUB_WORKSPACE/scripts/status_report.py" --repository "$GITHUB_REPOSITORY" \
+            --report-type "$REPORT_TYPE" --methodology "$METHODOLOGY")
+          if [[ ! "$report_file" =~ ^reports/status/(weekly|monthly|sprint|milestone)-status-([0-9]{4}-[0-9]{2}-[0-9]{2})\.md$ ]]; then
+            echo "Unexpected generated report path" >&2
+            exit 2
+          fi
+          report_date="${BASH_REMATCH[2]}"
+          if [[ "${BASH_REMATCH[1]}" != "$REPORT_TYPE" ]]; then exit 2; fi
+          metrics_file="metrics/status-data/status-metrics-$report_date.json"
+          [[ -f "$report_file" && -f "$metrics_file" ]]
+          {
+            echo "report_file=$report_file"
+            echo "metrics_file=$metrics_file"
+            echo "base_sha=$base_sha"
+          } >> "$GITHUB_OUTPUT"
 
-      # Manual runs publish only when test_mode is explicitly false.
-      - name: 📝 Set Report Path
-        id: report_path
+      - name: Upload status report preview
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: status-reporting-report-preview
+          path: ${{ runner.temp }}/status-report-output/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: 📋 Status Summary
         env:
           REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
+          METHODOLOGY: ${{ github.event.inputs.methodology || 'agile' }}
+          COMPLETION_RATE: ${{ steps.metrics.outputs.completion_rate }}
+          STRATEGIC_PROGRESS: ${{ steps.metrics.outputs.strategic_progress }}
+          OPEN_ISSUES: ${{ steps.metrics.outputs.open_issues }}
+          HIGH_PRIORITY: ${{ steps.metrics.outputs.high_priority }}
+          CRITICAL_RISKS: ${{ steps.metrics.outputs.critical_risks }}
         run: |
-          REPORT_FILE="reports/status/${REPORT_TYPE}-status-$(date +%Y-%m-%d).md"
-          echo "path=$REPORT_FILE" >> "$GITHUB_OUTPUT"
+          echo "📊 Status Report Generated"
+          echo "========================"
+          echo "Report Type: $REPORT_TYPE"
+          echo "Methodology: $METHODOLOGY"
+          echo "Issue Closure Percentage: $COMPLETION_RATE%"
+          echo "Strategic Issue Closure Percentage: $STRATEGIC_PROGRESS%"
+          echo "Open Issues: $OPEN_ISSUES"
+          echo "High Priority: $HIGH_PRIORITY"
+          echo "Critical Risks: $CRITICAL_RISKS"
+          echo "Recent Completions: ${{ steps.metrics.outputs.recent_closed }}"
 
-      - name: 💾 Commit Status Report
-        id: commit
-        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false') }}
+  authorize-publication:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false')
+    needs: status-reporting
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      contents: read
+    steps:
+      - name: Require explicit publication on the default branch
         env:
-          REPORT_TYPE: $REPORT_TYPE
-          REPORT_BRANCH: status-report-${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          TEST_MODE: ${{ github.event.inputs.test_mode }}
+          REQUESTED_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          if [[ "$EVENT_NAME" != schedule && ! ( "$EVENT_NAME" == workflow_dispatch && "$TEST_MODE" == false ) ]]; then
+            exit 2
+          fi
+          if [[ -z "$DEFAULT_BRANCH" || "$REQUESTED_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "Status report publication requires the repository default branch." >&2
+            exit 2
+          fi
+
+  publish-status:
+    needs: [status-reporting, authorize-publication]
+    if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false')) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    name: Propose Status Report (write)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      report_branch: ${{ steps.commit.outputs.branch }}
+    steps:
+      - name: Checkout the exact report source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
+          ref: ${{ needs.status-reporting.outputs.base_sha }}
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: status-reporting-report-preview
+          path: ${{ runner.temp }}/status-report-output
+      - name: Commit only the generated report and metrics
+        id: commit
+        shell: bash
+        env:
+          REPORT_FILE: ${{ needs.status-reporting.outputs.report_file }}
+          METRICS_FILE: ${{ needs.status-reporting.outputs.metrics_file }}
+          BASE_SHA: ${{ needs.status-reporting.outputs.base_sha }}
+          REPORT_DIR: ${{ runner.temp }}/status-report-output
+          REPORT_BRANCH: status-report-${{ github.run_id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$(git rev-parse HEAD)" != "$BASE_SHA" || ! "$REPORT_BRANCH" =~ ^status-report-[0-9]+$ ]]; then exit 2; fi
+          if [[ ! "$REPORT_FILE" =~ ^reports/status/(weekly|monthly|sprint|milestone)-status-([0-9]{4}-[0-9]{2}-[0-9]{2})\.md$ ]]; then exit 2; fi
+          report_date="${BASH_REMATCH[2]}"
+          if [[ "$METRICS_FILE" != "metrics/status-data/status-metrics-$report_date.json" ]] || ! git diff --cached --quiet; then exit 2; fi
+          for target in "$REPORT_FILE" "$METRICS_FILE"; do
+            source="$REPORT_DIR/$target"
+            if [[ ! -f "$source" || -L "$source" || "$(realpath -- "$source")" != "$source" ]]; then exit 2; fi
+            blob=$(git hash-object -w --no-filters -- "$source")
+            git update-index --add --cacheinfo "100644,$blob,$target"
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            echo "branch=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          verify_paths() {
+            local count=0
+            while IFS= read -r changed; do
+              [[ "$changed" == "$REPORT_FILE" || "$changed" == "$METRICS_FILE" ]] || return 2
+              ((++count))
+            done
+            (( count > 0 ))
+          }
+          git diff --cached --no-renames --name-only | verify_paths
           git config --local user.email "action@github.com"
           git config --local user.name "Status Reporting Automation"
-
-          # Add the generated reports
-          git add reports/status/ metrics/status-data/
-
-          # Commit and publish changes on a dedicated branch for review.
-          if git diff --staged --quiet; then
-            echo "No changes to commit"
-            echo "branch=${{ github.event.repository.default_branch }}" >> "$GITHUB_OUTPUT"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "branch=$REPORT_BRANCH" >> "$GITHUB_OUTPUT"
-            git commit -m "📊 Generate $REPORT_TYPE status report - ${{ steps.metrics.outputs.completion_rate }}% issues closed"
-            git push --force origin "HEAD:refs/heads/$REPORT_BRANCH"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+          git commit -m "Generate status report"
+          [[ "$(git rev-parse HEAD^)" == "$BASE_SHA" ]]
+          git diff-tree --no-commit-id --no-renames --name-only -r HEAD | verify_paths
+          # A divergent rerun branch must fail closed rather than overwrite human changes.
+          git push origin "HEAD:refs/heads/$REPORT_BRANCH"
+          echo "branch=$REPORT_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: 📬 Propose Status Report
         if: ${{ steps.commit.outputs.changed == 'true' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           REPORT_BRANCH: ${{ steps.commit.outputs.branch }}
-          REPORT_FILE: ${{ steps.report_path.outputs.path }}
+          REPORT_FILE: ${{ needs.status-reporting.outputs.report_file }}
         with:
           # Set STATUS_REPORT_PR_TOKEN to a collaborator-owned token to trigger required PR checks.
           github-token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
@@ -149,60 +248,33 @@ jobs:
               ].join('\n')
             });
 
-      - name: Upload status report preview
-        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'false' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: status-reporting-report-preview
-          path: |
-            reports/status/
-            metrics/status-data/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: 📋 Status Summary
-        env:
-          REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
-          METHODOLOGY: ${{ github.event.inputs.methodology || 'agile' }}
-          COMPLETION_RATE: ${{ steps.metrics.outputs.completion_rate }}
-          STRATEGIC_PROGRESS: ${{ steps.metrics.outputs.strategic_progress }}
-          OPEN_ISSUES: ${{ steps.metrics.outputs.open_issues }}
-          HIGH_PRIORITY: ${{ steps.metrics.outputs.high_priority }}
-          CRITICAL_RISKS: ${{ steps.metrics.outputs.critical_risks }}
-        run: |
-          echo "📊 Status Report Generated"
-          echo "========================"
-          echo "Report Type: $REPORT_TYPE"
-          echo "Methodology: $METHODOLOGY"
-          echo "Issue Closure Percentage: $COMPLETION_RATE%"
-          echo "Strategic Issue Closure Percentage: $STRATEGIC_PROGRESS%"
-          echo "Open Issues: $OPEN_ISSUES"
-          echo "High Priority: $HIGH_PRIORITY"
-          echo "Critical Risks: $CRITICAL_RISKS"
-          echo "Recent Completions: ${{ steps.metrics.outputs.recent_closed }}"
-
   monday-email:
     permissions:
       contents: read
       issues: read
       pull-requests: read
     name: 📧 Generate Email Content (Test)
-    needs: status-reporting
+    needs: [status-reporting, authorize-publication, publish-status]
     # Run on schedule events and manual workflow_dispatch (when status-reporting succeeds)
-    if: always() && needs.status-reporting.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && needs.status-reporting.result == 'success' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'false') || needs.publish-status.result == 'success')
     runs-on: ubuntu-latest
     env:
       COMPLETION_RATE: ${{ needs.status-reporting.outputs.completion_rate }}
       STRATEGIC_PROGRESS: ${{ needs.status-reporting.outputs.strategic_progress }}
       CRITICAL_RISKS: ${{ needs.status-reporting.outputs.critical_risks }}
       HIGH_PRIORITY: ${{ needs.status-reporting.outputs.high_priority }}
-      REPORT_BRANCH: ${{ needs.status-reporting.outputs.report_branch || github.event.repository.default_branch }}
+      REPORT_BRANCH: ${{ needs.publish-status.outputs.report_branch || github.event.repository.default_branch }}
+      EMAIL_CONFIGURED: ${{ secrets.EMAIL_USERNAME != '' }}
 
     steps:
       - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
 
       - name: 📧 Generate Email Content
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -238,6 +310,26 @@ jobs:
             -f repo="$(echo $GITHUB_REPOSITORY | cut -d'/' -f2)" \
             > ./email/milestones.json
 
+          if [[ "${{ needs.publish-status.result }}" == "success" ]]; then
+            REPORT_LINK="https://github.com/${{ github.repository }}/blob/${{ env.REPORT_BRANCH }}/${{ needs.status-reporting.outputs.report_file }}"
+          else
+            REPORT_LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
+          
+          # Validate all numeric insertions before constructing an HTML attribute or text.
+          for percentage in "$COMPLETION_RATE" "$STRATEGIC_PROGRESS"; do
+            [[ "$percentage" =~ ^(100|[1-9]?[0-9])$ ]] || exit 2
+          done
+          for count in "$HIGH_PRIORITY" "$CRITICAL_RISKS"; do
+            [[ "$count" =~ ^(0|[1-9][0-9]{0,12})$ ]] || exit 2
+          done
+          # Render outside the heredoc: a jq validation failure must stop the email job.
+          MILESTONE_HTML=$(jq -r --arg mode milestones -f "$GITHUB_WORKSPACE/scripts/status_email_fragments.jq" ./email/milestones.json)
+          ISSUE_HTML=$(jq -r --arg mode issues -f "$GITHUB_WORKSPACE/scripts/status_email_fragments.jq" ./email/high-priority.json)
+          if [[ -z "$MILESTONE_HTML" ]]; then MILESTONE_HTML='<p>No active milestones with recorded due dates.</p>'; fi
+          if [[ -z "$ISSUE_HTML" ]]; then ISSUE_HTML='<p>No high-priority issues.</p>'; fi
+          REPORT_LINK_HTML=$(jq -nr --arg value "$REPORT_LINK" '$value | @html')
+          
           # Generate HTML email content
           cat > ./email/monday-status.html << EOF
           <!DOCTYPE html>
@@ -306,40 +398,22 @@ jobs:
             <div class="highlights">
               <h2>🎯 Active Milestones</h2>
               <div class="milestone-grid">
-                $(jq -r '.data.repository.milestones.nodes[] | select(.dueOn != null) | "
-                  <div class=\"milestone-card\">
-                    <div class=\"milestone-title\">\(.title)</div>
-                    <div class=\"milestone-date\">Due: \(.dueOn | fromdateiso8601 | strftime("%B %d, %Y"))</div>
-                    <div class=\"progress-bar\">
-                      <div class=\"progress-fill\" style=\"width: \(.progressPercentage)%\"></div>
-                    </div>
-                    <div>\(.closed.totalCount)/\(.total.totalCount) issues completed (\(.progressPercentage | floor)%)</div>
-                  </div>"' ./email/milestones.json)
+                $MILESTONE_HTML
               </div>
             </div>
 
             <div class="highlights">
               <h2>🗓️ High Priority Issues</h2>
               <div class="issue-list">
-                $(jq -r '.[] | "
-                  <div class=\"issue-item\">
-                    <div><strong>#\(.number)</strong>: \(.title)</div>
-                    <div class=\"issue-meta\">
-                      <span>Created: \(.created_at | fromdateiso8601 | strftime("%B %d"))</span>
-                      \(.labels | map("<span class=\"label label-\(.)\">\(. | ascii_upcase)</span>") | join(" "))
-                      \(if .milestone then "| Milestone: \(.milestone)" else "" end)
-                      \(if .due_date then "| Due: \(.due_date | fromdateiso8601 | strftime("%B %d"))" else "" end)
-                      | Assigned: \(.assignee)
-                    </div>
-                  </div>"' ./email/high-priority.json || echo "<div class=\"issue-item\"><div>No high priority issues</div></div>")
+                $ISSUE_HTML
               </div>
             </div>
 
             <div class="highlights">
               <h2>🎯 Weekly Focus</h2>
               <ul>
-                $([ $HIGH_PRIORITY -gt 0 ] && echo "<li>Address $HIGH_PRIORITY high-priority items</li>" || echo "<li>Maintain current priorities</li>")
-                $([ $CRITICAL_RISKS -gt 0 ] && echo "<li>Resolve $CRITICAL_RISKS critical risk(s)</li>" || echo "<li>Review risks; zero labeled issues does not establish zero risks</li>")
+                $([ "$HIGH_PRIORITY" -gt 0 ] && echo "<li>Address $HIGH_PRIORITY high-priority items</li>" || echo "<li>Maintain current priorities</li>")
+                $([ "$CRITICAL_RISKS" -gt 0 ] && echo "<li>Resolve $CRITICAL_RISKS critical risk(s)</li>" || echo "<li>Review risks; zero labeled issues does not establish zero risks</li>")
                 <li>Review strategic-labeled issue closure (current: $STRATEGIC_PROGRESS%)</li>
               </ul>
             </div>
@@ -347,7 +421,7 @@ jobs:
             <div class="action-items">
               <h2>📋 This Week's Action Items</h2>
               <ol>
-                <li>Review detailed metrics in the <a href="https://github.com/${{ github.repository }}/blob/${{ env.REPORT_BRANCH }}/${{ needs.status-reporting.outputs.report_file }}">full status report</a></li>
+                <li>Review detailed metrics in the <a href="$REPORT_LINK_HTML">status report or preview artifact</a></li>
                 <li>Review the current sprint board for delivery status</li>
                 <li>Update your task status before EOD</li>
               </ol>
@@ -372,7 +446,7 @@ jobs:
 
       - name: 📧 Send Status Email
         id: send_email
-        if: ${{ env.EMAIL_CONFIGURED == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false')) }}
+        if: ${{ env.EMAIL_CONFIGURED == 'true' && needs.publish-status.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'false')) }}
         uses: dawidd6/action-send-mail@27bf7a883db6de205849f760badd38a1a3ce0dd0 # v24
         with:
           server_address: smtp.gmail.com
