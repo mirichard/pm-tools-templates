@@ -272,6 +272,9 @@ class LLMClient {
             'anthropic-version': '2023-06-01',
             'Content-Type': 'application/json',
           },
+          // Do not forward credentials or prompt data to a server-selected
+          // destination. Configure the final provider endpoint directly.
+          maxRedirects: 0,
           timeout: this.timeout,
         }
       );
@@ -303,6 +306,9 @@ class LLMClient {
             Authorization: `Bearer ${this.apiKey}`,
             'Content-Type': 'application/json',
           },
+          // Do not forward credentials or prompt data to a server-selected
+          // destination. Configure the final provider endpoint directly.
+          maxRedirects: 0,
           timeout: this.timeout,
         }
       );
