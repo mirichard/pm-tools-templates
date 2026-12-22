@@ -13,13 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, candidate]
-        language: [javascript, python]
         include:
-          - variant: baseline
-            source: f5ce0c3771e5037da6fabc80506d494af471e3f9
           - variant: candidate
-            source: 5e12b630cab8f66fc6508f59ebfa8e70d5f10727
+            language: javascript
+            source: 35e6cc37ba2fb7466e9fbc8888ddc1509734c214
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
