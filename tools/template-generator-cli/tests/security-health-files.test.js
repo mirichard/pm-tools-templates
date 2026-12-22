@@ -53,3 +53,102 @@ test('analytics rejects a redirected data directory', t => {
   fs.symlinkSync(path.join(temp, 'outside'), path.join(root, 'analytics'), 'dir');
   assert.throws(() => inspectAnalytics(root), /Unsafe analytics directory/);
 });
+
+// Instantiate only the persistence methods, without starting monitoring or HTTP.
+const { HealthMonitor } = require('../src/health-monitor');
+function monitorFixture(t) {
+  const { temp, root } = fixture(t);
+  const monitor = Object.create(HealthMonitor.prototype);
+  monitor.persistenceRoot = root;
+  monitor.healthDataPath = path.join(root, 'health-data');
+  monitor.healthData = { overall: { status: 'healthy', score: 1 }, system: {}, services: {}, lastCheck: '2026-01-01T00:00:00Z' };
+  return { temp, root, monitor };
+}
+
+test('health persistence saves and reloads ordinary state and trend files', async t => {
+  const { root, monitor } = monitorFixture(t);
+  fs.mkdirSync(path.join(root, 'health-data'));
+  await monitor.saveHealthData();
+  const stored = JSON.parse(fs.readFileSync(path.join(root, 'health-data', 'health-state.json')));
+  assert.deepEqual(stored, monitor.healthData);
+  const trend = fs.readdirSync(path.join(root, 'health-data')).filter(name => /^health-\d{4}-\d{2}-\d{2}\.json$/.test(name));
+  assert.equal(trend.length, 1);
+  monitor.healthData = { overall: { status: 'unknown' } };
+  await monitor.loadHealthHistory();
+  assert.deepEqual(monitor.healthData, stored);
+});
+
+test('health state refuses redirected directories for reads and writes', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const outside = path.join(temp, 'outside');
+  fs.mkdirSync(outside);
+  const target = path.join(outside, 'health-state.json');
+  const original = '{"overall":{"status":"synthetic outside"}}';
+  fs.writeFileSync(target, original);
+  fs.symlinkSync(outside, path.join(root, 'health-data'), 'dir');
+  await monitor.loadHealthHistory();
+  assert.equal(monitor.healthData.overall.status, 'healthy');
+  await monitor.saveHealthData();
+  assert.equal(fs.readFileSync(target, 'utf8'), original);
+  assert.deepEqual(fs.readdirSync(outside), ['health-state.json']);
+});
+
+test('health state refuses symbolic and hard-linked file targets', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const outside = path.join(temp, 'outside.json');
+  const original = '{"overall":{"status":"synthetic outside"}}';
+  fs.writeFileSync(outside, original);
+  fs.mkdirSync(path.join(root, 'health-data'));
+  const target = path.join(root, 'health-data', 'health-state.json');
+  for (const link of [fs.symlinkSync, fs.linkSync]) {
+    link(outside, target);
+    await monitor.loadHealthHistory();
+    assert.equal(monitor.healthData.overall.status, 'healthy');
+    await monitor.saveHealthData();
+    assert.equal(fs.readFileSync(outside, 'utf8'), original);
+    fs.unlinkSync(target);
+  }
+});
+
+test('health history refuses oversized input without replacing current state', async t => {
+  const { root, monitor } = monitorFixture(t);
+  fs.mkdirSync(path.join(root, 'health-data'));
+  fs.writeFileSync(path.join(root, 'health-data', 'health-state.json'), JSON.stringify({ overall: { status: 'invalid', note: 'x'.repeat(4 * 1024 * 1024) } }));
+  await monitor.loadHealthHistory();
+  assert.equal(monitor.healthData.overall.status, 'healthy');
+});
+
+test('analytics performance reads only a bounded sample and rejects unsafe sample inputs', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const analytics = path.join(root, 'analytics');
+  fs.mkdirSync(analytics);
+  const outside = path.join(temp, 'analytics-outside.json');
+  fs.writeFileSync(outside, '{}');
+  fs.symlinkSync(outside, path.join(analytics, '00-linked.json'));
+  assert.equal((await monitor.measureAnalyticsPerformance()).status, 'error');
+  fs.unlinkSync(path.join(analytics, '00-linked.json'));
+  for (const name of ['01.json', '02.json', '03.json']) fs.writeFileSync(path.join(analytics, name), '{}');
+  fs.writeFileSync(path.join(analytics, '99-invalid.json'), '{');
+  assert.equal((await monitor.measureAnalyticsPerformance()).status, 'operational');
+  assert.equal((await monitor.checkDataIntegrity()).corruptFiles, 1);
+  assert.throws(() => inspectAnalytics(root, { limit: -1 }), /Invalid analytics sample limit/);
+});
+
+test('health trend and state writes never overwrite linked outside-file content', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const outside = path.join(temp, 'outside-write.json');
+  const original = '{"synthetic":"leave unchanged"}';
+  fs.writeFileSync(outside, original);
+  const directory = path.join(root, 'health-data');
+  fs.mkdirSync(directory);
+  const state = path.join(directory, 'health-state.json');
+  fs.linkSync(outside, state);
+  await monitor.saveHealthData();
+  assert.equal(fs.readFileSync(outside, 'utf8'), original);
+  fs.unlinkSync(state);
+  const trend = path.join(directory, `health-${new Date().toISOString().split('T')[0]}.json`);
+  fs.symlinkSync(outside, trend);
+  await monitor.saveHealthData();
+  assert.equal(fs.readFileSync(outside, 'utf8'), original);
+  assert.deepEqual(JSON.parse(fs.readFileSync(state, 'utf8')), monitor.healthData);
+});
