@@ -21,6 +21,7 @@ const {
   buildContainedChildPath,
   safeWriteJSON,
   safeWriteText,
+  prepareGeneratedOutputRoot,
   sanitizeErrorPayload,
 } = require('./security');
 
@@ -110,9 +111,16 @@ program
   .description('Copy the blank requirements input template to the current directory')
   .action(async () => {
     const templateSrc = path.resolve(__dirname, '..', 'templates', 'requirements-input.md');
-    const templateDest = path.resolve(process.cwd(), 'requirements-input.md');
+    const root = process.cwd();
+    const templateDest = buildContainedChildPath(root, 'requirements-input.md');
+    let existing = null;
+    try { existing = await fs.lstat(templateDest); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
 
-    if (await fs.pathExists(templateDest)) {
+    if (existing) {
+      if (!existing.isFile() || existing.nlink !== 1) {
+        throw new Error('Requirements input destination must be a regular single-link file.');
+      }
       const { overwrite } = await inquirer.prompt([
         {
           type: 'confirm',
@@ -127,7 +135,10 @@ program
       }
     }
 
-    await fs.copy(templateSrc, templateDest);
+    const templateText = await fs.readFile(templateSrc, 'utf8');
+    await safeWriteText(templateDest, templateText, 'utf8', {
+      rootDir: root, exclusive: existing === null, expectedIdentity: existing
+    });
     terminalLog(chalk.green('✓ Created requirements-input.md'));
     terminalLog(chalk.dim('  Fill in the template, then run: pm-requirements structure requirements-input.md'));
   });
@@ -401,7 +412,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       const nfrOptions = normalizeNFROptions(opts);
       restoreProvider = configureNFRProvider(nfrOptions);
       const outputDir = buildSafeOutputPath(opts.output || opts.outputDir);
-      await fs.ensureDir(outputDir);
+      await prepareGeneratedOutputRoot(outputDir);
       const baseName = path.basename(inputFile, path.extname(inputFile));
       // ═══ Phase 0: Ambiguity Detection ═══════════════════════════════════════
       terminalLog(chalk.blue.bold('\n═══ Phase 0: Ambiguity Detection ═══'));

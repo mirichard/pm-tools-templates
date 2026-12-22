@@ -6,7 +6,7 @@ const ora = oraImport.default || oraImport;
 const inquirer = require('inquirer');
 const IntegrationManager = require('./integrations');
 const nativeFs = require('node:fs');
-const { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, writeProjectFile } = require('./safe-project-files');
+const { initializeProjectRoot, createProjectDirectory, simpleName, readTemplate, writeProjectComponents } = require('./safe-project-files');
 
 class TemplateGenerator {
   constructor() {
@@ -83,7 +83,7 @@ class TemplateGenerator {
     }
 
     for (const dir of directories) {
-      ensureDirectory(projectPath, path.join(projectPath, dir), true);
+      createProjectDirectory(projectPath, dir);
     }
     
     spinner.succeed('Project structure created');
@@ -101,7 +101,6 @@ class TemplateGenerator {
       simpleName(template);
       const sourcePath = this.findTemplateSource(template, templateMap);
       if (sourcePath && await fs.pathExists(sourcePath)) {
-        const targetPath = path.join(projectPath, 'templates', template);
         
         // Read template content
         const source = readTemplate(root, path.relative(root, sourcePath));
@@ -112,7 +111,7 @@ class TemplateGenerator {
         content = this.customizeTemplate(content, assessment, recommendation);
         
         // Write customized template
-        writeProjectFile(projectPath, targetPath, content);
+        writeProjectComponents(projectPath, ['templates', template], content);
         copiedCount++;
       }
     }
@@ -255,7 +254,7 @@ ${this.getNextSteps(recommendation.methodology, assessment)}
 `;
 
     projectPath = initializeProjectRoot(projectPath);
-    writeProjectFile(projectPath, path.join(projectPath, 'README.md'), readmeContent);
+    writeProjectComponents(projectPath, ['README.md'], readmeContent);
   }
 
   getNextSteps(methodology, assessment) {
@@ -314,7 +313,7 @@ ${this.getTeamRoles(recommendation.methodology, assessment.teamSize)}
 `;
 
     projectPath = initializeProjectRoot(projectPath);
-    writeProjectFile(projectPath, path.join(projectPath, 'docs', 'SETUP_INSTRUCTIONS.md'), instructions);
+    writeProjectComponents(projectPath, ['docs', 'SETUP_INSTRUCTIONS.md'], instructions);
   }
 
   getMethodologyInstructions(methodology) {

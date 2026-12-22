@@ -106,3 +106,25 @@ test('read refuses oversized project template data before allocating', t => {
   fs.truncateSync(path.join(templateDir,'valid.md'), 4 * 1024 * 1024 + 1);
   assert.throws(() => readTemplate(generator.rootPath,'Traditional/Templates/valid.md'), /4 MiB/);
 });
+
+test('component-based project output rejects path syntax before directory creation or file write', t => {
+  const { project, outside } = fixture(t);
+  const { createProjectDirectory, writeProjectComponents } = require('../src/safe-project-files');
+  for (const component of ['../outside', '..', '.', '/absolute', 'C:other', 'docs/nested', 'docs\\nested', '']) {
+    assert.throws(() => createProjectDirectory(project, component), /simple nonempty/);
+    assert.throws(() => writeProjectComponents(project, ['templates', component], 'data'), /simple nonempty/);
+  }
+  assert.deepEqual(fs.readdirSync(outside), ['protected.md']);
+  createProjectDirectory(project, '.github', 'workflows');
+  writeProjectComponents(project, ['.github', 'workflows', 'config.yml'], 'ordinary');
+  assert.equal(fs.readFileSync(path.join(project, '.github', 'workflows', 'config.yml'), 'utf8'), 'ordinary');
+});
+
+test('component-based integration paths preserve standard generated workflow and setup files', async t => {
+  const { project, assessment, recommendation } = fixture(t);
+  await new IntegrationManager().setupGitHubIntegration(project, assessment, recommendation);
+  for (const p of ['.github/workflows/project-automation.yml', '.github/ISSUE_TEMPLATE/bug_report.yml',
+    '.github/ISSUE_TEMPLATE/feature_request.yml', 'integrations/github-setup.md']) {
+    assert.ok(fs.statSync(path.join(project,p)).size > 0);
+  }
+});

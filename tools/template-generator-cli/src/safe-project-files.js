@@ -48,6 +48,25 @@ function simpleName(value) {
     return value;
 }
 
+// Use component-based destinations for generated project files. This enforces
+// the path contract before composing a destination, so callers cannot supply
+// path syntax or an implicit absolute target in a filename component.
+function projectDestination(root, components) {
+    if (!Array.isArray(components) || !components.length) {
+        throw new Error('At least one project path component is required');
+    }
+    const validated = components.map(simpleName);
+    return path.join(root, ...validated);
+}
+
+function createProjectDirectory(root, ...components) {
+    return ensureDirectory(root, projectDestination(root, components), true);
+}
+
+function writeProjectComponents(root, components, content) {
+    return writeProjectFile(root, projectDestination(root, components), content);
+}
+
 function readTemplate(root, relative) {
     if (typeof relative !== 'string' || path.isAbsolute(relative) || path.win32.isAbsolute(relative)
         || relative.split(/[\/\\]/).some(part => part === '..') || relative.includes('\0')) {
@@ -132,5 +151,5 @@ function initializeProjectRoot(selected) {
     return ensureDirectory(path.parse(absolute).root, absolute, true);
 }
 
-module.exports = { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, writeProjectFile };
+module.exports = { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, writeProjectFile, createProjectDirectory, writeProjectComponents };
 

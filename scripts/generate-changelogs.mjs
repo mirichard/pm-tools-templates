@@ -4,7 +4,8 @@ import { execFileSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteTemplates } from './lib/site-template-catalog.mjs';
-import fs from 'node:fs';
+import projectFiles from '../tools/template-generator-cli/src/safe-project-files.js';
+const { initializeProjectRoot } = projectFiles;
 import { replaceGeneratedFile } from './generate-docs.js';
 
 const CHANGELOG_DIR = process.env.CHANGELOG_OUTPUT_DIR || './docs/site/public/changelog';
@@ -44,22 +45,7 @@ function getTemplateId(filePath) {
 }
 
 export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, history = getTemplateChangelog } = {}) {
-  outputDirectory = path.resolve(outputDirectory);
-  // Detect redirected existing ancestors before creating new folders.
-  let ancestor = outputDirectory;
-  for (;;) {
-    try {
-      if (fs.realpathSync(ancestor) !== ancestor) throw new Error('Unsafe changelog directory');
-      break;
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      const parent = path.dirname(ancestor);
-      if (parent === ancestor) throw error;
-      ancestor = parent;
-    }
-  }
-  fs.mkdirSync(outputDirectory, { recursive: true });
-  if (fs.realpathSync(outputDirectory) !== outputDirectory) throw new Error('Unsafe changelog directory');
+  outputDirectory = initializeProjectRoot(outputDirectory);
   console.log('🔍 Finding template files...');
   const templateFiles = loadSiteTemplates().map(template => template.path);
   console.log(`📄 Found ${templateFiles.length} template files`);

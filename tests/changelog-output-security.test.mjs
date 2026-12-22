@@ -13,7 +13,8 @@ for (const type of ['ordinary', 'leaf-symlink', 'hardlink', 'parent-symlink']) {
     const repo = path.join(temp, 'repo');
     fs.mkdirSync(path.join(repo, 'scripts/lib'), { recursive: true });
     fs.mkdirSync(path.join(repo, 'templates'));
-    for (const file of ['scripts/generate-changelogs.mjs', 'scripts/lib/site-template-catalog.mjs', 'scripts/generate-docs.js']) {
+    fs.mkdirSync(path.join(repo, 'tools/template-generator-cli/src'), { recursive: true });
+    for (const file of ['scripts/generate-changelogs.mjs', 'scripts/lib/site-template-catalog.mjs', 'scripts/generate-docs.js', 'tools/template-generator-cli/src/safe-project-files.js']) {
       fs.copyFileSync(path.join(source, file), path.join(repo, file));
     }
     fs.writeFileSync(path.join(repo, 'templates/example.md'), '# Example');
