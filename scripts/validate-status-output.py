@@ -24,6 +24,9 @@ if __name__ == '__main__':
     report_type = os.environ['REPORT_TYPE']
     if report_type not in ('weekly', 'monthly', 'sprint', 'milestone'):
         raise ValueError('Unsupported report type')
-    report = Path(f'reports/status/{report_type}-status-{date.today()}.md').read_text()
+    report_date = os.environ.get('REPORT_DATE', date.today().isoformat())
+    if date.fromisoformat(report_date).isoformat() != report_date:
+        raise ValueError('Unsupported report date')
+    report = Path(f'reports/status/{report_type}-status-{report_date}.md').read_text()
     validate(report, Path('email/status-email.html').read_text())
     print('Generated report and email content validated; this validator sends no email.')

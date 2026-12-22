@@ -84,9 +84,9 @@ Selection context: Uncertainty domain; universal methodology; advanced complexit
 | [Metric 3] | [Target] | [Method] | [Frequency] |
 
 ### Leading Indicators
-- [Indicator 1]: [Target]
-- [Indicator 2]: [Target]
-- [Indicator 3]: [Target]
+- **[Indicator 1]**: [Target]
+- **[Indicator 2]**: [Target]
+- **[Indicator 3]**: [Target]
 
 ## Competitive Landscape
 
@@ -148,9 +148,9 @@ Selection context: Uncertainty domain; universal methodology; advanced complexit
 ## Vision Validation
 
 ### Validation Methods
-- [Method 1]: [Description]
-- [Method 2]: [Description]
-- [Method 3]: [Description]
+- **[Method 1]**: [Description]
+- **[Method 2]**: [Description]
+- **[Method 3]**: [Description]
 
 ### Success Criteria
 - [Criterion 1]

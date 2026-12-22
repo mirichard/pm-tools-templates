@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -53,12 +54,22 @@ def validate_report(manager, output, exit_code):
 def run_audit(directory, output, attempts=3, retry_delay=5):
     directory, output = Path(directory).resolve(), Path(output).resolve()
     manager = 'yarn' if (directory / 'yarn.lock').is_file() else 'npm'
-    command = ['yarn', 'audit', '--json'] if manager == 'yarn' else ['npm', 'audit', '--json', '--audit-level=info']
+    # The project's contents select only one of two known tools. A relative or
+    # empty PATH entry would otherwise become relative to the audited project
+    # when the child changes directory, allowing a project file to shadow it.
+    tool_paths = [entry for entry in os.get_exec_path() if os.path.isabs(entry)]
+    tool_env = {**os.environ, 'PATH': os.pathsep.join(tool_paths)}
     output.unlink(missing_ok=True)
     reason = 'audit did not run'
     for attempt in range(1, attempts + 1):
         try:
-            result = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=60, check=False)
+            if not tool_paths:
+                raise ValueError('audit requires an absolute package-manager PATH')
+            options = dict(cwd=directory, env=tool_env, capture_output=True, text=True, timeout=60, check=False, shell=False)
+            if manager == 'yarn':
+                result = subprocess.run(['yarn', 'audit', '--json'], **options)
+            else:
+                result = subprocess.run(['npm', 'audit', '--json', '--audit-level=info'], **options)
             output.with_name(f'{output.stem}.attempt-{attempt}.stdout.json').write_text(result.stdout)
             output.with_name(f'{output.stem}.attempt-{attempt}.stderr.log').write_text(result.stderr)
             total = validate_report(manager, result.stdout, result.returncode)

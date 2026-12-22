@@ -1,10 +1,9 @@
 import React from 'react';
-import Ajv, { ErrorObject, JSONSchemaType } from 'ajv';
+import { type ErrorObject, type JSONSchemaType } from 'ajv';
+import { compileBoundedValidator } from '../utils/bounded-validation';
 import {copyBoundedDraft} from '../utils/draft-boundary';
 
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
-
-const ajv = new Ajv({ allErrors: true, strict: false });
 
 type Props = {
   schema: JSONSchemaType<any> | any;
@@ -13,19 +12,25 @@ type Props = {
 };
 
 export function SchemaForm({ schema, value, onChange }: Props) {
-  const validate = React.useMemo(() => ajv.compile(schema), [schema]);
+  const validate = React.useMemo(() => compileBoundedValidator(schema), [schema]);
 
-  const currentErrors = React.useMemo(() => {
+  // Reject unsupported incoming drafts before reading fields, cloning values or
+  // rendering arrays. Never relay an unbounded prop back to the controlled app.
+  const current = React.useMemo(() => {
     try {
-      validate(copyBoundedDraft(schema, value));
-      return groupErrorsByField(validate.errors || []);
+      const draft = copyBoundedDraft(schema, value);
+      return { draft, errors: groupErrorsForRendering(schema, validate(draft).errors) };
     } catch {
-      return Object.create(null) as Record<string, string[]>;
+      return null;
     }
   }, [validate, schema, value]);
+  if (!current) {
+    return <p role="alert">Input exceeds supported draft limits or has an invalid structure. Load a valid draft to continue editing.</p>;
+  }
+  const { draft, errors: currentErrors } = current;
 
   const updateValue = (path: string[], next: any) => {
-    const updated = setAtPath(value, path, next);
+    const updated = setAtPath(draft, path, next);
     runValidate(updated);
   };
 
@@ -33,11 +38,10 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     let bounded: Record<string, unknown>;
     try { bounded = copyBoundedDraft(schema, updated); }
     catch {
-      onChange(value, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
+      onChange(draft, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
       return;
     }
-    const valid = validate(bounded);
-    const ajvErrors = validate.errors || [];
+    const { valid, errors: ajvErrors } = validate(bounded);
     const errors = ajvErrors.map(formatAjvError);
     const byField = groupErrorsByField(ajvErrors);
     onChange(bounded, { valid: !!valid, errors, byField });
@@ -47,12 +51,12 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     const id = `field-${[...path, key].join('-')}`;
     const errId = `err-${[...path, key].join('-')}`;
     const fullPath = [...path, key];
-    const val = getAtPath(value, fullPath);
+    const val = getAtPath(draft, fullPath);
     const label = def.title || key;
     const requiredList: string[] = (path.length === 0 ? (schema.required || []) : (def.required || [])) as string[];
     const isRequired = requiredList?.includes(key) || false;
 
-    const fieldKey = fullPath[0];
+    const fieldKey = fieldPathKey(fullPath);
     const describedBy = (byFieldRef()?.[fieldKey]?.length ? errId : undefined);
 
     // Arrays
@@ -84,6 +88,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
                 }}>Remove Last</button>
               )}
             </div>
+            {renderErrors(fieldKey, errId)}
           </div>
         );
       }
@@ -95,7 +100,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
               value={Array.isArray(val) ? (val as string[]).join('\n') : ''}
               onChange={(e) => {
                 if (e.target.value.length > 125_200) {
-                  onChange(value, {valid:false, errors:['Input exceeds supported draft limits.'], byField:{}});
+                  onChange(draft, {valid:false, errors:['Input exceeds supported draft limits.'], byField:{}});
                   return;
                 }
                 updateValue(fullPath, e.target.value.split(/\r?\n/).filter(Boolean));
@@ -112,6 +117,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
         <fieldset key={id} style={{ border: '1px solid #eee', padding: 8, marginTop: 8 }}>
           <legend>{label}</legend>
           {Object.entries(def.properties).map(([k, subDef]: any) => renderField(fullPath, k as string, subDef))}
+          {renderErrors(fieldKey, errId)}
         </fieldset>
       );
     }
@@ -192,6 +198,33 @@ function formatAjvError(e: ErrorObject): string {
   const path = e.instancePath ? e.instancePath.replace(/\//g, '.').replace(/^\./, '') : '';
   const at = path ? ` at ${path}` : '';
   return `${e.message || 'Invalid value'}${at}`;
+}
+
+// Use the exact JSON Pointer field path for inline errors. Top-level grouping
+// remains available to the caller, but repeating it inside every array row
+// multiplies error-list rendering by the number of fields.
+function fieldPathKey(path: string[]): string {
+  return path.map(key => key.replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
+}
+function groupErrorsForRendering(schema: any, errors: ErrorObject[]): Record<string, string[]> {
+  const map: Record<string, string[]> = Object.create(null);
+  for (const e of errors) {
+    const parts = e.instancePath ? e.instancePath.slice(1).split('/').map(key => key.replace(/~1/g, '/').replace(/~0/g, '~')) : [];
+    if (e.keyword === 'required' && typeof e.params.missingProperty === 'string') parts.push(e.params.missingProperty);
+    // String-array items share one textarea control; associate their errors
+    // with that control instead of losing per-item errors.
+    let node = schema;
+    const fieldPath: string[] = [];
+    for (const part of parts) {
+      if (node?.type === 'array' && node.items?.type === 'string') break;
+      fieldPath.push(part);
+      node = node?.type === 'array' ? node.items : node?.properties?.[part];
+    }
+    const key = fieldPathKey(fieldPath);
+    if (!key) continue;
+    (map[key] ||= []).push(e.message || 'Invalid value');
+  }
+  return map;
 }
 
 function groupErrorsByField(errors: ErrorObject[]): Record<string, string[]> {

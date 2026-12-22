@@ -2,12 +2,6 @@ name: 🧪 Test Clean Status - Simple
 
 on:
   workflow_dispatch:
-    inputs:
-      test_mode:
-        description: 'Run in test mode'
-        required: false
-        default: 'true'
-        type: boolean
 
 env:
   EMAIL_CONFIGURED: ${{ secrets.EMAIL_USERNAME != '' }}
@@ -24,10 +18,8 @@ jobs:
     name: Test Status Generation
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       issues: read
-      pull-requests: read
-      actions: read
 
     steps:
       - name: Checkout Repository

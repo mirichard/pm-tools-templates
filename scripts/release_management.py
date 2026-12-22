@@ -2,6 +2,8 @@
 """Validate release identity and reconcile GitHub metadata without moving tags."""
 
 import argparse
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -35,27 +37,79 @@ def validate(root):
     return config
 
 
+# Reviewed manifest fingerprint. Approval record: #1894, comment 7961289783,
+# scoped acceptance #1564, subsequent main security verification #1861.
+# A new owner decision requires a reviewed change here, never an auto-refresh.
+APPROVED_MANIFEST = '386cf23555f8c8065baf6b17387170b75a787060876a3ac791b14bd7f99a1c03'
+
+
+def approved_manifest(root):
+    config = validate(root)
+    canonical = json.dumps(config, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    if not hmac.compare_digest(hashlib.sha256(canonical).hexdigest(), APPROVED_MANIFEST):
+        raise ValueError('Release manifest differs from the owner-approved decision')
+    return config
+
+
+def check_support_claims(text):
+    # History may legitimately list older tags. Present-tense support claims
+    # belong exclusively to the generated notice, including in Markdown tables.
+    version_number = r'\bv?\d+\.\d+(?:\.\d+)?\b'
+    claim = (r'\b(?:current(?:ly)?(?: supported)? (?:repository )?(?:release|version)|'
+             r'latest (?:published )?(?:repository )?(?:release|version)|supported (?:repository )?(?:release|version)|'
+             r'active ' + version_number + r' release|next draft target|'
+             r'is (?:the |now )?(?:current|latest|supported))\b')
+    for line in text.splitlines():
+        clean = line.lower().translate(str.maketrans('', '', '*_[]`'))
+        if re.search(version_number, clean) and re.search(claim, clean):
+            raise ValueError('Unmanaged release or support claim outside the approved notice')
+
+
 class GitHub:
+    """Repository-scoped GitHub CLI transport with fixed tool and endpoint boundaries."""
+
     def __init__(self, repository):
-        if not re.fullmatch(r'[\w.-]+/[\w.-]+', repository):
+        if not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', repository) or repository.split('/')[1] in ('.', '..'):
             raise ValueError('GITHUB_REPOSITORY must be owner/repository')
         self.prefix = f'repos/{repository}'
 
     def __call__(self, method, path, payload=None):
-        command = ['gh', 'api', '--method', method, f'{self.prefix}/{path}']
-        if payload is not None:
-            command += ['--input', '-']
+        read_path = re.fullmatch(r'(?:tags|releases)(?:\?per_page=100&page=[1-9][0-9]*)?|releases/[1-9][0-9]*', path)
+        create_path = path in ('releases/generate-notes', 'git/refs', 'releases')
+        patch_path = re.fullmatch(r'releases/[1-9][0-9]*', path)
+        if not ((method == 'GET' and read_path and payload is None)
+                or (method == 'POST' and create_path and isinstance(payload, dict))
+                or (method == 'PATCH' and patch_path and isinstance(payload, dict))):
+            raise ValueError('Unsupported release API operation')
+        # gh is the existing supported release transport (including its local
+        # credential store). Never resolve it through an empty or relative
+        # PATH entry, or route a release mutation to an environment-selected host.
+        tool_paths = [entry for entry in os.get_exec_path() if os.path.isabs(entry)]
+        if not tool_paths:
+            raise ValueError('Release management requires an absolute gh PATH')
+        env = {**os.environ, 'PATH': os.pathsep.join(tool_paths)}
+        options = dict(env=env, text=True, capture_output=True, check=True, shell=False, timeout=60)
+        endpoint = f'{self.prefix}/{path}'
         try:
-            result = subprocess.run(command, input=json.dumps(payload) if payload is not None else None,
-                                    text=True, capture_output=True, check=True)
+            if payload is not None:
+                result = subprocess.run(
+                    ['gh', 'api', '--hostname', 'github.com', '--method', method, endpoint, '--input', '-'],
+                    input=json.dumps(payload), **options)
+            else:
+                result = subprocess.run(
+                    ['gh', 'api', '--hostname', 'github.com', '--method', method, endpoint], **options)
         except subprocess.CalledProcessError as error:
-            detail = (error.stderr or '').strip() or f'gh exited with status {error.returncode}'
-            for key in ('GH_TOKEN', 'GITHUB_TOKEN'):
-                token = os.environ.get(key)
-                if token:
-                    detail = detail.replace(token, '[REDACTED]')
-            raise ValueError(f'GitHub {method} {path} failed: {detail}') from error
-        return json.loads(result.stdout) if result.stdout.strip() else None
+            # A server-supplied error body is not a trusted diagnostic; report
+            # only a numeric status or exit code, without logging credentials.
+            status = re.search(r'HTTP [1-5][0-9]{2}\b', error.stderr or '')
+            detail = status.group() if status else f'gh exited with status {error.returncode}'
+            raise ValueError(f'GitHub {method} {path} failed: {detail}') from None
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ValueError(f'GitHub {method} {path} failed: {type(error).__name__}') from None
+        try:
+            return json.loads(result.stdout) if result.stdout.strip() else None
+        except ValueError:
+            raise ValueError('GitHub release API returned invalid JSON') from None
 
 
 def pages(api, endpoint):
@@ -142,7 +196,7 @@ def main():
     parser.add_argument('--remote', action='store_true', help='Preflight GitHub state (read-only)')
     parser.add_argument('--apply', action='store_true', help='Apply and verify release metadata and draft changes')
     args = parser.parse_args()
-    config = validate(Path(__file__).resolve().parents[1])
+    config = approved_manifest(Path(__file__).resolve().parents[1])
     if args.remote or args.apply:
         result = reconcile(config, GitHub(os.environ.get('GITHUB_REPOSITORY', '')), args.apply)
         print(json.dumps(result, indent=2))
@@ -153,5 +207,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError) as error:
         raise SystemExit(f'Release validation failed: {error}') from error

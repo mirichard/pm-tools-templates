@@ -1,0 +1,42 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { templateCards } from '../data/templates';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/mirichard/pm-tools-templates/blob/main/';
+const files = [
+  ['Project charter', 'traditional-project-charter-template', 'Agree on objectives, scope and approvals.'],
+  ['Stakeholder register', 'stakeholder-register-template', 'Record interests and engagement needs.'],
+  ['Risk register', 'risk-register-template', 'Assign owners and plan responses.'],
+  ['Weekly status report', 'status-report-template', 'Report progress and decisions.'],
+  ['Sprint planning', 'sprint_planning_template', 'Match a goal to capacity.'],
+];
+for (const [, id] of files) {
+  if (!templateCards.some(card => card.id === id)) throw new Error('Missing guide destination: ' + id);
+}
+---
+<Layout title="Choose a template">
+  <article>
+    <a href={base + '/'}>Browse all templates</a>
+    <h1>Choose a template</h1>
+    <h2>First project</h2>
+    <p><a href={repo + 'quick-start-kits/first-time-pm-starter/README.md'}>Open kit on GitHub</a> for simple drafts.
+      Start with a charter, identify stakeholders and agree on communication. Then track risks and report progress each week.</p>
+    <h2>Choose by task</h2>
+    <ul>
+      {files.map(([label, id, purpose]) => (
+        <li><a href={base + '/templates/' + id + '/'}>{label}</a> — {purpose}</li>
+      ))}
+    </ul>
+    <h2>More ways to choose</h2>
+    <p><a href={repo + 'docs/getting-started/template-selector.md'}>Compare variants on GitHub</a></p>
+    <p><a href={repo + 'examples/README.md'}>Explore worked examples on GitHub</a></p>
+  </article>
+</Layout>
+<style>
+  article { max-width: 45rem; margin: auto; padding: 1.5rem; line-height: 1.6; }
+  h1, h2 { margin-block: 1rem .5rem; }
+  ul { padding-inline-start: 1.5rem; }
+  a { color: inherit; display: inline-block; padding-block: .65rem; text-decoration: underline; }
+  a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+</style>

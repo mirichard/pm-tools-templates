@@ -65,6 +65,8 @@ A modern, accessible, and performant template selection interface for project ma
    docker-compose down
    ```
 
+The archived development API defaults to the loopback interface, and Compose publishes its development ports on loopback only. Direct browser calls from the documented local frontend and same-origin local proxy are accepted. A separately administered deployment must explicitly configure `HOST`, `TEMPLATE_SELECTOR_ALLOWED_ORIGINS` (comma-separated exact HTTP(S) origins), and `TEMPLATE_SELECTOR_ALLOWED_HOSTS` (comma-separated exact Host values); the local demo endpoints are not a substitute for production authentication. The bundled MongoDB credentials are demonstration-only and must not be reused in production.
+
 The standalone production image runs as a non-root user and listens internally on port `8080`; publish it with a host mapping such as `-p 8080:8080`. The separate Compose development proxy and frontend ports are unchanged.
 
 ### Step 1: Start the Backend Server
@@ -270,20 +272,25 @@ Steps:
   - Notify QA team
 ```
 
-### Production Pipeline (`main` branch)
+### Production Build Validation (`main` branch)
+
+This archived workflow is a validation template, not an active deployment
+pipeline in the parent repository. GitHub Actions recognizes it only if the
+template-selector project is used as a standalone repository.
+
 ```yaml
-Trigger: Push to main
+Trigger: Push to main or fixed manual run
 Steps:
   - Install dependencies
-  - Run complete test suite
-  - Build production bundle
-  - Security scanning (CodeQL)
-  - Deploy to production (blue-green)
-  - Run health checks
-  - Monitor deployment
-  - Rollback if issues detected
-  - Performance monitoring
+  - Run complete test suite and coverage reporting
+  - Run the configured dependency and CodeQL checks
+  - Build production bundle and upload artifact
+  - Verify nonempty build artifact receipt (main branch)
 ```
+
+The workflow does not perform production deployment, operational health checks,
+traffic switching, monitoring, or rollback. Its archived toolchain and full
+standalone execution must be verified before production use.
 
 ## 🔧 Environment Configuration
 
@@ -358,7 +365,7 @@ Steps:
 
 1. **Development**: Auto-deploy on push to `develop`
 2. **Staging**: Auto-deploy on push to `staging`
-3. **Production**: Auto-deploy on push to `main` (with approval)
+3. **Production**: Build validation on push to `main`; no automated production deployment is implemented
 
 ### Manual Deployment
 
@@ -375,25 +382,21 @@ Steps:
    git push origin staging
    ```
 
-3. **Deploy to production**
+3. **Run production build validation** (standalone repository)
    ```bash
-   git checkout main
-   git merge staging
-   git push origin main
+   gh workflow run ci-production.yml --ref main
    ```
+   This fixed manual entry does not deploy or accept environment inputs.
 
 ### Rollback Strategy
 
-#### Automatic Rollback
-- Health check failures trigger automatic rollback
-- Error rate thresholds (>5%) trigger alerts
-- Performance degradation monitoring
-
-#### Manual Rollback
-```bash
-# Using GitHub Actions workflow dispatch
-gh workflow run ci-production.yml -f environment=rollback
-```
+The former manual rollback option only printed placeholder success messages;
+it did not switch traffic, restore data, verify recovery, or notify operators.
+It has been retired, and passing the old environment input is no longer
+supported. No automatic or manual production rollback is implemented in this
+workflow. A real rollback must use the separately authorized deployment
+environment's tested operational recovery runbook; a successful build
+validation is not evidence of deployment or rollback.
 
 ## 📊 Monitoring & Observability
 
@@ -480,12 +483,12 @@ gh workflow run ci-production.yml -f environment=rollback
 
 ## 📈 Project Status
 
-### Current Phase: **Production Ready** ✅
+### Current Phase: Archived reference implementation (production readiness not certified)
 
 - **UI/UX Implementation**: 70% Complete
 - **Backend API**: 100% Complete
 - **Testing Infrastructure**: 96% Complete
-- **CI/CD Pipeline**: 100% Complete
+- **CI/CD Pipeline**: Build validation template; production deployment and rollback not implemented
 - **Documentation**: 85% Complete
 - **Security**: 90% Complete
 
@@ -495,7 +498,7 @@ gh workflow run ci-production.yml -f environment=rollback
 - ✅ Docker containerization for consistent environments
 - ✅ Security scanning and vulnerability management
 - ✅ Performance monitoring and alerting
-- ✅ Automated deployment with rollback capabilities
+- Production build validation template; actual production deployment and rollback require implementation
 
 ### Next Steps
 - [ ] Complete wireframe designs (20% → 100%)

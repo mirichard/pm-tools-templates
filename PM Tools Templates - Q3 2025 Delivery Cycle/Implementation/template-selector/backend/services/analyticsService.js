@@ -1,4 +1,9 @@
 // In-memory analytics store (in production, this would be a database)
+const MAX_ENDPOINTS = 128;
+const MAX_TEXT = 256;
+function boundedText(value) {
+  return typeof value === 'string' ? value.slice(0, MAX_TEXT) : '';
+}
 const analytics = {
   apiCalls: [],
   searchQueries: [],
@@ -18,10 +23,8 @@ function logAPICall(method, endpoint, params = {}, metadata = {}) {
   const timestamp = new Date().toISOString();
   const logEntry = {
     timestamp,
-    method,
-    endpoint,
-    params,
-    metadata
+    method: boundedText(method),
+    endpoint: boundedText(endpoint)
   };
   
   analytics.apiCalls.push(logEntry);
@@ -32,8 +35,9 @@ function logAPICall(method, endpoint, params = {}, metadata = {}) {
   }
   
   // Track popular endpoints
-  const endpointKey = `${method} ${endpoint}`;
+  const endpointKey = `${logEntry.method} ${logEntry.endpoint}`;
   if (!analytics.popularTemplates.has(endpointKey)) {
+    if (analytics.popularTemplates.size >= MAX_ENDPOINTS) return;
     analytics.popularTemplates.set(endpointKey, 0);
   }
   analytics.popularTemplates.set(endpointKey, analytics.popularTemplates.get(endpointKey) + 1);
@@ -49,9 +53,11 @@ function logSearchQuery(query, filters = {}, resultCount = 0) {
   const timestamp = new Date().toISOString();
   const logEntry = {
     timestamp,
-    query,
-    filters,
-    resultCount
+    query: boundedText(query),
+    filters: Object.fromEntries(Object.entries(filters || {}).slice(0, 16)
+      .filter(([key, value]) => key.length <= 64 && (typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number'))
+      .map(([key, value]) => [key, typeof value === 'string' ? boundedText(value) : value])),
+    resultCount: Number.isFinite(resultCount) && resultCount >= 0 ? resultCount : 0
   };
   
   analytics.searchQueries.push(logEntry);
@@ -71,9 +77,8 @@ function logError(error, context = '') {
   const timestamp = new Date().toISOString();
   const logEntry = {
     timestamp,
-    message: error.message,
-    stack: error.stack,
-    context
+    message: 'Request failed',
+    context: boundedText(context)
   };
   
   analytics.errorLogs.push(logEntry);
@@ -94,9 +99,8 @@ function logPerformance(operation, duration, metadata = {}) {
   const timestamp = new Date().toISOString();
   const logEntry = {
     timestamp,
-    operation,
-    duration,
-    metadata
+    operation: boundedText(operation),
+    duration: Number.isFinite(duration) && duration >= 0 ? duration : 0
   };
   
   analytics.performanceMetrics.push(logEntry);
@@ -141,7 +145,7 @@ function getAnalytics() {
       const query = search.query.toLowerCase();
       acc[query] = (acc[query] || 0) + 1;
       return acc;
-    }, {});
+    }, Object.create(null));
   
   const topQueries = Object.entries(topSearchQueries)
     .sort((a, b) => b[1] - a[1])
@@ -166,7 +170,7 @@ function getAnalytics() {
     stats.maxDuration = Math.max(stats.maxDuration, metric.duration);
     
     return acc;
-  }, {});
+  }, Object.create(null));
   
   // Calculate averages
   Object.values(performanceStats).forEach(stats => {
@@ -204,7 +208,7 @@ function getSearchAnalytics() {
   const searches = analytics.searchQueries;
   
   // Most popular search terms
-  const termFrequency = {};
+  const termFrequency = Object.create(null);
   searches.forEach(search => {
     if (search.query) {
       const terms = search.query.toLowerCase().split(/\s+/);
@@ -231,7 +235,7 @@ function getSearchAnalytics() {
       });
     }
     return acc;
-  }, {});
+  }, Object.create(null));
   
   // No results queries
   const noResultsQueries = searches

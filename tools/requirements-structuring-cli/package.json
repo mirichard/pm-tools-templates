@@ -27,7 +27,6 @@
   "author": "PM Tools Templates Team",
   "license": "MIT",
   "dependencies": {
-    "@google/generative-ai": "^0.24.0",
     "ajv": "8.20.0",
     "axios": "^1.20.0",
     "chalk": "^4.1.2",

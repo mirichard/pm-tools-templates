@@ -22,9 +22,10 @@
  * well under this project's 15-call live-eval cap, and is opt-in only.
  */
 const path = require('path');
-// Same package-relative .env loading as src/index.js, so --live works with the documented
-// `cp .env.example .env` setup instead of requiring manually exported environment variables.
-require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
+// Snapshot invocation-only consent before package .env can supply provider
+// settings. A project file cannot authorize its own transmission.
+require('../src/provider-consent');
+require('dotenv').config({ quiet: true, path: path.resolve(__dirname, '..', '.env') });
 const LLMClient = require('../src/llm-client');
 const { NFRClassifier } = require('../src/nfr-classifier');
 const { buildSafeOutputPath, buildContainedChildPath, validateAndSerializeJSON, sanitizeTerminalValue } = require('../src/security');
@@ -130,8 +131,7 @@ async function loadLiveClassification(variant) {
     throw new Error('--live requires a configured LLM provider (see README.md for LLM_PROVIDER / '
       + '*_API_KEY); none was found in the environment.');
   }
-  process.stderr.write(`--live: making up to 10 real ${llm.provider}/${llm.model} classification calls `
-    + `for the "${variant}" variant...\n`);
+  process.stderr.write(`--live: up to 10 provider classification calls for the "${variant}" variant, subject to data transmission authorization.\n`);
   return new NFRClassifier({ llm }).classify(ucsInput);
 }
 

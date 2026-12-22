@@ -10,7 +10,7 @@ import { AsanaConnector, PMTemplate } from './connector';
 import { AsanaSyncEngine } from './sync-engine';
 import { AsanaWebhookServer } from './webhook-server';
 import { createAsanaClient } from './asana-client';
-import { listTemplateFiles, readTemplateFile, templateIdFromName, writeNewTemplate } from './template-files';
+import { TemplateDirectory, templateIdFromName, writeNewTemplate } from './template-files';
 
 // Load environment variables
 dotenv.config();
@@ -185,16 +185,17 @@ class AsanaCLI {
 
       console.log(chalk.blue('📄 Available Templates:'));
       
-      const templateFiles = listTemplateFiles(templatesDir);
+      const templates = new TemplateDirectory(templatesDir);
+      const templateFiles = templates.list();
       
-      templateFiles.forEach((file, index) => {
-        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
+      for (const [index, file] of templateFiles.entries()) {
+        const templateData = JSON.parse(await templates.read(file));
         
         console.log(`${index + 1}. ${chalk.cyan(templateData.name)} (${templateData.methodology})`);
         console.log(`   ${chalk.gray(templateData.metadata.description)}`);
         console.log(`   ${chalk.yellow(`Complexity: ${templateData.metadata.complexity}, Duration: ${templateData.metadata.estimatedDuration}`)}`);
         console.log();
-      });
+      }
 
     } catch (error) {
       console.error(chalk.red('✗ Failed to list templates:'), error instanceof Error ? error.message : error);
@@ -207,15 +208,14 @@ class AsanaCLI {
       
       // List available templates
       const templatesDir = path.join(__dirname, '..', 'examples', 'templates');
-      const templateFiles = listTemplateFiles(templatesDir);
+      const templates = new TemplateDirectory(templatesDir);
+      const templateFiles = templates.list();
       
-      const templateChoices = templateFiles.map(file => {
-        const templateData = JSON.parse(readTemplateFile(templatesDir, file));
-        return {
-          name: `${templateData.name} (${templateData.methodology})`,
-          value: file
-        };
-      });
+      const templateChoices: { name: string; value: string }[] = [];
+      for (const file of templateFiles) {
+        const templateData = JSON.parse(await templates.read(file));
+        templateChoices.push({ name: `${templateData.name} (${templateData.methodology})`, value: file });
+      }
 
       const answers = await inquirer.prompt([
         {
@@ -251,7 +251,7 @@ class AsanaCLI {
 
       // Load template
       if (!templateFiles.includes(answers.template)) throw new Error('Invalid template selection');
-      const template: PMTemplate = JSON.parse(readTemplateFile(templatesDir, answers.template));
+      const template: PMTemplate = JSON.parse(await templates.read(answers.template));
 
       console.log(chalk.blue('🚀 Creating project...'));
 

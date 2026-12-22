@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
+
+import { base, browseHref, useFavorites } from '../lib/browseReturn';
 
 interface Template {
   id: string;
@@ -14,74 +16,39 @@ interface Props {
 }
 
 const FavoritesPage: React.FC<Props> = ({ templates }) => {
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const { favorites, error, toggleFavorite, ready } = useFavorites();
+  const visible = templates.filter(t => favorites.includes(t.id));
+  const returnLink = useRef<HTMLAnchorElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const next = useRef<number | null>(null);
 
   useEffect(() => {
-    const favs = JSON.parse(localStorage.getItem('pmtt_favs') || '[]');
-    setFavorites(favs);
-  }, []);
-
-  const toggleFavorite = (id: string) => {
-    const newFavorites = favorites.filter(favId => favId !== id);
-    setFavorites(newFavorites);
-    localStorage.setItem('pmtt_favs', JSON.stringify(newFavorites));
-  };
-
-  const favoriteTemplates = templates.filter(t => favorites.includes(t.id));
-
-  if (favoriteTemplates.length === 0) {
-    return (
-      <div>
-        <h1>Favorite Templates</h1>
-        <div style={{ 
-          padding: '3rem', 
-          textAlign: 'center', 
-          background: 'var(--code-bg)', 
-          borderRadius: '8px',
-          border: '1px solid var(--border-color)'
-        }}>
-          <h2>No favorites yet</h2>
-          <p>Start browsing templates and click the ⭐ icon to save your favorites.</p>
-          <a 
-            href="/pm-tools-templates/"
-            style={{ 
-              background: 'var(--accent-color)', 
-              color: 'white', 
-              padding: '0.75rem 1.5rem', 
-              borderRadius: '4px',
-              textDecoration: 'none',
-              display: 'inline-block',
-              marginTop: '1rem'
-            }}
-          >
-            Browse Templates
-          </a>
-        </div>
-      </div>
-    );
-  }
+    if (next.current === null) return;
+    const buttons = grid.current?.querySelectorAll('button');
+    (buttons?.[Math.min(next.current, buttons.length - 1)] ?? returnLink.current)?.focus();
+    next.current = null;
+  }, [favorites]);
 
   return (
-    <div>
+    <div className="container favorites">
+      <a className="btn btn-secondary" ref={returnLink} href={browseHref}>Browse Templates</a>
       <h1>Favorite Templates</h1>
-      <p className="marginnote">
-        Your favorite templates are saved locally in your browser. 
-        You can remove favorites by clicking the ⭐ icon.
-      </p>
-      
-      <div className="template-grid">
-        {favoriteTemplates.map(template => (
-          <div key={template.id} className="template-card">
-            <h3>
-              <a href={`/pm-tools-templates/templates/${template.id}`}>{template.title}</a>
-              <span
-                style={{ cursor: 'pointer', marginLeft: '10px' }}
-                onClick={() => toggleFavorite(template.id)}
-                title="Remove from favorites"
-              >
-                ⭐
-              </span>
-            </h3>
+      {error && <p role="alert">{error}</p>}
+      {!ready && <p role="status">Loading favorites…</p>}
+      {ready && !visible.length && !error && <>
+        <h2>No favorites yet</h2>
+        <p>Use the star button on a template to save it in this browser.</p>
+      </>}
+      {!!visible.length && <p>Your favorites are saved in this browser.</p>}
+      <div className="template-grid" ref={grid}>
+        {visible.map((template, index) => (
+          <article key={template.id} className="template-card">
+            <h2><a href={base + 'templates/' + encodeURIComponent(template.id) + '/'}>{template.title}</a></h2>
+            <button type="button" className="btn btn-secondary"
+              aria-label={`Remove ${template.title} from favorites`}
+              onClick={() => { if (toggleFavorite(template.id)) next.current = index; }}>
+              Remove
+            </button>
             <p>{template.description}</p>
             <div className="template-meta">
               <span>{template.methodology}</span>
@@ -89,7 +56,7 @@ const FavoritesPage: React.FC<Props> = ({ templates }) => {
             <div className="template-tags">
               {template.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-const fs = require('fs-extra');
 const path = require('path');
 const chalk = require('chalk');
 const cron = require('node-cron');
@@ -10,7 +9,8 @@ const util = require('util');
 const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
-const { sampleMarkdown, inspectAnalytics } = require('./health-file-checks');
+const { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity, inspectRequiredDirectories } = require('./health-file-checks');
+const { createProjectDirectory, readTemplate, writeProjectComponents } = require('./safe-project-files');
 
 /**
  * Enterprise Health Monitoring System
@@ -57,8 +57,7 @@ class HealthMonitor {
     };
     
     // Data persistence
-    this.healthDataPath = path.resolve(__dirname, '../health-data');
-    this.logsPath = path.resolve(__dirname, '../logs');
+    this.persistenceRoot = path.resolve(__dirname, '..');
     
     this.setupRoutes();
     this.setupMonitoring();
@@ -66,7 +65,12 @@ class HealthMonitor {
 
   setupRoutes() {
     this.app.use(localRequestGuard);
-    this.app.use(express.json());
+    this.app.use(express.json({ limit: '16kb' }));
+    this.app.use((error, req, res, next) => {
+      if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
+      if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
+      return next(error);
+    });
     
     // Health dashboard endpoints
     this.app.get('/api/health/overview', this.getHealthOverview.bind(this));
@@ -79,7 +83,7 @@ class HealthMonitor {
     
     // Control endpoints
     this.app.post('/api/health/check', this.performHealthCheck.bind(this));
-    this.app.post('/api/health/alert', this.createAlert.bind(this));
+    this.app.post('/api/health/alert', this.createHttpAlert.bind(this));
     this.app.delete('/api/health/alert/:id', this.dismissAlert.bind(this));
     
     // Main health status
@@ -97,8 +101,8 @@ class HealthMonitor {
   }
 
   async setupMonitoring() {
-    await fs.ensureDir(this.healthDataPath);
-    await fs.ensureDir(this.logsPath);
+    createProjectDirectory(this.persistenceRoot, 'health-data');
+    createProjectDirectory(this.persistenceRoot, 'logs');
     
     // Load historical health data
     await this.loadHealthHistory();
@@ -386,40 +390,7 @@ class HealthMonitor {
 
   async checkTemplateIntegrity(repoPath) {
     try {
-      // Count templates and check for required files
-      const templateDirs = [
-        'methodology-frameworks',
-        'industry-specializations', 
-        'role-based-toolkits',
-        'business-stakeholder-suite'
-      ];
-      
-      let totalTemplates = 0;
-      let missingReadmes = 0;
-      
-      for (const dir of templateDirs) {
-        const dirPath = path.join(repoPath, dir);
-        if (await fs.pathExists(dirPath)) {
-          const files = await fs.readdir(dirPath, { recursive: true });
-          const mdFiles = files.filter(f => f.endsWith('.md'));
-          totalTemplates += mdFiles.length;
-          
-          // Check for README files in subdirectories
-          const subdirs = files.filter(f => !f.includes('.'));
-          for (const subdir of subdirs) {
-            const readmePath = path.join(dirPath, subdir, 'README.md');
-            if (!await fs.pathExists(readmePath)) {
-              missingReadmes++;
-            }
-          }
-        }
-      }
-      
-      return {
-        totalTemplates,
-        missingReadmes,
-        integrity: missingReadmes === 0 ? 'good' : 'degraded'
-      };
+      return inspectTemplateIntegrity(repoPath);
     } catch (error) {
       return { error: error.message };
     }
@@ -441,26 +412,7 @@ class HealthMonitor {
 
   async checkFileStructure(repoPath) {
     try {
-      const requiredDirs = [
-        'methodology-frameworks',
-        'industry-specializations',
-        'role-based-toolkits',
-        'business-stakeholder-suite',
-        'tools'
-      ];
-      
-      const missingDirs = [];
-      for (const dir of requiredDirs) {
-        if (!await fs.pathExists(path.join(repoPath, dir))) {
-          missingDirs.push(dir);
-        }
-      }
-      
-      return {
-        requiredDirs: requiredDirs.length,
-        missingDirs,
-        structure: missingDirs.length === 0 ? 'complete' : 'incomplete'
-      };
+      return inspectRequiredDirectories(repoPath);
     } catch (error) {
       return { error: error.message };
     }
@@ -468,7 +420,7 @@ class HealthMonitor {
 
   async checkDataIntegrity() {
     try {
-      return inspectAnalytics(path.resolve(__dirname, '..'));
+      return inspectAnalytics(this.persistenceRoot);
     } catch (error) {
       return { error: error.message };
     }
@@ -531,17 +483,9 @@ class HealthMonitor {
     const startTime = Date.now();
     
     try {
-      const analyticsPath = path.resolve(__dirname, '../analytics');
-      
-      if (await fs.pathExists(analyticsPath)) {
-        const files = await fs.readdir(analyticsPath);
-        const jsonFiles = files.filter(f => f.endsWith('.json')).slice(0, 3);
-        
-        for (const file of jsonFiles) {
-          await fs.readJSON(path.join(analyticsPath, file));
-        }
-      }
-      
+      // Measure the same bounded, verified file reads as the integrity check.
+      inspectAnalytics(this.persistenceRoot, { limit: 3, failOnInvalid: true });
+
       return {
         responseTime: Date.now() - startTime,
         status: 'operational'
@@ -697,7 +641,7 @@ class HealthMonitor {
     }
   }
 
-  async createAlert(type, message, severity, metadata = {}) {
+  recordAlert(type, message, severity, metadata = {}) {
     const alert = {
       id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
@@ -717,8 +661,12 @@ class HealthMonitor {
       this.healthData.alerts = this.healthData.alerts.slice(-100);
     }
     
+    return alert;
+  }
+
+  async createAlert(type, message, severity, metadata = {}) {
+    const alert = this.recordAlert(type, message, severity, metadata);
     console.log(chalk.red(`🚨 ALERT [${severity.toUpperCase()}]: ${message}`));
-    
     return alert;
   }
 
@@ -761,8 +709,47 @@ class HealthMonitor {
   }
 
   async performHealthCheck(req, res) {
+    // Unlike alert creation, this expensive command requires no body. A legacy
+    // browser could submit a simple form without Origin or Fetch Metadata.
+    // Require non-simple request intent: JSON media type or an explicit header.
+    const mediaType = req.get('Content-Type');
+    const explicitJson = typeof mediaType === 'string' &&
+      mediaType.split(';', 1)[0].trim().toLowerCase() === 'application/json';
+    if (!explicitJson && req.get('X-PM-Tools-Request') !== '1') {
+      return res.status(403).json({ error: 'Explicit health-check request required' });
+    }
     await this.performComprehensiveHealthCheck();
     res.json({ success: true, timestamp: this.healthData.lastCheck });
+  }
+
+  async createHttpAlert(req, res) {
+    // Keep the Express request/response objects out of the internal state.
+    // Only the bounded, validated alert data crosses into recordAlert.
+    const body = req.body;
+    const plainObject = value => value !== null && typeof value === 'object' &&
+      !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+    const validText = (value, maxLength) => typeof value === 'string' &&
+      value.trim().length > 0 && value.length <= maxLength &&
+      !/[\x00-\x1f\x7f]/.test(value);
+    if (!plainObject(body)) return res.status(400).json({ error: 'Invalid alert' });
+    const { type, message, severity, metadata = {} } = body;
+    if (!validText(type, 64) || !validText(message, 1024) ||
+        !['info', 'notice', 'warning', 'error', 'critical'].includes(severity) ||
+        !plainObject(metadata)) {
+      return res.status(400).json({ error: 'Invalid alert' });
+    }
+    // Metadata is JSON data only and must fit within the persisted-state budget.
+    try {
+      if (Buffer.byteLength(JSON.stringify(metadata)) > 4096) {
+        return res.status(400).json({ error: 'Invalid alert' });
+      }
+    } catch {
+      return res.status(400).json({ error: 'Invalid alert' });
+    }
+    const alert = this.recordAlert(type.trim(), message.trim(), severity, metadata);
+    // Do not place caller-supplied alert text or metadata in operational logs.
+    console.log(chalk.red('🚨 HTTP health alert recorded'));
+    return res.status(201).json({ success: true, alertId: alert.id });
   }
 
   async dismissAlert(req, res) {
@@ -781,18 +768,20 @@ class HealthMonitor {
   // Data persistence
   async saveHealthData() {
     try {
-      const dataFile = path.join(this.healthDataPath, 'health-state.json');
-      await fs.writeJSON(dataFile, this.healthData, { spaces: 2 });
-      
-      // Also save a timestamped copy for trends
+      // Health data is package-local, not an arbitrary filesystem destination.
+      // Reuse the project-file boundary for checked directories and opened inodes.
+      const state = JSON.stringify(this.healthData, null, 2) + '\n';
+      if (Buffer.byteLength(state) > 4 * 1024 * 1024) throw new Error('Health state exceeds 4 MiB');
       const timestamp = new Date().toISOString().split('T')[0];
-      const trendFile = path.join(this.healthDataPath, `health-${timestamp}.json`);
-      await fs.writeJSON(trendFile, {
+      const trend = JSON.stringify({
         timestamp: this.healthData.lastCheck,
         overall: this.healthData.overall,
         system: this.healthData.system,
         services: this.healthData.services
-      });
+      }, null, 2) + '\n';
+      if (Buffer.byteLength(trend) > 4 * 1024 * 1024) throw new Error('Health trend exceeds 4 MiB');
+      writeProjectComponents(this.persistenceRoot, ['health-data', 'health-state.json'], state);
+      writeProjectComponents(this.persistenceRoot, ['health-data', `health-${timestamp}.json`], trend);
     } catch (error) {
       console.error('Failed to save health data:', error);
     }
@@ -800,9 +789,10 @@ class HealthMonitor {
 
   async loadHealthHistory() {
     try {
-      const dataFile = path.join(this.healthDataPath, 'health-state.json');
-      if (await fs.pathExists(dataFile)) {
-        const savedData = await fs.readJSON(dataFile);
+      const content = readTemplate(this.persistenceRoot, 'health-data/health-state.json');
+      if (content !== null) {
+        const savedData = JSON.parse(content.toString('utf8').replace(/^\uFEFF/, ''));
+        if (!savedData || typeof savedData !== 'object' || Array.isArray(savedData)) throw new Error('Invalid health state');
         this.healthData = { ...this.healthData, ...savedData };
       }
     } catch (error) {

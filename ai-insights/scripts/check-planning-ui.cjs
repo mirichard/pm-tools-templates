@@ -1,14 +1,15 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const {newUatPage} = require('./uat-browser-boundary.cjs');
 module.exports = async function checkPlanning(browser, base, evidence) {
- const page = await browser.newPage({viewport:{width:1100,height:900}});
+ const page = await newUatPage(browser,base,{width:1100,height:900});
  page.setDefaultTimeout(15000);
  const errors=[]; const requests=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('request',request=>{if(request.method()==='POST') requests.push(request.url());});
  page.on('dialog',dialog=>dialog.accept());
- await page.goto(`${base}/recovery-uat/uat/`);
+ await page.goto('/recovery-uat/uat/');
  assert.equal(await page.locator('#source,input[type=file]').count(),0);
  assert.match(await page.locator('header').innerText(),/what it needs/);
  assert.match(await page.locator('[data-step="0"]').innerText(),/Use the results/);
@@ -22,7 +23,14 @@ module.exports = async function checkPlanning(browser, base, evidence) {
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('button',{name:'Try a research-report example'}).click();
  await page.getByRole('button',{name:'Continue to evidence'}).click();
- await page.getByRole('button',{name:'Add prerequisite'}).click();
+ // Invalid group identifiers are not interpreted as CSS or used to create
+ // controls. Restore the fixture before testing the ordinary workflow.
+ const addButton=page.getByRole('button',{name:'Add prerequisite'});
+ await addButton.evaluate(el=>{el.dataset.add='not-a-group';});
+ await addButton.click();
+ assert.equal(await page.locator('#dependencies .item').count(),0);
+ await addButton.evaluate(el=>{el.dataset.add='dependencies';});
+ await addButton.click();
  const dep=page.locator('#dependencies .item').first();
  await dep.locator('[data-key=id]').fill('Participant consent');
  await dep.locator('[data-key=owner]').fill('Research coordinator');

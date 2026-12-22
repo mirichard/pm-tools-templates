@@ -1,5 +1,7 @@
 # PROJECT/PROGRAM STATUS REPORT
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 ## Report Information
 **Project/Program Name:** Enterprise Data Center Migration  
 **Report Date:** October 25, 2025  
@@ -301,4 +303,3 @@ The next project status report will be distributed on November 10, 2025.
 ---
 
 *Note: This status report provides a point-in-time snapshot of the project as of October 25, 2025. For the most current information, please refer to the project portal or contact the Project Manager.*
-

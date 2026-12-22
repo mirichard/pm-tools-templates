@@ -1,22 +1,24 @@
-// Sanitize function for log injection prevention
-function sanitizeForLogging(input) {
-  if (typeof input !== "string") {
-    input = String(input);
-  }
-  return input.replace(/[\n\r\t]/g, " ").replace(/[^\x20-\x7E]/g, "?").substring(0, 256);
-}
-
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-const fs = require('fs');
 const app = express();
-const PORT = process.env.PORT || 3001;
+const { requestBoundary } = require('./request-boundary');
+const boundary = requestBoundary();
+const PORT = boundary.port;
 
 // Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  if (!boundary.permits(req.headers, req.method)) return res.status(403).json({ error: 'Request origin or host denied' });
+  next();
+});
+app.use(cors({ origin: boundary.allowedOrigins }));
+// These API routes are documented as JSON. Reject browser-simple content
+// types before parsing, including legacy requests with neither provenance
+// header; cross-origin JSON requests require a CORS preflight.
+app.post(['/api/templates/search', '/api/templates/recommended', '/api/templates/:id/rate'], (req, res, next) => {
+  if (!req.is('application/json')) return res.status(415).json({ error: 'Expected application/json' });
+  next();
+});
+app.use(express.json({ limit: '16kb' }));
 
 // Import template data and services
 const { getTemplateData, searchTemplates, getTemplateMetadata } = require('./services/templateDataService');
@@ -39,7 +41,10 @@ app.get('/api/templates', async (req, res) => {
     const methodology = req.query.methodology;
     const category = req.query.category;
     
-    const cacheKey = `templates_${page}_${limit}_${methodology || 'all'}_${category || 'all'}`;
+    // Encode each filter as a distinct JSON value. An omitted filter must
+    // never share a cache entry with a literal user-supplied value.
+    const cacheKey = JSON.stringify(['templates', String(page), String(limit),
+      methodology || null, category || null]);
     const cachedData = getCachedData(cacheKey);
     
     if (cachedData) {
@@ -159,7 +164,7 @@ app.post('/api/templates/recommended', async (req, res) => {
   try {
     const { methodology, category } = req.body;
     
-    const cacheKey = `recommended_${methodology}_${category}`;
+    const cacheKey = JSON.stringify(['recommended', methodology || null, category || null]);
     const cachedData = getCachedData(cacheKey);
     
     if (cachedData) {
@@ -203,18 +208,17 @@ app.post('/api/templates/:id/rate', async (req, res) => {
   
   try {
     const { rating, feedback } = req.body;
-    const templateId = req.params.id;
-    
-    if (!rating || rating < 1 || rating > 5) {
+
+    if (typeof rating !== 'number' || !Number.isFinite(rating) || rating < 1 || rating > 5) {
       return res.status(400).json({ error: 'Rating must be between 1 and 5' });
     }
     
-    // In a real implementation, this would save to a database
-    // For now, we'll just return success
-    console.log(`Rating submitted for template ${sanitizeForLogging(templateId)}: ${rating}/5`);
-    if (feedback) {
-      console.log(`Feedback: ${sanitizeForLogging(feedback)}`);
+    if (feedback !== undefined && typeof feedback !== 'string') {
+      return res.status(400).json({ error: 'Feedback must be text' });
     }
+    // The mock endpoint acknowledges valid submissions without storing them.
+    // Never emit user-controlled ratings, template IDs or feedback in console logs.
+    console.log('Rating submitted successfully');
     
     res.json({ message: 'Rating submitted successfully' });
   } catch (error) {
@@ -263,6 +267,9 @@ app.get('/api/health', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  if (err.status === 413) return res.status(413).json({ error: 'Request too large' });
+  // Preserve the established malformed-JSON response without logging the rejected body.
+  if (err.status === 400) return res.status(500).json({ error: 'Internal server error' });
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -274,7 +281,7 @@ app.use((req, res) => {
 
 // Start server only if not in test environment
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, boundary.host, () => {
     console.log(`Template Selector API server running on port ${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/api/health`);
   });

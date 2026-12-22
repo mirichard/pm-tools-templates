@@ -41,8 +41,14 @@ class ProductAcceptanceTests(unittest.TestCase):
         for filename in ('status-reporting.yml', 'weekly-status-email.yml'):
             body = (ROOT / '.github/workflows' / filename).read_text()
             with self.subTest(producer=filename):
-                if filename == 'status-reporting.yml':
-                    self.assertIn('python3 scripts/status_report.py', body)
+                workspace_invocation = 'python3 "$GITHUB_WORKSPACE/scripts/status_report.py"'
+                checkout_invocation = 'python3 scripts/status_report.py'
+                if filename == 'status-reporting.yml' or workspace_invocation in body:
+                    if workspace_invocation not in body:
+                        # The legacy producer ran from the checked-out repository.
+                        # An isolated output directory must use the trusted workspace source.
+                        self.assertIn(checkout_invocation, body)
+                        self.assertNotIn('cd "$RUNNER_TEMP/', body)
                     body = (ROOT / 'scripts/status_report.py').read_text()
                     self.assertEqual(body.count('"flow_metrics": None,'), 1)
                 else:

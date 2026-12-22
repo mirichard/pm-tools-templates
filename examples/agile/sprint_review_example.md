@@ -1,5 +1,7 @@
 # Sprint Review: Customer Portal Project - Sprint 1
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
 **Duration**: 2 weeks (May 12 - May 26, 2025)  
@@ -100,8 +102,7 @@
 ## Sprint Metrics
 
 ### Burndown Chart Analysis
-![Sprint Burndown Chart](https://example.com/burndown-sprint1.png)
-*Note: Placeholder for actual burndown chart*
+The following observations assume a fictional burndown pattern for this exercise.
 
 **Observations**:
 - Team made steady progress throughout the sprint
@@ -267,4 +268,3 @@ Overall, Sprint 1 is considered successful, with clear direction established for
 
 **Document prepared by**: David Chen, Scrum Master  
 **Date**: May 26, 2025
-

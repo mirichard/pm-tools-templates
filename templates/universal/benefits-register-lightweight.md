@@ -1,4 +1,35 @@
+---
+title: "Benefits Register (Lightweight)"
+methodology: "universal"
+complexity: "starter"
+owner: "benefits-owner"
+updated: "2026-12-22"
+domain: "Measurement"
+tags: ["benefits", "register", "document", "measurement"]
+primary_principles: ["value-focus", "evidence-based-decisions"]
+secondary_principles: ["stewardship"]
+principle_rationale: "Tracks each target against its baseline and assigns an owner to explain actual business value."
+---
+
 # Benefits Register (Lightweight)
+
+## When to Use
+
+- Name the person responsible for each expected benefit before delivery begins.
+- Track a small set of targets against baselines during regular reviews.
+
+## When NOT to Use
+
+- For a portfolio requiring formal investment controls, use the full framework below.
+- For an untested benefit with no metric, agree on a measure before reporting progress. Avoid [equating output with value](../../docs/principles/anti-patterns.md#value-output).
+
+## Pairs Well With
+
+- [Benefits review](benefits-review-template.md) for decisions and escalation.
+- [Benefits variance analysis](benefits-variance-analysis-template.md) for deviations from target.
+
+Selection context: Measurement domain; universal methodology; starter complexity. Use the [decision-engine context model](../../meta/architecture-research/800-801-context-assessment-model.md) to assess fit for the project phase and available evidence.
+
 
 > Track expected and realized business benefits for your project. Use this simplified version for agile, small, or medium projects. For enterprise-scale tracking, see the [full Benefits Realization Framework](../../business-stakeholder-suite/financial-governance/benefit-realization-framework.md).
 

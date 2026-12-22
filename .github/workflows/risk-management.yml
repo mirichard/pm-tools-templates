@@ -7,32 +7,37 @@ on:
     # Run risk assessment every Tuesday and Friday at 10 AM UTC
     - cron: '0 10 * * 2,5'
   workflow_dispatch:
+  workflow_call:
     inputs:
-      action:
-        description: 'Risk management action'
-        required: true
-        default: 'assess-risks'
-        type: choice
-        options:
-          - assess-risks
-          - escalate-high-risks
-          - generate-risk-report
-          - update-risk-register
+      update_register:
+        type: boolean
+        default: false
+    secrets:
+      STATUS_REPORT_PR_TOKEN:
+        required: false
 
 env:
   HIGH_RISK_THRESHOLD: 15 # Risk score threshold for escalation
   CRITICAL_RISK_THRESHOLD: 20 # Risk score threshold for immediate action
+  GH_REPO: ${{ github.repository }}
 
 permissions:
   contents: read
 
 jobs:
+  assessment:
+    permissions:
+      issues: write
+    uses: ./.github/workflows/risk-management-assessment.yml
+
   risk-management:
     name: Risk Assessment & Management
+    needs: assessment
+    if: github.event_name == 'schedule' || inputs.update_register
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      issues: write
+      issues: read
       pull-requests: write
 
     steps:
@@ -42,96 +47,7 @@ jobs:
           token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: 🔍 Identify Risk Issues
-        id: risk-analysis
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Find issues with risk-related labels
-          RISK_ISSUES=$(gh issue list --label "risk,blocker,critical" --json number,title,labels,body --state open)
-          echo "risk_issues=$RISK_ISSUES" >> $GITHUB_OUTPUT
-          
-          # Count different risk levels
-          HIGH_RISKS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "high-risk")] | length')
-          CRITICAL_RISKS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "critical")] | length')
-          BLOCKERS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "blocker")] | length')
-          
-          echo "high_risks=$HIGH_RISKS" >> $GITHUB_OUTPUT
-          echo "critical_risks=$CRITICAL_RISKS" >> $GITHUB_OUTPUT
-          echo "blockers=$BLOCKERS" >> $GITHUB_OUTPUT
-
-      - name: 📊 Calculate Risk Scores
-        id: risk-scoring
-        run: |
-          # Risk scoring algorithm
-          # Critical = 25 points, High = 15 points, Medium = 10 points, Low = 5 points
-          # Blocker = +10 points, Bug = +5 points
-          
-          total_risk_score=0
-          
-          # Add scores based on issue counts
-          critical_score=$(( ${{ steps.risk-analysis.outputs.critical_risks }} * 25 ))
-          high_score=$(( ${{ steps.risk-analysis.outputs.high_risks }} * 15 ))
-          blocker_score=$(( ${{ steps.risk-analysis.outputs.blockers }} * 10 ))
-          
-          total_risk_score=$(( critical_score + high_score + blocker_score ))
-          
-          echo "total_risk_score=$total_risk_score" >> $GITHUB_OUTPUT
-          echo "critical_score=$critical_score" >> $GITHUB_OUTPUT
-          echo "high_score=$high_score" >> $GITHUB_OUTPUT
-          echo "blocker_score=$blocker_score" >> $GITHUB_OUTPUT
-          
-          # Determine risk level
-          if [ $total_risk_score -ge ${{ env.CRITICAL_RISK_THRESHOLD }} ]; then
-            echo "risk_level=CRITICAL" >> $GITHUB_OUTPUT
-          elif [ $total_risk_score -ge ${{ env.HIGH_RISK_THRESHOLD }} ]; then
-            echo "risk_level=HIGH" >> $GITHUB_OUTPUT
-          else
-            echo "risk_level=MEDIUM" >> $GITHUB_OUTPUT
-          fi
-
-      - name: 🚨 Create Risk Escalation Issue
-        if: steps.risk-scoring.outputs.risk_level == 'CRITICAL' || (github.event.inputs.action == 'escalate-high-risks' && steps.risk-analysis.outputs.critical_risks > 0)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Create escalation issue for critical risks
-          gh issue create \
-            --title "🚨 CRITICAL: Risk Escalation Required - Score: ${{ steps.risk-scoring.outputs.total_risk_score }}" \
-            --label "type:operational,critical,risk,escalation,high-priority" \
-            --body "## 🚨 Critical Risk Escalation
-
-          **Risk Assessment Date:** $(date)
-          **Total Risk Score:** ${{ steps.risk-scoring.outputs.total_risk_score }}
-          **Risk Level:** ${{ steps.risk-scoring.outputs.risk_level }}
-
-          ## Risk Breakdown
-          - **Critical Risks:** ${{ steps.risk-analysis.outputs.critical_risks }} (Score: ${{ steps.risk-scoring.outputs.critical_score }})
-          - **High Risks:** ${{ steps.risk-analysis.outputs.high_risks }} (Score: ${{ steps.risk-scoring.outputs.high_score }})
-          - **Blockers:** ${{ steps.risk-analysis.outputs.blockers }} (Score: ${{ steps.risk-scoring.outputs.blocker_score }})
-
-          ## Immediate Actions Required
-          - [ ] **Project Manager Review** - Within 2 hours
-          - [ ] **Stakeholder Notification** - Within 4 hours  
-          - [ ] **Risk Mitigation Plan** - Within 24 hours
-          - [ ] **Executive Briefing** - If score > 30
-
-          ## Open Risk Issues
-          $(gh issue list --label \"risk,blocker,critical\" --state open --json number,title --jq '.[] | \"- #\\(.number): \\(.title)\"')
-
-          ## Risk Mitigation Strategies
-          - [ ] Identify risk owners for each critical item
-          - [ ] Develop contingency plans
-          - [ ] Allocate additional resources if needed
-          - [ ] Update project timeline if necessary
-          - [ ] Implement monitoring and early warning systems
-
-          ---
-          *Auto-generated by Risk Management Workflow*
-          *Threshold: Critical ≥ ${{ env.CRITICAL_RISK_THRESHOLD }}, High ≥ ${{ env.HIGH_RISK_THRESHOLD }}*"
-
       - name: 📋 Update Risk Register
-        if: github.event.inputs.action == 'update-risk-register' || github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -143,16 +59,16 @@ jobs:
           # Project Risk Register
           
           **Last Updated:** $(date)
-          **Total Risk Score:** ${{ steps.risk-scoring.outputs.total_risk_score }}
-          **Risk Level:** ${{ steps.risk-scoring.outputs.risk_level }}
+          **Total Risk Score:** ${{ needs.assessment.outputs.total_risk_score }}
+          **Risk Level:** ${{ needs.assessment.outputs.risk_level }}
           
           ## Risk Summary Dashboard
           
           | Risk Level | Count | Score | Status |
           |------------|-------|-------|--------|
-          | Critical   | ${{ steps.risk-analysis.outputs.critical_risks }} | ${{ steps.risk-scoring.outputs.critical_score }} | $([ ${{ steps.risk-analysis.outputs.critical_risks }} -gt 0 ] && echo "🚨 Action Required" || echo "✅ Clear") |
-          | High       | ${{ steps.risk-analysis.outputs.high_risks }} | ${{ steps.risk-scoring.outputs.high_score }} | $([ ${{ steps.risk-analysis.outputs.high_risks }} -gt 3 ] && echo "⚠️  Monitor Closely" || echo "✅ Manageable") |
-          | Blockers   | ${{ steps.risk-analysis.outputs.blockers }} | ${{ steps.risk-scoring.outputs.blocker_score }} | $([ ${{ steps.risk-analysis.outputs.blockers }} -gt 0 ] && echo "🛑 Blocking Progress" || echo "✅ Clear") |
+          | Critical   | ${{ needs.assessment.outputs.critical_risks }} | ${{ needs.assessment.outputs.critical_score }} | $([ ${{ needs.assessment.outputs.critical_risks }} -gt 0 ] && echo "🚨 Action Required" || echo "✅ Clear") |
+          | High       | ${{ needs.assessment.outputs.high_risks }} | ${{ needs.assessment.outputs.high_score }} | $([ ${{ needs.assessment.outputs.high_risks }} -gt 3 ] && echo "⚠️  Monitor Closely" || echo "✅ Manageable") |
+          | Blockers   | ${{ needs.assessment.outputs.blockers }} | ${{ needs.assessment.outputs.blocker_score }} | $([ ${{ needs.assessment.outputs.blockers }} -gt 0 ] && echo "🛑 Blocking Progress" || echo "✅ Clear") |
           
           ## Risk Assessment Criteria
           
@@ -172,7 +88,7 @@ jobs:
           EOF
           
           # Add current risk issues to register
-          if [ ${{ steps.risk-analysis.outputs.critical_risks }} -gt 0 ] || [ ${{ steps.risk-analysis.outputs.high_risks }} -gt 0 ] || [ ${{ steps.risk-analysis.outputs.blockers }} -gt 0 ]; then
+          if [ ${{ needs.assessment.outputs.critical_risks }} -gt 0 ] || [ ${{ needs.assessment.outputs.high_risks }} -gt 0 ] || [ ${{ needs.assessment.outputs.blockers }} -gt 0 ]; then
             echo "### Open Risk Issues" >> docs/risk-management/risk-register.md
             gh issue list --label "risk,blocker,critical" --state open --json number,title,labels,createdAt \
               --jq '.[] | "- **#\(.number):** \(.title) (Created: \(.createdAt | split("T")[0]))"' >> docs/risk-management/risk-register.md
@@ -221,7 +137,7 @@ jobs:
           EOF
 
       - name: 📊 Generate Risk Metrics
-        if: github.event.inputs.action == 'generate-risk-report' || github.event_name == 'schedule'
+        if: github.event_name == 'schedule'
         run: |
           # Create metrics directory
           mkdir -p metrics/risk-data
@@ -230,17 +146,17 @@ jobs:
           cat > metrics/risk-data/risk-metrics-$(date +%Y-%m-%d).json << EOF
           {
             "assessment_date": "$(date -Iseconds)",
-            "total_risk_score": ${{ steps.risk-scoring.outputs.total_risk_score }},
-            "risk_level": "${{ steps.risk-scoring.outputs.risk_level }}",
+            "total_risk_score": ${{ needs.assessment.outputs.total_risk_score }},
+            "risk_level": "${{ needs.assessment.outputs.risk_level }}",
             "risk_breakdown": {
-              "critical_risks": ${{ steps.risk-analysis.outputs.critical_risks }},
-              "high_risks": ${{ steps.risk-analysis.outputs.high_risks }},
-              "blockers": ${{ steps.risk-analysis.outputs.blockers }}
+              "critical_risks": ${{ needs.assessment.outputs.critical_risks }},
+              "high_risks": ${{ needs.assessment.outputs.high_risks }},
+              "blockers": ${{ needs.assessment.outputs.blockers }}
             },
             "score_breakdown": {
-              "critical_score": ${{ steps.risk-scoring.outputs.critical_score }},
-              "high_score": ${{ steps.risk-scoring.outputs.high_score }},
-              "blocker_score": ${{ steps.risk-scoring.outputs.blocker_score }}
+              "critical_score": ${{ needs.assessment.outputs.critical_score }},
+              "high_score": ${{ needs.assessment.outputs.high_score }},
+              "blocker_score": ${{ needs.assessment.outputs.blocker_score }}
             },
             "thresholds": {
               "critical_threshold": ${{ env.CRITICAL_RISK_THRESHOLD }},
@@ -251,7 +167,6 @@ jobs:
 
       - name: 💾 Commit Risk Documentation
         id: commit
-        if: github.event.inputs.action == 'update-risk-register' || github.event_name == 'schedule'
         env:
           RISK_REPORT_BRANCH: risk-report-${{ github.run_id }}
         run: |
@@ -267,7 +182,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "branch=$RISK_REPORT_BRANCH" >> "$GITHUB_OUTPUT"
-            git commit -m "📊 Update risk register and metrics - Score: ${{ steps.risk-scoring.outputs.total_risk_score }} (${{ steps.risk-scoring.outputs.risk_level }})"
+            git commit -m "📊 Update risk register and metrics - Score: ${{ needs.assessment.outputs.total_risk_score }} (${{ needs.assessment.outputs.risk_level }})"
             git push --force origin "HEAD:refs/heads/$RISK_REPORT_BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -306,26 +221,3 @@ jobs:
               ].join('\n')
             });
 
-      - name: 🔔 Risk Summary
-        if: always()
-        run: |
-          echo "🚨 Risk Management Summary"
-          echo "========================="
-          echo "Assessment Date: $(date)"
-          echo "Total Risk Score: ${{ steps.risk-scoring.outputs.total_risk_score }}"
-          echo "Risk Level: ${{ steps.risk-scoring.outputs.risk_level }}"
-          echo "Critical Risks: ${{ steps.risk-analysis.outputs.critical_risks }}"
-          echo "High Risks: ${{ steps.risk-analysis.outputs.high_risks }}"
-          echo "Blockers: ${{ steps.risk-analysis.outputs.blockers }}"
-          echo ""
-          echo "Thresholds:"
-          echo "- Critical: ≥ ${{ env.CRITICAL_RISK_THRESHOLD }}"
-          echo "- High: ≥ ${{ env.HIGH_RISK_THRESHOLD }}"
-          echo ""
-          if [ ${{ steps.risk-scoring.outputs.total_risk_score }} -ge ${{ env.CRITICAL_RISK_THRESHOLD }} ]; then
-            echo "🚨 CRITICAL: Immediate escalation required!"
-          elif [ ${{ steps.risk-scoring.outputs.total_risk_score }} -ge ${{ env.HIGH_RISK_THRESHOLD }} ]; then
-            echo "⚠️  HIGH: Action required within 24 hours"
-          else
-            echo "✅ Risk level acceptable"
-          fi

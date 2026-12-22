@@ -1,0 +1,6 @@
+# Generated Cypress reports are CI artifacts, not application source.
+/cypress/reports/*
+# Historical 2025 test evidence: static view plus exact original JSON.
+!/cypress/reports/mochawesome_07082025_150917.html
+!/cypress/reports/mochawesome_07082025_150917.json
+!/cypress/reports/README.md

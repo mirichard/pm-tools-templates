@@ -5,7 +5,7 @@
   "templates": [
     {
       "path": "domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md",
-      "sha256": "2f422c6e956af4c20aa70ccbc1cc22923a5f0b8d2538003fdb485d4351937d7b",
+      "sha256": "f01c67ff7d6a94d12fef70fc53b89057ca191dce88b91e0b02731e2a8981790e",
       "status": "reviewed",
       "word_count": 2629,
       "findings": [],
@@ -14,7 +14,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 2f422c6e956af4c20aa70ccbc1cc22923a5f0b8d2538003fdb485d4351937d7b. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -79,7 +80,7 @@
     },
     {
       "path": "domains/delivery/project-assessment-suite/agile-project-assessment-template.md",
-      "sha256": "5afea8ab5095d60142ebfc974a91b0271923786c5ae0659da2a2d38b6e25d8c3",
+      "sha256": "be606a83b3bd59ad1d8b02479f9766cbd6b14f95d1ad2ddddd5dff3f337502ef",
       "status": "reviewed",
       "word_count": 535,
       "findings": [],
@@ -88,12 +89,13 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Read the complete short assessment. Removed conflicting body metadata and added defined scoring, N/A handling, evidence, action ownership, and follow-up.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The assessment inspects Agile delivery practices and improvement priorities. Verified agile and starter against the usage notes and catalog. Previous SHA-256 5afea8ab5095d60142ebfc974a91b0271923786c5ae0659da2a2d38b6e25d8c3. Prior full-content review date retained."
       ]
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/agile-release-plan-template.md",
-      "sha256": "ab03714194f39c6b10a424329446699514997023a80ac25c9a7d017f76abaae3",
+      "sha256": "dd351322beb9a99e7c0acfa5d6e68c7b3b81ac867e0371eaf1ef58cded263816",
       "status": "reviewed",
       "word_count": 1490,
       "findings": [],
@@ -103,7 +105,8 @@
       "evidence": [
         "Clarify optional template conventions, forecasts, and Scrum accountabilities.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive #752 increment, staged-promotion or cadence guidance, evidence/hold/recovery decisions and canonical links. Prior body and full-content review dates retained; scoped additive review only."
+        "09/20/2026: Reviewed additive #752 increment, staged-promotion or cadence guidance, evidence/hold/recovery decisions and canonical links. Prior body and full-content review dates retained; scoped additive review only.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The release forecast groups backlog work into iterations and uses velocity. Verified agile and advanced against the usage notes and catalog. Previous SHA-256 ab03714194f39c6b10a424329446699514997023a80ac25c9a7d017f76abaae3. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Scrum tailoring",
@@ -162,7 +165,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/risk-management/agile-risk-board-template.md",
-      "sha256": "5ffc71f3380841d4119bc6c5059c4eed9eabcd154d62f8915f15f0d246f0344a",
+      "sha256": "fbbdf371c07364fd903544bb7e2b51d748038650cbaabadaeeae6415c111aa24",
       "status": "reviewed",
       "word_count": 2198,
       "findings": [],
@@ -171,7 +174,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify optional template conventions, forecasts, and Scrum accountabilities.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The board assigns risk owners and revisits responses during iterative delivery. Verified agile and advanced against the usage notes and catalog. Previous SHA-256 5ffc71f3380841d4119bc6c5059c4eed9eabcd154d62f8915f15f0d246f0344a. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Scrum tailoring",
@@ -224,7 +228,7 @@
     },
     {
       "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/agile-stakeholder-map-template.md",
-      "sha256": "11efb94105ad2a44755769c9d02e1387f2b0865e0041c025f70dfc079ad1ee75",
+      "sha256": "689f5a4caf5900e56eb71997fe040cb4f4c5eea9e6103d60f8b027ddf14e8cac",
       "status": "reviewed",
       "word_count": 1138,
       "findings": [],
@@ -233,7 +237,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify optional template conventions, forecasts, and Scrum accountabilities.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). Stakeholder input feeds product decisions and sprint reviews. Verified agile and intermediate against the usage notes and catalog. Previous SHA-256 11efb94105ad2a44755769c9d02e1387f2b0865e0041c025f70dfc079ad1ee75. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Scrum tailoring",
@@ -280,7 +285,7 @@
     },
     {
       "path": "domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md",
-      "sha256": "bd3f2d23f28d2fbd6e65d7929387a1fba2595ffa70cfe97298eb7565f483ac2a",
+      "sha256": "5200083ffa0bfc65013b041918fcca2d522d797c0be0ca294eda2bcd7d352c86",
       "status": "reviewed",
       "word_count": 465,
       "findings": [],
@@ -289,7 +294,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Updated self-management and Developers terminology against the November 2020 Scrum Guide; retained team-owned working agreements.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The team commits to shared product goals and iterative working agreements. Verified agile and intermediate against the usage notes and catalog. Previous SHA-256 bd3f2d23f28d2fbd6e65d7929387a1fba2595ffa70cfe97298eb7565f483ac2a. Prior full-content review date retained."
       ]
     },
     {
@@ -446,7 +452,7 @@
     },
     {
       "path": "domains/uncertainty/project-assessment-suite/assessment-report-template.md",
-      "sha256": "f5f868455e1027c074b9ef2a6ffd74750fff92b8762dba7ef1a0830383907273",
+      "sha256": "eeae60879ca78e08a82c5bd2598850f9d82f2be577ed95dab2d69c1216c10a42",
       "status": "reviewed",
       "word_count": 403,
       "findings": [],
@@ -455,7 +461,8 @@
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Replaced generic prose with scope, evidence, limitations, finding/action traceability, decisions and follow-up.",
-        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json."
+        "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). Findings, evidence and recommendations can support any delivery method. Verified universal and starter against the usage notes and catalog. Previous SHA-256 f5f868455e1027c074b9ef2a6ffd74750fff92b8762dba7ef1a0830383907273. Prior full-content review date retained."
       ]
     },
     {
@@ -1658,7 +1665,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/current-state-analysis-template.md",
-      "sha256": "f5de495ce605e7e4fc3af9796d286bb5063fc631de135e478779b856f4250545",
+      "sha256": "772c56d0fc0247f073de6dac58e2977d26ecc2d27e0672fc98b9d079bb13bd29",
       "status": "reviewed",
       "word_count": 2117,
       "findings": [],
@@ -1668,7 +1675,8 @@
       "evidence": [
         "Current-state assessment covers organization, processes, technology, performance, risk, SWOT, gaps and implementation constraints. Measures and maturity inputs remain placeholders for evidence from the assessed organization.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The operating baseline uses intermediate assessment guidance independent of delivery cadence. Verified universal and intermediate against the usage notes and catalog. Previous SHA-256 f5de495ce605e7e4fc3af9796d286bb5063fc631de135e478779b856f4250545. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Overview",
@@ -2274,7 +2282,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/executive-summary-template.md",
-      "sha256": "6819502348519d938991273ee01f8e2a9bd90ce6205a7ea3a389e0b5efb51485",
+      "sha256": "c960d15bd3fb35279486c9556745d0223007da8c86ceec9a6635d39917a7604d",
       "status": "reviewed",
       "word_count": 2077,
       "findings": [],
@@ -2284,7 +2292,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The summary supports executive assessment decisions independent of delivery method. Verified universal and intermediate against the usage notes and catalog. Previous SHA-256 6819502348519d938991273ee01f8e2a9bd90ce6205a7ea3a389e0b5efb51485. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -2340,7 +2349,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/future-state-blueprint-template.md",
-      "sha256": "d3b7f87a47e293384060cfb9708a1c02bc113944369b02b5f22b9ab63937f342",
+      "sha256": "769a9ff20403cf7193454ce9a6c2e174daaeac36d4299bbc58e6bb0498bd9ef6",
       "status": "reviewed",
       "word_count": 2636,
       "findings": [],
@@ -2350,7 +2359,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). A target operating model can be defined across delivery methods. Verified universal and advanced against the usage notes and catalog. Previous SHA-256 d3b7f87a47e293384060cfb9708a1c02bc113944369b02b5f22b9ab63937f342. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -2396,7 +2406,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/gap-analysis-matrix-template.md",
-      "sha256": "19db8873130fc44f7ae384fd08dfac34c9e4156165f3022ef27572927631b15d",
+      "sha256": "df7c73390eb6c47cb19566e65d083c04e03e38858faa91a02946ac8bd4a98afa",
       "status": "reviewed",
       "word_count": 2593,
       "findings": [],
@@ -2406,7 +2416,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The matrix compares current evidence with a target state across methods. Verified universal and intermediate against the usage notes and catalog. Previous SHA-256 19db8873130fc44f7ae384fd08dfac34c9e4156165f3022ef27572927631b15d. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -2705,7 +2716,7 @@
     },
     {
       "path": "domains/delivery/project-assessment-suite/hybrid-project-assessment-template.md",
-      "sha256": "8d0e772fd25d4e4185eff19237fb20f581e76597cc40bd5149e4e88f55c889aa",
+      "sha256": "11b5b6cf08a01a7e276225e57a58afc2434fcc94540089b82a08cd67692d0c75",
       "status": "reviewed",
       "word_count": 541,
       "findings": [],
@@ -2715,7 +2726,8 @@
       "evidence": [
         "Read the complete short assessment. Removed conflicting body metadata and added defined scoring, N/A handling, evidence, action ownership, and follow-up.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The assessment evaluates coordination across predictive and iterative work. Verified hybrid and starter against the usage notes and catalog. Previous SHA-256 8d0e772fd25d4e4185eff19237fb20f581e76597cc40bd5149e4e88f55c889aa. Prior full-content review date retained."
       ]
     },
     {
@@ -2806,7 +2818,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/hybrid-project-management-plan-template.md",
-      "sha256": "8097c40e0e95941ad5467e58bc644624a8151d933ecfee3f34de760e37c19561",
+      "sha256": "94abc597ac7e0e3a5a32316da0325422f784392fcd97fb6e06459c12375e800a",
       "status": "reviewed",
       "word_count": 501,
       "findings": [],
@@ -2816,12 +2828,13 @@
       "evidence": [
         "Replaced generic prose with delivery selection, integration dependencies, delegated authority, change controls, quality and operational acceptance.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The integrated plan combines predictive milestones with iterative increments. Verified hybrid and starter against the usage notes and catalog. Previous SHA-256 8097c40e0e95941ad5467e58bc644624a8151d933ecfee3f34de760e37c19561. Prior full-content review date retained."
       ]
     },
     {
       "path": "domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md",
-      "sha256": "488fdf06d7d4d91434497aeee19c8f025411c3c05dd0e00e70e45fc3e5bf9ae0",
+      "sha256": "45ce9577024adb50522cec1980ea53b6becbb7aa1c0ea1d0e16274b890f15d04",
       "status": "reviewed",
       "word_count": 6212,
       "findings": [],
@@ -2831,7 +2844,8 @@
       "evidence": [
         "Quality worksheet covers risk-tiered criteria, assurance, testing, metrics, applicability, roles, review and improvement. Numeric targets remain project planning inputs and audit objectives, not evidence that compliance has been achieved.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 488fdf06d7d4d91434497aeee19c8f025411c3c05dd0e00e70e45fc3e5bf9ae0. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Overview",
@@ -4163,7 +4177,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/portfolio_kanban_template.md",
-      "sha256": "265e47c244eaa31c3868c375bf6308acd9aede6f8ab45cdaba606f2fb196ebfc",
+      "sha256": "2fb5850842deab708fe719241b6a26e17ada0902bcbe7a64733598b293bbf9b2",
       "status": "reviewed",
       "word_count": 2469,
       "findings": [],
@@ -4173,7 +4187,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 265e47c244eaa31c3868c375bf6308acd9aede6f8ab45cdaba606f2fb196ebfc. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -4344,7 +4359,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/process-maturity-assessment-template.md",
-      "sha256": "8f5a0d9d2717ce31cb4aabb1877b59156fc225f16a582f2501e06cbbe1dc5c96",
+      "sha256": "fcff80ed3354512978d9bcea5a11871a4d8da99cff67a5d9f6575f67ef7d7f8b",
       "status": "reviewed",
       "word_count": 586,
       "findings": [],
@@ -4354,7 +4369,8 @@
       "evidence": [
         "Read the complete short assessment. Removed conflicting body metadata and added defined scoring, N/A handling, evidence, action ownership, and follow-up.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). Capability assessment and improvement priorities are independent of a project lifecycle. Verified universal and starter against the usage notes and catalog. Previous SHA-256 8f5a0d9d2717ce31cb4aabb1877b59156fc225f16a582f2501e06cbbe1dc5c96. Prior full-content review date retained."
       ]
     },
     {
@@ -4597,7 +4613,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/product-vision-template.md",
-      "sha256": "b047239ced9d8ecddbd02bf32bfd816df7c7e7d8fa748f2f67861aeb469d243d",
+      "sha256": "5bf3dcefb9781da04f20e294646217c57ef68a505fde5be3d37480257658c35e",
       "status": "reviewed",
       "word_count": 681,
       "findings": [],
@@ -4607,7 +4623,8 @@
       "evidence": [
         "Reviewed purpose, user segments, value proposition, measurable goals, constraints, validation, and review cadence. Fields are usable planning prompts; no time-sensitive factual claim requires revision.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 b047239ced9d8ecddbd02bf32bfd816df7c7e7d8fa748f2f67861aeb469d243d. Prior full-content review date retained."
       ]
     },
     {
@@ -5096,7 +5113,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/project-health-assessment-template.md",
-      "sha256": "dc5121f85c9cf6d7302c853628f69ad0a56fb5883ac3a6f55487de9ca57cfcfa",
+      "sha256": "790af8e99da97fc609d9cb822e25d898708d927a91ca2c8cebdeb3c120c28a26",
       "status": "reviewed",
       "word_count": 1632,
       "findings": [],
@@ -5106,7 +5123,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The health checks span multiple delivery methods and use intermediate assessment guidance. Verified universal and intermediate against the usage notes and catalog. Previous SHA-256 dc5121f85c9cf6d7302c853628f69ad0a56fb5883ac3a6f55487de9ca57cfcfa. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -6163,7 +6181,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
-      "sha256": "f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba",
+      "sha256": "9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98",
       "status": "reviewed",
       "word_count": 755,
       "findings": [],
@@ -6175,7 +6193,8 @@
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
         "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
         "09/20/2026: Reviewed additive #747 governance-scaling guidance and framework link, including non-averaging, evidence gaps and retained tier/policy floors. Prior body and full-content review date preserved; scoped addition review only.",
-        "09/20/2026: Reviewed additive #748 event-control handoff and notification links, preserving scheduled controls and distinguishing forecast budget from actual-cost variance. Prior body and full-content review date retained; scoped addition review only."
+        "09/20/2026: Reviewed additive #748 event-control handoff and notification links, preserving scheduled controls and distinguishing forecast budget from actual-cost variance. Prior body and full-content review date retained; scoped addition review only.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 scoped change review (Codex). U11 checked the new R001 trigger, contingency, owner, evidence and residual-risk fields against the usage instructions. M \u00d7 H = 6 and L \u00d7 M = 2 agree with the stated ranks. The sample is fictional, retains dated evidence and notes limited confidence. Previous SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba. Prior full-content review date retained."
       ]
     },
     {
@@ -6239,7 +6258,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_art_coordination_template.md",
-      "sha256": "f1e8908645bc0a8d038e2543ee4ac2db40b4b9ea69e4ce0e5c409aa714cdd83f",
+      "sha256": "9e2d8a797121bfb440e67435d9b0142151311f62c8672c6fc1b9494674d635f0",
       "status": "reviewed",
       "word_count": 2802,
       "findings": [],
@@ -6249,7 +6268,8 @@
       "evidence": [
         "Align predictability definition with business-value calculation rather than a simple objective count.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 scoped change review (Codex). U04 checked the ART coordination reference change from the old Program Board article to the ART planning board in PI Planning outputs. Coordination guidance is unchanged. Previous SHA-256 f1e8908645bc0a8d038e2543ee4ac2db40b4b9ea69e4ce0e5c409aa714cdd83f. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "\ud83d\udccb ART Coordination Overview",
@@ -6293,7 +6313,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_dashboard_template.md",
-      "sha256": "823561987367fce89beb4173cf707fee3700b8b1f64e16cdcd2881f2a4923099",
+      "sha256": "d172607cef8432bc68a48ec5bcb8eebbf213254a300321bb26fd390102806aaf",
       "status": "reviewed",
       "word_count": 3812,
       "findings": [],
@@ -6303,7 +6323,8 @@
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 scoped change review (Codex). U04 checked that the new Measure and Grow reference supports the dashboard flow metrics topic. Dashboard fields and examples are unchanged. Previous SHA-256 823561987367fce89beb4173cf707fee3700b8b1f64e16cdcd2881f2a4923099. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -6344,7 +6365,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_reporting_template.md",
-      "sha256": "92ae1eb5bb6faf52240d1c6d35a9abc255452a1d4f7dab61e52d536297bf6389",
+      "sha256": "e8ecb66d3a4144741973ecfc08ebe97857931723835aff19ef56c976c1e9c154",
       "status": "reviewed",
       "word_count": 3380,
       "findings": [],
@@ -6355,7 +6376,8 @@
         "Align predictability definition with business-value calculation rather than a simple objective count.",
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 scoped change review (Codex). U04 checked the replacement Measure and Grow reference against the reporting section on flow metrics. Reporting content is unchanged. Previous SHA-256 92ae1eb5bb6faf52240d1c6d35a9abc255452a1d4f7dab61e52d536297bf6389. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -7234,7 +7256,7 @@
     },
     {
       "path": "domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md",
-      "sha256": "0adbc2de934221c36a09267c2741a9a168b926a428a5a907b4becc3cee181274",
+      "sha256": "d7ddadef0a982afe0dab80fafd97dffcd6549806ded0d44775678fb93bf6cddd",
       "status": "reviewed",
       "word_count": 620,
       "findings": [],
@@ -7245,12 +7267,13 @@
         "Reviewed authorization purpose, scope, measurable success criteria, requirements, timeline, resources, risks, and sponsor approval. No substantive change required.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
         "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
-        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only."
+        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The charter seeks predictive project authorization against defined boundaries. Verified traditional and advanced against the usage notes and catalog. Previous SHA-256 0adbc2de934221c36a09267c2741a9a168b926a428a5a907b4becc3cee181274. Prior full-content review date retained."
       ]
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md",
-      "sha256": "82b4f90a49e9a94fa766fcf4104e9aaf6d47aa3a2ec824709cc6a130bc3f1668",
+      "sha256": "b5d1f8b4de9bddd83659e72a15cf104a4b1537ebc497a0789c86ed6960f299b0",
       "status": "reviewed",
       "word_count": 1178,
       "findings": [],
@@ -7262,7 +7285,8 @@
         "Replaced unsupported standards-conformance wording with explicit organizational tailoring.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
         "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
-        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only."
+        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only.",
+        "12/22/2026: PMTT-USABILITY-U01-U12 U02.A2 scoped metadata review (Codex). The plan integrates predictive baselines and subsidiary plans. Verified traditional and intermediate against the usage notes and catalog. Previous SHA-256 82b4f90a49e9a94fa766fcf4104e9aaf6d47aa3a2ec824709cc6a130bc3f1668. Prior full-content review date retained."
       ],
       "reviewed_sections": [
         "Completing the worksheet",
@@ -7531,7 +7555,7 @@
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md",
-      "sha256": "969698e624bd6cbc57b6035e4dd892ddde803470c9fd911ad48d707f52b467ed",
+      "sha256": "9b2a8254a45d70959e6ebbb3d6a43cb0ca1e3dae9cb03f70a679322a370858f0",
       "status": "reviewed",
       "word_count": 742,
       "findings": [],
@@ -7541,7 +7565,8 @@
       "evidence": [
         "Separated optional readiness guidance, story acceptance and product Definition of Done; removed implied Product Owner approval requirement for Done.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "12/22/2026: Scoped rendering review (Codex). Bold bracketed list labels prevent link-definition parsing while preserving the original fields. Previous SHA-256 969698e624bd6cbc57b6035e4dd892ddde803470c9fd911ad48d707f52b467ed. Prior full-content review date retained."
       ]
     },
     {

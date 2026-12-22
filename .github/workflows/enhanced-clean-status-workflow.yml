@@ -1,18 +1,9 @@
 name: 📊 Enhanced Clean Status Workflow - Issue #314
 
 on:
+  # Existing default dispatch is live. The separate preview workflow has
+  # no SMTP action or email-secret references.
   workflow_dispatch:
-    inputs:
-      test_mode:
-        description: 'Run in test mode'
-        required: false
-        default: 'false'
-        type: boolean
-
-env:
-  EMAIL_CONFIGURED: ${{ secrets.EMAIL_USERNAME != '' }}
-  MAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS || 'program-stakeholders@company.com' }}
-  MAIL_FROM: ${{ secrets.EMAIL_USERNAME || 'program-manager@company.com' }}
 
 permissions:
   contents: read
@@ -27,6 +18,8 @@ jobs:
     steps:
     - name: 📋 Checkout Code
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: 📊 Collect Project Metrics
       id: metrics
@@ -146,8 +139,59 @@ jobs:
 
         echo "✅ HTML email template generated successfully"
 
+    - name: Authorize live delivery on the default branch
+      id: delivery-ref
+      env:
+        REQUEST_EVENT: ${{ github.event_name }}
+        REQUEST_REF: ${{ github.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if [[ "$REQUEST_EVENT" == 'workflow_dispatch' && -n "$DEFAULT_BRANCH" && "$REQUEST_REF" == "refs/heads/$DEFAULT_BRANCH" ]]; then
+          echo "authorized=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "authorized=false" >> "$GITHUB_OUTPUT"
+          echo "Email not sent: live delivery requires manual dispatch on the current default branch." | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Validate explicit email configuration
+      id: delivery-config
+      if: ${{ steps.delivery-ref.outputs.authorized == 'true' }}
+      env:
+        EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
+        EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+        EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+      run: |
+        node <<'NODE'
+        const fs = require('node:fs');
+        function validAddress(value) {
+          if (value.length > 254) return false;
+          const parts = value.split('@');
+          if (parts.length !== 2) return false;
+          const [local, domain] = parts;
+          if (local.length < 1 || local.length > 64 || local.startsWith('.') ||
+              local.endsWith('.') || local.includes('..') ||
+              !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+          const labels = domain.split('.');
+          return labels.length >= 2 && labels.every(label =>
+            /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label));
+        }
+        const user = process.env.EMAIL_USERNAME || '';
+        const password = process.env.EMAIL_PASSWORD || '';
+        const rawRecipients = process.env.EMAIL_RECIPIENTS || '';
+        const recipients = rawRecipients.split(',').map(value => value.trim());
+        const ready = validAddress(user) && password.trim().length > 0 &&
+          !/[\x00-\x1f\x7f]/.test(rawRecipients) && recipients.every(validAddress);
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\n`);
+        if (!ready) {
+          const message = 'Email not sent: configure EMAIL_USERNAME, EMAIL_PASSWORD and EMAIL_RECIPIENTS; use bare email addresses separated by commas.';
+          console.log(message);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n');
+        }
+        NODE
+
     - name: 📧 Send Enhanced Status Email
-      if: ${{ env.EMAIL_CONFIGURED == 'true' }}
+      id: send-email
+      if: ${{ steps.delivery-ref.outputs.authorized == 'true' && steps.delivery-config.outputs.ready == 'true' }}
       uses: dawidd6/action-send-mail@27bf7a883db6de205849f760badd38a1a3ce0dd0 # v24
       with:
         server_address: smtp.gmail.com
@@ -156,8 +200,8 @@ jobs:
         password: ${{ secrets.EMAIL_PASSWORD }}
         subject: '📊 Enhanced Program Status - Issue #314 (${{ env.CURRENT_DATE }})'
         html_body: file://./email/status-email.html
-        to: ${{ secrets.EMAIL_RECIPIENTS || env.MAIL_RECIPIENTS }}
-        from: ${{ secrets.EMAIL_USERNAME || env.MAIL_FROM }}
+        to: ${{ secrets.EMAIL_RECIPIENTS }}
+        from: ${{ secrets.EMAIL_USERNAME }}
 
     - name: ✅ Completion Summary
       env:
@@ -165,6 +209,8 @@ jobs:
         HIGH_PRIORITY: ${{ env.HIGH_PRIORITY }}
         CRITICAL_RISKS: ${{ env.CRITICAL_RISKS }}
         STRATEGIC_PROGRESS: ${{ env.STRATEGIC_PROGRESS }}
+        TEST_MODE: 'false'
+        SEND_OUTCOME: ${{ steps.send-email.outcome }}
       run: |
         echo "📊 Enhanced Clean Status Workflow - Issue #314 Complete"
         echo "======================================================="
@@ -173,7 +219,9 @@ jobs:
         echo "🎯 Strategic progress: $STRATEGIC_PROGRESS%"
         echo "🚨 Critical risks: $CRITICAL_RISKS"
         echo ""
-        if [ "${{ secrets.EMAIL_USERNAME }}" != "" ]; then
+        if [ "$TEST_MODE" = "true" ]; then
+          echo "📧 Test mode: email not sent"
+        elif [ "$SEND_OUTCOME" = "success" ]; then
           echo "📧 Issue #314 compliant email sent successfully!"
           echo "   - Executive-friendly formatting ✅"
           echo "   - Program-level status metrics ✅"
@@ -181,8 +229,8 @@ jobs:
           echo "   - Dashboard integration links ✅"
           echo "   - Critical actions with owners ✅"
         else
-          echo "📧 Email secrets not configured - email not sent"
-          echo "   Configure EMAIL_USERNAME and EMAIL_PASSWORD secrets to enable email delivery"
+          echo "📧 Email not sent (delivery step was not successful)"
         fi
         echo ""
         echo "🎉 Issue #314 Enhanced Clean Status Workflow is now operational!"
+

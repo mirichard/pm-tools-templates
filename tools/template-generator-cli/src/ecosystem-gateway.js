@@ -21,7 +21,7 @@ class EcosystemGateway {
     };
     
     this.analyticsCollector = new UsageAnalyticsCollector();
-    this.aiConnector = new AIInsightsConnector(this.rootPath);
+    this.aiConnector = new AIInsightsConnector();
     this.ecosystemOrchestrator = new EcosystemOrchestrator(this.rootPath);
   }
 
@@ -149,17 +149,40 @@ class EcosystemGateway {
   }
 }
 
+function sameAnalyticsInode(a, b) {
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+function inspectAnalyticsDirectory(directory) {
+  const stat = fs.lstatSync(directory);
+  if (!stat.isDirectory() || fs.realpathSync(directory) !== directory) {
+    throw new Error('Unsafe analytics directory');
+  }
+  return stat;
+}
+
+function verifyAnalyticsEntry(directory, identity, target, opened) {
+  const current = fs.lstatSync(target);
+  if (!opened.isFile() || !current.isFile() || opened.nlink !== 1 ||
+      current.nlink !== 1 || !sameAnalyticsInode(opened, current) ||
+      !sameAnalyticsInode(identity, inspectAnalyticsDirectory(directory))) {
+    throw new Error('Analytics record or directory changed');
+  }
+}
+
 /**
  * Collects usage analytics for AI training and ecosystem improvement
  */
 class UsageAnalyticsCollector {
   constructor() {
     this.analyticsPath = path.resolve(__dirname, '../analytics');
-    this.ensureAnalyticsDirectory();
   }
 
   async ensureAnalyticsDirectory() {
-    await fs.ensureDir(this.analyticsPath);
+    // Directory creation is awaited at the operation boundary, and must
+    // reject redirected ancestor/leaf directories before creating anything.
+    const { initializeProjectRoot } = require('./safe-project-files');
+    return initializeProjectRoot(this.analyticsPath);
   }
 
   async captureProjectSetup(assessment, recommendation) {
@@ -187,22 +210,72 @@ class UsageAnalyticsCollector {
       }
     };
 
-    // Store for AI training (anonymized)
-    const filename = `project-setup-${Date.now()}.json`;
-    await fs.writeJSON(path.join(this.analyticsPath, filename), analyticsData, { spaces: 2 });
+    // Project names and assessments are retained for the local dashboard;
+    // these records are not anonymous, so newly written files are private.
+    const bytes = Buffer.from(JSON.stringify(analyticsData, null, 2) + '\n', 'utf8');
+    if (bytes.length > 2 * 1024 * 1024) throw new Error('Analytics record exceeds 2 MiB');
+    if (!/^session-[0-9]+-[a-f0-9]{32}$/.test(analyticsData.sessionId)) {
+      throw new Error('Invalid analytics session identifier');
+    }
+    const directory = await this.ensureAnalyticsDirectory();
+    const identity = inspectAnalyticsDirectory(directory);
+    const filename = `project-setup-${analyticsData.sessionId}.json`;
+    const target = path.join(directory, filename);
+    const handle = await fs.promises.open(target, 'wx', 0o600);
+    let opened;
+    let completed = false;
+    try {
+      opened = await handle.stat();
+      verifyAnalyticsEntry(directory, identity, target, opened);
+      await handle.writeFile(bytes);
+      const written = await handle.stat();
+      verifyAnalyticsEntry(directory, identity, target, written);
+      if (!sameAnalyticsInode(written, opened) || written.size !== bytes.length) {
+        throw new Error('Analytics record changed during write');
+      }
+      completed = true;
+    } finally {
+      try {
+        if (!completed && opened) {
+          // Never erase a replacement entry if a write fails after a pathname
+          // substitution (the descriptor still identifies our own file).
+          let ownEntry = false;
+          try {
+            verifyAnalyticsEntry(directory, identity, target, opened);
+            ownEntry = true;
+          } catch (_) { /* identity could not be verified */ }
+          if (ownEntry) await fs.promises.unlink(target);
+        }
+      } finally { await handle.close(); }
+    }
     
     console.log(chalk.dim(`📊 Usage data collected for ecosystem improvement`));
   }
 
   generateSessionId() {
     const crypto = require('crypto');
-    return `session-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    return `session-${Date.now()}-${crypto.randomBytes(16).toString('hex')}`;
   }
 
   async getUsageInsights() {
     try {
-      const files = await fs.readdir(this.analyticsPath);
-      const jsonFiles = files.filter(f => f.endsWith('.json'));
+      const directory = await this.ensureAnalyticsDirectory();
+      const identity = inspectAnalyticsDirectory(directory);
+      const jsonFiles = [];
+      const listing = await fs.promises.opendir(directory);
+      let count = 0;
+      try {
+        for (;;) {
+          const entry = await listing.read();
+          if (entry === null) break;
+          if (++count > 10_000) throw new Error('Analytics directory exceeds supported entry count');
+          if (entry.isFile() && entry.name.endsWith('.json')) jsonFiles.push(entry.name);
+        }
+      } finally { await listing.close(); }
+      if (!sameAnalyticsInode(identity, inspectAnalyticsDirectory(directory))) {
+        throw new Error('Analytics directory changed');
+      }
+      jsonFiles.sort();
       
       if (jsonFiles.length === 0) {
         return { totalProjects: 0, insights: 'No usage data available yet' };
@@ -225,8 +298,8 @@ class UsageAnalyticsCollector {
  * Connects to AI insights system for intelligent recommendations
  */
 class AIInsightsConnector {
-  constructor(rootPath) {
-    this.aiInsightsPath = path.join(rootPath, 'ai-insights');
+  constructor() {
+    // The withdrawn capability has no local path dependency.
     this.aiServiceUrl = process.env.AI_SERVICE_URL || 'http://localhost:3001';
     this.mockAIMode = false;
   }
@@ -631,3 +704,4 @@ module.exports = {
   AIInsightsConnector,
   EcosystemOrchestrator
 };
+

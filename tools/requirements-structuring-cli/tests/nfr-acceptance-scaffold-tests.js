@@ -369,20 +369,14 @@ module.exports = async function testNFRAcceptanceScaffold(runner) {
       const originalOpen = nativeFs.promises.open;
       nativeFs.promises.open = async (...args) => {
         const handle = await originalOpen(...args);
-        const originalReadFile = handle.readFile.bind(handle);
-        // Land the "concurrent edit" for real strictly *after* this call's own internal read
-        // resolves -- so `current` inside appendSectionIfMissing is deliberately stale relative
-        // to what's actually on disk by the time the write executes -- and return that stale
-        // content as the read result. If the edit landed before the read instead, it would just
-        // be part of the one snapshot any implementation (including the old
-        // read-modify-O_TRUNC-write-back one this replaced) reads, proving nothing about the
-        // read-then-write gap this fix closes. What actually closes that gap is that the write
-        // is O_APPEND: it depends on the file's true end-of-file at write time, never on
-        // `current`, so it must land after this edit regardless of `current` being stale.
-        handle.readFile = async (...readArgs) => {
-          const content = await originalReadFile(...readArgs);
+        const originalWriteFile = handle.writeFile.bind(handle);
+        // Land the actual concurrent edit immediately before the real descriptor write.
+        // This is after appendSectionIfMissing's read and its marker check, regardless of
+        // whether its bounded reader uses readFile() or positional reads. The O_APPEND
+        // guarantee must preserve both the concurrent edit and the new section.
+        handle.writeFile = async (...writeArgs) => {
           await fs.appendFile(file, 'Scenario: concurrently added by another process\n');
-          return content;
+          return originalWriteFile(...writeArgs);
         };
         return handle;
       };
@@ -673,10 +667,12 @@ module.exports = async function testNFRAcceptanceScaffold(runner) {
       'nfr-generator.js must route every read/write through the nfr-output.js primitives, never open a file descriptor itself');
     const outputSource = fs.readFileSync(path.join(root, 'src/nfr-output.js'), 'utf8');
     const openCalls = outputSource.match(/fs\.promises\.open\(/g) || [];
-    const flagsReferences = outputSource.match(/NOFOLLOW_NONBLOCK/g) || [];
-    assert.ok(openCalls.length >= 3, 'expected writeSafe, appendSafeExisting and readSafeIfExists to each open a descriptor');
-    // +1 accounts for NOFOLLOW_NONBLOCK's own definition, which isn't itself an open() call site.
-    assert.equal(flagsReferences.length, openCalls.length + 1,
-      'every open() call in nfr-output.js must use the shared NOFOLLOW_NONBLOCK flags constant -- no ad hoc, unguarded open() calls allowed');
+    // The single capability opening primitive must enforce these flags itself;
+    // call sites cannot accidentally omit them. No other raw opens are allowed.
+    assert.equal(openCalls.length, 1, 'all NFR file access must route through the single verified opening primitive');
+    assert.match(outputSource, /fs\.promises\.open\(this\.file, flags \| NOFOLLOW_NONBLOCK, mode\)/,
+      'the sole raw open must enforce both no-follow and nonblocking protections');
+    assert.match(outputSource, /const NOFOLLOW_NONBLOCK = fs\.constants\.O_NOFOLLOW \| fs\.constants\.O_NONBLOCK/);
+
   });
 };

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import {compileBoundedValidator} from '../src/utils/bounded-validation';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('Accessibility', () => {
@@ -83,4 +84,107 @@ test('corrupt stored metadata cannot crash editor or overwrite existing versions
   await page.getByLabel('Version name').fill('New version');
   await expect(page.getByRole('button',{name:'Save Version'})).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem('pmtools:versions:charter'))).toBe('{"invalid":true}');
+});
+
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {SchemaForm} from '../src/components/SchemaForm';
+
+test('SchemaForm rejects unsupported incoming data before rendering or invoking accessors', () => {
+  let getterInvocations = 0;
+  const accessor = {get name(){getterInvocations++;return 'sensitive-marker';}};
+  for (const value of [
+    accessor,
+    {name:'sensitive-marker'.repeat(2000)},
+    {items:Array.from({length:201},()=>({label:'sensitive-marker'}))}
+  ]) {
+    const markup = renderToStaticMarkup(React.createElement(SchemaForm, {
+      schema, value,
+      onChange: () => {throw new Error('Incoming unsupported draft must not trigger changes');}
+    }));
+    assert.match(markup,/role="alert"/);
+    assert.match(markup,/Input exceeds supported draft limits/);
+    assert.doesNotMatch(markup,/sensitive-marker|field-name|Item 201/);
+  }
+  assert.equal(getterInvocations,0);
+});
+
+test('SchemaForm retains complete AJV error feedback for supported incomplete drafts', () => {
+  const formSchema = {type:'object',properties:{
+    title:{type:'string',minLength:5},count:{type:'number',minimum:10}
+  }};
+  const markup=renderToStaticMarkup(React.createElement(SchemaForm,{
+    schema:formSchema,value:{title:'A',count:1},onChange:()=>{}
+  }));
+  assert.match(markup,/must NOT have fewer than 5 characters/);
+  assert.match(markup,/must be &gt;= 10/);
+  assert.match(markup,/field-title/);
+  assert.match(markup,/field-count/);
+});
+
+test('oversized edit preserves the prior valid draft and remains editable', async ({page})=>{
+  await page.goto('/');
+  await page.getByLabel('Project Name').fill('Original draft');
+  await page.getByLabel('Project Name').fill('x'.repeat(25001));
+  await expect(page.getByText('Input exceeds supported draft limits or has an invalid structure.')).toBeVisible();
+  await expect(page.getByLabel('Project Name')).toHaveValue('Original draft');
+  await page.getByLabel('Project Name').fill('Updated draft');
+  await expect(page.getByLabel('Project Name')).toHaveValue('Updated draft');
+  await expect(page.getByText('Input exceeds supported draft limits or has an invalid structure.')).not.toBeVisible();
+});
+
+test('stakeholder array fields display only their own errors through the maximum supported rows', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('pmtools:versions:stakeholder', JSON.stringify(
+    [3,200].map(count=>({name:`Draft ${count}`,createdAt:count,data:{stakeholders:Array.from({length:count},()=>({}))}}))
+  )));
+  await page.goto('/');
+  await page.getByRole('radio',{name:'Stakeholder Plan'}).check();
+  for (const count of [3,200]) {
+    await page.getByLabel('Load version').selectOption({label:`Draft ${count}`});
+    const form=page.locator('form');
+    await expect(form.locator('li')).toHaveCount(4*count);
+    await expect(form.locator('[aria-invalid="true"]')).toHaveCount(4*count);
+    await expect(form.locator('#field-stakeholders-0-name')).toHaveAttribute('aria-describedby','err-stakeholders-0-name');
+    await expect(form.locator('#field-stakeholders-0-contact')).not.toHaveAttribute('aria-describedby',/./);
+    await expect(form.locator('#err-stakeholders-0-name')).toHaveCount(1);
+    const ids=await form.locator('[id]').evaluateAll(elements=>elements.map(element=>element.id));
+    assert.equal(new Set(ids).size,ids.length);
+  }
+});
+
+test('bounded fail-fast validation retains independent errors at maximum supported rows', () => {
+  const form = {
+    type: 'object', properties: { rows: { type: 'array', items: {
+      type: 'object', properties: {
+        name: {type:'string', minLength:2}, frequency:{type:'string', enum:['Daily']},
+        score:{type:'number', minimum:0}, contact:{type:'string'}
+      }, required:['name','frequency','score']
+    } } }, required:['rows']
+  };
+  const validate = compileBoundedValidator(form);
+  const incomplete = copyBoundedDraft(form, {rows:Array.from({length:200},()=>({}))});
+  const missing = validate(incomplete);
+  assert.equal(missing.valid, false);
+  assert.equal(missing.errors.length, 600);
+  assert.ok(missing.errors.some(error => error.instancePath === '/rows/199' && error.params.missingProperty === 'frequency'));
+  const invalid = validate(copyBoundedDraft(form, {rows:[{name:'x',frequency:'Never',score:-1}]}));
+  assert.equal(invalid.valid, false);
+  assert.deepEqual(invalid.errors.map(error=>error.instancePath).sort(), ['/rows/0/frequency','/rows/0/name','/rows/0/score']);
+  assert.equal(validate(copyBoundedDraft(form,{rows:[{name:'OK',frequency:'Daily',score:0}]})).valid,true);
+  assert.equal(compileBoundedValidator(form), validate);
+});
+
+test('diagnostic work is capped and unsupported cross-field constraints remain authoritative', () => {
+  const keys = Array.from({length:12},(_,index)=>'field'+index);
+  const form = {type:'object',properties:{rows:{type:'array',items:{
+    type:'object',required:keys,properties:Object.fromEntries(keys.map(key=>[key,{type:'string'}]))
+  }}}};
+  const result = compileBoundedValidator(form)(copyBoundedDraft(form,{rows:Array.from({length:200},()=>({}))}));
+  assert.equal(result.valid,false);
+  assert.equal(result.errors.length,2000);
+  const crossFieldSchema = {type:'object', properties:{name:{type:'string'},contact:{type:'string'}},
+    anyOf:[{required:['name']},{required:['contact']}]};
+  const crossField = compileBoundedValidator(crossFieldSchema)(copyBoundedDraft(crossFieldSchema,{}));
+  assert.equal(crossField.valid,false);
+  assert.ok(crossField.errors.length > 0);
 });

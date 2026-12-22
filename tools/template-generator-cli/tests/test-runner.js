@@ -26,7 +26,10 @@ class TestRunner {
     // Test project scenarios
     await this.testProjectScenarios();
     
-    for (const [name, test] of require('./local-request-guard-tests')) {
+    for (const [name, test] of [
+      ...require('./local-request-guard-tests'),
+      ...require('./security-analytics-output-tests')
+    ]) {
       await this.test(name, async () => { await test(); return true; });
     }
 
@@ -304,4 +307,5 @@ if (require.main === module) {
 }
 
 module.exports = TestRunner;
+
 

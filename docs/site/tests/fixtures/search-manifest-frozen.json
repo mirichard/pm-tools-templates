@@ -1,6 +1,6 @@
 {
   "frozenAt": "7bf0fc65b183c14e8898cc8c762cdd5d186c58a0",
-  "note": "Approved v2.5 search scope (#1559/#1556): 148 canonical catalog entries + 40 maintained guides. Changes require an explicit scope decision.",
+  "note": "Approved v2.5 search scope (#1559/#1556): 148 canonical catalog entries + 40 maintained guides. Changes require an explicit scope decision. PMTT-USABILITY-U01-U12 r3 (#1894 U03.A2) adds the maintained benefits register and post-implementation review to that baseline. All original identities retained.",
   "sources": [
     {
       "id": "Executive-Report-Templates",
@@ -53,6 +53,10 @@
     {
       "id": "batch_record_template",
       "path": "domains/delivery/industry-specializations/healthcare-pharmaceutical/manufacturing/batch_record_template.md"
+    },
+    {
+      "id": "benefits-register-lightweight",
+      "path": "templates/universal/benefits-register-lightweight.md"
     },
     {
       "id": "benefits-review-template",
@@ -497,6 +501,10 @@
     {
       "id": "portfolio_kanban_template",
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/portfolio_kanban_template.md"
+    },
+    {
+      "id": "post-implementation-review-template",
+      "path": "templates/universal/post-implementation-review-template.md"
     },
     {
       "id": "problem_management_process_template",

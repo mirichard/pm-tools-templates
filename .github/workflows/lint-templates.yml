@@ -40,9 +40,15 @@ on:
       - 'scripts/validate-status-output.py'
       - 'scripts/generate-status-email.sh'
       - 'tests/test_clean_status.py'
+      - 'tests/test_risk_management.py'
       - '.github/workflows/lint-templates.yml'
       - '.github/workflows/clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-preview.yml'
       - '.github/workflows/risk-management.yml'
+      - '.github/workflows/risk-management-assessment.yml'
+      - '.github/workflows/risk-management-report.yml'
+      - '.github/workflows/risk-management-register.yml'
       - '.github/workflows/status-reporting.yml'
       - '.github/workflows/weekly-status-email.yml'
   push:
@@ -85,9 +91,15 @@ on:
       - 'scripts/validate-status-output.py'
       - 'scripts/generate-status-email.sh'
       - 'tests/test_clean_status.py'
+      - 'tests/test_risk_management.py'
       - '.github/workflows/lint-templates.yml'
       - '.github/workflows/clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-preview.yml'
       - '.github/workflows/risk-management.yml'
+      - '.github/workflows/risk-management-assessment.yml'
+      - '.github/workflows/risk-management-report.yml'
+      - '.github/workflows/risk-management-register.yml'
       - '.github/workflows/status-reporting.yml'
       - '.github/workflows/weekly-status-email.yml'
 
@@ -119,6 +131,7 @@ jobs:
           node --test tests/principle-assessment.test.cjs
           python -m unittest tests.test_quality_gate_baseline -v
           python -m unittest discover -s tests -p test_clean_status.py -v
+          python -m unittest tests.test_risk_management -v
       - name: Require zero migrated-template age warnings
         run: python scripts/check_migrated_freshness.py --json-output migrated-freshness.json
       - name: Validate changed bodies and navigation; report inherited debt
@@ -155,3 +168,4 @@ jobs:
             principle-coverage-validation.json
           if-no-files-found: error
           retention-days: 7
+

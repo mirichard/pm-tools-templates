@@ -120,10 +120,10 @@ Decision context model reference: 800-801-context-assessment-model.md
 
 ## Templates and Tools
 
-- [Hypothesis Template](hypothesis-template.md)
-- [MVP Definition Canvas](mvp-canvas.md)
-- [Experiment Design Worksheet](experiment-design.md)
-- [Learning Summary Template](learning-summary.md)
+- [Hypothesis-driven planning](hypothesis-driven-planning.md)
+- [MVP planning template](mvp-planning-template.md)
+- [Experiment design worksheet](experiment-design-template.md)
+- [Summarize learning in the experiment report](experiment-design-template.md#experiment-report-template)
 
 ---
 

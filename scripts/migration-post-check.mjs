@@ -19,7 +19,6 @@ const DEFAULT_POLICY = {
 };
 
 const normalize = value => String(value || '').replaceAll('\\', '/').replace(/^\.\//, '');
-const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function repositoryPath(root, relative) {
   if (typeof relative !== 'string' || !relative || relative.includes('\0')) throw new Error('unsafe migration path');
@@ -96,12 +95,26 @@ function readJson(root, relative) {
   return JSON.parse(readText(root, relative));
 }
 
-function containsPathReference(content, target) {
-  const source = escapeRegex(normalize(target));
-  const boundaryBefore = '(^|[\\s"\'`(<>=])';
-  const optionalRelativePrefix = '(?:(?:\\.\\./)+|\\./|/)?';
-  const boundaryAfter = '(?=$|[\\s"\'`)>,;:#?\\]\\}])';
-  return new RegExp(`${boundaryBefore}${optionalRelativePrefix}${source}${boundaryAfter}`, 'm').test(content);
+// Match literal inventory paths. No inventory string is compiled into a regular
+// expression. Keep the original Markdown/HTML token boundary and relative-prefix
+// contract (including multiple ../ segments) without dynamic regex construction.
+export function containsPathReference(content, target) {
+  const source = normalize(target);
+  if (!source) return false;
+  const before = index => index === 0 || /[\s"'\`(<>=]/.test(content[index - 1]);
+  const after = index => index === content.length || /[\s"'\`)>,;:#?\]\}]/.test(content[index]);
+  for (let found = content.indexOf(source); found !== -1; found = content.indexOf(source, found + 1)) {
+    if (!after(found + source.length)) continue;
+    if (before(found)) return true;
+    if (found >= 1 && content[found - 1] === '/' && before(found - 1)) return true;
+    if (found >= 2 && content.slice(found - 2, found) === './' && before(found - 2)) return true;
+    let prefix = found;
+    while (prefix >= 3 && content.slice(prefix - 3, prefix) === '../') {
+      prefix -= 3;
+      if (before(prefix)) return true;
+    }
+  }
+  return false;
 }
 
 function validateCatalog(catalog, executed) {

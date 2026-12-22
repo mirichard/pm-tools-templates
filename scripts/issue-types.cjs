@@ -94,4 +94,35 @@ async function targets({github, context}) {
   return numbers;
 }
 
-module.exports = {allowed, classify, ensureLabels, reconcile, run, targets};
+// Select targets using a read-only token. A fixed live entry may authorize a
+// manual run, but a dispatch payload never makes that decision. Resolve the
+// current default branch of this run's repository and compare refs exactly
+// before downstream jobs can receive issue-write authority.
+async function selectWorkflowTargets({github, context, core, manualLive = false}) {
+  let preview;
+  if (manualLive === true) {
+    if (context.eventName !== 'workflow_dispatch') throw new Error('Manual live issue reconciliation requires workflow dispatch.');
+    preview = false;
+  } else if (context.eventName === 'workflow_dispatch') {
+    preview = true;
+  } else if (['issues', 'schedule'].includes(context.eventName)) {
+    preview = false;
+  } else {
+    throw new Error('Issue reconciliation event is not authorized.');
+  }
+  if (!preview) {
+    const {data} = await github.rest.repos.get(context.repo);
+    const branch = data.default_branch;
+    if (typeof branch !== 'string' || !branch || context.ref !== `refs/heads/${branch}`) {
+      throw new Error('Live issue reconciliation requires the current default branch.');
+    }
+  }
+  const numbers = await targets({github, context});
+  core.setOutput('numbers', JSON.stringify(numbers));
+  core.setOutput('preview', String(preview));
+  core.setOutput('live_authorized', String(!preview));
+  await core.summary.addRaw(`Selected ${numbers.length} open issue(s). Preview: ${preview}.`).write();
+  return {numbers, preview, liveAuthorized: !preview};
+}
+
+module.exports = {allowed, classify, ensureLabels, reconcile, run, targets, selectWorkflowTargets};

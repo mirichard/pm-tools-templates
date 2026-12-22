@@ -33,7 +33,7 @@ principle_rationale: "Assesses predictive and iterative handoffs, integration pr
 - [Agile Project Assessment Template](../../../domains/delivery/project-assessment-suite/agile-project-assessment-template.md).
 - [Waterfall Project Assessment Template](../../../domains/stakeholder/project-assessment-suite/waterfall-project-assessment-template.md).
 
-Selection context: Delivery domain; universal methodology; starter complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Delivery domain; hybrid methodology; starter complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Executive Summary
 This template assesses projects using hybrid methodologies that combine traditional and agile approaches.

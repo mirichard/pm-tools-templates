@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadSiteTemplates } from './lib/site-template-catalog.mjs';
 import projectFiles from '../tools/template-generator-cli/src/safe-project-files.js';
 const { initializeProjectRoot } = projectFiles;
-import { replaceGeneratedFile } from './generate-docs.js';
+import { createGeneratedFilePublisher } from './generate-docs.js';
 
 const CHANGELOG_DIR = process.env.CHANGELOG_OUTPUT_DIR || './docs/site/public/changelog';
 
@@ -46,6 +46,7 @@ function getTemplateId(filePath) {
 
 export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, history = getTemplateChangelog } = {}) {
   outputDirectory = initializeProjectRoot(outputDirectory);
+  const publish = createGeneratedFilePublisher(outputDirectory);
   console.log('🔍 Finding template files...');
   const templateFiles = loadSiteTemplates().map(template => template.path);
   console.log(`📄 Found ${templateFiles.length} template files`);
@@ -71,7 +72,7 @@ export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, hist
       changes
     };
     
-    replaceGeneratedFile(outputDirectory, `${templateId}.json`, JSON.stringify(changelog, null, 2));
+    await publish(`${templateId}.json`, JSON.stringify(changelog, null, 2));
     generated++;
   }
   

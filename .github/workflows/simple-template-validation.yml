@@ -1,20 +1,10 @@
 name: 🧪 Simple Template Validation
 
 on:
-  workflow_dispatch:
-    inputs:
-      validation_scope:
-        description: 'Validation scope'
-        required: false
-        default: 'templates-only'
-        type: choice
-        options:
-          - templates-only
-          - comprehensive
+  workflow_dispatch: {}
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   simple-validation:
@@ -24,6 +14,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 🔍 Find Templates
         run: |
@@ -78,9 +70,8 @@ jobs:
 
       - name: 📊 Generate Report
         env:
-          VALIDATION_SCOPE: ${{ github.event.inputs.validation_scope || 'templates-only' }}
+          VALIDATION_SCOPE: templates-only
         run: |
-          case "$VALIDATION_SCOPE" in templates-only|comprehensive) ;; *) echo "Invalid validation scope" >&2; exit 2 ;; esac
           echo "📊 Generating validation report..."
           
           # Create simple report

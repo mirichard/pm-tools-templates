@@ -2,11 +2,6 @@ name: 🧪 Test Minimal Status Email
 
 on:
   workflow_dispatch:  # Allow manual trigger
-    inputs:
-      test_email:
-        description: 'Test recipient email'
-        required: false
-        default: 'mirichard77@gmail.com'
 
 permissions:
   contents: read
@@ -56,7 +51,7 @@ jobs:
         username: ${{ secrets.EMAIL_USERNAME }}
         password: ${{ secrets.EMAIL_PASSWORD }}
         subject: "🧪 Test - PM Tools Status Update (${{ env.CURRENT_DATE }})"
-        to: ${{ github.event.inputs.test_email }}
+        to: 'mirichard77@gmail.com'
         from: ${{ secrets.EMAIL_USERNAME }}
         html_body: |
           <!DOCTYPE html>

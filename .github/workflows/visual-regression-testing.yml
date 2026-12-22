@@ -17,44 +17,15 @@ on:
       - 'themes/**'
       - 'tests/test_visual_workflow.py'
       - 'scripts/visual_threshold.py'
+      - '.github/visual-regression-policy.json'
       - '.github/workflows/visual-regression-testing.yml'
   schedule:
     # Run visual regression tests weekly on Sundays at 2 AM UTC
     - cron: '0 2 * * 0'
   workflow_dispatch:
-    inputs:
-      test_scope:
-        description: 'Visual testing scope'
-        required: false
-        default: 'comprehensive'
-        type: choice
-        options:
-          - comprehensive
-          - templates-only
-          - docs-only
-          - themes-only
-          - critical-only
-          - custom
-      test_resolution:
-        description: 'Screen resolutions to test'
-        required: false
-        default: 'standard'
-        type: choice
-        options:
-          - standard
-          - mobile-only
-          - desktop-only
-          - high-resolution
-          - all-resolutions
-      diff_threshold:
-        description: 'Visual difference threshold (%)'
-        required: false
-        default: '2'
-        type: string
 
 env:
   # Visual Testing Configuration
-  VISUAL_DIFF_THRESHOLD: ${{ github.event.inputs.diff_threshold || '2' }}
   SCREENSHOT_TIMEOUT: 30000
   PARALLEL_WORKERS: 4
   IMAGE_QUALITY: 90
@@ -71,9 +42,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  checks: write
-  issues: write
 
 jobs:
   # Visual Test Discovery and Setup
@@ -83,14 +51,19 @@ jobs:
     outputs:
       test_targets: ${{ steps.discover.outputs.test_targets }}
       test_matrix: ${{ steps.discover.outputs.test_matrix }}
+      capture_matrix: ${{ steps.discover.outputs.capture_matrix }}
       total_tests: ${{ steps.discover.outputs.total_tests }}
       mode: ${{ steps.discover.outputs.mode }}
       sides: ${{ steps.discover.outputs.sides }}
+      test_scope: ${{ steps.discover.outputs.test_scope }}
+      test_resolution: ${{ steps.discover.outputs.test_resolution }}
+      diff_threshold: ${{ steps.discover.outputs.diff_threshold }}
     
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: 🔍 Discover Visual Test Targets
@@ -110,15 +83,16 @@ jobs:
           import yaml
           import subprocess
           from pathlib import Path
-          from scripts.visual_threshold import parse_threshold
+          from scripts.visual_threshold import resolve_visual_policy
 
-          # Fail before expensive capture work if a supplied threshold is invalid.
-          parse_threshold(os.environ.get('VISUAL_DIFF_THRESHOLD', '2'))
+          # Fail before expensive work if the reviewed policy is malformed.
+          # A PR cannot reduce its own normal capture scope through this policy.
+          policy = resolve_visual_policy(os.environ.get('EVENT_NAME', 'workflow_dispatch'))
 
           def discover_visual_targets():
               """Discover files and components for visual testing"""
               
-              test_scope = os.environ.get('GITHUB_EVENT_INPUTS_TEST_SCOPE', 'comprehensive')
+              test_scope = policy['test_scope']
               
               # Template files for visual testing
               template_patterns = [
@@ -150,7 +124,7 @@ jobs:
               discovered_targets = []
               
               # Discover templates
-              if test_scope in ['comprehensive', 'templates-only']:
+              if test_scope in ['comprehensive', 'templates-only', 'critical-only', 'custom']:
                   for pattern in template_patterns:
                       files = glob.glob(pattern, recursive=True)
                       for file_path in files:
@@ -166,7 +140,7 @@ jobs:
                               discovered_targets.append(target)
               
               # Discover documentation
-              if test_scope in ['comprehensive', 'docs-only']:
+              if test_scope in ['comprehensive', 'docs-only', 'critical-only', 'custom']:
                   doc_files = glob.glob('docs/**/*.md', recursive=True)
                   for doc_path in doc_files:
                       if os.path.exists(doc_path):
@@ -181,7 +155,7 @@ jobs:
                           discovered_targets.append(target)
               
               # Discover themes and styles
-              if test_scope in ['comprehensive', 'themes-only']:
+              if test_scope in ['comprehensive', 'themes-only', 'critical-only', 'custom']:
                   for pattern in style_patterns:
                       files = glob.glob(pattern, recursive=True)
                       for file_path in files:
@@ -212,6 +186,11 @@ jobs:
                       previous['test_scenarios'] = sorted(set(previous['test_scenarios'] + target['test_scenarios']))
                   else:
                       unique[target['path']] = target
+              if test_scope == 'custom':
+                  requested = set(policy['custom_paths'])
+                  if not requested.issubset(unique):
+                      raise ValueError('Custom policy refers to paths outside the discovered target set')
+                  return [target for path, target in unique.items() if path in requested]
               return list(unique.values())
           
           def get_template_category(file_path):
@@ -302,7 +281,7 @@ jobs:
           def generate_test_matrix():
               """Generate test matrix for different resolutions and browsers"""
               resolutions = []
-              test_resolution = os.environ.get('GITHUB_EVENT_INPUTS_TEST_RESOLUTION', 'standard')
+              test_resolution = policy['test_resolution']
               
               if test_resolution == 'mobile-only':
                   resolutions = [
@@ -376,7 +355,10 @@ jobs:
                       selected[target['path']] = target
               targets = list(selected.values())
               print(f"Pull request mode: {len(changed)} changed files, {len(targets)} visual targets")
+          if mode == 'full' and not targets:
+              raise ValueError('Full visual run has no matching targets; refusing empty success')
           sides = ['head', 'base'] if mode == 'pr_diff' else ['head']
+          capture_matrix = {'include': [{**entry, 'side': side} for entry in test_matrix for side in sides]}
           
           # Generate summary
           summary = {
@@ -386,6 +368,9 @@ jobs:
               'by_priority': {},
               'test_matrix_size': len(test_matrix),
               'mode': mode,
+              'test_scope': policy['test_scope'],
+              'test_resolution': policy['test_resolution'],
+              'diff_threshold': policy['diff_threshold'],
               'sides': sides
           }
           
@@ -416,6 +401,9 @@ jobs:
           
           with open('visual-discovery/test_matrix.json', 'w') as f:
               json.dump(test_matrix, f, indent=2)
+
+          with open('visual-discovery/capture_matrix.json', 'w') as f:
+              json.dump(capture_matrix, f, indent=2)
           
           with open('visual-discovery/summary.json', 'w') as f:
               json.dump(summary, f, indent=2)
@@ -434,7 +422,11 @@ jobs:
           echo "mode=$MODE" >> $GITHUB_OUTPUT
           echo "sides=$SIDES" >> $GITHUB_OUTPUT
           echo "test_matrix=$TEST_MATRIX" >> $GITHUB_OUTPUT
+          echo "capture_matrix=$(jq -c '.' visual-discovery/capture_matrix.json)" >> "$GITHUB_OUTPUT"
           echo "total_tests=$TOTAL_TESTS" >> $GITHUB_OUTPUT
+          echo "test_scope=$(jq -r '.test_scope' visual-discovery/summary.json)" >> "$GITHUB_OUTPUT"
+          echo "test_resolution=$(jq -r '.test_resolution' visual-discovery/summary.json)" >> "$GITHUB_OUTPUT"
+          echo "diff_threshold=$(jq -r '.diff_threshold' visual-discovery/summary.json)" >> "$GITHUB_OUTPUT"
 
       - name: 📤 Upload Discovery Results
         uses: actions/upload-artifact@v7
@@ -458,6 +450,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: ${{ matrix.side == 'base' && github.event.pull_request.base.sha || github.sha }}
 
       - name: 📥 Download Discovery Results
@@ -762,18 +755,14 @@ jobs:
     if: needs.visual-discovery.outputs.total_tests > 0
     
     strategy:
-      matrix:
-        browser: [chromium]
-        resolution: [
-          { width: 375, height: 667, name: 'mobile' },
-          { width: 1366, height: 768, name: 'desktop' }
-        ]
-        side: ${{ fromJSON(needs.visual-discovery.outputs.sides) }}
+      matrix: ${{ fromJSON(needs.visual-discovery.outputs.capture_matrix) }}
       fail-fast: false
     
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 🟢 Setup Node.js (npm 11 matches site/package-lock.json)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -959,6 +948,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Download PR Screenshots
@@ -995,6 +985,8 @@ jobs:
       - name: 🔍 Perform Visual Comparison
         env:
           VISUAL_MODE: ${{ needs.visual-discovery.outputs.mode }}
+          VISUAL_DIFF_THRESHOLD: ${{ needs.visual-discovery.outputs.diff_threshold }}
+          VISUAL_EXPECTED_MATRIX: ${{ needs.visual-discovery.outputs.test_matrix }}
         run: |
           echo "🔍 Performing visual comparison and regression detection..."
           
@@ -1108,8 +1100,9 @@ jobs:
               return baseline_files
           
           # Main comparison process
-          from scripts.visual_threshold import parse_threshold
-          threshold_percent = parse_threshold(os.environ.get('VISUAL_DIFF_THRESHOLD', '2'))
+          from scripts.visual_threshold import parse_threshold, expected_capture_ids
+          threshold_percent = parse_threshold(os.environ['VISUAL_DIFF_THRESHOLD'])
+          resolution_ids = expected_capture_ids(json.loads(os.environ['VISUAL_EXPECTED_MATRIX']))
           mode = os.environ.get('VISUAL_MODE', 'full')
           
           print(f"Visual comparison threshold: {threshold_percent}%")
@@ -1121,7 +1114,9 @@ jobs:
           
           # Require every expected matrix output, including every manifest entry.
           capture_errors = []
-          for resolution in ('chromium_mobile', 'chromium_desktop'):
+          if set(current_screenshots) != set(resolution_ids):
+              capture_errors.append('Head screenshot sets do not match the discovery matrix')
+          for resolution in resolution_ids:
               try:
                   with open(f'screenshots/{resolution}/manifest.json') as f:
                       expected = json.load(f)['expected']
@@ -1140,7 +1135,9 @@ jobs:
 
           # In pull request mode the base capture must be just as complete as the PR capture.
           if mode == 'pr_diff':
-              for resolution in ('chromium_mobile', 'chromium_desktop'):
+              if set(baseline_screenshots) != set(resolution_ids):
+                  capture_errors.append('Base screenshot sets do not match the discovery matrix')
+              for resolution in resolution_ids:
                   try:
                       with open(f'baseline-screenshots/{resolution}/manifest.json') as f:
                           expected_base = json.load(f)['expected']
@@ -1247,12 +1244,17 @@ jobs:
   visual-report:
     name: 📊 Visual Regression Report
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     needs: [visual-discovery, template-rendering, visual-capture, visual-comparison]
     if: always() && needs.visual-discovery.outputs.total_tests > 0
     
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 📥 Download Comparison Results
         continue-on-error: true
@@ -1264,8 +1266,8 @@ jobs:
       - name: 📊 Generate Visual Regression Report
         env:
           VISUAL_UPSTREAM_OK: ${{ needs.visual-discovery.result == 'success' && needs.template-rendering.result == 'success' && needs.visual-capture.result == 'success' && needs.visual-comparison.result == 'success' }}
-          REPORT_TEST_SCOPE: ${{ github.event.inputs.test_scope || 'comprehensive' }}
-          REPORT_TEST_RESOLUTION: ${{ github.event.inputs.test_resolution || 'standard' }}
+          REPORT_TEST_SCOPE: ${{ needs.visual-discovery.outputs.test_scope }}
+          REPORT_TEST_RESOLUTION: ${{ needs.visual-discovery.outputs.test_resolution }}
         run: |
           case "$REPORT_TEST_SCOPE" in comprehensive|templates-only|docs-only|themes-only|critical-only|custom) ;; *) echo "Invalid visual test scope" >&2; exit 2 ;; esac
           case "$REPORT_TEST_RESOLUTION" in standard|mobile-only|desktop-only|high-resolution|all-resolutions) ;; *) echo "Invalid visual resolution" >&2; exit 2 ;; esac
@@ -1597,8 +1599,8 @@ jobs:
 
       - name: 📊 Visual Testing Summary
         env:
-          TEST_SCOPE: ${{ github.event.inputs.test_scope || 'comprehensive' }}
-          DIFF_THRESHOLD: ${{ github.event.inputs.diff_threshold || '2' }}
+          TEST_SCOPE: ${{ needs.visual-discovery.outputs.test_scope }}
+          DIFF_THRESHOLD: ${{ needs.visual-discovery.outputs.diff_threshold }}
         run: |
           case "$TEST_SCOPE" in comprehensive|templates-only|docs-only|themes-only|critical-only|custom) ;; *) echo "Invalid visual test scope" >&2; exit 2 ;; esac
           if [[ ! "$DIFF_THRESHOLD" =~ ^[0-9]{1,3}([.][0-9]+)?$ ]]; then echo "Invalid visual difference threshold" >&2; exit 2; fi

@@ -1,5 +1,7 @@
 # Project Charter Example: Mobile Banking App Development
 
+> Fictional worked example. Names, figures, quotes and outcomes are illustrative assumptions for practicing project decisions.
+
 **Project Name:** SecureBank Mobile Banking Application  
 **Project Manager:** Sarah Johnson  
 **Date:** July 14, 2025  

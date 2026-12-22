@@ -54,7 +54,7 @@ export function validateExceptionObject(exc, context) {
     return [`${context}: exception must be an object`];
   }
   if (!nonEmptyString(exc.issue) || !ISSUE_URL_RE.test(exc.issue)) {
-    problems.push(`${context}: exception.issue must be a full https://github.com/<owner>/<repo>/issues/<n> URL`);
+    problems.push(`${context}: exception.issue must be a full GitHub issue URL (for example, https://github.com/OWNER/REPO/issues/123)`);
   }
   if (!nonEmptyString(exc.owner)) problems.push(`${context}: exception.owner is required`);
   if (!nonEmptyString(exc.recorded) || !validDate(exc.recorded)) {

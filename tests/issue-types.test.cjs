@@ -295,3 +295,97 @@ test('expert review requires a current explicit request; completion remains func
   await execute(completion);
   assert.deepEqual(writes.slice(-2), ['expert-reviewed', 'remove']);
 });
+
+
+test('workflow targets use read-only authorization and fixed live entry instead of dispatch input', async () => {
+  const {selectWorkflowTargets} = require('../scripts/issue-types.cjs');
+  for (const scenario of [
+    {event:'workflow_dispatch', ref:'refs/heads/review', manualLive:false, legacyInput:'false', preview:true, numbers:[7]},
+    {event:'workflow_dispatch', ref:'refs/heads/main', manualLive:true, legacyInput:'true', preview:false, numbers:[7]},
+    {event:'schedule', ref:'refs/heads/main', manualLive:false, preview:false, numbers:[7]},
+    {event:'issues', ref:'refs/heads/main', manualLive:false, preview:false, numbers:[19]},
+  ]) {
+    const f = fixture();
+    const outputs = {};
+    let repoChecks = 0;
+    f.github.rest.repos = {get: async args => {
+      assert.deepEqual(args, f.args.repo);
+      repoChecks++;
+      return {data:{default_branch:'main'}};
+    }};
+    f.api.createLabel = async () => {throw new Error('read-only target selection must not create labels')};
+    const context = {repo:f.args.repo, eventName:scenario.event, ref:scenario.ref,
+      payload:{inputs:{preview:scenario.legacyInput}, issue:{number:19}}};
+    const summary = {addRaw(){return this}, async write(){}};
+    const result = await selectWorkflowTargets({
+      github:f.github, context, manualLive:scenario.manualLive,
+      core:{summary,setOutput:(k,v)=>{outputs[k]=v}}
+    });
+    assert.deepEqual(result,{numbers:scenario.numbers,preview:scenario.preview,liveAuthorized:!scenario.preview});
+    assert.deepEqual(outputs,{numbers:JSON.stringify(scenario.numbers),preview:String(scenario.preview),live_authorized:String(!scenario.preview)});
+    assert.equal(repoChecks,scenario.preview?0:1);
+    assert.deepEqual(f.calls,[]);
+  }
+});
+
+test('untrusted branch or event cannot authorize issue write jobs or emit targets', async () => {
+  const {selectWorkflowTargets} = require('../scripts/issue-types.cjs');
+  for (const scenario of [
+    {event:'workflow_dispatch', ref:'refs/heads/Main', manualLive:true, branch:'main'},
+    {event:'workflow_dispatch', ref:'refs/heads/feature', manualLive:true, branch:'main'},
+    {event:'workflow_dispatch', ref:'refs/tags/main', manualLive:true, branch:'main'},
+    {event:'workflow_dispatch', ref:'refs/heads/main', manualLive:true, branch:''},
+    {event:'schedule', ref:'refs/heads/main', manualLive:true, branch:'main'},
+    {event:'schedule', ref:'refs/heads/feature', manualLive:false, branch:'main'},
+    {event:'issues', ref:'refs/heads/Main', manualLive:false, branch:'main'},
+    {event:'pull_request', ref:'refs/heads/main', manualLive:false, branch:'main'},
+  ]) {
+    const f=fixture();
+    f.github.rest.repos={get:async args=>{assert.deepEqual(args,f.args.repo); return {data:{default_branch:scenario.branch}}}};
+    f.github.paginate=async()=>{throw new Error('unauthorized request must not select targets')};
+    const outputs=[];
+    const core={setOutput:(...args)=>outputs.push(args),summary:{addRaw(){throw new Error('unexpected summary')}}};
+    await assert.rejects(selectWorkflowTargets({github:f.github,core,
+      context:{repo:f.args.repo,eventName:scenario.event,ref:scenario.ref,payload:{issue:{number:19}}},
+      manualLive:scenario.manualLive}),/default branch|event is not authorized|requires workflow dispatch/);
+    assert.deepEqual(outputs,[]);
+    assert.deepEqual(f.calls,[]);
+  }
+});
+
+test('issue workflow preview has no write token, and only authorized live jobs write', () => {
+  const standard=fs.readFileSync('.github/workflows/issue-types.yml','utf8');
+  const live=fs.readFileSync('.github/workflows/issue-types-live.yml','utf8');
+  const job=(source,name)=>{
+    const match=source.match(new RegExp('^  '+name+':\\n([\\s\\S]*?)(?=^  [a-z_-]+:\\s*$|(?![\\s\\S]))','m'));
+    assert.ok(match, 'missing job '+name);
+    return match[1];
+  };
+  for(const source of [standard,live]){
+    assert.doesNotMatch(source,/workflow_dispatch:\s*\n\s+inputs:/);
+    assert.doesNotMatch(source,/workflow_call:/);
+    const targetsJob=job(source,'targets');
+    assert.match(targetsJob,/issues: read/);
+    assert.doesNotMatch(targetsJob,/issues: write|ensureLabels/);
+    const bootstrap=job(source,'bootstrap');
+    assert.match(bootstrap,/needs: targets/);
+    assert.match(bootstrap,/needs\.targets\.result == 'success' && needs\.targets\.outputs\.live_authorized == 'true'/);
+    assert.match(bootstrap,/issues: write/);
+    const classifyJob=job(source,'classify');
+    assert.match(classifyJob,/needs: \[targets, bootstrap\]/);
+    assert.match(classifyJob,/needs\.bootstrap\.result == 'success' && needs\.targets\.outputs\.live_authorized == 'true'/);
+    assert.match(classifyJob,/preview: false/);
+    assert.match(classifyJob,/max-parallel: 4/);
+    assert.match(classifyJob,/issues: write/);
+  }
+  assert.doesNotMatch(standard,/manualLive: true/);
+  assert.match(live,/manualLive: true/);
+  assert.doesNotMatch(live,/^  (issues|schedule):/m);
+  const preview=job(standard,'preview-classify');
+  assert.match(preview,/issues: read/);
+  assert.doesNotMatch(preview,/issues: write/);
+  assert.match(preview,/preview: true/);
+  assert.match(preview,/max-parallel: 4/);
+  assert.equal(job(standard,'bootstrap'),job(live,'bootstrap'));
+  assert.equal(job(standard,'classify').trim(),job(live,'classify').trim());
+});

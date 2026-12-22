@@ -5,8 +5,6 @@ const inquirer = require('inquirer');
 const chalk = require('chalk');
 const oraImport = require('ora');
 const ora = oraImport.default || oraImport;
-const fs = require('fs-extra');
-const path = require('path');
 
 const MethodologyRecommender = require('./recommender');
 const TemplateGenerator = require('./generator');
@@ -16,7 +14,7 @@ const { EcosystemGateway } = require('./ecosystem-gateway');
 console.log(chalk.blue.bold(`
 ┌─────────────────────────────────────────────────────────────┐
 │         Project Intelligence CLI Gateway                   │
-│      AI-Powered Project Management Ecosystem               │
+│      Rule-based project assessment                        │
 └─────────────────────────────────────────────────────────────┘
 `));
 
@@ -140,8 +138,6 @@ async function runInteractiveAssessment() {
   // Process assessment and recommend methodology
   const spinner = ora('Analyzing your project requirements...').start();
   
-  // Simulate AI processing time
-  await new Promise(resolve => setTimeout(resolve, 2000));
   
   const recommender = new MethodologyRecommender();
   const recommendation = recommender.recommend(assessment);
@@ -157,7 +153,7 @@ async function runInteractiveAssessment() {
   
   console.log(chalk.green('\\n🎯 Recommended Methodology:'));
   console.log(chalk.bold.green(`${recommendation.methodology.toUpperCase()}`));
-  console.log(chalk.white(`Confidence: ${recommendation.confidence}%`));
+  console.log(chalk.white(`Heuristic score: ${recommendation.confidence}%`));
   console.log(chalk.white(`Reasoning: ${recommendation.reasoning}`));
   
   // Ask for confirmation
@@ -189,23 +185,23 @@ async function runInteractiveAssessment() {
     if (capabilities.businessDashboards.available) {
       console.log(chalk.green('  ✅ Executive Business Dashboards'));
     } else {
-      console.log(chalk.dim('  ⏳ Executive Business Dashboards (coming soon)'));
+      console.log(chalk.dim('  ⏳ Dashboards require separate setup'));
     }
     
-    console.log(chalk.green(`  ✅ Methodology Frameworks (${capabilities.methodologySupport.count} available)`));
-    console.log(chalk.green(`  ✅ Tool Integrations (${capabilities.toolIntegrations.count} available)`));
+    console.log(chalk.green(`  Available assessment methods: Agile, Traditional and Hybrid`));
+    console.log(chalk.green(`  Optional setup guides: GitHub Projects, Jira Software and Azure DevOps`));
     
     // Create intelligent project ecosystem instead of just templates
     const ecosystem = await ecosystemGateway.createProjectEcosystem(assessment, recommendation);
     
     // Display ecosystem summary
-    console.log(chalk.green('\n✨ Your Intelligent Project Ecosystem:'));
+    console.log(chalk.green('\n✨ Project setup suggestions:'));
     
     // AI Insights Summary
-    if (ecosystem.projectIntelligence) {
+    if (capabilities.aiInsights.available && ecosystem.projectIntelligence) {
       console.log(chalk.cyan('\n🧠 AI Project Intelligence:'));
       console.log(chalk.white(`  Methodology: ${ecosystem.projectIntelligence.overview.methodology}`));
-      console.log(chalk.white(`  AI Confidence: ${Math.round(ecosystem.projectIntelligence.overview.aiConfidence * 100)}%`));
+      console.log(chalk.white(`  Provider assessment: ${Math.round(ecosystem.projectIntelligence.overview.aiConfidence * 100)}%`));
       
       if (ecosystem.projectIntelligence.predictions.risks.length > 0) {
         console.log(chalk.yellow(`  ⚠️  Predicted Risks: ${ecosystem.projectIntelligence.predictions.risks.length} identified`));
@@ -221,9 +217,9 @@ async function runInteractiveAssessment() {
     
     // Business Dashboards Summary
     if (ecosystem.businessDashboards) {
-      console.log(chalk.cyan('\n📊 Business Dashboards Configured:'));
+      console.log(chalk.cyan('\n📊 Suggested dashboard designs (manual setup):'));
       Object.keys(ecosystem.businessDashboards).forEach(dashboardType => {
-        console.log(chalk.green(`  ✅ ${dashboardType.charAt(0).toUpperCase() + dashboardType.slice(1)} Dashboard`));
+        console.log(chalk.green(`  ✅ ${dashboardType.charAt(0).toUpperCase() + dashboardType.slice(1)} dashboard design`));
       });
     }
     
@@ -238,39 +234,22 @@ async function runInteractiveAssessment() {
     // Community Connections
     if (ecosystem.communityConnections) {
       console.log(chalk.cyan('\n👥 Community Resources:'));
-      console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.learningPaths.length} learning paths available`));
-      console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.communityResources.length} community resources`));
+      console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.learningPaths.length} learning topics suggested`));
+      console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.communityResources.length} community resource categories`));
     }
     
-    // Legacy template generation (still functional)
-    console.log(chalk.blue('\n📁 Generating traditional templates...'));
     const generator = new TemplateGenerator();
-    await generator.generateTemplates(assessment, recommendation);
-    
-    // Final ecosystem summary
-    console.log(chalk.green.bold('\n🎉 Project Ecosystem Complete!'));
-    console.log(chalk.white('Your project now includes:'));
-    console.log(chalk.white('  • AI-powered project insights and risk predictions'));
-    console.log(chalk.white('  • Executive and operational dashboards'));
-    console.log(chalk.white('  • Methodology-specific templates and practices'));
-    console.log(chalk.white('  • Tool integration guides'));
-    console.log(chalk.white('  • Community resources and learning paths'));
-    console.log(chalk.white('  • Traditional templates (for immediate use)'));
-    
-    console.log(chalk.cyan('\n📈 Next Steps:'));
-    console.log(chalk.white('1. Review the generated project structure'));
-    console.log(chalk.white('2. Set up recommended tool integrations'));
-    console.log(chalk.white('3. Configure dashboards for stakeholders'));
-    console.log(chalk.white('4. Monitor AI insights for project optimization'));
-    
+    const files = await generator.generateTemplates(assessment, recommendation);
+    console.log(chalk.green(files.length + ' editable templates generated.'));
+    console.log('Review the drafts and setup instructions. Dashboard suggestions require separate configuration.');
   } else {
     console.log(chalk.yellow('Ecosystem setup cancelled. Run the command again to restart.'));
   }
 }
 
-// Handle default command
-if (process.argv.length === 2) {
-  program.commands[0].action();
-} else {
-  program.parse();
-}
+// Include async prompt and filesystem failures in the command exit status.
+program.parseAsync(process.argv.length === 2 ? [...process.argv, 'generate'] : process.argv)
+  .catch(error => {
+    console.error('Generation failed:', error.message);
+    process.exitCode = 1;
+  });

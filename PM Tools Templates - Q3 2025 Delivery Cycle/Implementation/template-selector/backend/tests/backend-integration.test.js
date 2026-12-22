@@ -21,7 +21,7 @@ describe('Backend API Integration Tests', () => {
   describe('Health Check', () => {
     it('should return healthy status', async () => {
       const response = await request(app)
-        .get('/api/health')
+        .get('/api/health').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('status', 'healthy');
@@ -30,9 +30,27 @@ describe('Backend API Integration Tests', () => {
   });
 
   describe('Template Endpoints', () => {
+    it('should isolate explicit filter values from omitted filters in the shared cache', async () => {
+      const explicit = await request(app).get('/api/templates?limit=11&methodology=all')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(explicit.body.templates).toHaveLength(0);
+
+      const unfiltered = await request(app).get('/api/templates?limit=11')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(unfiltered.body.templates.length).toBeGreaterThan(0);
+
+      // Reverse the request order for a different cache entry.
+      const firstUnfiltered = await request(app).get('/api/templates?limit=7')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(firstUnfiltered.body.templates.length).toBeGreaterThan(0);
+      const explicitCategory = await request(app).get('/api/templates?limit=7&category=all')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(explicitCategory.body.templates).toHaveLength(0);
+    });
+
     it('should get templates with pagination', async () => {
       const response = await request(app)
-        .get('/api/templates?page=1&limit=5')
+        .get('/api/templates?page=1&limit=5').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('templates');
@@ -47,7 +65,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should filter templates by methodology', async () => {
       const response = await request(app)
-        .get('/api/templates?methodology=Agile')
+        .get('/api/templates?methodology=Agile').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body.templates).toEqual(
@@ -61,7 +79,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should filter templates by category', async () => {
       const response = await request(app)
-        .get('/api/templates?category=Planning')
+        .get('/api/templates?category=Planning').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body.templates).toEqual(
@@ -75,7 +93,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should get single template by ID', async () => {
       const response = await request(app)
-        .get('/api/templates/1')
+        .get('/api/templates/1').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('id', '1');
@@ -87,7 +105,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should return 404 for non-existent template', async () => {
       const response = await request(app)
-        .get('/api/templates/999')
+        .get('/api/templates/999').set('Host', 'localhost:3001')
         .expect(404);
 
       expect(response.body).toHaveProperty('error', 'Template not found');
@@ -97,7 +115,7 @@ describe('Backend API Integration Tests', () => {
   describe('Search Endpoints', () => {
     it('should search templates with query', async () => {
       const response = await request(app)
-        .post('/api/templates/search')
+        .post('/api/templates/search').set('Host', 'localhost:3001')
         .send({
           query: 'agile',
           page: 1,
@@ -126,7 +144,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should search templates with filters', async () => {
       const response = await request(app)
-        .post('/api/templates/search')
+        .post('/api/templates/search').set('Host', 'localhost:3001')
         .send({
           methodology: 'Agile',
           page: 1,
@@ -146,7 +164,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should handle empty search results', async () => {
       const response = await request(app)
-        .post('/api/templates/search')
+        .post('/api/templates/search').set('Host', 'localhost:3001')
         .send({
           query: 'nonexistentquery12345',
           page: 1,
@@ -162,7 +180,7 @@ describe('Backend API Integration Tests', () => {
   describe('Metadata Endpoints', () => {
     it('should get template metadata', async () => {
       const response = await request(app)
-        .get('/api/templates/metadata')
+        .get('/api/templates/metadata').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('methodologies');
@@ -180,9 +198,28 @@ describe('Backend API Integration Tests', () => {
   });
 
   describe('Recommendation Endpoints', () => {
+    it('should isolate explicit filter values from omitted recommendation filters', async () => {
+      const explicit = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ methodology: 'undefined', category: 'Planning' })
+        .expect(200);
+      expect(explicit.body).toHaveLength(0);
+      const omitted = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ category: 'Planning' }).expect(200);
+      expect(omitted.body.length).toBeGreaterThan(0);
+      omitted.body.forEach(template => expect(template.category).toBe('Planning'));
+
+      const firstOmitted = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ category: 'Initiation' }).expect(200);
+      expect(firstOmitted.body.length).toBeGreaterThan(0);
+      const explicitAgain = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ methodology: 'undefined', category: 'Initiation' })
+        .expect(200);
+      expect(explicitAgain.body).toHaveLength(0);
+    });
+
     it('should get recommended templates', async () => {
       const response = await request(app)
-        .post('/api/templates/recommended')
+        .post('/api/templates/recommended').set('Host', 'localhost:3001')
         .send({
           methodology: 'Agile',
           category: 'Planning'
@@ -201,7 +238,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should handle recommendations without filters', async () => {
       const response = await request(app)
-        .post('/api/templates/recommended')
+        .post('/api/templates/recommended').set('Host', 'localhost:3001')
         .send({})
         .expect(200);
 
@@ -213,7 +250,7 @@ describe('Backend API Integration Tests', () => {
   describe('Rating Endpoints', () => {
     it('should accept template rating', async () => {
       const response = await request(app)
-        .post('/api/templates/1/rate')
+        .post('/api/templates/1/rate').set('Host', 'localhost:3001')
         .send({
           rating: 5,
           feedback: 'Great template!'
@@ -225,7 +262,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should validate rating range', async () => {
       await request(app)
-        .post('/api/templates/1/rate')
+        .post('/api/templates/1/rate').set('Host', 'localhost:3001')
         .send({
           rating: 6, // Invalid rating
           feedback: 'Too high!'
@@ -233,7 +270,7 @@ describe('Backend API Integration Tests', () => {
         .expect(400);
 
       await request(app)
-        .post('/api/templates/1/rate')
+        .post('/api/templates/1/rate').set('Host', 'localhost:3001')
         .send({
           rating: 0, // Invalid rating
           feedback: 'Too low!'
@@ -243,7 +280,7 @@ describe('Backend API Integration Tests', () => {
 
     it('should get template statistics', async () => {
       const response = await request(app)
-        .get('/api/templates/1/stats')
+        .get('/api/templates/1/stats').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('usageCount');
@@ -258,7 +295,7 @@ describe('Backend API Integration Tests', () => {
   describe('Analytics Endpoints', () => {
     it('should get analytics data', async () => {
       const response = await request(app)
-        .get('/api/analytics')
+        .get('/api/analytics').set('Host', 'localhost:3001')
         .expect(200);
 
       expect(response.body).toHaveProperty('summary');
@@ -269,16 +306,28 @@ describe('Backend API Integration Tests', () => {
     });
   });
 
+  describe('Request boundary', () => {
+    it('denies an untrusted Host, Origin and oversized body without processing it', async () => {
+      await request(app).post('/api/templates/1/rate')
+        .set('Host', 'external.invalid').send({ rating: 4 }).expect(403);
+      await request(app).post('/api/templates/1/rate')
+        .set('Host', 'localhost:3001').set('Origin', 'https://external.invalid')
+        .send({ rating: 4 }).expect(403);
+      await request(app).post('/api/templates/search')
+        .set('Host', 'localhost:3001').send({ query: 'x'.repeat(17000) }).expect(413);
+    });
+  });
+
   describe('Error Handling', () => {
     it('should handle 404 for unknown endpoints', async () => {
       await request(app)
-        .get('/api/unknown')
+        .get('/api/unknown').set('Host', 'localhost:3001')
         .expect(404);
     });
 
     it('should handle malformed JSON in POST requests', async () => {
       const response = await request(app)
-        .post('/api/templates/search')
+        .post('/api/templates/search').set('Host', 'localhost:3001')
         .send('invalid json')
         .set('Content-Type', 'application/json')
         .expect(500); // Express middleware handles JSON parsing errors as 500
@@ -289,7 +338,7 @@ describe('Backend API Integration Tests', () => {
     it('should respond to health check within 50ms', async () => {
       const start = Date.now();
       await request(app)
-        .get('/api/health')
+        .get('/api/health').set('Host', 'localhost:3001')
         .expect(200);
       const end = Date.now();
       
@@ -299,7 +348,7 @@ describe('Backend API Integration Tests', () => {
     it('should respond to template listing within 200ms', async () => {
       const start = Date.now();
       await request(app)
-        .get('/api/templates')
+        .get('/api/templates').set('Host', 'localhost:3001')
         .expect(200);
       const end = Date.now();
       
@@ -309,7 +358,7 @@ describe('Backend API Integration Tests', () => {
     it('should respond to search within 200ms', async () => {
       const start = Date.now();
       await request(app)
-        .post('/api/templates/search')
+        .post('/api/templates/search').set('Host', 'localhost:3001')
         .send({
           query: 'test',
           page: 1,

@@ -352,8 +352,8 @@ Lagging Indicators:
 - [Outcome 3]: [Target metric]
 
 #### Leading Indicators
-- [Indicator 1]: [Target]
-- [Indicator 2]: [Target]
+- **[Indicator 1]**: [Target]
+- **[Indicator 2]**: [Target]
 
 #### Acceptance Criteria
 - [ ] [Specific, measurable criterion]
