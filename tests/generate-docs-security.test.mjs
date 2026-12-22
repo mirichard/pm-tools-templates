@@ -91,19 +91,20 @@ fs.readSync = function (...args) {
 test('failed generated documentation write cleans up only its own stage', async () => {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-cleanup-')));
   const output = path.join(temp, 'index.md');
-  const write = fs.writeFileSync;
+  const open = fs.promises.open;
   try {
     fs.writeFileSync(output, 'prior good index');
     const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
-    fs.writeFileSync = function (target, ...args) {
-      if (typeof target === 'number') throw new Error('synthetic write error');
-      return write.call(this, target, ...args);
+    fs.promises.open = async function (...args) {
+      const handle = await open.apply(this, args);
+      handle.writeFile = async () => { throw new Error('synthetic write error'); };
+      return handle;
     };
-    assert.throws(() => replaceGeneratedFile(temp, 'index.md', 'trusted new index'), /synthetic write error/);
+    await assert.rejects(() => replaceGeneratedFile(temp, 'index.md', 'trusted new index'), /synthetic write error/);
     assert.equal(fs.readFileSync(output,'utf8'), 'prior good index');
     assert.deepEqual(fs.readdirSync(temp), ['index.md']);
   } finally {
-    fs.writeFileSync = write;
+    fs.promises.open = open;
     fs.rmSync(temp, {recursive:true,force:true});
   }
 });
@@ -145,12 +146,16 @@ for (const type of ['stage-symlink', 'stage-replacement', 'directory-replacement
     fs.writeFileSync(output, 'previous good output');
     fs.writeFileSync(outside, 'unrelated outside');
     const originalWrite = fs.writeFileSync;
+    const originalOpen = fs.promises.open;
     let replacement;
     try {
       const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
-      fs.writeFileSync = function (target, ...args) {
-        const result = originalWrite.call(this, target, ...args);
-        if (typeof target === 'number' && !replacement) {
+      fs.promises.open = async function (...args) {
+        const handle = await originalOpen.apply(this, args);
+        const write = handle.writeFile.bind(handle);
+        handle.writeFile = async function (...writeArgs) {
+          const result = await write(...writeArgs);
+          if (!replacement) {
           const stage = fs.readdirSync(directory).find(name => name.endsWith('.tmp'));
           assert.ok(stage);
           const stageFile = path.join(directory, stage);
@@ -167,9 +172,11 @@ for (const type of ['stage-symlink', 'stage-replacement', 'directory-replacement
           }
           if (type === 'failed-stage-replacement') throw new Error('synthetic write interruption');
         }
-        return result;
+          return result;
+        };
+        return handle;
       };
-      assert.throws(() => replaceGeneratedFile(directory, 'index.md', 'trusted new output'));
+      await assert.rejects(() => replaceGeneratedFile(directory, 'index.md', 'trusted new output'));
       assert.equal(fs.readFileSync(outside,'utf8'), 'unrelated outside');
       assert.ok(replacement);
       if (type === 'directory-replacement') {
@@ -182,7 +189,7 @@ for (const type of ['stage-symlink', 'stage-replacement', 'directory-replacement
         else assert.equal(fs.readFileSync(replacement,'utf8'), 'replacement stage');
       }
     } finally {
-      fs.writeFileSync = originalWrite;
+      fs.promises.open = originalOpen;
       fs.rmSync(base, { recursive:true, force:true });
     }
   });
@@ -227,7 +234,7 @@ test('generated output rejects ambiguous cross-platform leaves without modifying
     fs.writeFileSync(output, 'prior');
     const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
     for (const name of ['safe.md:stream', 'CON.md', 'aux.json', 'name. ', 'file?.md', 'file*.md']) {
-      assert.throws(() => replaceGeneratedFile(directory, name, 'denied'), /Invalid generated output filename/);
+      await assert.rejects(() => replaceGeneratedFile(directory, name, 'denied'), /Invalid generated output filename/);
     }
     assert.deepEqual(fs.readdirSync(directory), ['safe.md']);
     assert.equal(fs.readFileSync(output,'utf8'), 'prior');
@@ -237,22 +244,45 @@ test('generated output rejects ambiguous cross-platform leaves without modifying
 test('unfinished stage is owner-only and published output preserves intended permissions', {skip: process.platform === 'win32'}, async () => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-private-stage-')));
   const output = path.join(directory,'index.md');
-  const originalWrite = fs.writeFileSync;
+  const originalOpen = fs.promises.open;
   try {
-    originalWrite(output,'prior', {mode:0o664});
+    fs.writeFileSync(output,'prior', {mode:0o664});
     fs.chmodSync(output,0o664);
     const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
     let stageMode;
-    fs.writeFileSync = function(target,...args) {
-      if (typeof target === 'number') stageMode = fs.fstatSync(target).mode & 0o777;
-      return originalWrite.call(this,target,...args);
+    fs.promises.open = async function(...args) {
+      const handle = await originalOpen.apply(this,args);
+      const write = handle.writeFile.bind(handle);
+      handle.writeFile = async function(...writeArgs) {
+        stageMode = (await handle.stat()).mode & 0o777;
+        return write(...writeArgs);
+      };
+      return handle;
     };
-    replaceGeneratedFile(directory,'index.md','new data');
+    await replaceGeneratedFile(directory,'index.md','new data');
     assert.equal(stageMode & 0o077, 0);
     assert.equal(fs.statSync(output).mode & 0o777, 0o664);
     assert.equal(fs.readFileSync(output,'utf8'),'new data');
   } finally {
-    fs.writeFileSync = originalWrite;
+    fs.promises.open = originalOpen;
     fs.rmSync(directory,{recursive:true,force:true});
   }
+});
+
+test('multi-output publisher retains the original directory identity between writes', async () => {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-publisher-identity-')));
+  const directory = path.join(base, 'docs');
+  const saved = path.join(base, 'saved');
+  try {
+    fs.mkdirSync(directory);
+    const { createGeneratedFilePublisher } = await import('../scripts/generate-docs.js');
+    const publish = createGeneratedFilePublisher(directory);
+    await publish('first.md','first');
+    fs.renameSync(directory,saved);
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory,'second.md'),'unrelated');
+    await assert.rejects(() => publish('second.md','second'), /directory changed/);
+    assert.equal(fs.readFileSync(path.join(directory,'second.md'),'utf8'),'unrelated');
+    assert.deepEqual(fs.readdirSync(saved),['first.md']);
+  } finally { fs.rmSync(base,{recursive:true,force:true}); }
 });

@@ -20,10 +20,12 @@ function requireOutputDirectories(docs, templateDocs) {
   }
 }
 
-function inspectOutput(file) {
+function inspectOutput(file, kind = 'file') {
   try {
     const st = fs.lstatSync(file);
-    if (!st.isFile() || st.nlink !== 1) throw new Error('Unsafe generated documentation output');
+    if (kind === 'directory') {
+      if (!st.isDirectory() || fs.realpathSync(file) !== file) throw new Error('Unsafe generated documentation directory');
+    } else if (!st.isFile() || st.nlink !== 1) throw new Error('Unsafe generated documentation output');
     return st;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -44,8 +46,8 @@ class CheckedGeneratedDirectory {
         path.normalize(directory) !== directory) {
       throw new Error('Unsafe generated documentation directory');
     }
-    const stat = fs.lstatSync(directory);
-    if (!stat.isDirectory() || fs.realpathSync(directory) !== directory) {
+    const stat = inspectOutput(directory, 'directory');
+    if (!stat) {
       throw new Error('Unsafe generated documentation directory');
     }
     this.directory = directory;
@@ -63,14 +65,14 @@ class CheckedGeneratedDirectory {
   child(filename) {
     // Reject cross-platform path grammar, alternate streams, device names,
     // controls, and ambiguous trailing dots/spaces rather than rewriting names.
-    if (typeof filename !== 'string' || !filename ||
-        path.basename(filename) !== filename ||
-        /[\\/:*?"<>|\x00-\x1f\x7f]/.test(filename) ||
-        /[. ]$/.test(filename) ||
-        /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)) {
+    if (typeof filename !== 'string') throw new Error('Invalid generated output filename');
+    const portable = filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, '');
+    if (!portable || portable !== filename || path.basename(portable) !== portable ||
+        /[. ]$/.test(portable) ||
+        /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(portable)) {
       throw new Error('Invalid generated output filename');
     }
-    return path.join(this.directory, filename);
+    return path.join(this.directory, portable);
   }
 }
 
@@ -82,27 +84,27 @@ function assertStage(temporary, expected) {
   return st;
 }
 
-function replaceGeneratedFile(directory, filename, content) {
-  const capability = new CheckedGeneratedDirectory(directory);
+async function publishGeneratedFile(capability, filename, content) {
+  capability.assertUnchanged();
   const target = capability.child(filename);
   const previous = inspectOutput(target);
   const temporary = capability.child('.docs-' + randomBytes(16).toString('hex') + '.tmp');
-  let fd;
+  let stage;
   let stageStat;
   let renamed = false;
   try {
     // The stage is owner-only while its content is incomplete. Preserve the
     // prior output's mode only immediately before verified publication.
-    fd = fs.openSync(temporary, 'wx', 0o600);
-    stageStat = fs.fstatSync(fd);
+    stage = await fs.promises.open(temporary, 'wx', 0o600);
+    stageStat = await stage.stat();
     if (!stageStat.isFile() || stageStat.nlink !== 1) {
       throw new Error('Unsafe generated documentation stage');
     }
     capability.assertUnchanged();
     assertStage(temporary, stageStat);
-    fs.writeFileSync(fd, content, 'utf8');
-    fs.fchmodSync(fd, previous ? previous.mode & 0o777 : 0o644 & ~process.umask());
-    const written = fs.fstatSync(fd);
+    await stage.writeFile(content, 'utf8');
+    await stage.chmod(previous ? previous.mode & 0o777 : 0o644 & ~process.umask());
+    const written = await stage.stat();
     if (!sameInode(written, stageStat) || written.nlink !== 1 ||
         written.size !== Buffer.byteLength(content, 'utf8')) {
       throw new Error('Generated documentation stage changed during write');
@@ -122,9 +124,9 @@ function replaceGeneratedFile(directory, filename, content) {
     }
     fs.renameSync(temporary, target);
     renamed = true;
+    const final = await stage.stat();
     capability.assertUnchanged();
     const published = inspectOutput(target);
-    const final = fs.fstatSync(fd);
     if (!published || !sameInode(published, written) || final.nlink !== 1 ||
         final.size !== written.size || final.mtimeMs !== written.mtimeMs) {
       throw new Error('Generated documentation output changed during replacement');
@@ -143,9 +145,18 @@ function replaceGeneratedFile(directory, filename, content) {
         if (ownStage) fs.unlinkSync(temporary);
       }
     } finally {
-      if (fd !== undefined) fs.closeSync(fd);
+      if (stage) await stage.close();
     }
   }
+}
+
+function createGeneratedFilePublisher(directory) {
+  const capability = new CheckedGeneratedDirectory(directory);
+  return (filename, content) => publishGeneratedFile(capability, filename, content);
+}
+
+async function replaceGeneratedFile(directory, filename, content) {
+  return createGeneratedFilePublisher(directory)(filename, content);
 }
 
 function readCatalog(root) {
@@ -186,7 +197,7 @@ function readCatalog(root) {
   } finally { fs.closeSync(fd); }
 }
 
-function generateDocs() {
+async function generateDocs() {
   console.log('🔄 Generating documentation site...');
   
   const root = fs.realpathSync(process.cwd());
@@ -265,11 +276,11 @@ function generateDocs() {
     mainPage += `- **${tag}**: ${count} templates\n`;
   }
 
-  replaceGeneratedFile(docs, 'index.md', mainPage);
+  await publishGeneratedFile(docsCapability, 'index.md', mainPage);
   console.log('✅ Main documentation page generated');
 
   // Generate individual template documentation
-  outputs.forEach(({ template, filename, href }) => {
+  for (const { template, filename, href } of outputs) {
     let templateDoc = `# ${template.title}
 
 ## 📄 Template Details
@@ -298,13 +309,13 @@ ${template.description}
 *This section will be populated by future feedback integration.*
 `;
     
-    replaceGeneratedFile(templateDocs, filename, templateDoc);
-  });
+    await publishGeneratedFile(templateCapability, filename, templateDoc);
+  }
 
   console.log(`✅ Individual documentation generated for ${db.totalTemplates} templates`);
   console.log('🎉 Documentation generation complete!');
 }
 
 // Also used by changelog generation to protect generated output files.
-if (require.main === module) generateDocs();
-module.exports = { replaceGeneratedFile, readCatalog };
+if (require.main === module) generateDocs().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { replaceGeneratedFile, createGeneratedFilePublisher, readCatalog };
