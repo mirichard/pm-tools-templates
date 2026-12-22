@@ -1,4 +1,4 @@
- USER STORY TEMPLATE
+# User Story Template
 
  Story Identification
 **ID:** *[Project prefix]-[Number]* (e.g., CRM-123)  
