@@ -1,0 +1,85 @@
+name: Issue type validation (Apply changes)
+
+on:
+  # Explicit manual live entry; read-only authorization verifies the current
+  # default branch before a downstream job receives issue-write permissions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      numbers: ${{ steps.select.outputs.numbers }}
+      preview: ${{ steps.select.outputs.preview }}
+      live_authorized: ${{ steps.select.outputs.live_authorized }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Check out the exact dispatch commit with a read-only token.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        id: select
+        with:
+          script: |
+            await require('./scripts/issue-types.cjs').selectWorkflowTargets({github, context, core, manualLive: true});
+
+  bootstrap:
+    needs: targets
+    if: needs.targets.result == 'success' && needs.targets.outputs.live_authorized == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            await require('./scripts/issue-types.cjs').ensureLabels(github, context.repo);
+
+  classify:
+    needs: [targets, bootstrap]
+    if: needs.targets.result == 'success' && needs.bootstrap.result == 'success' && needs.targets.outputs.live_authorized == 'true' && needs.targets.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        number: ${{ fromJSON(needs.targets.outputs.numbers) }}
+    # Event and sweep jobs for the same issue share a lock. Replacement of a
+    # pending job is safe because the latest job re-reads current issue state.
+    concurrency:
+      group: issue-type-${{ github.repository }}-${{ matrix.number }}-${{ needs.targets.outputs.preview }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          ISSUE_NUMBER: ${{ matrix.number }}
+        with:
+          script: |
+            await require('./scripts/issue-types.cjs').run({
+              github, context, core, bootstrap: false,
+              number: Number(process.env.ISSUE_NUMBER),
+              preview: false
+            });
+
