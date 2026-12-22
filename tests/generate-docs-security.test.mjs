@@ -132,3 +132,90 @@ for (const invalid of ['invalid-tags', 'outside-path', 'absolute-path']) {
     } finally { fs.rmSync(temp,{recursive:true,force:true}); }
   });
 }
+
+
+for (const type of ['stage-symlink', 'stage-replacement', 'directory-replacement', 'failed-stage-replacement']) {
+  test('generated documentation rejects concurrent substitution: ' + type, async () => {
+    const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-identity-')));
+    const directory = path.join(base, 'docs');
+    const savedDirectory = path.join(base, 'saved-docs');
+    const output = path.join(directory, 'index.md');
+    const outside = path.join(base, 'outside.md');
+    fs.mkdirSync(directory);
+    fs.writeFileSync(output, 'previous good output');
+    fs.writeFileSync(outside, 'unrelated outside');
+    const originalWrite = fs.writeFileSync;
+    let replacement;
+    try {
+      const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
+      fs.writeFileSync = function (target, ...args) {
+        const result = originalWrite.call(this, target, ...args);
+        if (typeof target === 'number' && !replacement) {
+          const stage = fs.readdirSync(directory).find(name => name.endsWith('.tmp'));
+          assert.ok(stage);
+          const stageFile = path.join(directory, stage);
+          replacement = stageFile;
+          if (type === 'directory-replacement') {
+            fs.renameSync(directory, savedDirectory);
+            fs.mkdirSync(directory);
+            originalWrite.call(this, output, 'replacement directory output');
+            originalWrite.call(this, replacement, 'replacement directory stage');
+          } else {
+            fs.unlinkSync(stageFile);
+            if (type === 'stage-symlink') fs.symlinkSync(outside, replacement);
+            else originalWrite.call(this, replacement, 'replacement stage');
+          }
+          if (type === 'failed-stage-replacement') throw new Error('synthetic write interruption');
+        }
+        return result;
+      };
+      assert.throws(() => replaceGeneratedFile(directory, 'index.md', 'trusted new output'));
+      assert.equal(fs.readFileSync(outside,'utf8'), 'unrelated outside');
+      assert.ok(replacement);
+      if (type === 'directory-replacement') {
+        assert.equal(fs.readFileSync(path.join(savedDirectory, 'index.md'),'utf8'), 'previous good output');
+        assert.equal(fs.readFileSync(output,'utf8'), 'replacement directory output');
+        assert.equal(fs.readFileSync(replacement,'utf8'), 'replacement directory stage');
+      } else {
+        assert.equal(fs.readFileSync(output,'utf8'), 'previous good output');
+        if (type === 'stage-symlink') assert.equal(fs.readlinkSync(replacement), outside);
+        else assert.equal(fs.readFileSync(replacement,'utf8'), 'replacement stage');
+      }
+    } finally {
+      fs.writeFileSync = originalWrite;
+      fs.rmSync(base, { recursive:true, force:true });
+    }
+  });
+}
+
+test('catalog replaced after open is rejected without publishing old descriptor bytes', () => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-catalog-identity-')));
+  try {
+    fs.mkdirSync(path.join(temp, 'templates'));
+    fs.mkdirSync(path.join(temp, 'docs'));
+    const catalog = path.join(temp, 'templates/templates.json');
+    const output = path.join(temp, 'docs/index.md');
+    const data = JSON.stringify({ totalTemplates: 0, statistics: { recentlyUpdated: 0, byTags: {}, byMethodology: {}, byComplexity: {} }, templates: [] });
+    fs.writeFileSync(catalog, data);
+    fs.writeFileSync(output, 'previous index');
+    const hook = path.join(temp, 'replace.cjs');
+    fs.writeFileSync(hook, `const fs = require('fs');
+const read = fs.readSync; let replaced = false;
+fs.readSync = function (...args) {
+  const result = read.apply(this,args);
+  if (!replaced && fs.fstatSync(args[0]).size === ${Buffer.byteLength(data)}) {
+    replaced = true;
+    fs.renameSync(${JSON.stringify(catalog)}, ${JSON.stringify(catalog + '.old')});
+    fs.writeFileSync(${JSON.stringify(catalog)}, 'replacement catalog');
+  }
+  return result;
+};`);
+    const r = spawnSync(process.execPath, ['--require', hook, cli], {cwd:temp, encoding:'utf8'});
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /catalog changed during read/);
+    assert.equal(fs.readFileSync(output,'utf8'), 'previous index');
+    assert.equal(fs.readFileSync(catalog,'utf8'), 'replacement catalog');
+  } finally {
+    fs.rmSync(temp, {recursive:true, force:true});
+  }
+});

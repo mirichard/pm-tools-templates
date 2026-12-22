@@ -31,39 +31,103 @@ function inspectOutput(file) {
   }
 }
 
+function sameInode(a, b) {
+  return a.dev === b.dev && a.ino === b.ino;
+}
+
+function inspectDirectory(directory) {
+  const st = fs.lstatSync(directory);
+  if (!st.isDirectory() || fs.realpathSync(directory) !== directory) {
+    throw new Error('Unsafe generated documentation directory');
+  }
+  return st;
+}
+
+function assertDirectory(directory, expected) {
+  if (!sameInode(inspectDirectory(directory), expected)) {
+    throw new Error('Generated documentation directory changed');
+  }
+}
+
+function assertStage(temporary, expected) {
+  const st = inspectOutput(temporary);
+  if (!st || !sameInode(st, expected)) {
+    throw new Error('Generated documentation stage changed');
+  }
+  return st;
+}
+
 function replaceGeneratedFile(directory, filename, content) {
   if (typeof filename !== 'string' || filename === '.' || filename === '..' || !filename ||
       path.basename(filename) !== filename || /[\\\u0000-\u001f]/.test(filename)) {
     throw new Error('Invalid generated output filename');
   }
-  if (fs.realpathSync(directory) !== directory) throw new Error('Unsafe generated documentation directory');
+  const directoryStat = inspectDirectory(directory);
   const target = path.join(directory, filename);
   const previous = inspectOutput(target);
   const temporary = path.join(directory, '.docs-' + randomBytes(16).toString('hex') + '.tmp');
   let fd;
-  let created = false;
+  let stageStat;
+  let renamed = false;
   try {
     fd = fs.openSync(temporary, 'wx', previous ? previous.mode & 0o777 : 0o644);
-    created = true;
+    stageStat = fs.fstatSync(fd);
+    if (!stageStat.isFile() || stageStat.nlink !== 1) {
+      throw new Error('Unsafe generated documentation stage');
+    }
+    assertDirectory(directory, directoryStat);
+    assertStage(temporary, stageStat);
     fs.writeFileSync(fd, content, 'utf8');
-    fs.closeSync(fd);
-    fd = undefined;
+    const written = fs.fstatSync(fd);
+    if (!sameInode(written, stageStat) || written.nlink !== 1 ||
+        written.size !== Buffer.byteLength(content, 'utf8')) {
+      throw new Error('Generated documentation stage changed during write');
+    }
     const current = inspectOutput(target);
-    if (fs.realpathSync(directory) !== directory
-        || Boolean(previous) !== Boolean(current)
-        || (previous && (previous.dev !== current.dev || previous.ino !== current.ino))) {
+    assertDirectory(directory, directoryStat);
+    if (Boolean(previous) !== Boolean(current) ||
+        (previous && !sameInode(previous, current))) {
       throw new Error('Generated documentation target changed before replacement');
     }
+    // Publish only the entry confirmed to name the held descriptor. A different
+    // entry at the random staging name must never become the generated output.
+    const staged = assertStage(temporary, written);
+    if (staged.size !== written.size || staged.mtimeMs !== written.mtimeMs ||
+        staged.ctimeMs !== written.ctimeMs) {
+      throw new Error('Generated documentation stage changed before replacement');
+    }
     fs.renameSync(temporary, target);
-    created = false;
+    renamed = true;
+    assertDirectory(directory, directoryStat);
+    const published = inspectOutput(target);
+    const final = fs.fstatSync(fd);
+    if (!published || !sameInode(published, written) || final.nlink !== 1 ||
+        final.size !== written.size || final.mtimeMs !== written.mtimeMs) {
+      throw new Error('Generated documentation output changed during replacement');
+    }
   } finally {
-    if (fd !== undefined) fs.closeSync(fd);
-    if (created) fs.unlinkSync(temporary);
+    // Keep the descriptor until publication/cleanup. If the pathname or
+    // directory was replaced, leave that new entry untouched.
+    try {
+      if (stageStat && !renamed) {
+        let ownStage = false;
+        try {
+          assertDirectory(directory, directoryStat);
+          assertStage(temporary, stageStat);
+          ownStage = true;
+        } catch (_) { /* identity could not be verified */ }
+        if (ownStage) fs.unlinkSync(temporary);
+      }
+    } finally {
+      if (fd !== undefined) fs.closeSync(fd);
+    }
   }
 }
 
 function readCatalog(root) {
-  const filename = path.join(root, 'templates', 'templates.json');
+  const templates = path.join(root, 'templates');
+  const directoryStat = inspectDirectory(templates);
+  const filename = path.join(templates, 'templates.json');
   const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
@@ -72,6 +136,7 @@ function readCatalog(root) {
         || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync('templates/templates.json') !== filename) {
       throw new Error('Unsafe documentation catalog');
     }
+    assertDirectory(templates, directoryStat);
     // Cap actual bytes, not just the initial file size: a nearby writer can
     // grow a regular catalog between inspection and reading.
     const maxBytes = 8 * 1024 * 1024;
@@ -84,6 +149,15 @@ function readCatalog(root) {
       offset += count;
     }
     if (offset > maxBytes) throw new Error('Documentation catalog exceeds 8 MiB');
+    const final = fs.fstatSync(fd);
+    const finalEntry = fs.lstatSync('templates/templates.json');
+    assertDirectory(templates, directoryStat);
+    if (!finalEntry.isFile() || final.nlink !== 1 || finalEntry.nlink !== 1 ||
+        !sameInode(final, finalEntry) || final.size !== opened.size ||
+        final.mtimeMs !== opened.mtimeMs || final.ctimeMs !== opened.ctimeMs ||
+        offset !== opened.size) {
+      throw new Error('Documentation catalog changed during read');
+    }
     return JSON.parse(buffer.toString('utf8', 0, offset));
   } finally { fs.closeSync(fd); }
 }
