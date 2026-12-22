@@ -172,7 +172,7 @@ class SecurityScanValidation(unittest.TestCase):
         self.mutate(b / 'semgrep.json', lambda j: j['results'].clear())
         self.mutate(b / 'semgrep.sarif', lambda j: j['runs'][0]['results'].clear())
         self.mutate(b / 'secondary-js/javascript.sarif',
-                    lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=99))
+                    lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=99, endLine=99))
         code, out = self.compare(a, b)
         self.assertEqual(code, 0, out)
         self.assertIn('Semgrep: 1 -> 0 findings; 1 removed, 0 introduced', out)
@@ -254,7 +254,7 @@ class SecurityScanValidation(unittest.TestCase):
         for root in (a, b):
             self.mutate(root / path, lambda j: j['runs'][0]['results'][0].update(
                 partialFingerprints={'primaryLocationLineHash': 'stable'}))
-        self.mutate(b / path, lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=11))
+        self.mutate(b / path, lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=11, endLine=11))
         self.assertEqual(self.compare(a, b)[0], 0)
 
 
@@ -277,6 +277,24 @@ class SecurityScanValidation(unittest.TestCase):
         code, out = self.compare(a, b)
         self.assertEqual(code, 1, out)
         self.assertIn('ambiguous repeated finding', out)
+
+
+    def test_comparison_rejects_incomplete_scanned_path_inventory(self):
+        for i, inventory in enumerate((['b.py'], [None, 'a.js'])):
+            a, b = self.make_compare_fixture(f'base-{i}'), self.make_compare_fixture(f'candidate-{i}')
+            for root in (a, b):
+                self.mutate(root / 'semgrep.json', lambda j: j['paths'].update(scanned=inventory))
+            self.assertEqual(self.compare(a, b)[0], 1)
+
+    def test_comparison_rejects_escalated_finding_and_changed_uri_base(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        self.mutate(b / 'secondary-js/javascript.sarif',
+                    lambda j: j['runs'][0]['results'][0].update(level='error'))
+        self.assertEqual(self.compare(a, b)[0], 1)
+        c = self.make_compare_fixture('candidate-uri')
+        self.mutate(c / 'secondary-js/javascript.sarif',
+                    lambda j: j['runs'][0]['artifacts'][0]['location'].update(uriBaseId='differentRoot'))
+        self.assertEqual(self.compare(a, c)[0], 1)
 
 
 if __name__ == '__main__':

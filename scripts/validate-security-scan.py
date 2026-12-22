@@ -151,7 +151,9 @@ def finding_identity(result):
     identity = (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'])
     if not all(isinstance(part, str) and part for part in identity):
         raise Invalid('Finding lacks stable occurrence identity evidence')
-    return (*identity, detail, json.dumps(fingerprints, sort_keys=True))
+    return (*identity, loc['artifactLocation'].get('uriBaseId', ''),
+            result.get('level', 'warning'), result.get('kind', 'fail'),
+            detail, json.dumps(fingerprints, sort_keys=True))
 
 
 def tool_signature(runs, *, include_rules=True):
@@ -169,8 +171,15 @@ def tool_signature(runs, *, include_rules=True):
 
 
 def artifact_uris(runs):
-    return {artifact['location']['uri'] for run in runs
-            for artifact in run.get('artifacts', [])}
+    scope = set()
+    for run in runs:
+        for artifact in run.get('artifacts', []):
+            location = artifact['location']
+            uri, base = location['uri'], location.get('uriBaseId', '')
+            if not isinstance(uri, str) or not uri or not isinstance(base, str):
+                raise Invalid('Invalid analyzed artifact URI metadata')
+            scope.add((base, uri))
+    return scope
 
 
 def coordinates(result):
@@ -223,6 +232,8 @@ def semgrep_coordinates(report, runs):
         region = loc['region']
         return (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'],
                 region['startLine'], region['startColumn'], region['endLine'], region['endColumn'])
+    if any(result['path'] not in report['paths']['scanned'] for result in report['results']):
+        raise Invalid('Semgrep finding outside reported scanned path set')
     if Counter(map(json_id, report['results'])) != Counter(
             sarif_id(result) for run in runs for result in run['results']):
         raise Invalid('Semgrep JSON and SARIF disagree on finding locations or identities')
@@ -291,8 +302,8 @@ def verify_compare_pair(baseline, candidate):
         if report['errors'] != [] or not report.get('version'):
             raise Invalid('Semgrep reports parsing errors or lacks version evidence')
         scanned = report['paths']['scanned']
-        if len(set(scanned)) != len(scanned):
-            raise Invalid('Semgrep duplicate scanned-file entry')
+        if any(not isinstance(path, str) or not path for path in scanned) or len(set(scanned)) != len(scanned):
+            raise Invalid('Semgrep malformed or duplicate scanned-file entry')
         reports.append((report['version'], set(scanned)))
         runs = check_sarif(args.sarif, 'semgrep')
         if not successful_invocations(runs):
@@ -316,8 +327,14 @@ def verify_compare_pair(baseline, candidate):
             if any(run.get('properties', {}).get('incrementalMode') is not None for run in report):
                 raise Invalid(f'{label}: incremental output is not full-scope evidence')
             config = [run.get('properties', {}).get('codeqlConfigSummary') for run in report]
-            if not all(config) or not artifact_uris(report):
+            scope = artifact_uris(report)
+            if not all(config) or not scope:
                 raise Invalid(f'{label}: missing query-suite or artifact-scope evidence')
+            for run in report:
+                for result in run['results']:
+                    location = result['locations'][0]['physicalLocation']['artifactLocation']
+                    if (location.get('uriBaseId', ''), location['uri']) not in scope:
+                        raise Invalid(f'{label}: finding outside analyzed artifact set')
             runs.append(report)
             configs.append(config)
         if (configs[0] != configs[1] or tool_signature(runs[0]) != tool_signature(runs[1])
@@ -360,7 +377,7 @@ def verify_compare_pair(baseline, candidate):
 def compare(args):
     try:
         return verify_compare_pair(args.baseline, args.candidate)
-    except (KeyError, TypeError, ValueError, IndexError, OSError) as error:
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError, OSError) as error:
         raise Invalid(f'Incomplete or malformed comparison evidence ({type(error).__name__})') from None
 
 
