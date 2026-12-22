@@ -96,8 +96,13 @@ function validateLibraryData(taxonomy, core, overlays) {
 }
 
 function readBundle() {
-  const read = (name) => JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', `${name}.json`)));
-  const bundle = { taxonomy: read('taxonomy'), core: read('patterns'), overlays: read('overlays') };
+  // Only the three shipped data files are supported; no variable path component
+  // is needed at this trust boundary.
+  const bundle = {
+    taxonomy: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'taxonomy.json'))),
+    core: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'patterns.json'))),
+    overlays: JSON.parse(readNFRData(path.join(__dirname, '..', 'data', 'nfr', 'overlays.json')))
+  };
   validateLibraryData(bundle.taxonomy, bundle.core, bundle.overlays);
   return bundle;
 }
