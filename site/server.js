@@ -28,12 +28,13 @@ const previewLimiter = rateLimit({
 const REPO_ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(__dirname, 'src');
 
-function listMarkdownFiles() {
+// Derive the only path-to-file map from enumerated repository entries, never a request path.
+function listMarkdownEntries() {
   const allowedRoots = [
     'Agile', 'Hybrid', 'Traditional', 'Waterfall', 'business-stakeholder-suite',
     'docs', 'examples', 'industry_templates', 'integration_guides', 'project-lifecycle', 'quick-start-kits', 'role-based-toolkits'
   ];
-  const results = [];
+  const results = new Map();
   for (const ar of allowedRoots) {
     const root = path.join(REPO_ROOT, ar);
     if (!fs.existsSync(root) || fs.lstatSync(root).isSymbolicLink()) continue;
@@ -45,18 +46,17 @@ function listMarkdownFiles() {
         const p = path.join(d, e.name);
         if (e.isDirectory()) stack.push(p);
         else if (e.isFile() && e.name.toLowerCase().endsWith('.md')) {
-          results.push(path.relative(REPO_ROOT, p));
+          results.set(path.relative(REPO_ROOT, p), p);
         }
       }
     }
   }
-  results.sort();
   return results;
 }
 
-export function resolvePreviewPath(rel, indexedFiles = listMarkdownFiles()) {
-  if (typeof rel !== 'string' || !indexedFiles.includes(rel)) return null;
-  return path.resolve(REPO_ROOT, rel);
+export function resolvePreviewPath(rel, indexedEntries = listMarkdownEntries()) {
+  if (typeof rel !== 'string') return null;
+  return indexedEntries.get(rel) ?? null;
 }
 
 function getFileETag({ content, stat }) {
@@ -65,7 +65,7 @@ function getFileETag({ content, stat }) {
 }
 
 app.get('/api/index', (req, res) => {
-  const files = listMarkdownFiles();
+  const files = [...listMarkdownEntries().keys()].sort();
   res.json({ files });
 });
 
