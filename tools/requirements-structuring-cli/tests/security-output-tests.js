@@ -380,3 +380,29 @@ module.exports.push(
     await assert.rejects(fs.stat(path.join(root, 'new.json')), { code: 'ENOENT' });
   })]
 );
+
+module.exports.push(
+  ['Generated child paths refuse symlinked ancestors even before a new directory exists', fixture(async (root, outside) => {
+    const { buildContainedChildPath } = require('../src/security');
+    const redirect = path.join(root, 'redirect');
+    await fs.symlink(path.dirname(outside), redirect, 'dir');
+    assert.throws(() => buildContainedChildPath(path.join(redirect, 'not-created'), 'report.md'), /redirect|Unsafe/);
+  })],
+  ['NFR primitives refuse a symlinked parent for read, write, update and rollback', fixture(async (root, outside) => {
+    const { assertGenerationOutputAvailable, removeIfSameFile } = require('../src/nfr-output');
+    const redirect = path.join(root, 'redirect');
+    await fs.symlink(path.dirname(outside), redirect, 'dir');
+    const target = path.join(redirect, path.basename(outside));
+    const entry = await fs.stat(outside);
+    assert.throws(() => assertGenerationOutputAvailable(target, true), /Unsafe NFR output|redirect/);
+    await assert.rejects(readSafeIfExists(target), /Unsafe NFR output|redirect/);
+    await assert.rejects(writeSafe(target, 'unwanted', true), /Unsafe NFR output|redirect/);
+    await assert.rejects(appendSectionIfMissing(target, 'marker', 'unwanted'), /Unsafe NFR output|redirect/);
+    await assert.rejects(rebuildSectionSafe(target, 'preserve', 'unwanted'), /Unsafe NFR output|redirect/);
+    await assert.rejects(removeIfSameFile({path:target, dev:entry.dev, ino:entry.ino}), /Unsafe NFR output|redirect/);
+    assert.equal(await fs.readFile(outside,'utf8'),'preserve');
+    const absent = path.join(redirect,'new.md');
+    await assert.rejects(writeSafe(absent, 'unwanted'), /Unsafe NFR output|redirect/);
+    assert.equal(await fs.stat(path.join(path.dirname(outside),'new.md')).then(()=>true,()=>false),false);
+  })]
+);

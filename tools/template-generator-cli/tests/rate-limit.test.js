@@ -220,8 +220,14 @@ test('dashboard alert route preserves valid response and broadcast protocol, inc
       assert.deepEqual(received,expected);
     }
     const before=messages.length;
-    const crossSite=await request('POST',alertRoute,{...jsonHeaders,Origin:'https://outside.invalid'},JSON.stringify(validAlert));
-    assert.equal(crossSite.status,403);
-    assert.equal(messages.length,before);
+    for (const headers of [
+      {Origin:'https://outside.invalid'}, {Origin:'null'},
+      {'Sec-Fetch-Site':'cross-site'}, {'Sec-Fetch-Site':'same-site'},
+      {Host:'rebound.invalid:'+port}
+    ]) {
+      const denied=await request('POST',alertRoute,{...jsonHeaders,...headers},JSON.stringify(validAlert));
+      assert.equal(denied.status,403);
+      assert.equal(messages.length,before);
+    }
   });
 });

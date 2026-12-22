@@ -1,0 +1,5 @@
+{
+  "cleanup_type": "all",
+  "retention_days": 30,
+  "storage_limit_gb": 5
+}

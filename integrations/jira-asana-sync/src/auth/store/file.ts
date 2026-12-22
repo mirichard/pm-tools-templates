@@ -1,5 +1,5 @@
 import { promises as fs, constants, type Stats } from 'fs';
-import { dirname, join, resolve, sep } from 'path';
+import { dirname, join, resolve } from 'path';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import type { Token, TokenStore } from '../types';
 
@@ -13,6 +13,17 @@ interface EncryptedToken {
   authTag: string;
   ciphertext: string;
 }
+
+// A record name must be a single canonical SHA-256 leaf, never a path.
+function sanitizeTokenFilename(key: string): string {
+  if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(key)) {
+    throw new Error('Invalid token-store key');
+  }
+  const digest = createHash('sha256').update(key, 'utf8').digest('hex');
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid token-store filename');
+  return `${digest}.json`;
+}
+
 
 export class FileTokenStore implements TokenStore {
   constructor(
@@ -70,13 +81,9 @@ export class FileTokenStore implements TokenStore {
   }
 
   private fileFor(key: string) {
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(key)) {
-      throw new Error('Invalid token-store key');
-    }
     const root = resolve(this.baseDir);
-    const keyDigest = createHash('sha256').update(key, 'utf8').digest('hex');
-    const file = resolve(join(root, `${keyDigest}.json`));
-    if (!file.startsWith(`${root}${sep}`)) throw new Error('Token path escapes store');
+    const file = join(root, sanitizeTokenFilename(key));
+    if (dirname(file) !== root) throw new Error('Token path escapes store');
     return file;
   }
 
@@ -84,30 +91,38 @@ export class FileTokenStore implements TokenStore {
   // On POSIX, a shared-writable or differently owned store is not a safe boundary.
   private async checkedRoot(create: boolean): Promise<Stats | null> {
     const root = resolve(this.baseDir);
-    let ancestor = root;
-    for (;;) {
-      try {
-        const st = await fs.lstat(ancestor);
-        if (!st.isDirectory() || st.isSymbolicLink() || resolve(await fs.realpath(ancestor)) !== ancestor) {
-          throw new Error('Unsafe token-store directory');
-        }
-        if (ancestor === root) {
-          if ((process.getuid && st.uid !== process.getuid()) ||
-              (process.platform !== 'win32' && (st.mode & 0o022) !== 0)) {
-            throw new Error('Unsafe token-store directory permissions');
-          }
-          return st;
-        }
+    // Inspect the complete chain from the filesystem root before touching the
+    // configured store. A private leaf in a shared-writable ancestor may be
+    // replaced by another user. Owner-controlled sticky parents (e.g. /tmp)
+    // remain supported because their entries cannot be replaced by others.
+    const ancestors: string[] = [];
+    for (let ancestor = root; ; ancestor = dirname(ancestor)) {
+      ancestors.unshift(ancestor);
+      if (dirname(ancestor) === ancestor) break;
+    }
+    for (const ancestor of ancestors) {
+      let st: Stats;
+      try { st = await fs.lstat(ancestor); }
+      catch (e: any) {
+        if (e?.code !== 'ENOENT') throw e;
         if (!create) return null;
         await fs.mkdir(root, { recursive: true, mode: 0o700 });
         return this.checkedRoot(false);
-      } catch (e: any) {
-        if (e?.code !== 'ENOENT') throw e;
-        const parent = dirname(ancestor);
-        if (parent === ancestor) throw e;
-        ancestor = parent;
       }
+      if (!st.isDirectory() || st.isSymbolicLink() || resolve(await fs.realpath(ancestor)) !== ancestor) {
+        throw new Error('Unsafe token-store directory');
+      }
+      if (process.platform !== 'win32') {
+        const own = !process.getuid || st.uid === process.getuid();
+        if (ancestor === root) {
+          if (!own || (st.mode & 0o022) !== 0) throw new Error('Unsafe token-store directory permissions');
+        } else if (!(own || st.uid === 0) || ((st.mode & 0o022) !== 0 && (st.mode & 0o1000) === 0)) {
+          throw new Error('Unsafe token-store directory permissions');
+        }
+      }
+      if (ancestor === root) return st;
     }
+    return null;
   }
 
   private async checkFile(file: string): Promise<Stats | null> {

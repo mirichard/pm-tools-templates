@@ -30,6 +30,13 @@ test('validateExceptionObject rejects the exact prior-review fixture (only failu
   assert.ok(problems.some((p) => p.includes('exception.expires')));
 });
 
+test('invalid issue URL guidance is plain text and keeps the expected URL shape', () => {
+  const errors = validateExceptionObject({ ...VALID_WAIVER, issue: 'not-an-issue-url' }, 'app/check');
+  const error = errors.find(problem => problem.includes('exception.issue'));
+  assert.match(error, /https:\/\/github\.com\/OWNER\/REPO\/issues\/123/);
+  assert.doesNotMatch(error, /[<>]/);
+});
+
 test('validateExceptionObject accepts a well-formed waiver', () => {
   assert.deepEqual(validateExceptionObject(VALID_WAIVER, 'app/check'), []);
 });

@@ -30,3 +30,19 @@ test('cross-origin, invalid Host and oversized bodies are rejected at the HTTP b
     .set('Host','localhost:3001').set('Origin','http://localhost:3000').send({query:'x'.repeat(17000)});
   assert.equal(excessive.status,413);
 });
+
+test('state-changing same-site browser requests require an allowlisted Origin', async () => {
+  const route = '/api/templates/1/rate';
+  for (const site of ['same-site','cross-site','unexpected']) {
+    const blocked = await request(app).post(route).set('Host','localhost:3001')
+      .set('Sec-Fetch-Site',site).send({rating:4});
+    assert.equal(blocked.status,403);
+  }
+  const allowed = await request(app).post(route).set('Host','localhost:3001')
+    .set('Sec-Fetch-Site','same-site').set('Origin','http://localhost:3000').send({rating:4});
+  assert.equal(allowed.status,200);
+  const direct = await request(app).post(route).set('Host','localhost:3001').send({rating:4});
+  assert.equal(direct.status,200);
+  const safeRead = await request(app).get('/api/health').set('Host','localhost:3001').set('Sec-Fetch-Site','same-site');
+  assert.equal(safeRead.status,200);
+});

@@ -1,4 +1,5 @@
-import Ajv, { ErrorObject } from 'ajv';
+import { type ErrorObject } from 'ajv';
+import { compileBoundedValidator } from './bounded-validation';
 import { copyBoundedDraft } from './draft-boundary';
 
 export type FieldSchema = {
@@ -10,16 +11,14 @@ export type FieldSchema = {
   enum?: readonly string[];
 };
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
-const ajv = new Ajv({ allErrors: true, strict: false });
 
 export function validateData(schema: FieldSchema, value: Record<string, unknown>): ValidationResult {
   let draft: Record<string, unknown>;
   try { draft = copyBoundedDraft(schema, value); }
   catch { return { valid: false, errors: ['Draft exceeds supported limits or has invalid data.'], byField: Object.create(null) }; }
-  const validate = ajv.compile(schema);
-  const valid = !!validate(draft);
+  const { valid, errors: ajvErrors } = compileBoundedValidator(schema)(draft);
   const byField: Record<string, string[]> = Object.create(null);
-  const errors = (validate.errors || []).map((e: ErrorObject) => {
+  const errors = ajvErrors.map((e: ErrorObject) => {
     const path = e.keyword === 'required' ? `${e.instancePath}/${e.params.missingProperty}` : e.instancePath;
     const message = describeError(schema, path, e);
     (byField[path] ||= []).push(message);

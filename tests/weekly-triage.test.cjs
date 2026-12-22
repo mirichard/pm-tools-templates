@@ -136,7 +136,59 @@ test('both reusable workflows retain the report artifacts and preview has no wri
     assert.match(workflow, /run: node --test tests\/planning-automation\.test\.cjs/);
   }
   const acceptance = readWorkflow('verify-completion-claims');
-  assert.match(acceptance, /issue_number:[\s\S]*?preview:[\s\S]*?default: true/);
-  assert.match(acceptance, /preview: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.preview \}\}/);
-  assert.match(acceptance, /issue_number: \$\{\{ inputs\.issue_number \|\| '' \}\}/);
+  assert.match(acceptance,/workflow_dispatch:\n  issue_comment:/);
+  assert.doesNotMatch(acceptance,/inputs\.(?:issue_number|preview)/);
+  assert.match(acceptance,/reconcile-preview:[\s\S]*?if: github\.event_name == 'workflow_dispatch'[\s\S]*?issues: read[\s\S]*?planning-review-preview\.yml/);
+  assert.match(acceptance,/reconcile:[\s\S]*?if: github\.event_name == 'schedule'[\s\S]*?issues: write[\s\S]*?preview: false/);
+});
+
+
+test('issue-specific acceptance inspection is authorized, exact and always read-only',async()=>{
+  const workflow=readWorkflow('verify-completion-claims');
+  const inspect=workflow.split('  inspect-issue:')[1];
+  assert.match(inspect,/github.event_name == 'issue_comment'/);
+  assert.match(inspect,/!github.event.issue.pull_request/);
+  assert.match(inspect,/github.event.comment.body == '\/acceptance-inspect'/);
+  assert.match(inspect,/permissions:\n      contents: read\n      issues: read/);
+  assert.doesNotMatch(inspect,/issues: write/);
+  const code=inspect.match(/          script: \|\n([\s\S]*?)(?=      - uses:)/)[1]
+    .split('\n').map(line=>line.replace(/^ {12}/,'')).join('\n');
+  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+  const execute=new AsyncFunction('context','github','core','getOctokit','require','process',code);
+  const repositoryClient={rest:{repos:{getCollaboratorPermissionLevel:async({username})=>({
+    data:{permission:username==='writer'?'write':'read'}
+  })}}};
+  const graphql=async()=>({});
+  let engineCalls=0;
+  const requireEngine=name=>{
+    assert.equal(name,'./scripts/planning-automation.cjs');
+    return {run:async options=>{
+      engineCalls++;
+      assert.equal(options.preview,true);
+      assert.equal(options.issueNumber,456);
+      assert.equal(options.github,repositoryClient);
+      assert.equal(options.graphql,graphql);
+    }};
+  };
+  const projectClient=token=>{assert.equal(token,'fixture');return {graphql};};
+  const issue={number:456};
+  const comment={body:'/acceptance-inspect',author_association:'OWNER',user:{login:'fixture-owner'}};
+  const context={eventName:'issue_comment',repo:{owner:'fixture-owner',repo:'fixture'},payload:{issue,comment,action:'created'}};
+  const run=(value,env={PROJECT_TOKEN:'fixture',ISSUE_NUMBER:'999',PREVIEW:'false'})=>
+    execute(value,repositoryClient,{},projectClient,requireEngine,{env});
+  await run(context);
+  await run({...context,payload:{...context.payload,comment:{...comment,author_association:'COLLABORATOR',user:{login:'writer'}}}});
+  for (const invalid of [
+    {eventName:'workflow_dispatch'},
+    {payload:{...context.payload,action:'edited'}},
+    {payload:{...context.payload,comment:{...comment,author_association:'NONE'}}},
+    {payload:{...context.payload,comment:{...comment,body:'/acceptance-inspect 999'}}},
+    {payload:{...context.payload,issue:{...issue,pull_request:{}}}},
+    {payload:{...context.payload,issue:{number:'456'}}},
+    {payload:{...context.payload,issue:{number:0}}},
+  ]) await assert.rejects(run({...context,...invalid}),/not authorized/);
+  await assert.rejects(run({...context,payload:{...context.payload,comment:{...comment,
+    author_association:'COLLABORATOR',user:{login:'reader'}}}}),/requires repository write access/);
+  await assert.rejects(run(context,{PROJECT_TOKEN:''}),/ROADMAP_PROJECT_TOKEN required/);
+  assert.equal(engineCalls,2);
 });

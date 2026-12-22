@@ -3,6 +3,7 @@ import path from 'path';
 
 /** Template display names never determine a directory or absolute pathname. */
 export function templateIdFromName(name: string): string {
+  if (typeof name !== 'string') throw new Error('Template name must be text');
   const id = name.trim().toLowerCase().replace(/\s+/g, '-');
   if (!/^[a-z0-9][a-z0-9_-]{0,99}$/.test(id) ||
       /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id)) {
@@ -15,16 +16,14 @@ const MAX_TEMPLATE_BYTES = 2_000_000;
 const MAX_DIRECTORY_ENTRIES = 10_000;
 const MAX_SESSION_BYTES = 64_000_000;
 
-function checkedDirectory(directory: string): string {
-  const root = path.resolve(directory);
-  const stat = fs.lstatSync(root);
-  if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(root) !== root) {
+function sanitizeTemplateDirectoryInput(directory: string): string {
+  if (typeof directory !== 'string' || !directory || directory.includes('\0')) {
     throw new Error('Unsafe template directory');
   }
-  return root;
+  return directory;
 }
 
-function checkedName(name: string): string {
+function sanitizeTemplateFilename(name: string): string {
   if (!name.endsWith('.json') || Buffer.byteLength(name, 'utf8') > 255 ||
       /[\\/:\x00-\x1f<>"|?*]/.test(name) || name === '.json' || path.basename(name) !== name ||
       /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:[ .]|$)/i.test(name)) {
@@ -45,17 +44,38 @@ export class TemplateDirectory {
   private listed: string[] | undefined;
   private bytesRead = 0;
 
-  constructor(directory: string) {
-    this.root = checkedDirectory(directory);
+  constructor(directory: string, create = false) {
+    this.root = path.resolve(sanitizeTemplateDirectoryInput(directory));
+    if (create) this.ensureDirectory();
     this.identity = this.inspect();
   }
 
+  // Inspect each ancestor before descending instead of following an
+  // untrusted intermediate directory and checking the final realpath later.
   private inspect(): fs.Stats {
-    const stat = fs.lstatSync(this.root);
-    if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(this.root) !== this.root) {
-      throw new Error('Unsafe template directory');
+    const ancestors: string[] = [];
+    for (let current = this.root;; current = path.dirname(current)) {
+      ancestors.unshift(current);
+      if (path.dirname(current) === current) break;
     }
-    return stat;
+    for (const current of ancestors) {
+      const stat = fs.lstatSync(current);
+      if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(current) !== current) {
+        throw new Error('Unsafe template directory');
+      }
+      if (current === this.root) return stat;
+    }
+    throw new Error('Unsafe template directory');
+  }
+
+  private ensureDirectory(): void {
+    try { this.inspect(); return; }
+    catch (error: any) { if (error?.code !== 'ENOENT') throw error; }
+    // Only create the leaf directory under a verified real parent.
+    const parent = new TemplateDirectory(path.dirname(this.root));
+    parent.checkIdentity();
+    fs.mkdirSync(this.root);
+    parent.checkIdentity();
   }
 
   private checkIdentity(): void {
@@ -72,7 +92,7 @@ export class TemplateDirectory {
         const entry = dir.readSync();
         if (entry === null) break;
         if (++count > MAX_DIRECTORY_ENTRIES) throw new Error('Template directory exceeds supported entry count');
-        if (entry.isFile() && entry.name.endsWith('.json')) names.push(checkedName(entry.name));
+        if (entry.isFile() && entry.name.endsWith('.json')) names.push(sanitizeTemplateFilename(entry.name));
       }
     } finally { dir.closeSync(); }
     this.checkIdentity();
@@ -81,7 +101,7 @@ export class TemplateDirectory {
   }
 
   async read(name: string): Promise<string> {
-    checkedName(name);
+    sanitizeTemplateFilename(name);
     let selected: string | undefined;
     for (const existing of this.listed ?? this.list()) {
       if (existing === name) { selected = existing; break; }
@@ -124,6 +144,73 @@ export class TemplateDirectory {
       return content.toString('utf8', 0, length);
     } finally { await handle.close(); }
   }
+
+  writeNew(id: string, json: string): string {
+    if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
+    if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) {
+      throw new Error('Template exceeds supported size');
+    }
+    return new NewTemplateFile(this.root, id, () => this.checkIdentity()).write(json);
+  }
+}
+
+// A creation capability holds one validated leaf under the directory whose
+// identity was pinned by TemplateDirectory. Descriptor operations receive
+// document content only; no path or new destination can be supplied later.
+class NewTemplateFile {
+  private readonly file: string;
+
+  constructor(root: string, id: string, private readonly checkDirectoryIdentity: () => void) {
+    if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
+    const filename = sanitizeTemplateFilename(`${id}.json`);
+    const canonicalRoot = path.resolve(sanitizeTemplateDirectoryInput(root));
+    if (canonicalRoot !== root) throw new Error('Unsafe template directory');
+    this.file = path.join(canonicalRoot, filename);
+    if (path.dirname(this.file) !== canonicalRoot) throw new Error('Unsafe template filename');
+    this.checkDirectoryIdentity();
+  }
+
+  write(json: string): string {
+    if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) {
+      throw new Error('Template exceeds supported size');
+    }
+    this.checkDirectoryIdentity();
+
+    // Exclusive creation never overwrites an existing template. Verify the
+    // parent and the new descriptor before committing any bytes; a directory
+    // replaced while opening must not redirect template contents elsewhere.
+    const descriptor = fs.openSync(this.file, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL |
+      (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0), 0o644);
+    let opened: fs.Stats | undefined;
+    try {
+      opened = fs.fstatSync(descriptor);
+      const verify = () => {
+        this.checkDirectoryIdentity();
+        const entry = fs.lstatSync(this.file);
+        const current = fs.fstatSync(descriptor);
+        if (!opened || !entry.isFile() || !current.isFile() || entry.nlink !== 1 || current.nlink !== 1 ||
+            !sameFile(entry, current) || !sameFile(opened, current)) {
+          throw new Error('Template file changed');
+        }
+      };
+      verify();
+      fs.writeFileSync(descriptor, json, { encoding: 'utf8' });
+      fs.fsyncSync(descriptor);
+      verify();
+      return this.file;
+    } catch (error) {
+      // Clean up only our own exclusive creation in the unchanged directory.
+      if (opened) {
+        try {
+          this.checkDirectoryIdentity();
+          const current = fs.lstatSync(this.file);
+          if (current.isFile() && current.nlink === 1 && sameFile(current, opened)) fs.unlinkSync(this.file);
+        } catch (_) { /* never unlink through changed or inaccessible directory */ }
+      }
+      throw error;
+    } finally { fs.closeSync(descriptor); }
+  }
+
 }
 
 export function listTemplateFiles(directory: string): string[] {
@@ -135,17 +222,10 @@ export async function readTemplateFile(directory: string, name: string): Promise
 }
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
+  // Validate the request before creating even the output directory.
   if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
-  if (Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
-  // The CLI uses its fixed examples/templates directory; create only that
-  // final directory when its real parent is available.
-  const root = path.resolve(directory);
-  if (!fs.existsSync(root)) {
-    checkedDirectory(path.dirname(root));
-    fs.mkdirSync(root);
+  if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) {
+    throw new Error('Template exceeds supported size');
   }
-  const file = path.join(checkedDirectory(root), checkedName(`${id}.json`));
-  // Existing templates and links are never silently replaced.
-  fs.writeFileSync(file, json, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
-  return file;
+  return new TemplateDirectory(directory, true).writeNew(id, json);
 }

@@ -21,7 +21,7 @@ class EcosystemGateway {
     };
     
     this.analyticsCollector = new UsageAnalyticsCollector();
-    this.aiConnector = new AIInsightsConnector(this.rootPath);
+    this.aiConnector = new AIInsightsConnector();
     this.ecosystemOrchestrator = new EcosystemOrchestrator(this.rootPath);
   }
 
@@ -298,8 +298,8 @@ class UsageAnalyticsCollector {
  * Connects to AI insights system for intelligent recommendations
  */
 class AIInsightsConnector {
-  constructor(rootPath) {
-    this.aiInsightsPath = path.join(rootPath, 'ai-insights');
+  constructor() {
+    // The withdrawn capability has no local path dependency.
     this.aiServiceUrl = process.env.AI_SERVICE_URL || 'http://localhost:3001';
     this.mockAIMode = false;
   }

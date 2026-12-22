@@ -1,5 +1,6 @@
 const fs = require('fs');
-const { validateDocumentContent } = require('./security');
+const path = require('path');
+const { validateDocumentContent, buildSafeOutputPath, GeneratedDirectoryBoundary } = require('./security');
 
 // The whole safe-I/O contract below rests on these flags actually being the numbers they claim
 // to be. `fs.constants` is platform-dependent (e.g. not every flag exists on every OS Node
@@ -63,9 +64,54 @@ function assertOutputSize(bytes) {
   if (bytes > MAX_NFR_OUTPUT_BYTES) throw new Error('NFR output exceeds the maximum supported size.');
 }
 
+// A generated-file capability pins the parent directory identity for each
+// descriptor operation. All primitives share it, including direct calls and
+// rollback, so a caller cannot rely on a separate preflight for containment.
+class NfrOutputPath {
+  constructor(file) {
+    const resolved = buildSafeOutputPath(file);
+    this.directory = new GeneratedDirectoryBoundary(path.dirname(resolved));
+    this.file = this.directory.child(path.basename(resolved));
+  }
+  lstatSync() {
+    this.directory.inspect();
+    return fs.lstatSync(this.file);
+  }
+  async open(flags, mode) {
+    const parent = this.directory.inspect();
+    if (!parent) {
+      const error = new Error('NFR output directory does not exist.');
+      error.code = 'ENOENT';
+      throw error;
+    }
+    const handle = await fs.promises.open(this.file, flags | NOFOLLOW_NONBLOCK, mode);
+    try {
+      this.directory.verify(parent);
+      return handle;
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
+  }
+  async removeIfIdentityMatches(expected) {
+    const parent = this.directory.inspect();
+    if (!parent) return;
+    let stat;
+    try { stat = await fs.promises.lstat(this.file); }
+    catch (error) {
+      if (error.code === 'ENOENT') return;
+      throw error;
+    }
+    if (stat.isFile() && stat.nlink === 1 && stat.dev === expected.dev && stat.ino === expected.ino) {
+      this.directory.verify(parent);
+      await fs.promises.unlink(this.file);
+    }
+  }
+}
+
 function assertGenerationOutputAvailable(file, force = false) {
   try {
-    const stat = fs.lstatSync(file);
+    const stat = new NfrOutputPath(file).lstatSync();
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
     if (!force) throw new Error(`NFR output already exists: ${file}. Preserve your edits or use generate-nfr --force to overwrite.`);
@@ -91,9 +137,11 @@ function assertGenerationOutputAvailable(file, force = false) {
  * an ancestor directory of `file` is replaced with a symlink between path construction
  * (buildContainedChildPath's containment check, in nfr-generator.js) and this open(), the open
  * follows that ancestor. Closing that fully would need directory-fd/openat-style resolution of
- * every path segment, which Node's fs module does not expose portably; callers narrow (not
- * eliminate) the window by re-deriving the path via buildContainedChildPath immediately before
- * calling this function, rather than reusing a path computed long before the write.
+ * every path segment, which Node's fs module does not expose portably. The capability above
+ * checks the identity of the real parent immediately before and after opening, and callers
+ * re-derive the path via buildContainedChildPath immediately before accessing it. These checks
+ * detect parent substitutions before any document reads or writes, although a concurrent
+ * same-machine swap in the open window can still create an empty file outside the directory.
  *
  * On a non-force call, O_EXCL means a successful open() is proof this call alone just created
  * `file` -- nothing else could have raced it, since O_EXCL would have failed with EEXIST
@@ -123,13 +171,14 @@ function assertGenerationOutputAvailable(file, force = false) {
  */
 async function writeSafe(file, text, force = false) {
   const validated = validateDocumentContent(text);
-  const exclusiveFlags = fs.constants.O_WRONLY | fs.constants.O_CREAT | NOFOLLOW_NONBLOCK | fs.constants.O_EXCL;
+  const output = new NfrOutputPath(file);
+  const exclusiveFlags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL;
   let handle;
   let selfCleanAllowed = !force;
   let needsExplicitTruncate = false;
   try {
     try {
-      handle = await fs.promises.open(file, exclusiveFlags, 0o600);
+      handle = await output.open(exclusiveFlags, 0o600);
       selfCleanAllowed = true;
     } catch (openError) {
       if (!force || openError.code !== 'EEXIST') throw openError;
@@ -138,8 +187,8 @@ async function writeSafe(file, text, force = false) {
       // by the time such a check could run, a hard-linked or otherwise unsafe target would
       // already have been destroyed. Opening O_RDWR instead defers the truncate to an explicit,
       // separate handle.truncate(0) call below, made only after the checks below pass.
-      const overwriteFlags = fs.constants.O_WRONLY | fs.constants.O_CREAT | NOFOLLOW_NONBLOCK;
-      handle = await fs.promises.open(file, overwriteFlags, 0o600);
+      const overwriteFlags = fs.constants.O_WRONLY | fs.constants.O_CREAT;
+      handle = await output.open(overwriteFlags, 0o600);
       needsExplicitTruncate = true;
     }
     let createdIdentity = null;
@@ -205,10 +254,11 @@ async function writeSafe(file, text, force = false) {
  */
 async function appendSectionIfMissing(file, marker, section) {
   const validated = validateDocumentContent(section);
-  const flags = fs.constants.O_RDWR | fs.constants.O_APPEND | NOFOLLOW_NONBLOCK;
+  const output = new NfrOutputPath(file);
+  const flags = fs.constants.O_RDWR | fs.constants.O_APPEND;
   let handle;
   try {
-    handle = await fs.promises.open(file, flags);
+    handle = await output.open(flags);
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
@@ -263,9 +313,10 @@ async function appendSectionIfMissing(file, marker, section) {
  */
 async function rebuildSectionSafe(file, marker, section) {
   const validated = validateDocumentContent(section);
+  const output = new NfrOutputPath(file);
   let handle;
   try {
-    handle = await fs.promises.open(file, fs.constants.O_RDWR | NOFOLLOW_NONBLOCK);
+    handle = await output.open(fs.constants.O_RDWR);
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
@@ -317,7 +368,7 @@ async function rebuildSectionSafe(file, marker, section) {
 async function readSafeIfExists(file) {
   let handle;
   try {
-    handle = await fs.promises.open(file, fs.constants.O_RDONLY | NOFOLLOW_NONBLOCK);
+    handle = await new NfrOutputPath(file).open(fs.constants.O_RDONLY);
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw translateOpenError(file, error);
@@ -351,16 +402,7 @@ async function readSafeIfExists(file) {
  */
 async function removeIfSameFile(identity) {
   if (!identity) return;
-  let stat;
-  try {
-    stat = await fs.promises.lstat(identity.path);
-  } catch (error) {
-    if (error.code === 'ENOENT') return;
-    throw error;
-  }
-  if (stat.dev === identity.dev && stat.ino === identity.ino) {
-    await fs.promises.unlink(identity.path);
-  }
+  await new NfrOutputPath(identity.path).removeIfIdentityMatches(identity);
 }
 
 module.exports = {

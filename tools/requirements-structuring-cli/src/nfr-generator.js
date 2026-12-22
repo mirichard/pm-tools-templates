@@ -4,7 +4,7 @@ const LLMClient = require('./llm-client');
 const { validateNFRInput } = require('./nfr-input');
 const { normalizeNFROptions } = require('./nfr-options');
 const { NFRClassifier } = require('./nfr-classifier');
-const { buildSafeOutputPath, buildContainedChildPath, validateAndSerializeJSON } = require('./security');
+const { buildSafeOutputPath, buildContainedChildPath, validateAndSerializeJSON, prepareGeneratedOutputRoot } = require('./security');
 const ReportGenerator = require('./report-generator');
 const { generateCandidates } = require('./nfr-candidates');
 const { formatCandidateReport } = require('./nfr-candidate-report');
@@ -159,7 +159,7 @@ class NFRGenerator {
     result.candidatesPath = candidatesPath;
     const reportGenerator = new ReportGenerator();
     const report = reportGenerator.formatNFRReport(result) + '\n' + formatCandidateReport(generation);
-    await fs.ensureDir(outputDir);
+    await prepareGeneratedOutputRoot(outputDir);
     // #1110: on a non-force run, each write below is individually guaranteed (by the
     // pre-checks above plus writeSafe's own O_EXCL) to have created a file that did not exist
     // before this run started -- so if a later step in this same run fails (most concretely:
