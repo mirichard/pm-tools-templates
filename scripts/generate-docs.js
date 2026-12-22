@@ -72,7 +72,19 @@ function readCatalog(root) {
         || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync('templates/templates.json') !== filename) {
       throw new Error('Unsafe documentation catalog');
     }
-    return JSON.parse(fs.readFileSync(fd, 'utf8'));
+    // Cap actual bytes, not just the initial file size: a nearby writer can
+    // grow a regular catalog between inspection and reading.
+    const maxBytes = 8 * 1024 * 1024;
+    if (opened.size > maxBytes) throw new Error('Documentation catalog exceeds 8 MiB');
+    const buffer = Buffer.alloc(maxBytes + 1);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const count = fs.readSync(fd, buffer, offset, buffer.length - offset, null);
+      if (!count) break;
+      offset += count;
+    }
+    if (offset > maxBytes) throw new Error('Documentation catalog exceeds 8 MiB');
+    return JSON.parse(buffer.toString('utf8', 0, offset));
   } finally { fs.closeSync(fd); }
 }
 

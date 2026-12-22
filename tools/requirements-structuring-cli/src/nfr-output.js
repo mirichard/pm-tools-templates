@@ -35,6 +35,34 @@ function assertSingleHardLink(file, stat) {
   if (stat.nlink !== 1) throw new Error(`Unsafe NFR output: ${file}`);
 }
 
+// Generated NFR documents are already limited to two million UTF-16 code units.
+// Allow up to 8 MiB on disk, including multi-byte text and accumulated sections.
+const MAX_NFR_OUTPUT_BYTES = 8 * 1024 * 1024;
+
+async function readBoundedOutput(handle, file, initialStat) {
+  if (initialStat.size > MAX_NFR_OUTPUT_BYTES) throw new Error('NFR output exceeds the maximum supported size.');
+  const buffer = Buffer.alloc(Math.min(initialStat.size + 1, MAX_NFR_OUTPUT_BYTES + 1));
+  let length = 0;
+  while (length < buffer.length) {
+    const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
+    if (bytesRead === 0) break;
+    length += bytesRead;
+  }
+  const finalStat = await handle.stat();
+  assertSingleHardLink(file, finalStat);
+  if (!finalStat.isFile() || finalStat.dev !== initialStat.dev || finalStat.ino !== initialStat.ino ||
+      finalStat.size !== initialStat.size || finalStat.mtimeMs !== initialStat.mtimeMs ||
+      length !== initialStat.size) {
+    throw new Error('NFR output changed while being read.');
+  }
+  // Fail rather than silently replacing malformed bytes when rebuilding an existing file.
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer.subarray(0, length));
+}
+
+function assertOutputSize(bytes) {
+  if (bytes > MAX_NFR_OUTPUT_BYTES) throw new Error('NFR output exceeds the maximum supported size.');
+}
+
 function assertGenerationOutputAvailable(file, force = false) {
   try {
     const stat = fs.lstatSync(file);
@@ -184,8 +212,9 @@ async function appendSectionIfMissing(file, marker, section) {
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
-    const current = await handle.readFile('utf8');
+    const current = await readBoundedOutput(handle, file, stat);
     if (current.includes(marker)) return false;
+    assertOutputSize(stat.size + Buffer.byteLength(validated, 'utf8'));
     try {
       await handle.writeFile(validated, 'utf8');
     } catch (writeError) {
@@ -237,7 +266,7 @@ async function rebuildSectionSafe(file, marker, section) {
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
-    const current = await handle.readFile('utf8');
+    const current = await readBoundedOutput(handle, file, stat);
     const markerIndex = current.indexOf(marker);
     if (markerIndex === -1) {
       throw new Error(`NFR output changed since it was last read: ${file}. Re-run to pick up the current content.`);
@@ -245,6 +274,7 @@ async function rebuildSectionSafe(file, marker, section) {
     const prefix = current.slice(0, markerIndex).replace(/\n+$/, '');
     const prefixBytes = Buffer.byteLength(prefix, 'utf8');
     const originalSuffix = Buffer.from(current, 'utf8').subarray(prefixBytes);
+    assertOutputSize(prefixBytes + Buffer.byteLength(validated, 'utf8'));
     await handle.truncate(prefixBytes);
     const sectionBytes = Buffer.from(validated, 'utf8');
     try {
@@ -293,7 +323,7 @@ async function readSafeIfExists(file) {
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
     assertSingleHardLink(file, stat);
-    return await handle.readFile('utf8');
+    return await readBoundedOutput(handle, file, stat);
   } finally {
     await handle.close();
   }
