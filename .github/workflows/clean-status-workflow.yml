@@ -88,66 +88,54 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Collect comprehensive project metrics
+          # Use the same paginated issue snapshot and metric definitions as
+          # the other status reporting workflows. Fail on collection errors
+          # or inconsistent data, rather than publishing capped counts.
+          python3 - <<'PYTHON'
+          from datetime import datetime, timezone
+          import os
+          import sys
+          sys.path.insert(0, os.path.join(os.environ["GITHUB_WORKSPACE"], "scripts"))
+          from status_report import collect, summarize
 
-          # Issue metrics
-          TOTAL_ISSUES=$(gh issue list --state all --json number | jq length)
-          OPEN_ISSUES=$(gh issue list --state open --json number | jq length)
-          CLOSED_ISSUES=$(gh issue list --state closed --json number | jq length)
-          HIGH_PRIORITY=$(gh issue list --label "high-priority" --state open --json number | jq length)
-          BUGS=$(gh issue list --label "bug" --state open --json number | jq length)
-
-          # Calculate completion rate
-          if [ $TOTAL_ISSUES -gt 0 ]; then
-            COMPLETION_RATE=$(( CLOSED_ISSUES * 100 / TOTAL_ISSUES ))
-          else
-            COMPLETION_RATE=0
-          fi
-
-          # Strategic issues metrics
-          STRATEGIC_OPEN=$(gh issue list --label "strategic" --state open --json number | jq length)
-          STRATEGIC_TOTAL=$(gh issue list --label "strategic" --state all --json number | jq length)
-
-          if [ $STRATEGIC_TOTAL -gt 0 ]; then
-            STRATEGIC_PROGRESS=$(( (STRATEGIC_TOTAL - STRATEGIC_OPEN) * 100 / STRATEGIC_TOTAL ))
-          else
-            STRATEGIC_PROGRESS=0
-          fi
-
-          # Risk assessment
-          CRITICAL_RISKS=$(gh issue list --label "critical" --state open --json number | jq length)
-          BLOCKERS=$(gh issue list --label "blocker" --state open --json number | jq length)
-
-          # Recently completed work
-          RECENT_CLOSED=$(gh issue list --state closed --json number,title,closedAt --jq '[.[] | select(.closedAt | fromdateiso8601 > (now - 604800))] | length')
-
-          # Store metrics
-          echo "total_issues=$TOTAL_ISSUES" >> $GITHUB_OUTPUT
-          echo "open_issues=$OPEN_ISSUES" >> $GITHUB_OUTPUT
-          echo "closed_issues=$CLOSED_ISSUES" >> $GITHUB_OUTPUT
-          echo "completion_rate=$COMPLETION_RATE" >> $GITHUB_OUTPUT
-          echo "high_priority=$HIGH_PRIORITY" >> $GITHUB_OUTPUT
-          echo "bugs=$BUGS" >> $GITHUB_OUTPUT
-          echo "strategic_open=$STRATEGIC_OPEN" >> $GITHUB_OUTPUT
-          echo "strategic_progress=$STRATEGIC_PROGRESS" >> $GITHUB_OUTPUT
-          echo "critical_risks=$CRITICAL_RISKS" >> $GITHUB_OUTPUT
-          echo "blockers=$BLOCKERS" >> $GITHUB_OUTPUT
-          echo "recent_closed=$RECENT_CLOSED" >> $GITHUB_OUTPUT
+          issues = collect(os.environ["GITHUB_REPOSITORY"])
+          metrics, _, _ = summarize(issues, datetime.now(timezone.utc))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for key, value in metrics.items():
+                  output.write(f"{key}={value}\n")
+          PYTHON
 
       - name: Capture report date
         id: report-date
-        run: printf 'date=%s\n' "$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+        run: printf 'date=%s\n' "$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Generate Status Report
         env:
           REPORT_DATE: ${{ steps.report-date.outputs.date }}
           REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
           METHODOLOGY: ${{ github.event.inputs.methodology || 'agile' }}
+          TOTAL_ISSUES: ${{ steps.metrics.outputs.total_issues }}
+          OPEN_ISSUES: ${{ steps.metrics.outputs.open_issues }}
+          CLOSED_ISSUES: ${{ steps.metrics.outputs.closed_issues }}
+          COMPLETION_RATE: ${{ steps.metrics.outputs.completion_rate }}
+          STRATEGIC_PROGRESS: ${{ steps.metrics.outputs.strategic_progress }}
+          HIGH_PRIORITY: ${{ steps.metrics.outputs.high_priority }}
+          CRITICAL_RISKS: ${{ steps.metrics.outputs.critical_risks }}
+          BUGS: ${{ steps.metrics.outputs.bugs }}
+          BLOCKERS: ${{ steps.metrics.outputs.blockers }}
+          RECENT_CLOSED: ${{ steps.metrics.outputs.recent_closed }}
         run: |
           case "$REPORT_TYPE" in weekly|monthly|sprint|milestone) ;; *) exit 1 ;; esac
           case "$METHODOLOGY" in agile|traditional|hybrid) ;; *) exit 1 ;; esac
-          REPORT_DATE="${REPORT_DATE:-$(date +%Y-%m-%d)}"
+          REPORT_DATE="${REPORT_DATE:-$(date -u +%Y-%m-%d)}"
           [[ "$REPORT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          for count in "$TOTAL_ISSUES" "$OPEN_ISSUES" "$CLOSED_ISSUES" "$HIGH_PRIORITY" "$CRITICAL_RISKS" "$BUGS" "$BLOCKERS" "$RECENT_CLOSED"; do
+            [[ "$count" =~ ^(0|[1-9][0-9]{0,11})$ ]]
+          done
+          for percentage in "$COMPLETION_RATE" "$STRATEGIC_PROGRESS"; do
+            [[ "$percentage" =~ ^(100|[1-9]?[0-9])$ ]]
+          done
+          (( TOTAL_ISSUES == OPEN_ISSUES + CLOSED_ISSUES && RECENT_CLOSED <= CLOSED_ISSUES ))
 
           # Create reports directory
           mkdir -p reports/status
@@ -156,48 +144,53 @@ jobs:
           cat > reports/status/${REPORT_TYPE}-status-${REPORT_DATE}.md << EOF
           # ${REPORT_TYPE^} Status Report
 
-          **Report Date:** $(date)
+          **Report Date:** $(date -u)
           **Report Type:** ${REPORT_TYPE^}
           **Methodology:** ${METHODOLOGY^}
           **Generated By:** Clean Status Workflow
+
+          This repository-wide issue inventory includes every closure reason, including not planned, and excludes pull requests.
+          Issue closure percentages are not project delivery, release acceptance, sprint progress, or health measurements.
+          An empty denominator is recorded as zero for compatibility. Label counts do not prove risk absence.
+          Pagination is not transactionally isolated; rerun if concurrent changes affect the inventory.
 
           ## Executive Summary
 
           | Metric | Value | Status |
           |--------|-------|--------|
-          | **Overall Completion** | ${{ steps.metrics.outputs.completion_rate }}% | $([ ${{ steps.metrics.outputs.completion_rate }} -ge 75 ] && echo "On Track" || echo "Needs Attention") |
-          | **Strategic Progress** | ${{ steps.metrics.outputs.strategic_progress }}% | $([ ${{ steps.metrics.outputs.strategic_progress }} -ge 50 ] && echo "Good" || echo "Behind") |
-          | **Open Issues** | ${{ steps.metrics.outputs.open_issues }} | $([ ${{ steps.metrics.outputs.open_issues }} -le 20 ] && echo "Manageable" || echo "High Volume") |
-          | **High Priority Items** | ${{ steps.metrics.outputs.high_priority }} | $([ ${{ steps.metrics.outputs.high_priority }} -le 5 ] && echo "Good" || echo "Attention Needed") |
-          | **Active Risks** | ${{ steps.metrics.outputs.critical_risks }} | $([ ${{ steps.metrics.outputs.critical_risks }} -eq 0 ] && echo "No Critical Risks" || echo "Critical Issues") |
+          | **Issue Closure** | ${COMPLETION_RATE}% | Repository-wide closure ratio |
+          | **Strategic-labeled Issue Closure** | ${STRATEGIC_PROGRESS}% | Label-specific closure ratio |
+          | **Open Issues** | ${OPEN_ISSUES} | Inventory count |
+          | **Open High-priority-labeled Issues** | ${HIGH_PRIORITY} | Label count |
+          | **Open Critical-labeled Issues** | ${CRITICAL_RISKS} | Label count, not risk assessment |
 
           ## Key Highlights
 
           ### Accomplishments This Period
-          - Completed ${{ steps.metrics.outputs.recent_closed }} issues in the last 7 days
-          - Overall project completion: ${{ steps.metrics.outputs.completion_rate }}%
-          - Strategic milestone progress: ${{ steps.metrics.outputs.strategic_progress }}%
+          - Closed ${RECENT_CLOSED} issues in the last 7 days (all closure reasons)
+          - Repository issue closure percentage: ${COMPLETION_RATE}%
+          - Strategic-labeled issue closure percentage: ${STRATEGIC_PROGRESS}%
 
           ### Current Focus Areas
-          - ${{ steps.metrics.outputs.high_priority }} high-priority items requiring attention
-          - ${{ steps.metrics.outputs.bugs }} active bugs to be resolved
-          $([ ${{ steps.metrics.outputs.blockers }} -gt 0 ] && echo "- ${{ steps.metrics.outputs.blockers }} blocking issues preventing progress" || echo "- No current blockers")
+          - ${HIGH_PRIORITY} open high-priority-labeled issues for review
+          - ${BUGS} open bug-labeled issues
+          - ${BLOCKERS} open blocker/blocked-labeled issues
 
           ### Risks and Issues
-          $([ ${{ steps.metrics.outputs.critical_risks }} -gt 0 ] && echo "- ${{ steps.metrics.outputs.critical_risks }} critical risks requiring immediate attention" || echo "- No critical risks identified")
-          $([ ${{ steps.metrics.outputs.blockers }} -gt 0 ] && echo "- ${{ steps.metrics.outputs.blockers }} blockers impeding progress" || echo "- No blockers currently active")
+          - ${CRITICAL_RISKS} open critical-labeled issues
+          - ${BLOCKERS} open blocker/blocked-labeled issues
 
           ## Detailed Metrics
 
           ### Issue Summary
-          - **Total Issues:** ${{ steps.metrics.outputs.total_issues }}
-          - **Open Issues:** ${{ steps.metrics.outputs.open_issues }}
-          - **Closed Issues:** ${{ steps.metrics.outputs.closed_issues }}
-          - **Completion Rate:** ${{ steps.metrics.outputs.completion_rate }}%
+          - **Total Issues:** ${TOTAL_ISSUES}
+          - **Open Issues:** ${OPEN_ISSUES}
+          - **Closed Issues:** ${CLOSED_ISSUES}
+          - **Issue Closure Percentage:** ${COMPLETION_RATE}%
 
           ---
 
-          **Report Generated:** $(date)
+          **Report Generated:** $(date -u)
           **Automation:** Clean Status Workflow
           **Contact:** Project Management Team
           EOF
@@ -211,17 +204,18 @@ jobs:
           OPEN_ISSUES: ${{ steps.metrics.outputs.open_issues }}
           HIGH_PRIORITY: ${{ steps.metrics.outputs.high_priority }}
           CRITICAL_RISKS: ${{ steps.metrics.outputs.critical_risks }}
+          RECENT_CLOSED: ${{ steps.metrics.outputs.recent_closed }}
         run: |
           echo "Status Report Generated"
           echo "======================"
           echo "Report Type: $REPORT_TYPE"
           echo "Methodology: $METHODOLOGY"
-          echo "Completion Rate: $COMPLETION_RATE%"
-          echo "Strategic Progress: $STRATEGIC_PROGRESS%"
+          echo "Issue Closure Percentage: $COMPLETION_RATE%"
+          echo "Strategic-labeled Issue Closure Percentage: $STRATEGIC_PROGRESS%"
           echo "Open Issues: $OPEN_ISSUES"
           echo "High Priority: $HIGH_PRIORITY"
-          echo "Critical Risks: $CRITICAL_RISKS"
-          echo "Recent Completions: ${{ steps.metrics.outputs.recent_closed }}"
+          echo "Open Critical-labeled Issues: $CRITICAL_RISKS"
+          echo "Recent Closures: $RECENT_CLOSED"
 
       - name: Generate Email Content
         env:

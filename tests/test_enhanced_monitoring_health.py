@@ -141,7 +141,9 @@ class MonitoringHealthTests(unittest.TestCase):
         self.assertIn("persist-credentials: false", collect)
         self.assertIn("coverage_complete == 'true'", alerts)
         self.assertIn("alert_needed == 'true'", alerts)
-        self.assertIn("github.event.inputs.enable_alerts != 'false'", alerts)
+        self.assertIn("github.event.inputs.enable_alerts == 'true'", alerts)
+        self.assertIn("github.event_name == 'workflow_dispatch'", alerts)
+        self.assertIn("default: true", collect)
         self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", alerts)
         self.assertNotIn("Alert notification sent", alerts)
         self.assertIn("COLLECTION_RESULT", summary)
@@ -183,11 +185,25 @@ class MonitoringHealthTests(unittest.TestCase):
             fake_gh.write_text('#!/bin/bash\nprintf "%s\\n" "$*" >> "$ALERT_LOG"\n')
             fake_gh.chmod(0o700)
             code = step("Create Health Alert Issue").replace("${{ github.repository }}", "fixture/repo").replace("${{ github.run_id }}", "123")
-            env = dict(PATH=str(root) + os.pathsep + os.environ["PATH"], ALERT_LOG=str(log))
+            env = dict(PATH=str(root) + os.pathsep + os.environ["PATH"], ALERT_LOG=str(log),
+                       EVENT_NAME="workflow_dispatch", ENABLE_ALERTS="true",
+                       DEFAULT_BRANCH="main", REQUESTED_REF="refs/heads/main")
             for score, status, complete in [("0.00", "critical", "false"), ("unavailable", "unavailable", "true"),
                                              ("50.00", "critical", "true"), ("0.00", "excellent", "true")]:
                 result = shell(code, root, **env, HEALTH_SCORE=score, HEALTH_STATUS=status, COVERAGE_COMPLETE=complete)
                 self.assertEqual(result.returncode, 2)
+            for override in [
+                {"ENABLE_ALERTS": ""},
+                {"ENABLE_ALERTS": "false"},
+                {"ENABLE_ALERTS": "TRUE"},
+                {"ENABLE_ALERTS": "unexpected"},
+                {"EVENT_NAME": "schedule"},
+                {"REQUESTED_REF": "refs/heads/other"},
+                {"DEFAULT_BRANCH": ""},
+            ]:
+                result = shell(code, root, **(env | override), HEALTH_SCORE="0.00",
+                               HEALTH_STATUS="critical", COVERAGE_COMPLETE="true")
+                self.assertEqual(result.returncode, 2, result.stderr)
             self.assertFalse(log.exists())
             result = shell(code, root, **env, HEALTH_SCORE="49.99", HEALTH_STATUS="critical", COVERAGE_COMPLETE="true")
             self.assertEqual(result.returncode, 0, result.stderr)
