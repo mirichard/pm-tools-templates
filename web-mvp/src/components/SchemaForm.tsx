@@ -15,17 +15,24 @@ type Props = {
 export function SchemaForm({ schema, value, onChange }: Props) {
   const validate = React.useMemo(() => ajv.compile(schema), [schema]);
 
-  const currentErrors = React.useMemo(() => {
+  // Reject unsupported incoming drafts before reading fields, cloning values or
+  // rendering arrays. Never relay an unbounded prop back to the controlled app.
+  const current = React.useMemo(() => {
     try {
-      validate(copyBoundedDraft(schema, value));
-      return groupErrorsByField(validate.errors || []);
+      const draft = copyBoundedDraft(schema, value);
+      validate(draft);
+      return { draft, errors: groupErrorsByField(validate.errors || []) };
     } catch {
-      return Object.create(null) as Record<string, string[]>;
+      return null;
     }
   }, [validate, schema, value]);
+  if (!current) {
+    return <p role="alert">Input exceeds supported draft limits or has an invalid structure. Load a valid draft to continue editing.</p>;
+  }
+  const { draft, errors: currentErrors } = current;
 
   const updateValue = (path: string[], next: any) => {
-    const updated = setAtPath(value, path, next);
+    const updated = setAtPath(draft, path, next);
     runValidate(updated);
   };
 
@@ -33,7 +40,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     let bounded: Record<string, unknown>;
     try { bounded = copyBoundedDraft(schema, updated); }
     catch {
-      onChange(value, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
+      onChange(draft, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
       return;
     }
     const valid = validate(bounded);
@@ -47,7 +54,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     const id = `field-${[...path, key].join('-')}`;
     const errId = `err-${[...path, key].join('-')}`;
     const fullPath = [...path, key];
-    const val = getAtPath(value, fullPath);
+    const val = getAtPath(draft, fullPath);
     const label = def.title || key;
     const requiredList: string[] = (path.length === 0 ? (schema.required || []) : (def.required || [])) as string[];
     const isRequired = requiredList?.includes(key) || false;
@@ -95,7 +102,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
               value={Array.isArray(val) ? (val as string[]).join('\n') : ''}
               onChange={(e) => {
                 if (e.target.value.length > 125_200) {
-                  onChange(value, {valid:false, errors:['Input exceeds supported draft limits.'], byField:{}});
+                  onChange(draft, {valid:false, errors:['Input exceeds supported draft limits.'], byField:{}});
                   return;
                 }
                 updateValue(fullPath, e.target.value.split(/\r?\n/).filter(Boolean));
