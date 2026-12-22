@@ -1,4 +1,3 @@
-const fs = require('fs-extra');
 const path = require('path');
 const chalk = require('chalk');
 const oraImport = require('ora');
@@ -7,6 +6,41 @@ const inquirer = require('inquirer');
 const IntegrationManager = require('./integrations');
 const nativeFs = require('node:fs');
 const { initializeProjectRoot, createProjectDirectory, simpleName, readTemplate, writeProjectComponents } = require('./safe-project-files');
+
+const TEMPLATE_SOURCE_MAP = Object.freeze({
+  agile: 'role-based-toolkits/scrum-master/agile-ceremonies',
+  traditional: 'Traditional/Templates',
+  hybrid: 'Hybrid/Templates'
+});
+
+const ALLOWED_TEMPLATE_ROOTS = new Set([
+  ...Object.values(TEMPLATE_SOURCE_MAP),
+  'Waterfall/Templates',
+  'Agile/Templates'
+]);
+
+// Both source lookups and output names are portable single components. A
+// filename must not identify a Windows device or alternate data stream.
+function sanitizeTemplateName(value) {
+  const name = simpleName(value);
+  if (/[<>:"|?*]/.test(name) || /[. ]$/.test(name) ||
+      /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:[ .]|$)/i.test(name) ||
+      Buffer.byteLength(name, 'utf8') > 255) {
+    throw new Error('Invalid portable template filename');
+  }
+  return name;
+}
+
+function sanitizeTemplateSourceMap(value) {
+  if (!ALLOWED_TEMPLATE_ROOTS.has(value)) throw new Error('Unsupported template source root');
+  return value;
+}
+
+function sanitizeIndustryPrefix(name) {
+  const prefix = name.split('_')[0];
+  if (!prefix || prefix === '.' || prefix === '..') return null;
+  try { return sanitizeTemplateName(prefix); } catch { return null; }
+}
 
 class TemplateGenerator {
   constructor() {
@@ -91,27 +125,24 @@ class TemplateGenerator {
 
   async copyTemplates(projectPath, assessment, recommendation) {
     projectPath = initializeProjectRoot(projectPath);
-    const root = nativeFs.realpathSync(this.rootPath);
     const spinner = ora('Copying and customizing templates...').start();
     
     const templateMap = this.getTemplateSourceMap(recommendation.methodology);
     let copiedCount = 0;
     
     for (const template of recommendation.templates) {
-      simpleName(template);
-      const sourcePath = this.findTemplateSource(template, templateMap);
-      if (sourcePath && await fs.pathExists(sourcePath)) {
-        
-        // Read template content
-        const source = readTemplate(root, path.relative(root, sourcePath));
-        if (source === null) continue;
-        let content = source.toString('utf8');
+      const name = sanitizeTemplateName(template);
+      const source = this.readTemplateSource(name, templateMap);
+      if (source) {
+        // Use the bounded, checked descriptor content from source selection;
+        // never perform a pathExists probe followed by a second open.
+        let content = source.content.toString('utf8');
         
         // Customize template content
         content = this.customizeTemplate(content, assessment, recommendation);
         
         // Write customized template
-        writeProjectComponents(projectPath, ['templates', template], content);
+        writeProjectComponents(projectPath, ['templates', name], content);
         copiedCount++;
       }
     }
@@ -120,31 +151,35 @@ class TemplateGenerator {
   }
 
   getTemplateSourceMap(methodology) {
-    return {
-      agile: 'role-based-toolkits/scrum-master/agile-ceremonies',
-      traditional: 'Traditional/Templates',
-      hybrid: 'Hybrid/Templates'
-    }[methodology] || 'Traditional/Templates';
+    return Object.hasOwn(TEMPLATE_SOURCE_MAP, methodology)
+      ? TEMPLATE_SOURCE_MAP[methodology] : TEMPLATE_SOURCE_MAP.traditional;
+  }
+
+  readTemplateSource(templateName, templateMap) {
+    const canonicalRoot = nativeFs.realpathSync(this.rootPath);
+    const name = sanitizeTemplateName(templateName);
+    const sourceMap = sanitizeTemplateSourceMap(templateMap);
+    const prefix = sanitizeIndustryPrefix(name);
+    const candidatePaths = [
+      path.join(sourceMap, name),
+      path.join('Waterfall/Templates', name),
+      path.join('Agile/Templates', name),
+      path.join('Hybrid/Templates', name)
+    ];
+    if (prefix !== null) candidatePaths.push(path.join('industry_templates', prefix, name));
+
+    // Every candidate is assembled from approved source roots and verified
+    // single components. The shared reader verifies containment, links,
+    // regular-file identity and the template byte limit as it reads.
+    for (const relative of new Set(candidatePaths)) {
+      const content = readTemplate(canonicalRoot, relative);
+      if (content !== null) return { sourcePath: path.join(canonicalRoot, relative), content };
+    }
+    return null;
   }
 
   findTemplateSource(templateName, templateMap) {
-    simpleName(templateName);
-    // Try multiple possible locations
-    const possiblePaths = [
-      path.join(this.rootPath, templateMap, templateName),
-      path.join(this.rootPath, 'Waterfall/Templates', templateName),
-      path.join(this.rootPath, 'Agile/Templates', templateName),
-      path.join(this.rootPath, 'Hybrid/Templates', templateName),
-      path.join(this.rootPath, 'industry_templates', templateName.split('_')[0], templateName)
-    ];
-
-    for (const possiblePath of possiblePaths) {
-      if (fs.pathExistsSync(possiblePath)) {
-        return possiblePath;
-      }
-    }
-    
-    return null;
+    return this.readTemplateSource(templateName, templateMap)?.sourcePath ?? null;
   }
 
   customizeTemplate(content, assessment, recommendation) {

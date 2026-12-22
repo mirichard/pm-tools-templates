@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # Configuration
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 LOGS_DIR="$PROJECT_ROOT/workflow-analysis-logs"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
@@ -119,25 +119,25 @@ echo "## Workflow YAML Validation" >> "$ANALYSIS_FILE"
 echo "" >> "$ANALYSIS_FILE"
 
 WORKFLOW_DIR="$PROJECT_ROOT/.github/workflows"
-if [ -d "$WORKFLOW_DIR" ]; then
+if [ -d "$WORKFLOW_DIR" ] && [ "$(cd -- "$WORKFLOW_DIR" && pwd -P)" = "$WORKFLOW_DIR" ]; then
     echo "Validating YAML files in $WORKFLOW_DIR" >> "$ANALYSIS_FILE"
     echo "" >> "$ANALYSIS_FILE"
     
     for workflow_file in "$WORKFLOW_DIR"/*.yml "$WORKFLOW_DIR"/*.yaml; do
-        if [ -f "$workflow_file" ]; then
+        if [ -f "$workflow_file" ] && [ ! -L "$workflow_file" ]; then
             filename=$(basename "$workflow_file")
             echo -e "${BLUE}Validating: $filename${NC}"
             
             echo "### $filename" >> "$ANALYSIS_FILE"
             
             # Basic YAML syntax check
-            if python3 -c "import yaml; yaml.safe_load(open('$workflow_file'))" 2>/dev/null; then
+            if python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1], encoding="utf-8"))' "$workflow_file" 2>/dev/null; then
                 echo "- ✅ YAML syntax: Valid" >> "$ANALYSIS_FILE"
             else
                 echo "- ❌ YAML syntax: Invalid" >> "$ANALYSIS_FILE"
-                echo "```" >> "$ANALYSIS_FILE"
-                python3 -c "import yaml; yaml.safe_load(open('$workflow_file'))" 2>&1 >> "$ANALYSIS_FILE" || true
-                echo "```" >> "$ANALYSIS_FILE"
+                echo '```' >> "$ANALYSIS_FILE"
+                python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1], encoding="utf-8"))' "$workflow_file" >> "$ANALYSIS_FILE" 2>&1 || true
+                echo '```' >> "$ANALYSIS_FILE"
             fi
             
             # Check for common issues
@@ -250,8 +250,8 @@ if [ -f "$ANALYSIS_FILE" ]; then
     echo "- File size: $(wc -l < "$ANALYSIS_FILE") lines"
     
     # Count issues
-    startup_failures=$(grep -c "startup_failure" "$ANALYSIS_FILE" 2>/dev/null || echo "0")
-    yaml_errors=$(grep -c "❌.*YAML syntax" "$ANALYSIS_FILE" 2>/dev/null || echo "0")
+    startup_failures=$(grep -c "startup_failure" "$ANALYSIS_FILE" 2>/dev/null || true)
+    yaml_errors=$(grep -c "❌.*YAML syntax" "$ANALYSIS_FILE" 2>/dev/null || true)
     
     echo "- Startup failures: $startup_failures"
     echo "- YAML errors: $yaml_errors"

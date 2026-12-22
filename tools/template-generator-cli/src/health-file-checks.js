@@ -135,4 +135,25 @@ function inspectTemplateIntegrity(selectedRoot) {
   return { totalTemplates, missingReadmes, integrity: missingReadmes === 0 ? 'good' : 'degraded' };
 }
 
-module.exports = { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity };
+// Required paths are fixed repository directories, not arbitrary filenames.
+function inspectRequiredDirectories(selectedRoot) {
+  const root = fs.realpathSync(selectedRoot);
+  const required = ['methodology-frameworks', 'industry-specializations',
+    'role-based-toolkits', 'business-stakeholder-suite', 'tools'];
+  const missingDirs = [];
+  for (const name of required) {
+    try {
+      if (!safeDirectory(root, path.join(root, name))) missingDirs.push(name);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      missingDirs.push(name);
+    }
+  }
+  return {
+    requiredDirs: required.length,
+    missingDirs,
+    structure: missingDirs.length === 0 ? 'complete' : 'incomplete'
+  };
+}
+
+module.exports = { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity, inspectRequiredDirectories };

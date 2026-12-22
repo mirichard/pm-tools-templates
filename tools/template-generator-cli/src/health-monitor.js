@@ -10,7 +10,7 @@ const util = require('util');
 const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
-const { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity } = require('./health-file-checks');
+const { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity, inspectRequiredDirectories } = require('./health-file-checks');
 const { createProjectDirectory, readTemplate, writeProjectComponents } = require('./safe-project-files');
 
 /**
@@ -408,26 +408,7 @@ class HealthMonitor {
 
   async checkFileStructure(repoPath) {
     try {
-      const requiredDirs = [
-        'methodology-frameworks',
-        'industry-specializations',
-        'role-based-toolkits',
-        'business-stakeholder-suite',
-        'tools'
-      ];
-      
-      const missingDirs = [];
-      for (const dir of requiredDirs) {
-        if (!await fs.pathExists(path.join(repoPath, dir))) {
-          missingDirs.push(dir);
-        }
-      }
-      
-      return {
-        requiredDirs: requiredDirs.length,
-        missingDirs,
-        structure: missingDirs.length === 0 ? 'complete' : 'incomplete'
-      };
+      return inspectRequiredDirectories(repoPath);
     } catch (error) {
       return { error: error.message };
     }

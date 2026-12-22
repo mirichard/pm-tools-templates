@@ -193,3 +193,27 @@ test('template integrity reports an incomplete scan as an error at the entry bud
     assert.equal(inspected, 20001);
   } finally { fs.opendirSync = original; }
 });
+
+test('required file structure counts actual canonical directories, not files or links', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const required = ['methodology-frameworks', 'industry-specializations', 'role-based-toolkits', 'business-stakeholder-suite', 'tools'];
+  for (const name of required) fs.mkdirSync(path.join(root, name));
+  assert.deepEqual(await monitor.checkFileStructure(root), {
+    requiredDirs: 5, missingDirs: [], structure: 'complete'
+  });
+  const outside = path.join(temp, 'outside-structure');
+  fs.mkdirSync(outside);
+  fs.rmdirSync(path.join(root, 'role-based-toolkits'));
+  fs.symlinkSync(outside, path.join(root, 'role-based-toolkits'), 'dir');
+  fs.rmdirSync(path.join(root, 'tools'));
+  fs.writeFileSync(path.join(root, 'tools'), 'not a directory');
+  assert.deepEqual(await monitor.checkFileStructure(root), {
+    requiredDirs: 5, missingDirs: ['role-based-toolkits', 'tools'], structure: 'incomplete'
+  });
+  fs.rmdirSync(path.join(root, 'industry-specializations'));
+  assert.deepEqual(await monitor.checkFileStructure(root), {
+    requiredDirs: 5,
+    missingDirs: ['industry-specializations', 'role-based-toolkits', 'tools'],
+    structure: 'incomplete'
+  });
+});

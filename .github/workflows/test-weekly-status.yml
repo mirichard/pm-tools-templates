@@ -3,13 +3,7 @@ name: 🧪 Test Weekly Status Email
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:
-    inputs:
-      test_mode:
-        description: 'Run in test mode'
-        required: false
-        default: 'true'
-        type: boolean
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -27,14 +21,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          persist-credentials: false
       
       - name: 🧪 Test Basic Functionality
-        env:
-          TEST_MODE: ${{ github.event.inputs.test_mode || 'true' }}
         run: |
           echo "Testing workflow dispatch functionality"
           echo "Event: ${{ github.event_name }}"
-          echo "Test mode: $TEST_MODE"
+          echo "Test mode: true"
           
       - name: 📊 Quick Metrics Test
         env:
