@@ -16,7 +16,7 @@ interface Props {
 }
 
 const FavoritesPage: React.FC<Props> = ({ templates }) => {
-  const { favorites, error, toggleFavorite } = useFavorites();
+  const { favorites, error, toggleFavorite, ready } = useFavorites();
   const visible = templates.filter(t => favorites.includes(t.id));
   const returnLink = useRef<HTMLAnchorElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -34,7 +34,8 @@ const FavoritesPage: React.FC<Props> = ({ templates }) => {
       <a className="btn btn-secondary" ref={returnLink} href={browseHref}>Browse Templates</a>
       <h1>Favorite Templates</h1>
       {error && <p role="alert">{error}</p>}
-      {!visible.length && !error && <>
+      {!ready && <p role="status">Loading favorites…</p>}
+      {ready && !visible.length && !error && <>
         <h2>No favorites yet</h2>
         <p>Use the star button on a template to save it in this browser.</p>
       </>}

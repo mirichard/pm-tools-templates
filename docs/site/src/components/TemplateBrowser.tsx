@@ -87,7 +87,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [methodologyFilter, setMethodologyFilter] = useState('all');
   const [showFavorites, setShowFavorites] = useState(false);
-  const { favorites, toggleFavorite, error: favoriteError } = useFavorites();
+  const { favorites, toggleFavorite, ready, error: favoriteError } = useFavorites();
   const [domain, setDomain] = useState('all');
   const [task, setTask] = useState('all');
   const [complexity, setComplexity] = useState('all');
@@ -258,6 +258,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
       <div className="container">
         {/* Search and Filters */}
         <div className="search-section">
+          {!ready && <p aria-live="polite">Loading favorites and filter actions…</p>}
           <div className="search-header">
             <h1 className="search-title">Find a template</h1>
             <span className="results-count" role="status" aria-live="polite" aria-atomic="true">
@@ -302,7 +303,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                 onChange={event => { setIncludeUniversal(event.target.checked); setLimit(RESULT_LIMIT); }} />
               {' '}Include Universal with Agile, Hybrid or Traditional
             </label>
-            <button type="button" className="btn btn-secondary" onClick={reset}>Clear search and filters</button>
+            <button type="button" className="btn btn-secondary" disabled={!ready} onClick={reset}>Clear search and filters</button>
           </div>
           <div className="search-controls">
             <div className="form-group">
@@ -344,6 +345,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             <div className="form-group">
               <span className="form-label">Favorites</span>
               <button
+                disabled={!ready}
                 ref={favoritesFilter}
                 aria-pressed={showFavorites}
                 className={`btn ${showFavorites ? 'btn-primary' : 'btn-secondary'}`}
@@ -382,7 +384,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                     </h2>
                     {hit.doc.kind === 'template' && (
                       <button
-                        className="favorite-btn"
+                        className="favorite-btn" disabled={!ready}
                         onClick={() => toggleCardFavorite(hit.doc.id, index)}
                         aria-pressed={favorites.includes(hit.doc.id)}
                         aria-label={`${favorites.includes(hit.doc.id) ? 'Remove' : 'Add'} ${hit.doc.title} ${favorites.includes(hit.doc.id) ? 'from' : 'to'} favorites`}
@@ -429,7 +431,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             {showFavorites && (
               <button 
                 className="btn btn-primary" 
-                onClick={reset}
+                disabled={!ready} onClick={reset}
                 style={{ marginTop: '1rem' }}
               >
                 Browse All Templates
@@ -447,7 +449,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                     </a>
                   </h2>
                   <button
-                    className="favorite-btn"
+                    className="favorite-btn" disabled={!ready}
                     onClick={() => toggleCardFavorite(template.id, index)}
                     aria-pressed={favorites.includes(template.id)}
                     aria-label={`${favorites.includes(template.id) ? 'Remove' : 'Add'} ${template.title} ${favorites.includes(template.id) ? 'from' : 'to'} favorites`}

@@ -8,6 +8,7 @@ for (const query of ['', 'risk']) {
       await expect(page.getByRole('status')).toContainText('for “risk”');
     }
     const add = page.getByRole('button', { name: /^Add .+ to favorites$/ });
+    await expect(add.first()).toBeEnabled();
     await add.first().press('Enter');
     await add.first().press('Space');
     await page.getByRole('button', { name: 'Show All Favorites' }).press('Space');
