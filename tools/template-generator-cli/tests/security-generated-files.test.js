@@ -128,3 +128,23 @@ test('component-based integration paths preserve standard generated workflow and
     assert.ok(fs.statSync(path.join(project,p)).size > 0);
   }
 });
+
+test('bounded template record returns the verified descriptor metadata and preserves the legacy Buffer API', t => {
+  const { generator, templateDir } = fixture(t);
+  const { readTemplate, readTemplateRecord } = require('../src/safe-project-files');
+  const target = path.join(templateDir, 'record.md');
+  fs.writeFileSync(target, 'é');
+  const relative = 'Traditional/Templates/record.md';
+  const record = readTemplateRecord(generator.rootPath, relative, 2);
+  assert.equal(record.content.toString('utf8'), 'é');
+  const stat = fs.statSync(target);
+  assert.equal(record.stats.dev, stat.dev);
+  assert.equal(record.stats.ino, stat.ino);
+  assert.equal(record.stats.size, stat.size);
+  assert.deepEqual(readTemplate(generator.rootPath, relative), record.content);
+  assert.throws(() => readTemplateRecord(generator.rootPath, relative, 1), /byte limit/);
+  for (const limit of [0, 1.5, Infinity, 4 * 1024 * 1024 + 1]) {
+    assert.throws(() => readTemplateRecord(generator.rootPath, relative, limit), /Invalid template byte limit/);
+  }
+  assert.equal(readTemplate(generator.rootPath, 'missing.md'), null);
+});
