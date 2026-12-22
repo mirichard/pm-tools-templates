@@ -1,4 +1,4 @@
-const fs = require('fs');
+const { readNFRData } = require('./nfr-data-input');
 const path = require('path');
 const crypto = require('crypto');
 const Ajv = require('ajv');
@@ -6,13 +6,13 @@ const { validateStructuredResponse } = require('./security');
 
 const TAXONOMY_VERSION = '0.1.0';
 const TAXONOMY_PATH = path.join(__dirname, '..', 'data', 'nfr', 'taxonomy.json');
-const ajv = new Ajv({ allErrors: true });
+const ajv = new Ajv();
 const validate = ajv.compile(require('../schemas/nfr-taxonomy.schema.json'));
 
 function loadClassificationTaxonomy(taxonomyPath = TAXONOMY_PATH) {
   let raw;
   try {
-    raw = fs.readFileSync(taxonomyPath, 'utf8');
+    raw = readNFRData(taxonomyPath);
   } catch (error) {
     throw new Error(`Classification taxonomy ${error.code === 'ENOENT' ? 'missing' : 'unreadable'}: expected bundled revision ${TAXONOMY_VERSION}.`);
   }

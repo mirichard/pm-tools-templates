@@ -13,6 +13,7 @@ module.exports = async (runner) => {
     mutate(...values);
     assert.throws(() => validateLibraryData(...values), message);
   };
+  await test('bounded regular NFR file input', require('./nfr-data-input.test.cjs').verifyReadBoundary);
   await test('bundled schemas and complete 9/40 taxonomy relationships pass', () => {
     assert.deepStrictEqual(validateLibraryData(...fixture()),
       { characteristics: 9, subCharacteristics: 40, corePatterns: 40, overlays: 5, overlayPatterns: 5 });

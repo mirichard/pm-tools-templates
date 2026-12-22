@@ -52,6 +52,13 @@ module.exports = async (runner) => {
       await fs.writeFile(taxonomyFile, '{broken');
       assert.throws(() => loadClassificationTaxonomy(taxonomyFile), /taxonomy malformed/);
     });
+    await test('rejects oversized and nonregular taxonomy input before provider work', async () => {
+      await fs.writeFile(taxonomyFile, Buffer.alloc(2_000_001, 32));
+      assert.throws(() => loadClassificationTaxonomy(taxonomyFile), /taxonomy unreadable/);
+      assert.throws(() => loadClassificationTaxonomy(temp), /taxonomy unreadable/);
+      await customTaxonomy(() => {});
+      assert.strictEqual(loadClassificationTaxonomy(taxonomyFile).taxonomy.revision, TAXONOMY_VERSION);
+    });
     await test('rejects malformed schema and mismatched taxonomy revision', async () => {
       await customTaxonomy((t) => { delete t.characteristics; });
       assert.throws(() => loadClassificationTaxonomy(taxonomyFile), /taxonomy malformed/);
