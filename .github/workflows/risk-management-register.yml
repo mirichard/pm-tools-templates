@@ -1,0 +1,17 @@
+name: Risk Management - Propose Register Update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  register:
+    uses: ./.github/workflows/risk-management.yml
+    with:
+      update_register: true
+    secrets:
+      STATUS_REPORT_PR_TOKEN: ${{ secrets.STATUS_REPORT_PR_TOKEN }}
