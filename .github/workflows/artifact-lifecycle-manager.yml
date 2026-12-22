@@ -88,9 +88,10 @@ jobs:
                 !lifecycle.canDelete(request, context.eventName, context.ref, defaultBranch)) {
               throw new Error('Live cleanup must be explicitly dispatched on the default branch');
             }
-            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, {
-              ...context.repo, per_page: 100
-            });
+            const artifacts = await lifecycle.reconcileInventory(page =>
+              github.rest.actions.listArtifactsForRepo({...context.repo, ...page}), {
+                onDiagnostic: event => core.info('Artifact inventory: ' + JSON.stringify(event))
+              });
             const plan = lifecycle.buildPlan(artifacts, request);
             fs.writeFileSync('artifact_analysis.json', JSON.stringify(plan, null, 2));
             core.setOutput('total_artifacts', plan.summary_stats.total_artifacts);
