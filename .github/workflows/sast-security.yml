@@ -16,7 +16,7 @@ jobs:
         include:
           - variant: candidate
             language: javascript
-            source: 199f89d11b209b3d9620831eb6509e6e7ea3cfcc
+            source: 3295a8e728ee5ed0479e3543a63dd7b577935d33
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
@@ -154,3 +154,89 @@ jobs:
           path: ${{ runner.temp }}/incident-codeql-evidence/manifest.json
           retention-days: 3
           if-no-files-found: error
+
+  retained-ui-selector-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 3295a8e728ee5ed0479e3543a63dd7b577935d33
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      - name: Verify exact source and install locked test tools
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3295a8e728ee5ed0479e3543a63dd7b577935d33"
+          cd demo/288
+          npm ci
+          npm audit --audit-level=low
+          npx playwright install --with-deps chromium
+      - name: Exercise retained UI with isolated static resources
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/selector-boundary.cjs" <<'EOF'
+          // Isolated browser test for the retained planning UI, without its recovery service.
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs/promises');
+          const path = require('node:path');
+          
+          async function selectorBoundary(chromium) {
+            const root = path.resolve(process.cwd(), 'ai-insights/src/dashboard/uat');
+            const assets = new Map([
+              ['http://127.0.0.1:3101/recovery-uat/uat/', ['index.html', 'text/html']],
+              ['http://127.0.0.1:3101/recovery-uat/uat/dashboard.js', ['dashboard.js', 'application/javascript']],
+              ['http://127.0.0.1:3101/recovery-uat/uat/style.css', ['style.css', 'text/css']],
+            ]);
+            const browser = await chromium.launch({ headless: true });
+            try {
+              const page = await browser.newPage();
+              const errors = [];
+              page.on('pageerror', error => errors.push(error.message));
+              await page.route('**/*', async route => {
+                const asset = assets.get(route.request().url());
+                if (!asset) return route.abort();
+                await route.fulfill({ contentType: asset[1], body: await fs.readFile(path.join(root, asset[0])) });
+              });
+              await page.goto('http://127.0.0.1:3101/recovery-uat/uat/');
+              await page.getByRole('button', { name: 'Start preparing inputs' }).click();
+              await page.getByRole('button', { name: 'Continue to evidence' }).click();
+              assert.equal(await page.locator('#errors').isVisible(), true);
+              await page.locator('#errors a').first().click();
+              assert.equal(await page.locator('#projectName').evaluate(el => el === document.activeElement), true);
+              await page.getByRole('button', { name: 'Back', exact: true }).click();
+              await page.getByRole('button', { name: 'Try a research-report example' }).click();
+              await page.getByRole('button', { name: 'Continue to evidence' }).click();
+              const add = page.getByRole('button', { name: 'Add prerequisite' });
+              assert.equal(await page.locator('#dependencies .item').count(), 0);
+              for (const group of ['not-a-group', 'constructor', 'dependencies, #handoffs']) {
+                await add.evaluate((el, group) => { el.dataset.add = group; }, group);
+                await add.click();
+                assert.equal(await page.locator('#dependencies .item').count(), 0);
+              }
+              await add.evaluate(el => { el.dataset.add = 'dependencies'; });
+              await add.click();
+              const item = page.locator('#dependencies .item');
+              assert.equal(await item.count(), 1);
+              assert.equal(await item.locator('input').first().evaluate(el => el === document.activeElement), true);
+              await item.getByRole('button', { name: 'Remove this item' }).click();
+              assert.equal(await item.count(), 0);
+              assert.equal(await add.evaluate(el => el === document.activeElement), true);
+              await page.locator('#dependencies-choice').selectOption('not_applicable');
+              assert.equal(await page.locator('#dependencies-inputs').isVisible(), false);
+              assert.equal(await page.locator('#dependencies-reason').isEnabled(), true);
+              await page.locator('#dependencies-choice').selectOption('include');
+              assert.equal(await page.locator('#dependencies-inputs').isVisible(), true);
+              assert.equal(await page.locator('#dependencies-reason').isEnabled(), false);
+              assert.deepEqual(errors, []);
+              console.log('Planning UI selector-boundary browser checks passed');
+            } finally {
+              await browser.close();
+            }
+          }
+          selectorBoundary(require(process.cwd() + '/demo/288/node_modules/playwright').chromium).catch(error => { console.error(error); process.exitCode = 1; });
+          EOF
+          node "$RUNNER_TEMP/selector-boundary.cjs"
+          git diff --quiet HEAD --
