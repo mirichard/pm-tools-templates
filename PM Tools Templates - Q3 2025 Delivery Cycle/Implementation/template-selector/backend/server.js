@@ -43,7 +43,10 @@ app.get('/api/templates', async (req, res) => {
     const methodology = req.query.methodology;
     const category = req.query.category;
     
-    const cacheKey = `templates_${page}_${limit}_${methodology || 'all'}_${category || 'all'}`;
+    // Encode each filter as a distinct JSON value. An omitted filter must
+    // never share a cache entry with a literal user-supplied value.
+    const cacheKey = JSON.stringify(['templates', String(page), String(limit),
+      methodology || null, category || null]);
     const cachedData = getCachedData(cacheKey);
     
     if (cachedData) {
@@ -163,7 +166,7 @@ app.post('/api/templates/recommended', async (req, res) => {
   try {
     const { methodology, category } = req.body;
     
-    const cacheKey = `recommended_${methodology}_${category}`;
+    const cacheKey = JSON.stringify(['recommended', methodology || null, category || null]);
     const cachedData = getCachedData(cacheKey);
     
     if (cachedData) {

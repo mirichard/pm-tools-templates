@@ -219,3 +219,40 @@ fs.readSync = function (...args) {
     fs.rmSync(temp, {recursive:true, force:true});
   }
 });
+
+test('generated output rejects ambiguous cross-platform leaves without modifying existing output', async () => {
+  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-leaf-contract-')));
+  const output = path.join(directory, 'safe.md');
+  try {
+    fs.writeFileSync(output, 'prior');
+    const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
+    for (const name of ['safe.md:stream', 'CON.md', 'aux.json', 'name. ', 'file?.md', 'file*.md']) {
+      assert.throws(() => replaceGeneratedFile(directory, name, 'denied'), /Invalid generated output filename/);
+    }
+    assert.deepEqual(fs.readdirSync(directory), ['safe.md']);
+    assert.equal(fs.readFileSync(output,'utf8'), 'prior');
+  } finally { fs.rmSync(directory,{recursive:true,force:true}); }
+});
+
+test('unfinished stage is owner-only and published output preserves intended permissions', {skip: process.platform === 'win32'}, async () => {
+  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-private-stage-')));
+  const output = path.join(directory,'index.md');
+  const originalWrite = fs.writeFileSync;
+  try {
+    originalWrite(output,'prior', {mode:0o664});
+    fs.chmodSync(output,0o664);
+    const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
+    let stageMode;
+    fs.writeFileSync = function(target,...args) {
+      if (typeof target === 'number') stageMode = fs.fstatSync(target).mode & 0o777;
+      return originalWrite.call(this,target,...args);
+    };
+    replaceGeneratedFile(directory,'index.md','new data');
+    assert.equal(stageMode & 0o077, 0);
+    assert.equal(fs.statSync(output).mode & 0o777, 0o664);
+    assert.equal(fs.readFileSync(output,'utf8'),'new data');
+  } finally {
+    fs.writeFileSync = originalWrite;
+    fs.rmSync(directory,{recursive:true,force:true});
+  }
+});

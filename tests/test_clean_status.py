@@ -222,20 +222,50 @@ class LegacyReportingSafetyTests(unittest.TestCase):
                 if outcome == 'skipped':
                     self.assertNotIn('successfully', result.stdout)
 
-    def test_enhanced_status_explicit_test_mode_cannot_send_email(self):
-        workflow = yaml.safe_load((WORKFLOW.parent / 'enhanced-clean-status-workflow.yml').read_text())
-        steps = workflow['jobs']['enhanced-clean-status']['steps']
-        sender = next(step for step in steps if step['name'] == '📧 Send Enhanced Status Email')
-        self.assertEqual(sender['if'], '${{ env.EMAIL_CONFIGURED == \'true\' && inputs.test_mode == false }}')
+    def test_enhanced_status_separates_preview_from_delivery_authority(self):
+        live_path = WORKFLOW.parent / 'enhanced-clean-status-workflow.yml'
+        preview_path = WORKFLOW.parent / 'enhanced-clean-status-preview.yml'
+        live = yaml.safe_load(live_path.read_text())
+        preview = yaml.safe_load(preview_path.read_text())
+        self.assertNotEqual(live['name'], preview['name'])
+        self.assertTrue(preview['name'].endswith('(Preview)'))
+        for workflow in (live, preview):
+            trigger = workflow.get('on', workflow.get(True))
+            self.assertEqual(set(trigger), {'workflow_dispatch'})
+            self.assertFalse(trigger['workflow_dispatch'])
+            self.assertEqual(workflow['permissions'], {'contents': 'read'})
+            self.assertEqual(workflow['jobs']['enhanced-clean-status']['permissions'],
+                             {'contents': 'read', 'issues': 'read'})
+
+        live_steps = live['jobs']['enhanced-clean-status']['steps']
+        preview_steps = preview['jobs']['enhanced-clean-status']['steps']
+        sender = next(step for step in live_steps if step['name'] == '📧 Send Enhanced Status Email')
+        self.assertEqual(sender['if'], "${{ steps.delivery-ref.outputs.authorized == 'true' && steps.delivery-config.outputs.ready == 'true' }}")
         self.assertEqual(sender['id'], 'send-email')
-        summary = next(step for step in steps if step['name'] == '✅ Completion Summary')
-        self.assertEqual(summary['env']['TEST_MODE'], '${{ inputs.test_mode }}')
-        self.assertEqual(summary['env']['SEND_OUTCOME'], '${{ steps.send-email.outcome }}')
-        self.assertNotIn('secrets.', summary['run'])
-        for mode, outcome, message in [
-            ('true', 'skipped', 'Test mode: email not sent'),
-            ('false', 'success', 'email sent successfully'),
-            ('false', 'skipped', 'Email not sent'),
+        self.assertNotIn('env', live)
+        self.assertEqual(sender['with']['to'], '${{ secrets.EMAIL_RECIPIENTS }}')
+        self.assertEqual(sender['with']['from'], '${{ secrets.EMAIL_USERNAME }}')
+        # A preview never has access to a delivery action or SMTP secrets.
+        self.assertNotIn('secrets.EMAIL_', preview_path.read_text())
+        self.assertNotIn('action-send-mail', preview_path.read_text())
+        self.assertNotIn('MAIL_RECIPIENTS', preview_path.read_text())
+        for name in ('📊 Collect Project Metrics', '📧 Generate Issue'):
+            self.assertEqual(next(s for s in live_steps if s['name'] == name),
+                             next(s for s in preview_steps if s['name'] == name))
+        for steps in (live_steps, preview_steps):
+            self.assertIs(next(s for s in steps if s['name'] == '📋 Checkout Code')['with']['persist-credentials'], False)
+        live_summary = next(s for s in live_steps if s['name'] == '✅ Completion Summary')
+        preview_summary = next(s for s in preview_steps if s['name'] == '✅ Completion Summary')
+        self.assertEqual(live_summary['env']['TEST_MODE'], 'false')
+        self.assertEqual(live_summary['env']['SEND_OUTCOME'], '${{ steps.send-email.outcome }}')
+        self.assertEqual(preview_summary['env']['TEST_MODE'], 'true')
+        self.assertEqual(preview_summary['env']['SEND_OUTCOME'], 'skipped')
+        self.assertEqual(live_summary['run'], preview_summary['run'])
+        self.assertNotIn('secrets.', live_summary['run'])
+        for summary, mode, outcome, message in [
+            (preview_summary, 'true', 'skipped', 'Test mode: email not sent'),
+            (live_summary, 'false', 'success', 'email sent successfully'),
+            (live_summary, 'false', 'skipped', 'Email not sent'),
         ]:
             env = dict(PATH=os.environ['PATH'], TEST_MODE=mode, SEND_OUTCOME=outcome,
                        COMPLETION_RATE='50', HIGH_PRIORITY='1', CRITICAL_RISKS='0',
@@ -246,11 +276,59 @@ class LegacyReportingSafetyTests(unittest.TestCase):
             if outcome == 'skipped':
                 self.assertNotIn('email sent successfully', result.stdout)
 
+    def test_enhanced_live_delivery_requires_exact_branch_and_explicit_valid_config(self):
+        live = yaml.safe_load((WORKFLOW.parent / 'enhanced-clean-status-workflow.yml').read_text())
+        steps = live['jobs']['enhanced-clean-status']['steps']
+        branch = next(s for s in steps if s.get('id') == 'delivery-ref')
+        config = next(s for s in steps if s.get('id') == 'delivery-config')
+        self.assertEqual(config['if'], "${{ steps.delivery-ref.outputs.authorized == 'true' }}")
+        self.assertFalse(any('secrets.' in str(v) for v in branch['env'].values()))
+        def execute(step, env):
+            with tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / 'output'
+                summary = Path(tmp) / 'summary'
+                result = subprocess.run(['bash', '-euo', 'pipefail', '-c', step['run']],
+                                        env=dict(PATH=os.environ['PATH'], GITHUB_OUTPUT=str(output),
+                                                 GITHUB_STEP_SUMMARY=str(summary), **env),
+                                        capture_output=True, text=True, check=True)
+                return output.read_text(), result.stdout + result.stderr + (summary.read_text() if summary.exists() else '')
+        for event, ref, default, expected in [
+            ('workflow_dispatch','refs/heads/main','main',True),
+            ('workflow_dispatch','refs/heads/Main','main',False),
+            ('workflow_dispatch','refs/heads/feature','main',False),
+            ('workflow_dispatch','refs/tags/main','main',False),
+            ('workflow_dispatch','refs/heads/main','',False),
+            ('schedule','refs/heads/main','main',False),
+        ]:
+            out, text = execute(branch, dict(REQUEST_EVENT=event, REQUEST_REF=ref, DEFAULT_BRANCH=default))
+            self.assertEqual(out, f'authorized={str(expected).lower()}\n')
+            self.assertEqual('Email not sent' in text, not expected)
+        valid = dict(EMAIL_USERNAME='sender@example.test', EMAIL_PASSWORD='fixture-not-a-password',
+                     EMAIL_RECIPIENTS='one@example.test, two+tag@example.test')
+        for change, expected in [
+            ({},True), ({'EMAIL_USERNAME':''},False), ({'EMAIL_PASSWORD':''},False),
+            ({'EMAIL_PASSWORD':'   '},False), ({'EMAIL_RECIPIENTS':''},False),
+            ({'EMAIL_RECIPIENTS':'one@example.test, '},False),
+            ({'EMAIL_RECIPIENTS':'Display Name <one@example.test>'},False),
+            ({'EMAIL_RECIPIENTS':'one@example.test\nBcc: two@example.test'},False),
+            ({'EMAIL_USERNAME':'not-an-address'},False),
+        ]:
+            env = dict(valid, **change)
+            out, text = execute(config, env)
+            self.assertEqual(out, f'ready={str(expected).lower()}\n')
+            self.assertEqual('Email not sent' in text, not expected)
+            for value in env.values():
+                if value.strip():
+                    self.assertNotIn(value,text)
+        self.assertNotIn('program-stakeholders@company.com', (WORKFLOW.parent / 'enhanced-clean-status-workflow.yml').read_text())
+        self.assertNotIn('program-manager@company.com', (WORKFLOW.parent / 'enhanced-clean-status-workflow.yml').read_text())
+
     def test_ci_runs_safety_checks_for_both_workflow_changes(self):
         workflow = yaml.safe_load((WORKFLOW.parent / 'lint-templates.yml').read_text())
         trigger = workflow.get('on', workflow.get(True))
         for event in ('pull_request', 'push'):
-            for filename in ('status-reporting.yml', 'weekly-status-email.yml', 'enhanced-clean-status-workflow.yml'):
+            for filename in ('status-reporting.yml', 'weekly-status-email.yml', 'enhanced-clean-status-workflow.yml',
+                             'enhanced-clean-status-preview.yml'):
                 self.assertIn('.github/workflows/' + filename, trigger[event]['paths'])
             self.assertIn('.github/workflows/risk-management.yml', trigger[event]['paths'])
         commands = '\n'.join(s.get('run', '') for j in workflow['jobs'].values() for s in j['steps'])
@@ -259,3 +337,4 @@ class LegacyReportingSafetyTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

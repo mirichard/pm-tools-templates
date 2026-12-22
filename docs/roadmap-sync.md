@@ -15,7 +15,7 @@ The alignment register retains dated decisions, not a second live status databas
 
 Issue changes and pushes to protected `main` trigger reconciliation. This covers PR merges into `main` and authorized direct pushes, including report-only changes. Merges into `develop`, `staging`, or another branch trigger the push-based check when their changes reach `main`. Pull requests that touch the synchronizer run read-only validation.
 
-The six-hour schedule picks up user-owned Project field changes. Manual dispatch is available, and `repository_dispatch` with type `roadmap-project-changed` is an optional hook for a separately configured integration. No webhook integration is assumed to exist.
+The six-hour schedule picks up user-owned Project field changes. Manual dispatch of **Roadmap synchronization** is a fixed read-only preview; **Roadmap synchronization - Manual publication** is a separate, explicitly selected live operation. Both require the protected repository and its current `main` default branch. The existing automatic events remain live, and `repository_dispatch` with type `roadmap-project-changed` is an optional hook for a separately configured integration. No webhook integration is assumed to exist.
 
 The workflow reads the complete paginated project inventory and all open repository issues, plus issues retained in either Project or the small historical-retention list. Draft items and foreign-repository items are outside this repository's snapshot. Archived open roadmap items are reported as gaps. Authentication errors, missing projects, truncated field pages and unavailable issues fail the run without publishing partial data.
 
@@ -34,17 +34,19 @@ At closeout:
 
 This workflow is not operational until merged and configured. For these user-owned public Projects, provide repository Actions secret `ROADMAP_PROJECT_TOKEN` with a classic personal access token carrying **read:project**. The token is used only for GraphQL reads; repository reads use the read-only workflow GITHUB_TOKEN; publication uses the short-lived dedicated GitHub App installation token. Do not paste a token into an issue, PR or chat. Scope, expiry and rotation remain under the repository owner's control.
 
-The dedicated private PM Tools Roadmap Sync app is installed only on this repository with Contents and Pull requests read/write. The `roadmap-sync-writer` environment permits only `main` and stores `ROADMAP_APP_PRIVATE_KEY`. The reconcile job exchanges this credential for a repository-scoped installation token only during non-preview runs. The workflow fails closed if the writer credential is missing. No PAT or GITHUB_TOKEN publication fallback exists. Generated PRs may require maintainer approval of checks; no auto-merge is enabled.
+The dedicated private PM Tools Roadmap Sync app is installed only on this repository with Contents and Pull requests read/write. The `roadmap-sync-writer` environment permits only `main` and stores `ROADMAP_APP_PRIVATE_KEY`. Only the automatic reconciliation job and the distinct manual publication workflow exchange this credential for a repository-scoped installation token. The fixed preview job in the original workflow cannot mint or receive the writer token. All three jobs retain the protected environment, and a separate read-only authorization job checks the exact repository and current default branch before entry. Publication verifies that the Projects read credential is present before requesting the writer token. The workflow fails closed if the writer credential is missing. No PAT or GITHUB_TOKEN publication fallback exists. Generated PRs may require maintainer approval of checks; no auto-merge is enabled.
 
-A branch ruleset targeting exactly `refs/heads/automation/roadmap-status-v3` restricts creation and updates to the dedicated app identity. Activate it only after an authenticated non-preview run succeeds. Verify a subsequent app publication and denial of writes by ordinary actors. Other branches and workflows are unaffected by this rule. GitHub enforces actor identity, not individual workflow identity: another trusted main workflow deliberately configured to use the same environment could obtain the app credential. Protect workflow changes on main and keep the credential exclusive to this workflow; repository owners retain administrative control. Do not enable linear history, because the generator intentionally produces two-parent fast-forward refresh commits.
+A branch ruleset targeting exactly `refs/heads/automation/roadmap-status-v3` restricts creation and updates to the dedicated app identity. Activate it only after an authenticated non-preview run succeeds. Verify a subsequent app publication and denial of writes by ordinary actors. Other branches and workflows are unaffected by this rule. GitHub enforces actor identity, not individual workflow identity: another trusted main workflow deliberately configured to use the same environment could obtain the app credential. Protect workflow changes on main and keep the credential exclusive to the two authorized roadmap workflows; repository owners retain administrative control. Do not enable linear history, because the generator intentionally produces two-parent fast-forward refresh commits.
 
 After merge:
 
 1. Configure the secret and PR-creation setting.
-2. Manually dispatch **Roadmap synchronization** with preview enabled. Inspect the artifact and drift report; verify Project field names and inventory.
-3. Dispatch with preview disabled. Verify one PR, only the two generated targets changed, and source decisions were preserved.
+2. Manually dispatch **Roadmap synchronization** (no inputs). Inspect the artifact and drift report; verify Project field names and inventory.
+3. Dispatch **Roadmap synchronization - Manual publication** (no inputs). Verify one PR, only the two generated targets changed, and source decisions were preserved.
 4. Run again without changing source data: no new commit should be created. Change a controlled Project field and confirm it is reflected on the next run, then restore it.
 5. Observe one scheduled run before claiming the fallback is operational. Record run/PR evidence in the implementation issue.
+
+Existing API/CLI callers must omit the former `preview` input. Run `gh workflow run roadmap-sync.yml --ref main` for preview, or explicitly choose `gh workflow run roadmap-sync-live.yml --ref main` for publication. Former `preview` inputs are no longer declared; callers must migrate without substituting a live operation for a preview.
 
 Missing credentials produce an explicit failure, not a partial issue-only report. Until activation, use the closeout checklist manually. No project-write access or external webhook is required.
 
@@ -58,7 +60,7 @@ GitHub references: [Projects authentication](https://docs.github.com/en/issues/p
 
 - **Editorial review date** is maintained by a human reviewing the narrative; synchronization does not change it.
 - **Snapshot updated at** is the UTC capture time first recorded for the current source-data fingerprint. It is not a merge/publication time. It changes with source data and is retained for identical data on main or the pending automation branch. Existing snapshots without a timestamp receive one at the next reconciliation; earlier capture times are not guessed.
-- **Latest synchronization checks** links to workflow history, where run time, trigger, result and the reconciliation summary establish whether a check found changes. Successful unchanged checks do not create documentation commits. Preview runs do not publish, and a changed snapshot reaches main only after its PR is merged.
+- **Latest synchronization checks** links to workflow history, where run time, trigger, result and the reconciliation summary establish whether a check found changes. Separate manual publication runs are listed in [their workflow history](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync-live.yml). Successful unchanged checks do not create documentation commits. Preview runs do not publish, and a changed snapshot reaches main only after its PR is merged.
 
 The links deliberately show failures and pending runs as well as successes; they are not a claim that the latest check succeeded. Neither freshness indicator establishes acceptance.
 
@@ -85,7 +87,7 @@ The configured reserved branch is now `automation/roadmap-status-v2`. Preserve `
 
 After the repo owner merges this recovery configuration:
 
-1. Inspect the merge-triggered Roadmap synchronization run, or dispatch the existing workflow on main with preview disabled if needed. Let the generator create the new reserved branch and replacement PR.
+1. Inspect the merge-triggered Roadmap synchronization run, or dispatch **Roadmap synchronization - Manual publication** on main if needed. Let the generator create the new reserved branch and replacement PR.
 2. Verify only the generated ROADMAP.md section and backlog/roadmap-status.md changed. Recheck the live drift report; zero drift is not delivery or release acceptance.
 3. Once the replacement exists, close #1391 as superseded with reciprocal links and retain its branch/history. Do not close it before a replacement is available.
 4. Approve/run the replacement PR's applicable checks and verify the exact final revision. Repo owner retains merge approval.

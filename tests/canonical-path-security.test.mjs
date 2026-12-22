@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = fileURLToPath(new URL('../scripts/', import.meta.url));
-for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','catalog-link','alternate-missing','bare-escape','oversized-catalog']) {
+for (const scenario of ['ordinary','legacy-array','escape','absolute','leaf-link','parent-link','hardlink','directory','alternate-escape','catalog-link','alternate-missing','bare-escape','oversized-catalog','missing-templates-list','invalid-templates-list','invalid-template-record','invalid-canonical-value','invalid-bare-path-value','invalid-alternate-value','invalid-alternate-string','pathless-alternate-escape','pathless-alternate-safe']) {
   test(`canonical gate ${scenario}`,()=>{
     const temp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'canonical-path-')));
     try {
@@ -37,14 +37,27 @@ for (const scenario of ['ordinary','escape','absolute','leaf-link','parent-link'
       if(scenario==='alternate-escape') item.alternate_paths=['templates/../../outside/example.md'];
       if(scenario==='bare-escape') item.path='templates/../../outside/example.md';
       if(scenario==='alternate-missing') item.alternate_paths=['templates/missing.md'];
-      const catalog=JSON.stringify({templates:[item]}) + (scenario==='oversized-catalog' ? ' '.repeat(8*1024*1024) : '');
+      if(scenario==='invalid-canonical-value') item.canonical_path=false;
+      if(scenario==='invalid-bare-path-value') item.path=false;
+      if(scenario==='invalid-alternate-value') item.alternate_paths=false;
+      if(scenario==='invalid-alternate-string') item.alternate_paths='templates/../../outside/example.md';
+      if(scenario==='pathless-alternate-escape'||scenario==='pathless-alternate-safe'){
+        delete item.canonical_path;
+        delete item.path;
+        item.alternate_paths=[scenario==='pathless-alternate-escape'?'templates/../../outside/example.md':'./templates/valid.md'];
+      }
+      let data=scenario==='legacy-array'?[item]:{templates:[item]};
+      if(scenario==='missing-templates-list') data={};
+      if(scenario==='invalid-templates-list') data={templates:{}};
+      if(scenario==='invalid-template-record') data={templates:[42]};
+      const catalog=JSON.stringify(data) + (scenario==='oversized-catalog' ? ' '.repeat(8*1024*1024) : '');
       if(scenario==='catalog-link'){
         fs.writeFileSync(path.join(outside,'catalog.json'),catalog);
         fs.symlinkSync(path.join(outside,'catalog.json'),path.join(root,'templates/templates.json'));
       } else fs.writeFileSync(path.join(root,'templates/templates.json'),catalog);
       for(const [program,args] of [[process.execPath,['scripts/validate-canonical-paths.js','--strict']],['python3',['scripts/validate_canonical_paths.py']]]){
         const r=spawnSync(program,args,{cwd:root,encoding:'utf8'});
-        assert.equal(r.status,scenario==='ordinary'||(scenario==='alternate-missing'&&program===process.execPath)?0:1,`${program}: ${r.stdout} ${r.stderr}`);
+        assert.equal(r.status,scenario==='ordinary'||scenario==='legacy-array'||scenario==='pathless-alternate-safe'||(scenario==='alternate-missing'&&program===process.execPath)?0:1,`${program}: ${r.stdout} ${r.stderr}`);
       }
     }finally{fs.rmSync(temp,{recursive:true,force:true});}
   });

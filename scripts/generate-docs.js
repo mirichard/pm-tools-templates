@@ -35,17 +35,42 @@ function sameInode(a, b) {
   return a.dev === b.dev && a.ino === b.ino;
 }
 
-function inspectDirectory(directory) {
-  const st = fs.lstatSync(directory);
-  if (!st.isDirectory() || fs.realpathSync(directory) !== directory) {
-    throw new Error('Unsafe generated documentation directory');
+// A directory capability binds an existing canonical directory to its original
+// inode. Every generated leaf is validated before composition and every
+// publication rechecks that same directory identity.
+class CheckedGeneratedDirectory {
+  constructor(directory) {
+    if (typeof directory !== 'string' || !path.isAbsolute(directory) ||
+        path.normalize(directory) !== directory) {
+      throw new Error('Unsafe generated documentation directory');
+    }
+    const stat = fs.lstatSync(directory);
+    if (!stat.isDirectory() || fs.realpathSync(directory) !== directory) {
+      throw new Error('Unsafe generated documentation directory');
+    }
+    this.directory = directory;
+    this.identity = stat;
+    Object.freeze(this);
   }
-  return st;
-}
 
-function assertDirectory(directory, expected) {
-  if (!sameInode(inspectDirectory(directory), expected)) {
-    throw new Error('Generated documentation directory changed');
+  assertUnchanged() {
+    const now = new CheckedGeneratedDirectory(this.directory);
+    if (!sameInode(now.identity, this.identity)) {
+      throw new Error('Generated documentation directory changed');
+    }
+  }
+
+  child(filename) {
+    // Reject cross-platform path grammar, alternate streams, device names,
+    // controls, and ambiguous trailing dots/spaces rather than rewriting names.
+    if (typeof filename !== 'string' || !filename ||
+        path.basename(filename) !== filename ||
+        /[\\/:*?"<>|\x00-\x1f\x7f]/.test(filename) ||
+        /[. ]$/.test(filename) ||
+        /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)) {
+      throw new Error('Invalid generated output filename');
+    }
+    return path.join(this.directory, filename);
   }
 }
 
@@ -58,33 +83,32 @@ function assertStage(temporary, expected) {
 }
 
 function replaceGeneratedFile(directory, filename, content) {
-  if (typeof filename !== 'string' || filename === '.' || filename === '..' || !filename ||
-      path.basename(filename) !== filename || /[\\\u0000-\u001f]/.test(filename)) {
-    throw new Error('Invalid generated output filename');
-  }
-  const directoryStat = inspectDirectory(directory);
-  const target = path.join(directory, filename);
+  const capability = new CheckedGeneratedDirectory(directory);
+  const target = capability.child(filename);
   const previous = inspectOutput(target);
-  const temporary = path.join(directory, '.docs-' + randomBytes(16).toString('hex') + '.tmp');
+  const temporary = capability.child('.docs-' + randomBytes(16).toString('hex') + '.tmp');
   let fd;
   let stageStat;
   let renamed = false;
   try {
-    fd = fs.openSync(temporary, 'wx', previous ? previous.mode & 0o777 : 0o644);
+    // The stage is owner-only while its content is incomplete. Preserve the
+    // prior output's mode only immediately before verified publication.
+    fd = fs.openSync(temporary, 'wx', 0o600);
     stageStat = fs.fstatSync(fd);
     if (!stageStat.isFile() || stageStat.nlink !== 1) {
       throw new Error('Unsafe generated documentation stage');
     }
-    assertDirectory(directory, directoryStat);
+    capability.assertUnchanged();
     assertStage(temporary, stageStat);
     fs.writeFileSync(fd, content, 'utf8');
+    fs.fchmodSync(fd, previous ? previous.mode & 0o777 : 0o644 & ~process.umask());
     const written = fs.fstatSync(fd);
     if (!sameInode(written, stageStat) || written.nlink !== 1 ||
         written.size !== Buffer.byteLength(content, 'utf8')) {
       throw new Error('Generated documentation stage changed during write');
     }
     const current = inspectOutput(target);
-    assertDirectory(directory, directoryStat);
+    capability.assertUnchanged();
     if (Boolean(previous) !== Boolean(current) ||
         (previous && !sameInode(previous, current))) {
       throw new Error('Generated documentation target changed before replacement');
@@ -98,7 +122,7 @@ function replaceGeneratedFile(directory, filename, content) {
     }
     fs.renameSync(temporary, target);
     renamed = true;
-    assertDirectory(directory, directoryStat);
+    capability.assertUnchanged();
     const published = inspectOutput(target);
     const final = fs.fstatSync(fd);
     if (!published || !sameInode(published, written) || final.nlink !== 1 ||
@@ -112,7 +136,7 @@ function replaceGeneratedFile(directory, filename, content) {
       if (stageStat && !renamed) {
         let ownStage = false;
         try {
-          assertDirectory(directory, directoryStat);
+          capability.assertUnchanged();
           assertStage(temporary, stageStat);
           ownStage = true;
         } catch (_) { /* identity could not be verified */ }
@@ -125,9 +149,9 @@ function replaceGeneratedFile(directory, filename, content) {
 }
 
 function readCatalog(root) {
-  const templates = path.join(root, 'templates');
-  const directoryStat = inspectDirectory(templates);
-  const filename = path.join(templates, 'templates.json');
+  if (root !== fs.realpathSync(process.cwd())) throw new Error('Unsafe documentation catalog root');
+  const capability = new CheckedGeneratedDirectory(path.resolve('templates'));
+  const filename = capability.child('templates.json');
   const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
@@ -136,7 +160,7 @@ function readCatalog(root) {
         || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync('templates/templates.json') !== filename) {
       throw new Error('Unsafe documentation catalog');
     }
-    assertDirectory(templates, directoryStat);
+    capability.assertUnchanged();
     // Cap actual bytes, not just the initial file size: a nearby writer can
     // grow a regular catalog between inspection and reading.
     const maxBytes = 8 * 1024 * 1024;
@@ -151,7 +175,7 @@ function readCatalog(root) {
     if (offset > maxBytes) throw new Error('Documentation catalog exceeds 8 MiB');
     const final = fs.fstatSync(fd);
     const finalEntry = fs.lstatSync('templates/templates.json');
-    assertDirectory(templates, directoryStat);
+    capability.assertUnchanged();
     if (!finalEntry.isFile() || final.nlink !== 1 || finalEntry.nlink !== 1 ||
         !sameInode(final, finalEntry) || final.size !== opened.size ||
         final.mtimeMs !== opened.mtimeMs || final.ctimeMs !== opened.ctimeMs ||
@@ -203,8 +227,10 @@ function generateDocs() {
     return { template, filename, href };
   });
   requireOutputDirectories(docs, templateDocs);
-  inspectOutput(path.join(docs, 'index.md'));
-  for (const { filename } of outputs) inspectOutput(path.join(templateDocs, filename));
+  const docsCapability = new CheckedGeneratedDirectory(docs);
+  const templateCapability = new CheckedGeneratedDirectory(templateDocs);
+  inspectOutput(docsCapability.child('index.md'));
+  for (const { filename } of outputs) inspectOutput(templateCapability.child(filename));
   
   // Generate main documentation page
   let mainPage = `# Project Management Templates Documentation

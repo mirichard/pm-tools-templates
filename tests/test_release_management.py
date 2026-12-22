@@ -1,10 +1,10 @@
 import copy
 import json
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
-import subprocess
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from scripts.release_management import reconcile, validate, version, DRAFT_MARKER, GitHub
 
@@ -43,8 +43,8 @@ class FakeGitHub:
 
 
 class ReleaseTests(unittest.TestCase):
-    def test_api_failure_preserves_diagnostic_and_redacts_token(self):
-        error = subprocess.CalledProcessError(1, ['gh'], stderr='gh: Resource not accessible by integration (HTTP 403) secret-token')
+    def test_api_failure_preserves_status_without_server_or_token_contents(self):
+        error = subprocess.CalledProcessError(1, ['gh'], stderr='Resource not accessible (HTTP 403) secret-token')
         with patch('scripts.release_management.subprocess.run', side_effect=error), patch.dict('os.environ', {'GH_TOKEN': 'secret-token'}):
             with self.assertRaises(ValueError) as caught:
                 GitHub('owner/repo')('POST', 'git/refs', {'ref': 'refs/tags/v2.3.0'})
@@ -56,6 +56,46 @@ class ReleaseTests(unittest.TestCase):
         with patch('scripts.release_management.subprocess.run', side_effect=subprocess.CalledProcessError(1, ['gh'])):
             with self.assertRaisesRegex(ValueError, 'gh exited with status 1'):
                 GitHub('owner/repo')('GET', 'tags')
+
+    def test_fixed_gh_command_host_payload_and_absolute_only_path(self):
+        result = MagicMock(stdout='{"id":123}')
+        with patch('scripts.release_management.subprocess.run', return_value=result) as run, patch.dict('os.environ', {'PATH': ':local-bin:/usr/bin:/bin'}, clear=True):
+            self.assertEqual(GitHub('owner/repo')('POST', 'releases', {'draft': True}), {'id': 123})
+            self.assertEqual(run.call_args.args[0],
+                             ['gh', 'api', '--hostname', 'github.com', '--method', 'POST', 'repos/owner/repo/releases', '--input', '-'])
+            kwargs = run.call_args.kwargs
+            self.assertEqual(json.loads(kwargs['input']), {'draft': True})
+            self.assertEqual(kwargs['env']['PATH'], '/usr/bin:/bin')
+            self.assertFalse(kwargs['shell'])
+            self.assertTrue(kwargs['check'])
+            self.assertEqual(kwargs['timeout'], 60)
+            # No explicit token is required here: gh retains its normal local
+            # authenticated-store fallback rather than calling another host.
+            self.assertNotIn('GH_TOKEN', kwargs['env'])
+
+    def test_invalid_routes_and_relative_only_path_fail_before_launch(self):
+        with patch('scripts.release_management.subprocess.run') as run:
+            for method, path in [('GET', '//other.example'), ('GET', 'tags?redirect=elsewhere'),
+                                 ('POST', '../other-repo'), ('PATCH', 'git/refs'), ('DELETE', 'releases/123')]:
+                with self.subTest(method=method, path=path), self.assertRaisesRegex(ValueError, 'Unsupported'):
+                    GitHub('owner/repo')(method, path)
+            for repository in ('owner/..', 'owner/repo/extra', 'owner/repo?x=1'):
+                with self.subTest(repository=repository), self.assertRaises(ValueError):
+                    GitHub(repository)
+            with patch.dict('os.environ', {'PATH': ':bin'}, clear=True), self.assertRaisesRegex(ValueError, 'absolute gh PATH'):
+                GitHub('owner/repo')('GET', 'tags')
+            run.assert_not_called()
+
+    def test_timeout_and_invalid_json_report_safe_diagnostics(self):
+        for error, expected in ((OSError('token'), 'OSError'), (subprocess.TimeoutExpired('gh', 60), 'TimeoutExpired')):
+            with self.subTest(expected=expected), patch('scripts.release_management.subprocess.run', side_effect=error):
+                with self.assertRaisesRegex(ValueError, expected) as caught:
+                    GitHub('owner/repo')('GET', 'tags')
+                self.assertNotIn('token', str(caught.exception))
+        with patch('scripts.release_management.subprocess.run', return_value=MagicMock(stdout='bad-json-secret')):
+            with self.assertRaisesRegex(ValueError, 'invalid JSON') as caught:
+                GitHub('owner/repo')('GET', 'tags')
+            self.assertNotIn('secret', str(caught.exception))
 
     def test_read_only_preflight(self):
         api = FakeGitHub()

@@ -48,14 +48,14 @@ env:
 
 permissions:
   contents: read
-  actions: read
-  issues: write
-  pull-requests: write
 
 jobs:
   collect-metrics:
     name: 📊 Collect Workflow Metrics
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 15
     
     outputs:
@@ -69,6 +69,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: 🗂️ Cache Analysis Tools
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -476,6 +477,9 @@ jobs:
   generate-alerts:
     name: 🚨 Generate Health Alerts
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     needs: collect-metrics
     if: ${{ needs.collect-metrics.outputs.alert_needed == 'true' && github.event.inputs.enable_alerts != 'false' }}
     timeout-minutes: 10
@@ -483,6 +487,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 🚨 Create Health Alert Issue
         env:

@@ -313,3 +313,70 @@ module.exports.push(
     assert.equal(sanitizeErrorPayload({message:'Request exceeded token limit'}).message, 'Request exceeded token limit');
   }]
 );
+
+const LLMClient = require('../src/llm-client');
+
+function traceClient(directory) {
+  const client = new LLMClient();
+  client.provider = 'openai';
+  client.model = 'synthetic';
+  client.traceDir = directory;
+  return client;
+}
+
+module.exports.push(
+  ['Prompt traces are private and contain no remote response', fixture(async root => {
+    const dir = path.join(root, 'traces');
+    const client = traceClient(dir);
+    const oldMask = process.umask(0o022);
+    try {
+      await client._saveTrace([{ role: 'user', content: 'synthetic confidential requirements' }]);
+      const names = await fs.readdir(dir);
+      assert.equal(names.length, 1);
+      const dest = path.join(dir, names[0]);
+      if (process.platform !== 'win32') assert.equal((await fs.stat(dest)).mode & 0o777, 0o600);
+      const trace = JSON.parse(await fs.readFile(dest, 'utf8'));
+      assert.equal(trace.messages[0].content, 'synthetic confidential requirements');
+      assert.equal(trace.response, '[REDACTED_REMOTE_RESPONSE]');
+    } finally { process.umask(oldMask); }
+  })],
+  ['Prompt trace preparation refuses redirected ancestors before creating directories', fixture(async (root, outside) => {
+    const external = path.dirname(outside);
+    const redirect = path.join(root, 'redirected');
+    await fs.symlink(external, redirect, 'dir');
+    const client = traceClient(path.join(redirect, 'new-traces'));
+    await assert.rejects(client._saveTrace([{ role: 'user', content: 'synthetic' }]));
+    await assert.rejects(fs.stat(path.join(external, 'new-traces')), { code: 'ENOENT' });
+    assert.equal(await fs.readFile(outside, 'utf8'), 'preserve');
+  })],
+  ['Same-millisecond traces remain distinct and existing records are never overwritten', fixture(async root => {
+    const client = traceClient(root);
+    const NativeDate = Date;
+    const fixedTime = NativeDate.parse('2020-02-03T04:05:06.789Z');
+    const previous = path.join(root, 'trace-2020-02-03T04-05-06-789Z.json');
+    await fs.writeFile(previous, 'previous trace');
+    global.Date = class extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [fixedTime])); }
+    };
+    try {
+      await Promise.all([
+        client._saveTrace([{ role: 'user', content: 'first' }]),
+        client._saveTrace([{ role: 'user', content: 'second' }])
+      ]);
+    } finally { global.Date = NativeDate; }
+    assert.equal(await fs.readFile(previous, 'utf8'), 'previous trace');
+    const names = (await fs.readdir(root)).filter(name => name !== path.basename(previous));
+    assert.equal(names.length, 2);
+    const values = [];
+    for (const name of names) values.push(JSON.parse(await fs.readFile(path.join(root, name), 'utf8')).messages[0].content);
+    assert.deepEqual(values.sort(), ['first', 'second']);
+  })],
+  ['Private exclusive JSON never replaces an existing file or silently uses nonexclusive mode', fixture(async root => {
+    const dest = path.join(root, 'trace.json');
+    await fs.writeFile(dest, 'existing trace');
+    await assert.rejects(safeWriteJSON(dest, { prompt: 'synthetic' }, { rootDir: root, privateFile: true, exclusive: true }));
+    assert.equal(await fs.readFile(dest, 'utf8'), 'existing trace');
+    await assert.rejects(safeWriteJSON(path.join(root, 'new.json'), { prompt: 'synthetic' }, { rootDir: root, privateFile: true }));
+    await assert.rejects(fs.stat(path.join(root, 'new.json')), { code: 'ENOENT' });
+  })]
+);
