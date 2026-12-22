@@ -167,6 +167,35 @@ function buildContainedChildPath(rootDir, childName) {
   return resolvedPath;
 }
 
+// Prompt templates are package-local data, never arbitrary filesystem input.
+// Use the shared contained filename resolver and validate the opened inode
+// before the same descriptor is read by the bounded reader.
+function readContainedPrompt(rootDir, promptName) {
+  if (typeof promptName !== 'string' || promptName.length > 128 ||
+      !promptName.endsWith('.md') || promptName.startsWith('.') ||
+      promptName.includes('/') || promptName.includes('\\') || promptName.includes(':')) {
+    throw new Error('Expected a simple prompt template filename ending in .md.');
+  }
+  const file = buildContainedChildPath(rootDir, promptName);
+  const directory = nativeFs.lstatSync(rootDir);
+  const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
+  if (!directory.isDirectory() || nativeFs.realpathSync(rootDir) !== rootDir) {
+    throw new Error('Prompt template directory is redirected.');
+  }
+  const expected = nativeFs.lstatSync(file);
+  if (!expected.isFile() || expected.nlink !== 1) throw new Error('Expected a regular prompt file.');
+  const { readNFRData } = require('./nfr-data-input');
+  return readNFRData(file, opened => {
+    const current = nativeFs.lstatSync(file);
+    const parent = nativeFs.lstatSync(rootDir);
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 ||
+        !same(expected, opened) || !same(current, opened) ||
+        !parent.isDirectory() || !same(directory, parent) || nativeFs.realpathSync(rootDir) !== rootDir) {
+      throw new Error('Prompt template changed while being opened.');
+    }
+  });
+}
+
 function sanitizeErrorPayload(value) {
   const text = (input, limit = 400) => {
     if (input === null || input === undefined) return '';
@@ -312,6 +341,7 @@ module.exports = {
   validateStructuredResponse,
   buildSafeOutputPath,
   buildContainedChildPath,
+  readContainedPrompt,
   sanitizeErrorPayload,
   safeWriteText,
   safeWriteJSON,

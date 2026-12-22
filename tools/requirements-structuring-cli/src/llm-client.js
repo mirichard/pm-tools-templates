@@ -16,7 +16,7 @@
 const axios = require('axios');
 const fs = require('fs-extra');
 const path = require('path');
-const { validateStructuredResponse, sanitizeErrorPayload, buildSafeOutputPath, buildContainedChildPath, safeWriteJSON } = require('./security');
+const { validateStructuredResponse, sanitizeErrorPayload, buildSafeOutputPath, buildContainedChildPath, safeWriteJSON, readContainedPrompt } = require('./security');
 
 // ─── Provider defaults ──────────────────────────────────────────────────────
 const PROVIDER_DEFAULTS = {
@@ -122,11 +122,7 @@ class LLMClient {
    * @returns {string} The prompt template content
    */
   async loadPrompt(promptName) {
-    const promptPath = path.resolve(__dirname, '..', 'prompts', promptName);
-    if (!(await fs.pathExists(promptPath))) {
-      throw new Error(`Prompt template not found: ${promptPath}`);
-    }
-    return fs.readFile(promptPath, 'utf8');
+    return readContainedPrompt(path.join(__dirname, '..', 'prompts'), promptName);
   }
 
   /**

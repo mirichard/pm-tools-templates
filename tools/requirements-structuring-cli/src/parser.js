@@ -6,7 +6,6 @@
  */
 
 const { readNFRData, MAX_BYTES } = require('./nfr-data-input');
-const path = require('path');
 
 class RequirementsParser {
   /**
@@ -15,12 +14,16 @@ class RequirementsParser {
    * @returns {object} Parsed requirement data
    */
   async parse(filePath) {
-    const resolvedPath = path.resolve(filePath);
+    // This is an explicitly selected local input, not a path derived from
+    // document contents. Pass it unchanged to the bounded file reader.
+    if (typeof filePath !== 'string' || !filePath || filePath.includes('\0')) {
+      throw new Error('Expected a local requirements input filename.');
+    }
     let content;
     try {
-      content = readNFRData(resolvedPath);
+      content = readNFRData(filePath);
     } catch (error) {
-      if (error.code === 'ENOENT') throw new Error(`Requirements file not found: ${resolvedPath}`);
+      if (error.code === 'ENOENT') throw new Error(`Requirements file not found: ${filePath}`);
       throw error;
     }
     return this.parseContent(content);
