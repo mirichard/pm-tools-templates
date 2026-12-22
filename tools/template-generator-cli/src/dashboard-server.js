@@ -10,14 +10,6 @@ const cron = require('node-cron');
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard, allowLocalRequest } = require('./local-request-guard');
 
-// Sanitize function for log injection prevention
-function sanitizeForLogging(input) {
-  if (typeof input !== 'string') {
-    input = String(input);
-  }
-  return input.replace(/[\n\r\t]/g, ' ').replace(/[^\x20-\x7E]/g, '?').substring(0, 256);
-}
-
 /**
  * Advanced Executive Dashboard Server
  * 
@@ -34,6 +26,7 @@ class DashboardServer {
     this.server = createServer(this.app);
     this.wss = new WebSocket.Server({
       server: this.server,
+      maxPayload: 64 * 1024,
       verifyClient: ({ req }) => allowLocalRequest(req)
     });
     this.port = process.env.DASHBOARD_PORT || 3000;
@@ -63,51 +56,37 @@ class DashboardServer {
     this.startPeriodicUpdates();
   }
 
-  setupMiddleware() {
+  setupMiddleware(staticRoot = path.join(__dirname, '../dashboard-ui')) {
     this.app.use(localRequestGuard);
-    this.app.use(express.json());
-    this.app.use(express.static(path.join(__dirname, '../dashboard-ui')));
-    
-    // Rate limiting middleware - max 100 requests per 15 minutes
-    const requestCounts = new Map();
-    const RATE_LIMIT_WINDOW = 15 * 60 * 1000; // 15 minutes
+
+    // The server binds only to loopback: one bounded, rolling request budget
+    // applies to all accepted requests, including static files and malformed
+    // bodies. Forwarded headers cannot create new rate-limit buckets.
+    const timestamps = [];
+    const RATE_LIMIT_WINDOW = 15 * 60 * 1000;
     const RATE_LIMIT_MAX = 100;
-    
     this.app.use((req, res, next) => {
-      const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
       const now = Date.now();
-      
-      if (!requestCounts.has(clientIp)) {
-        requestCounts.set(clientIp, []);
+      while (timestamps.length && now - timestamps[0] >= RATE_LIMIT_WINDOW) {
+        timestamps.shift();
       }
-      
-      const timestamps = requestCounts.get(clientIp);
-      const recentRequests = timestamps.filter(t => now - t < RATE_LIMIT_WINDOW);
-      
-      if (recentRequests.length >= RATE_LIMIT_MAX) {
+      if (timestamps.length >= RATE_LIMIT_MAX) {
+        res.set('Retry-After', String(Math.max(1, Math.ceil((RATE_LIMIT_WINDOW - (now - timestamps[0])) / 1000))));
         return res.status(429).json({ error: 'Too many requests, please try again later.' });
       }
-      
-      recentRequests.push(now);
-      requestCounts.set(clientIp, recentRequests);
-      
-      // Cleanup old entries
-      if (requestCounts.size > 1000) {
-        requestCounts.clear();
-      }
-      
-      next();
+      timestamps.push(now);
+      return next();
     });
-    
+
+    this.app.use(express.json());
+    // express.static serves index.html at '/', so a second per-request
+    // sendFile route is unnecessary. Keep all file reads behind the limiter.
+    this.app.use(express.static(staticRoot));
+
     // The bundled dashboard is same-origin; no wildcard CORS access.
   }
 
   setupRoutes() {
-    // Main dashboard view
-    this.app.get('/', (req, res) => {
-      res.sendFile(path.join(__dirname, '../dashboard-ui/index.html'));
-    });
-
     // API Endpoints
     this.app.get('/api/dashboard/overview', this.getPortfolioOverview.bind(this));
     this.app.get('/api/dashboard/projects', this.getProjectList.bind(this));
@@ -148,12 +127,16 @@ class DashboardServer {
         this.clients.delete(ws);
       });
       
+      // Never include errors or peer-supplied payload text in diagnostic logs.
+      ws.on('error', () => {
+        console.error('WebSocket connection error');
+      });
       ws.on('message', (message) => {
         try {
           const data = JSON.parse(message);
           this.handleClientMessage(ws, data);
         } catch (error) {
-          console.error('WebSocket message error:', error);
+          console.error('Invalid WebSocket message');
         }
       });
     });
@@ -471,7 +454,7 @@ class DashboardServer {
         break;
       
       default:
-        console.log('Unknown client message type:', sanitizeForLogging(data.type));
+        console.log('Unknown client message type');
     }
   }
 

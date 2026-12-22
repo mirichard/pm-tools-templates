@@ -1,4 +1,4 @@
-import sys,json,hashlib,hmac,re,subprocess,collections,datetime,argparse
+import sys,json,hashlib,hmac,re,subprocess,collections,datetime,argparse,os
 parser=argparse.ArgumentParser(description="Audit a checked-out post-migration revision without changing templates")
 parser.add_argument("--output", required=True)
 parser.add_argument("--as-of", default=datetime.date.today().isoformat())
@@ -9,7 +9,14 @@ root=Path.cwd();sys.path.insert(0,str(root/'scripts'))
 from lint_template_metadata import metadata
 from migration_pointer import pointer_errors
 from check_migration_links import check
-sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+# This audit executes repository validators; the checkout and the caller's
+# absolute toolchain directories must be trusted. Never search relative PATH
+# entries inside the audited checkout for Git, Node, or their interpreters.
+tool_paths = [entry for entry in os.get_exec_path() if os.path.isabs(entry)]
+if not tool_paths:
+    raise SystemExit('Migration audit requires an absolute Git and Node PATH')
+tool_env = {**os.environ, 'PATH': os.pathsep.join(tool_paths)}
+sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True,timeout=30,env=tool_env,shell=False).strip()
 load=lambda p:json.loads(Path(p).read_text())
 inv=load('meta/migration-inventory.json');cat=load('templates/templates.json')['templates'];mapping=load('meta/domain-mapping.json')['mappings']
 rows=[]
@@ -34,11 +41,21 @@ for r in rows:
  c=Path(r['path']).read_text();c=re.sub(r'^---\n.*?\n---\n','',c,count=1,flags=re.S)
  bodygroups[hashlib.sha256(re.sub(r'\s+',' ',c).strip().encode()).hexdigest()].append(r['path'])
 bodydups=[v for v in bodygroups.values() if len(v)>1]
-checks={}
-commands={'sprint10':['node','scripts/validate-sprint-10.mjs'],'catalog':['node','scripts/validate-curated-templates.js'],'domains':['node','scripts/sync-catalog-domains.js','--check'],'canonical':['node','scripts/validate-canonical-paths.js'],'navigation':['node','scripts/validate-domain-navigation.mjs'],'postcheck':['node','scripts/migration-post-check.mjs'],'tests':['node','--test','tests/catalog-domains.test.cjs','tests/migration-post-check.test.mjs','tests/domain-navigation.test.mjs','tests/reviewed-domain-mapping.test.mjs']}
-for name,command in commands.items():
-    process=subprocess.run(command,capture_output=True,text=True,timeout=120)
-    checks[name]={'command':' '.join(command),'exit_code':process.returncode,'output':process.stdout+process.stderr}
+# Each check has a built-in argv, not a command supplied by repository data,
+# environment values, a shell, or CLI arguments. Keep collecting failed check
+# output as before, rather than treating a nonzero exit as a clean audit.
+options = dict(capture_output=True, text=True, timeout=120, env=tool_env, check=False, shell=False)
+def record_check(process):
+    return {'command':' '.join(process.args),'exit_code':process.returncode,'output':process.stdout+process.stderr}
+checks = {
+    'sprint10': record_check(subprocess.run(['node','scripts/validate-sprint-10.mjs'], **options)),
+    'catalog': record_check(subprocess.run(['node','scripts/validate-curated-templates.js'], **options)),
+    'domains': record_check(subprocess.run(['node','scripts/sync-catalog-domains.js','--check'], **options)),
+    'canonical': record_check(subprocess.run(['node','scripts/validate-canonical-paths.js'], **options)),
+    'navigation': record_check(subprocess.run(['node','scripts/validate-domain-navigation.mjs'], **options)),
+    'postcheck': record_check(subprocess.run(['node','scripts/migration-post-check.mjs'], **options)),
+    'tests': record_check(subprocess.run(['node','--test','tests/catalog-domains.test.cjs','tests/migration-post-check.test.mjs','tests/domain-navigation.test.mjs','tests/reviewed-domain-mapping.test.mjs'], **options)),
+}
 result={'commit' :sha,'audit_date':audit_date.isoformat(),'migrated_templates':rows,'additional_catalog_templates':extra,'catalog_count':len(cat),'domain_counts':dict(collections.Counter(x['domain'] for x in cat)),'catalog_path_disagreements':[{'path':x['path'],'canonical_path':x['canonical_path']} for x in cat if x.get('canonical_path',x['path'])!=x['path']],'duplicate_raw_content_groups':dups,'duplicate_normalized_body_groups':bodydups,'link_scope_files':files,'local_inline_links_checked':total,'local_link_failures':links,'checks':checks}
 Path(args.output).write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps({'integrity':dict(collections.Counter(x['integrity_match'] for x in rows)),'metadata_pass':sum(not r['metadata_errors'] for r in rows),'metadata_error_count':sum(len(r['metadata_errors']) for r in rows),'metadata_warning_count':sum(len(r['metadata_warnings']) for r in rows),'pointer_errors':sum(len(r['pointer_errors']) for r in rows),'files':len(files),'links':total,'link_failures':sum(x['occurrences'] for x in links),'link_affected':len(set(x['path'] for x in links)),'raw_duplicates':len(dups),'body_duplicates':len(bodydups),'catalog_disagreements':result['catalog_path_disagreements']},indent=2))

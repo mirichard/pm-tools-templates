@@ -9,6 +9,7 @@ import { WorkflowValidator } from './WorkflowValidator.js';
 import { ExecutionContext } from './ExecutionContext.js';
 import { ActionRegistry } from './ActionRegistry.js';
 import { ConditionEvaluator } from './ConditionEvaluator.js';
+import { interpolateTemplateVariables } from './TemplateReferences.js';
 import { Logger } from '../utils/Logger.js';
 
 export class WorkflowEngine extends EventEmitter {
@@ -328,11 +329,7 @@ export class WorkflowEngine extends EventEmitter {
     
     const interpolateValue = (value) => {
       if (typeof value === 'string' && value.includes('{{')) {
-        return value.replace(/\{\{([^}]+)\}\}/g, (match, varName) => {
-          const trimmedVarName = varName.trim();
-          const contextValue = execContext.getVariable(trimmedVarName);
-          return contextValue !== undefined ? contextValue : match;
-        });
+        return interpolateTemplateVariables(value, name => execContext.getVariable(name));
       }
       return value;
     };

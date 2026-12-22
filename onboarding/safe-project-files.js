@@ -67,10 +67,11 @@ function readTemplate(root, relative) {
     }
 }
 
-// Callers may choose a project root, but a generated file is addressed only by
-// nonempty filename components, never by an arbitrary preconstructed path.
-function writeProjectFile(root, components, content) {
-    if (!Array.isArray(components) || !components.length) throw new Error('Generated file requires safe path components');
+// A caller may choose a canonical project root, but any child path is derived
+// from validated, nonempty name components. Do not expose the internal
+// absolute-path directory walker as a public creation API.
+function childPath(root, components) {
+    if (!Array.isArray(components) || !components.length) throw new Error('Generated path requires safe path components');
     const names = components.map(value => {
         const name = simpleName(value);
         if (path.win32.parse(name).root || (process.platform === 'win32' && (name.includes(':') || /[. ]$/.test(name)))) {
@@ -78,7 +79,15 @@ function writeProjectFile(root, components, content) {
         }
         return name;
     });
-    const { absolute } = requireChild(root, path.resolve(root, ...names));
+    return requireChild(root, path.resolve(root, ...names)).absolute;
+}
+
+function createProjectDirectory(root, components) {
+    return ensureDirectory(root, childPath(root, components), true);
+}
+
+function writeProjectFile(root, components, content) {
+    const absolute = childPath(root, components);
     const parent = ensureDirectory(root, path.dirname(absolute), true);
     const flags = fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
     let fd;
@@ -104,4 +113,4 @@ function writeProjectFile(root, components, content) {
     }
 }
 
-module.exports = { ensureDirectory, simpleName, readTemplate, writeProjectFile };
+module.exports = { createProjectDirectory, simpleName, readTemplate, writeProjectFile };

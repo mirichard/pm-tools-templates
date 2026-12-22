@@ -1,14 +1,15 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const base=process.env.UAT_BASE_URL || 'http://127.0.0.1:3101';
+const {localUatOrigin,newUatPage}=require('./uat-browser-boundary.cjs');
+const base=localUatOrigin(process.env.UAT_BASE_URL);
 const evidence=process.env.UAT_EVIDENCE || '/tmp';
 (async()=>{
  const browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:1024,height:900}});
+ const page=await newUatPage(browser,base,{width:1024,height:900});
  page.setDefaultTimeout(15000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(`${base}/recovery-uat/experimental/`);
+ await page.goto('/recovery-uat/experimental/');
  await page.getByRole('button',{name:'Request insights',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Request completed'));
  assert.match(await page.locator('#results').innerText(),/not assessed/);
@@ -24,7 +25,7 @@ const evidence=process.env.UAT_EVIDENCE || '/tmp';
  await page.unroute('**/api/v1/insights/analyze');
  await page.getByRole('button',{name:'Request insights',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Request completed'));
- await page.goto(`${base}/recovery-uat/experimental/?fixture=missing-quality`);
+ await page.goto('/recovery-uat/experimental/?fixture=missing-quality');
  assert.match(await page.locator('#fixture-notice').innerText(),/intentionally omits the Quality section/);
  const partialResponse = page.waitForResponse(response=>response.url().endsWith('/recovery-uat/missing-quality/insights/analyze'));
  await page.getByRole('button',{name:'Request insights',exact:true}).click();
@@ -39,7 +40,7 @@ const evidence=process.env.UAT_EVIDENCE || '/tmp';
  }
  assert.match(await page.locator('#results').innerText(),/Estimated benefit: unavailable/);
  await page.screenshot({path:path.join(evidence,'recovery-uat-missing-quality.png'),fullPage:true});
- await page.goto(`${base}/recovery-uat/experimental/`);
+ await page.goto('/recovery-uat/experimental/');
  await page.getByRole('button',{name:'Request insights',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Request completed'));
  assert.match(await page.locator('article').filter({has:page.getByRole('heading',{name:'Quality — simulated',exact:true})}).innerText(),/Simulated output received/);
