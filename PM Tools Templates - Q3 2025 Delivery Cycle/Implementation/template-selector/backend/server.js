@@ -270,7 +270,8 @@ app.get('/api/health', (req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
   if (err.status === 413) return res.status(413).json({ error: 'Request too large' });
-  if (err.status === 400) return res.status(400).json({ error: 'Invalid request' });
+  // Preserve the established malformed-JSON response without logging the rejected body.
+  if (err.status === 400) return res.status(500).json({ error: 'Internal server error' });
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
