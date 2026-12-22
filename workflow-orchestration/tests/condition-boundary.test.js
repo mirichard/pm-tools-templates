@@ -61,3 +61,32 @@ test('nested condition and function traversal is bounded, including cycles', asy
   for(let i=0;i<65;i++) value={function:'abs',arguments:[value]};
   await assert.rejects(e.evaluate({operator:'===',left:value,right:1},c), /complexity/);
 });
+
+test('literal interpolation preserves missing and malformed placeholders', () => {
+  const [e] = fixture();
+  const map = new Map([['status','approved'],['zero',0],['off',false],['nil',null],['{','nested'],['a','A']]);
+  const c = {getVariable: name => map.get(name)};
+  const samples = ['x {{status}} {{zero}} {{off}} {{nil}}', '{{missing}}', '{{}} {{a}}', '{{single} {{a}}', 'x {{{}}', 'unchanged } {{{'];
+  for (const sample of samples) {
+    const expected = sample.replace(/\{\{([^}]+)\}\}/g, (match,name) => {
+      const value = map.get(name.trim());
+      return value === undefined ? match : value;
+    });
+    assert.equal(e.interpolateVariables(sample,c),expected);
+  }
+  let seed=1234;
+  for(let i=0;i<2000;i++) {
+    let sample='';
+    for(let j=0;j<24;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;sample+='{} a'[seed>>>30];}
+    const expected=sample.replace(/\{\{([^}]+)\}\}/g,(match,name)=>map.has(name.trim())?map.get(name.trim()):match);
+    assert.equal(e.interpolateVariables(sample,c),expected);
+  }
+});
+
+test('large malformed interpolation completes without quadratic rescanning', () => {
+  const [e] = fixture();
+  const input='x'+'{'.repeat(100000)+'y';
+  const started=performance.now();
+  assert.equal(e.interpolateVariables(input,{getVariable:()=>undefined}),input);
+  assert.ok(performance.now()-started<1000,'Malformed interpolation must complete in under one second');
+});

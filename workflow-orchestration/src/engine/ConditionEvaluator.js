@@ -225,11 +225,29 @@ export class ConditionEvaluator {
    * Interpolate variables in a string
    */
   interpolateVariables(str, context) {
-    return str.replace(/\{\{([^}]+)\}\}/g, (match, varName) => {
-      const trimmedVarName = varName.trim();
-      const value = context.getVariable(trimmedVarName);
-      return value !== undefined ? value : match;
-    });
+    // Visit each candidate region once. A run of unmatched opening braces
+    // must not cause the regex engine to rescan the remaining input.
+    const pieces = [];
+    let from = 0;
+    let cursor = 0;
+    while (cursor < str.length) {
+      const open = str.indexOf('{{', cursor);
+      if (open === -1) break;
+      const close = str.indexOf('}', open + 2);
+      if (close === -1) break;
+      if (close === open + 2 || str[close + 1] !== '}') {
+        cursor = close + 1;
+        continue;
+      }
+      const end = close + 2;
+      const value = context.getVariable(str.slice(open + 2, close).trim());
+      if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+      pieces.push(str.slice(from, open), value === undefined ? str.slice(open, end) : String(value));
+      from = end;
+      cursor = end;
+    }
+    pieces.push(str.slice(from));
+    return pieces.join('');
   }
 
   /**

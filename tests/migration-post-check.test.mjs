@@ -161,3 +161,38 @@ test('rejects a catalog that omits an executed canonical destination', t => {
   fs.writeFileSync(path.join(root, 'templates/templates.json'), JSON.stringify({ templates: [] }, null, 2));
   assert.match(validatePostMigrationState({ root, inventory }).join('\n'), /canonical destination domains\/delivery\/a\.md is missing/);
 });
+
+test('rejects migration paths that escape the checkout before inspecting them', t => {
+  const { root, inventory } = fixture(t);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(),'migration-outside-'));
+  t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
+  const external = path.join(outside,'reference.md');
+  fs.writeFileSync(external,'ordinary text');
+  const escaped = path.relative(root,external).split(path.sep).join('/');
+  inventory.moves[0].affected_internal_references.push(escaped);
+  assert.match(validatePostMigrationState({root,inventory}).join('\n'),/unsafe migration path/);
+});
+
+test('rejects symlinked and hard-linked maintained files rather than reading outside', t => {
+  if(process.platform==='win32') return t.skip('link privileges are platform-dependent');
+  const { root, inventory } = fixture(t);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(),'migration-outside-'));
+  t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
+  const external = path.join(outside,'private.md');
+  fs.writeFileSync(external,'ordinary text');
+  fs.symlinkSync(external,path.join(root,'docs','redirect.md'));
+  assert.match(validatePostMigrationState({root,inventory}).join('\n'),/unsafe migration file/);
+  fs.unlinkSync(path.join(root,'docs','redirect.md'));
+  fs.linkSync(external,path.join(root,'docs','hardlink.md'));
+  assert.match(validatePostMigrationState({root,inventory}).join('\n'),/unsafe migration file/);
+});
+
+test('rejects caller-provided scan files outside the checkout', t => {
+  const {root,inventory}=fixture(t);
+  const outside=fs.mkdtempSync(path.join(os.tmpdir(),'migration-outside-'));
+  t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
+  const external=path.join(outside,'outside.md');
+  fs.writeFileSync(external,'ordinary text');
+  const escaped=path.relative(root,external).split(path.sep).join('/');
+  assert.match(validatePostMigrationState({root,inventory,files:[escaped]}).join('\n'),/unsafe migration path/);
+});

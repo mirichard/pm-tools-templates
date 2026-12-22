@@ -55,3 +55,25 @@ test('unavailable discovery is a visible limitation, never an empty-queue succes
  const s=fixture();s.collectionWarnings=['Research project #13 unavailable: checks NOT performed'];
  const r=buildReport(s,policy(),now);assert.match(r.body,/Research project #13 unavailable: checks NOT performed/);assert.equal(r.warnings.length,1);
 });
+
+test('readiness evidence requires an actual calendar date and a literal repository identity',()=>{
+ const p=policy(),s=fixture(),i=s.issues[0];
+ p.repository='example/pm.tools';
+ const decision={owner:'mirichard',date:'2026-10-30',record:'https://github.com/example/pm.tools/issues/1559#issuecomment-12',decision:'ready',outcome:'find',scope:'bounded',acceptance:'fixture',dependencies:'none'};
+ p.readinessDecisions[i.number]=decision;
+ assert.deepEqual(readiness(i,s,p),[]);
+ for(const record of [
+   'https://github.com/example/pmXtools/issues/1559',
+   'https://github.com/example/pm.tools/issues/1559\n',
+   'https://github.com/example/pm.tools/issues/1559?redirect=other',
+   'https://github.com/example/pm.tools/issues/1559/else',
+   'https://github.com@example.invalid/example/pm.tools/issues/1559'
+ ]) {
+   decision.record=record;
+   assert.ok(readiness(i,s,p).includes('owner readiness decision missing'));
+ }
+ decision.record='https://github.com/example/pm.tools/pull/1559';
+ assert.deepEqual(readiness(i,s,p),[]);
+ decision.date='2026-02-30';
+ assert.ok(readiness(i,s,p).includes('owner readiness decision missing'));
+});
