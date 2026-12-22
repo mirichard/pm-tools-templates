@@ -2,12 +2,6 @@ name: 🧪 Test Clean Status - Simple
 
 on:
   workflow_dispatch:
-    inputs:
-      test_mode:
-        description: 'Run in test mode'
-        required: false
-        default: 'true'
-        type: boolean
 
 env:
   MAIL_RECIPIENTS: 'program-stakeholders@company.com'
@@ -25,10 +19,8 @@ jobs:
     # Only run on manual dispatch - this is a test workflow
     if: github.event_name == 'workflow_dispatch'
     permissions:
-      contents: write
+      contents: read
       issues: read
-      pull-requests: read
-      actions: read
 
     steps:
       - name: Checkout Repository
