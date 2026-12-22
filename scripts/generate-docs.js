@@ -225,4 +225,4 @@ ${template.description}
 
 // Also used by changelog generation to protect generated output files.
 if (require.main === module) generateDocs();
-module.exports = { replaceGeneratedFile };
+module.exports = { replaceGeneratedFile, readCatalog };

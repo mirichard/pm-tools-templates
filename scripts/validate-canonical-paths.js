@@ -15,21 +15,14 @@ Exit codes:
 */
 const fs = require('fs');
 const path = require('path');
+const { readCatalog } = require('./generate-docs.js');
 
 const STRICT = process.argv.includes('--strict');
 const root = fs.realpathSync(process.cwd());
 
 function loadCatalog() {
   try {
-    if (!safeFile('templates/templates.json')) throw new Error('Unsafe catalog');
-    const fd = fs.openSync('templates/templates.json', fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
-    try {
-      const opened = fs.fstatSync(fd);
-      const current = fs.lstatSync('templates/templates.json');
-      if (!safeFile('templates/templates.json') || !opened.isFile() || opened.nlink !== 1
-          || opened.dev !== current.dev || opened.ino !== current.ino) throw new Error('Unsafe opened catalog');
-      return JSON.parse(fs.readFileSync(fd, 'utf8'));
-    } finally { fs.closeSync(fd); }
+    return readCatalog(root);
   } catch (e) {
     console.error('Failed to read templates/templates.json:', e.message);
     process.exit(1);
