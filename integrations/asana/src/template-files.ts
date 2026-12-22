@@ -11,13 +11,13 @@ export function templateIdFromName(name: string): string {
   return id;
 }
 
-function checkedDirectory(directory: string): { root: string; stat: fs.Stats } {
+function checkedDirectory(directory: string): string {
   const root = path.resolve(directory);
   const stat = fs.lstatSync(root);
   if (!stat.isDirectory() || stat.isSymbolicLink() || fs.realpathSync(root) !== root) {
     throw new Error('Unsafe template directory');
   }
-  return { root, stat };
+  return root;
 }
 
 function checkedName(name: string): string {
@@ -29,24 +29,23 @@ function checkedName(name: string): string {
 }
 
 export function listTemplateFiles(directory: string): string[] {
-  return fs.readdirSync(checkedDirectory(directory).root, { withFileTypes: true })
+  return fs.readdirSync(checkedDirectory(directory), { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
     .map(entry => checkedName(entry.name));
 }
 
 export function readTemplateFile(directory: string, name: string): string {
-  const { root, stat: rootStat } = checkedDirectory(directory);
+  const root = checkedDirectory(directory);
+  const rootStat = fs.statSync(root);
   const file = path.join(root, checkedName(name));
   // Open without a separate leaf check, then verify that the descriptor
   // refers to the current regular, unlinked entry in the same directory.
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
-    const current = fs.lstatSync(file);
-    const { stat: currentRoot } = checkedDirectory(directory);
-    // Inspect the descriptor after path lookups, not before them. Reuse
-    // the checked directory metadata instead of a second link-following stat.
     const opened = fs.fstatSync(fd);
-    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 || current.isSymbolicLink() ||
+    const current = fs.lstatSync(file);
+    const currentRoot = fs.statSync(checkedDirectory(directory));
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
         current.dev !== opened.dev || current.ino !== opened.ino ||
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
@@ -66,7 +65,7 @@ export function writeNewTemplate(directory: string, id: string, json: string): s
     checkedDirectory(path.dirname(root));
     fs.mkdirSync(root);
   }
-  const file = path.join(checkedDirectory(root).root, checkedName(`${id}.json`));
+  const file = path.join(checkedDirectory(root), checkedName(`${id}.json`));
   // Existing templates and links are never silently replaced.
   fs.writeFileSync(file, json, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
   return file;
