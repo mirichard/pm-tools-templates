@@ -1,9 +1,17 @@
 const fs = require('fs');
 const path = require('path');
+const { readTemplateRecord } = require('../../tools/template-generator-cli/src/safe-project-files');
 
 // The legacy and canonical entrypoints select their own existing scan roots.
 function runMetrics(baseDirectory = path.join(__dirname, '..')) {
     const rootDir = fs.realpathSync(baseDirectory);
+    // Fail without replacing existing metrics when the input exceeds the supported budget.
+    const maxTemplateBytes = 2 * 1024 * 1024;
+    const maxEntries = 20000;
+    const maxDepth = 64;
+    let visitedEntries = 0;
+    let totalBytes = 0;
+    const maxTotalBytes = 128 * 1024 * 1024;
     const outputFilePath = path.join(rootDir, 'public', 'metrics', 'curation-metrics.json');
 
     // Reject redirected directory components, including the top-level scan roots.
@@ -31,24 +39,15 @@ function runMetrics(baseDirectory = path.join(__dirname, '..')) {
 
     function readTemplate(filePath) {
         if (!safeDirectory(path.dirname(filePath))) return null;
-        // Open without following leaf links or waiting on special files, then validate
-        // the opened object and the current path. No earlier file-type check is trusted.
-        let fd;
         try {
-            fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+            const record = readTemplateRecord(rootDir, path.relative(rootDir, filePath), maxTemplateBytes);
+            if (!record) return null;
+            totalBytes += record.content.length;
+            if (totalBytes > maxTotalBytes) throw new Error('Metrics input exceeds byte limit');
+            return { content: record.content.toString('utf8'), stats: record.stats };
         } catch (error) {
-            if (error.code === 'ELOOP' || error.code === 'ENOENT' || error.code === 'ENXIO') return null;
+            if (['UNSAFE_PROJECT_FILE', 'ELOOP', 'ENOENT', 'ENXIO'].includes(error.code)) return null;
             throw error;
-        }
-        try {
-            const stats = fs.fstatSync(fd);
-            const current = fs.lstatSync(filePath);
-            if (!stats.isFile() || stats.nlink !== 1 || !current.isFile() || current.nlink !== 1
-                || stats.dev !== current.dev || stats.ino !== current.ino
-                || !safeDirectory(path.dirname(filePath)) || fs.realpathSync(filePath) !== filePath) return null;
-            return { content: fs.readFileSync(fd, 'utf8'), stats };
-        } finally {
-            fs.closeSync(fd);
         }
     }
 
@@ -134,18 +133,21 @@ function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         return metadata;
     }
 
-    function findMarkdownFiles(dir, baseDir = dir) {
+    function findMarkdownFiles(dir, baseDir = dir, depth = 0) {
+        if (depth > maxDepth) throw new Error('Metrics directory depth limit exceeded');
         let results = [];
         if (!safeDirectory(dir)) return results;
         const list = fs.readdirSync(dir, { withFileTypes: true });
         
+        visitedEntries += list.length;
+        if (visitedEntries > maxEntries) throw new Error('Metrics directory entry limit exceeded');
         list.forEach(entry => {
             const file = entry.name;
             const filePath = path.join(dir, file);
             if (entry.isSymbolicLink()) return;
             
             if (entry.isDirectory()) {
-                results = results.concat(findMarkdownFiles(filePath, baseDir));
+                results = results.concat(findMarkdownFiles(filePath, baseDir, depth + 1));
             } else if (entry.isFile() && file.endsWith('.md') && !file.startsWith('README')) {
                 const relativePath = path.relative(baseDir, filePath);
                 results.push({ filePath, relativePath });

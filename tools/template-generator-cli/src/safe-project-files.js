@@ -67,7 +67,12 @@ function writeProjectComponents(root, components, content) {
     return writeProjectFile(root, projectDestination(root, components), content);
 }
 
-function readTemplate(root, relative) {
+// Open and verify once; consumers that need metadata get it from the very
+// descriptor that supplied the bounded bytes, not a second path-based stat.
+function readTemplateRecord(root, relative, maxBytes = 4 * 1024 * 1024) {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 4 * 1024 * 1024) {
+        throw new Error('Invalid template byte limit');
+    }
     if (typeof relative !== 'string' || path.isAbsolute(relative) || path.win32.isAbsolute(relative)
         || relative.split(/[\/\\]/).some(part => part === '..') || relative.includes('\0')) {
         throw new Error('Unsafe template path');
@@ -84,10 +89,13 @@ function readTemplate(root, relative) {
             const current = fs.lstatSync(absolute);
             if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
                 || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(absolute) !== absolute) {
-                throw new Error('Unsafe opened template file');
+                const error = new Error('Unsafe opened template file');
+                error.code = 'UNSAFE_PROJECT_FILE';
+                throw error;
             }
             if (!sameInode(parentStat, inspectDirectory(parent))) throw new Error('Template directory changed');
-            if (opened.size > 4 * 1024 * 1024) throw new Error('Template file exceeds 4 MiB');
+            if (opened.size > maxBytes) throw new Error(maxBytes === 4 * 1024 * 1024
+                ? 'Template file exceeds 4 MiB' : 'Template file exceeds byte limit');
             const content = Buffer.alloc(opened.size);
             let offset = 0;
             while (offset < content.length) {
@@ -99,7 +107,7 @@ function readTemplate(root, relative) {
             if (content.length !== opened.size || final.size !== opened.size || final.mtimeMs !== opened.mtimeMs ||
                 !sameInode(final, fs.lstatSync(absolute)) || final.nlink !== 1 ||
                 !sameInode(parentStat, inspectDirectory(parent))) throw new Error('Template changed during read');
-            return content;
+            return { content, stats: final };
         } finally {
             fs.closeSync(fd);
         }
@@ -107,6 +115,10 @@ function readTemplate(root, relative) {
         if (error.code === 'ENOENT') return null;
         throw error;
     }
+}
+
+function readTemplate(root, relative) {
+    return readTemplateRecord(root, relative)?.content ?? null;
 }
 
 function writeProjectFile(root, target, content) {
@@ -151,5 +163,5 @@ function initializeProjectRoot(selected) {
     return ensureDirectory(path.parse(absolute).root, absolute, true);
 }
 
-module.exports = { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, writeProjectFile, createProjectDirectory, writeProjectComponents };
+module.exports = { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, readTemplateRecord, writeProjectFile, createProjectDirectory, writeProjectComponents };
 
