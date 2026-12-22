@@ -22,7 +22,14 @@ module.exports = async function checkPlanning(browser, base, evidence) {
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('button',{name:'Try a research-report example'}).click();
  await page.getByRole('button',{name:'Continue to evidence'}).click();
- await page.getByRole('button',{name:'Add prerequisite'}).click();
+ // Invalid group identifiers are not interpreted as CSS or used to create
+ // controls. Restore the fixture before testing the ordinary workflow.
+ const addButton=page.getByRole('button',{name:'Add prerequisite'});
+ await addButton.evaluate(el=>{el.dataset.add='not-a-group';});
+ await addButton.click();
+ assert.equal(await page.locator('#dependencies .item').count(),0);
+ await addButton.evaluate(el=>{el.dataset.add='dependencies';});
+ await addButton.click();
  const dep=page.locator('#dependencies .item').first();
  await dep.locator('[data-key=id]').fill('Participant consent');
  await dep.locator('[data-key=owner]').fill('Research coordinator');

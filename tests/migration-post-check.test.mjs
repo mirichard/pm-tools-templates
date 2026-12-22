@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { validatePostMigrationState } from '../scripts/migration-post-check.mjs';
+import { validatePostMigrationState, containsPathReference } from '../scripts/migration-post-check.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'migration-post-check-'));
@@ -195,4 +195,22 @@ test('rejects caller-provided scan files outside the checkout', t => {
   fs.writeFileSync(external,'ordinary text');
   const escaped=path.relative(root,external).split(path.sep).join('/');
   assert.match(validatePostMigrationState({root,inventory,files:[escaped]}).join('\n'),/unsafe migration path/);
+});
+
+
+
+test('literal migration reference matching retains token boundary semantics', () => {
+  for (const target of ['legacy/a.md','legacy/a[1].md','legacy/a+b?.md','legacy/sp ace.md','legacy/ü.md']) {
+    for (const text of [target, ' '+target+' ', '\n'+target+'\n', '['+'A]('+target+')', 'href="'+target+'"', ' '+ '../'.repeat(4)+target+'#anchor', ' /'+target, ' ./'+target, ' `'+target+'`']) {
+      assert.equal(containsPathReference(text,target),true,text);
+    }
+    for (const text of ['x'+target,target+'x','bad/'+target,target+'/more','prefix../'+target,'x./'+target, ' .././'+target]) {
+      assert.equal(containsPathReference(text,target),false,text);
+    }
+  }
+});
+test('literal matching handles repeated non-matching occurrences and long relative prefixes', () => {
+  const target = 'legacy/a.md';
+  assert.equal(containsPathReference('xlegacy/a.md no ' + '../'.repeat(15000) + target, target), true);
+  assert.equal(containsPathReference(('x'+target+'x ').repeat(15000), target), false);
 });
