@@ -612,7 +612,7 @@ class TestRunner {
     });
 
     await this.test('Real chatJSON validates fenced, malformed, and dangerous JSON', async () => {
-      const client = Object.create(LLMClient.prototype);
+      const client = new LLMClient();
       client.chat = async () => '```json\n{"content":{"text":"ok"}}\n```';
       const valid = await client.chatJSON({ requiredKeys: ['content'] });
       client.chat = async () => '{bad';

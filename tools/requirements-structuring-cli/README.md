@@ -551,8 +551,10 @@ LLM_MODEL=llama3
 ```
 
 The literal value `ollama` on loopback is a public placeholder for a server
-that needs no authentication. Never use it as a password. The CLI rejects
-responses that repeat configured credentials, including decoded JSON values.
+that needs no authentication. Never use it as a password. The CLI redacts
+matching credentials in outgoing prompt text and rejects responses that repeat
+configured credentials, including decoded JSON values. It rejects malformed
+Unicode, unsafe control characters and non-finite numbers in model JSON.
 This check cannot detect every transformation or remove secrets from your inputs.
 
 ---

@@ -583,6 +583,9 @@ tests.push(['Approved opt-in traces preserve legitimate prompts without duplicat
         assert.equal(text, 'fixture-private-provider-output');
       });
       assert.equal(calls.length, 1);
+      const sent = calls[0].data.messages;
+      assert.equal(sent[0].content, 'fixture system context [REDACTED]');
+      assert.equal(sent[1].content, 'fixture requirement [REDACTED]');
       const files = fs.readdirSync(temp);
       assert.equal(files.length, 1);
       const trace = fs.readFileSync(path.join(temp, files[0]), 'utf8');
@@ -753,6 +756,70 @@ tests.push(['Provider DNS resolution rejects transition records and preserves ap
   } finally {
     dns.lookup = oldLookup;
   }
+}]);
+
+tests.push(['Decoded model JSON rejects unsafe text and non-finite numbers before downstream use', async () => {
+  const privateMarker = 'fixture-private-model-result';
+  // Escapes are JSON syntax, not a mitigation: validation must apply after
+  // parsing to both property names and text values (including nested arrays).
+  const unsafe = [
+    '\u0000', '\u0001', '\u000b', '\u001b', '\u007f',
+    '\u0085', '\u009f', '\u202a', '\u202e', '\u2066', '\u2069',
+    '\ud800', '\udc00',
+  ];
+  const invalid = [];
+  for (const char of unsafe) {
+    invalid.push({ raw: JSON.stringify({ content: privateMarker + char }), root: 'object' });
+    invalid.push({ raw: JSON.stringify({ content: { [privateMarker + char]: 'fixture' } }), root: 'object' });
+    invalid.push({ raw: JSON.stringify([{ content: [privateMarker + char] }]), root: 'array' });
+  }
+  invalid.push(
+    { raw: '42', root: 'any' },
+    { raw: 'null', root: 'any' },
+    { raw: '{"content":{"amount":1e400,"marker":"' + privateMarker + '"}}', root: 'object' },
+    { raw: '{"content":{"amount":-1e400,"marker":"' + privateMarker + '"}}', root: 'object' },
+    { raw: '[{"amount":1e400,"marker":"' + privateMarker + '"}]', root: 'array' },
+  );
+  await withProviderEnv({
+    ...approved, LLM_PROVIDER: 'openai', OPENAI_API_KEY: fixtureCredential,
+  }, async () => {
+    for (const { raw, root } of invalid) {
+      await withTransport(() => response('openai', raw), async calls => {
+        await assert.rejects(async () => new LLMClient().chatJSON({ ...prompts, expectedRoot: root }), error => {
+          assert.equal(error.code, 'LLM_PROVIDER_REQUEST');
+          assert.ok(!error.message.includes(privateMarker), 'must not expose remote text in diagnostics');
+          assert.doesNotMatch(error.message, /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u);
+          return true;
+        });
+        assert.equal(calls.length, 1, 'unsafe model data must not trigger a retry or continuation');
+      });
+    }
+  });
+}]);
+
+tests.push(['Decoded model JSON preserves international Unicode and legitimate multiline and tabular values', async () => {
+  const legitimate = {
+    content: {
+      '名前': 'café — مرحبا — 你好 😀',
+      text: 'first line\nsecond line\tcolumn\r\nthird line',
+      words: ['mañana', 'עברית', 'e\u0301', '👩‍💻'],
+      length: 42,
+      small: 1e-250,
+    },
+  };
+  await withProviderEnv({
+    ...approved, LLM_PROVIDER: 'openai', OPENAI_API_KEY: fixtureCredential,
+  }, async () => {
+    for (const expected of [legitimate, [legitimate, { text: '第二 😀' }]]) {
+      await withTransport(() => response('openai', JSON.stringify(expected)), async calls => {
+        const actual = await new LLMClient().chatJSON({
+          ...prompts, expectedRoot: Array.isArray(expected) ? 'array' : 'object',
+        });
+        assert.deepEqual(actual, expected);
+        assert.equal(calls.length, 1);
+      });
+    }
+  });
 }]);
 
 module.exports = tests;

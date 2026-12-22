@@ -69,21 +69,61 @@ function textResponse(value) {
   return value;
 }
 
-// Reject a provider response containing any known credential before it can
-// reach terminal reports or generated outputs. Recheck decoded JSON strings
-// and property names because an escaped credential might evade raw matching.
-function rejectCredentialEcho(value, keys) {
-  const stack = [value];
-  while (stack.length) {
-    const current = stack.pop();
-    if (typeof current === 'string' && keys.some(secret => current.includes(secret))) {
-      const error = new Error('Provider response contains a configured credential and was rejected.');
-      error.code = 'LLM_PROVIDER_REQUEST';
-      throw error;
-    }
-    if (current && typeof current === 'object') {
-      for (const [key, entry] of Object.entries(current)) stack.push(key, entry);
-    }
+function rejectCredentialEcho(text, keys) {
+  if (keys.some(secret => text.includes(secret))) {
+    const error = new Error('Provider response contains a configured credential and was rejected.');
+    error.code = 'LLM_PROVIDER_REQUEST';
+    throw error;
+  }
+}
+
+// Model JSON is untrusted even after checking the envelope and structural
+// limits. Validate *decoded* keys and values before passing them to a domain
+// validator, terminal, file or next prompt. JSON allows escape sequences for
+// control characters and numeric exponents outside JS's finite range.
+function checkedText(text) {
+  if (typeof text !== 'string' || !text.isWellFormed() ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(text)) {
+    throw new Error('Invalid text in provider data.');
+  }
+  return text;
+}
+
+function providerValue(value, keys) {
+  if (value === null || typeof value === 'boolean' || Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    rejectCredentialEcho(value, keys);
+    return checkedText(value);
+  }
+  return providerDocument(value, keys);
+}
+
+// All supported provider contracts return a record or list. The NFR
+// classifier accepts either, but never a bare JSON scalar.
+function providerDocument(value, keys) {
+  if (Array.isArray(value)) return value.map(item => providerValue(item, keys));
+  if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) {
+    throw new Error('Invalid provider value.');
+  }
+  const entries = [];
+  for (const [name, item] of Object.entries(value)) {
+    rejectCredentialEcho(name, keys);
+    entries.push([checkedText(name), providerValue(item, keys)]);
+  }
+  return Object.fromEntries(entries);
+}
+
+// Never duplicate configured API credentials into either prompt channel.
+// The public loopback placeholder is ordinary text, not a private key.
+function promptText(text, keys) {
+  try {
+    const safe = keys.reduce((current, key) => current.split(key).join('[REDACTED]'), checkedText(text));
+    rejectCredentialEcho(safe, keys);
+    return safe;
+  } catch {
+    const error = new Error('The prompt contains invalid text or credentials that cannot be safely redacted.');
+    error.code = 'LLM_PROVIDER_POLICY';
+    throw error;
   }
 }
 
@@ -207,6 +247,8 @@ class LLMClient {
   async chat({ systemPrompt, userPrompt, mode = 'structure' }) {
     await this.authorizeTransmission();
     const policy = this.#policy;
+    systemPrompt = promptText(systemPrompt, policy.echoChecks);
+    userPrompt = promptText(userPrompt, policy.echoChecks);
 
     const temperature = mode === 'creative'
       ? this.temperatureCreative
@@ -311,12 +353,12 @@ class LLMClient {
     const raw = await this.chat(options);
     const expectedRoot = options.expectedRoot || 'object';
 
-    let parsed;
     try {
-      parsed = validateStructuredResponse(raw, {
+      const parsed = validateStructuredResponse(raw, {
         expectedRoot,
         requiredKeys: Array.isArray(options.requiredKeys) ? options.requiredKeys : [],
       });
+      return providerDocument(parsed, this.#policy?.echoChecks || []);
     } catch {
       // JSON.parse and validation diagnostics can contain fragments of
       // arbitrary provider responses. Report the validation failure only.
@@ -324,8 +366,6 @@ class LLMClient {
       error.code = 'LLM_PROVIDER_REQUEST';
       throw error;
     }
-    if (#policy in this && this.#policy) rejectCredentialEcho(parsed, this.#policy.echoChecks);
-    return parsed;
   }
 
   /**
