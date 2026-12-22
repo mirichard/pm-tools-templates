@@ -139,3 +139,28 @@ test('failed generated documentation write cleans up only its own stage', async 
     fs.rmSync(temp, {recursive:true,force:true});
   }
 });
+
+for (const invalid of ['invalid-tags', 'outside-path', 'absolute-path']) {
+  test('invalid catalog entry is rejected before changing existing documentation: ' + invalid, () => {
+    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-preflight-')));
+    try {
+      fs.mkdirSync(path.join(temp,'templates'));
+      fs.mkdirSync(path.join(temp,'docs/templates'), {recursive:true});
+      const oldIndex = path.join(temp,'docs/index.md');
+      const oldTemplate = path.join(temp,'docs/templates/example.md');
+      fs.writeFileSync(oldIndex, 'previous index');
+      fs.writeFileSync(oldTemplate, 'previous template');
+      const item = {title:'Example', path:'templates/example.md', methodology:'agile', complexity:'low', tags:['one'],description:'Example description',size:42};
+      const second = {...item, path:'templates/second.md'};
+      if (invalid === 'invalid-tags') second.tags = null;
+      if (invalid === 'outside-path') second.path = '../outside/second.md';
+      if (invalid === 'absolute-path') second.path = '/outside/second.md';
+      fs.writeFileSync(path.join(temp,'templates/templates.json'), JSON.stringify({totalTemplates:2,statistics:{recentlyUpdated:1,byTags:{one:2},byMethodology:{agile:2},byComplexity:{low:2}},templates:[item,second]}));
+      const result = spawnSync(process.execPath,[cli],{cwd:temp,encoding:'utf8'});
+      assert.notEqual(result.status,0);
+      assert.equal(fs.readFileSync(oldIndex,'utf8'),'previous index');
+      assert.equal(fs.readFileSync(oldTemplate,'utf8'),'previous template');
+      assert.equal(fs.existsSync(path.join(temp,'docs/templates/second.md')),false);
+    } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+  });
+}

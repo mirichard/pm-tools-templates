@@ -113,14 +113,38 @@ function generateDocs() {
   const db = readCatalog(root);
   const docs = path.join(root, 'docs');
   const templateDocs = path.join(docs, 'templates');
+  // Inspect every record before touching existing generated output.
+  if (!db || !Array.isArray(db.templates) || !db.statistics ||
+      !Number.isSafeInteger(db.totalTemplates) || db.totalTemplates !== db.templates.length ||
+      !Number.isSafeInteger(db.statistics.recentlyUpdated) || db.statistics.recentlyUpdated < 0 ||
+      ['byTags', 'byMethodology', 'byComplexity'].some(key => {
+        const counts = db.statistics[key];
+        return !counts || typeof counts !== 'object' || Array.isArray(counts) ||
+          Object.values(counts).some(count => !Number.isSafeInteger(count) || count < 0);
+      })) {
+    throw new Error('Invalid documentation catalog metadata');
+  }
   const names = new Set();
   const outputs = db.templates.map(template => {
+    if (!template || typeof template.path !== 'string' ||
+        template.path.split('/').some(segment => !segment || segment === '.' || segment === '..') ||
+        /[\\\u0000-\u001f:]/.test(template.path) ||
+        ['title', 'methodology', 'complexity', 'description'].some(key => typeof template[key] !== 'string') ||
+        ['owner', 'updated'].some(key => template[key] !== undefined && typeof template[key] !== 'string') ||
+        (template.size !== undefined && (!Number.isSafeInteger(template.size) || template.size < 0)) ||
+        !Array.isArray(template.tags) || template.tags.some(tag => typeof tag !== 'string')) {
+      throw new Error('Invalid documentation catalog template');
+    }
+    // Encode each verified repository-relative segment for the Markdown URL
+    // (including parentheses, which encodeURIComponent does not encode).
+    const href = template.path.split('/').map(segment => encodeURIComponent(segment)
+      .replace(/[!'()*]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase())).join('/');
     const filename = path.basename(template.path);
     if (path.extname(filename) !== '.md' || /[\\\u0000-\u001f]/.test(filename) || names.has(filename.toLowerCase())) {
       throw new Error('Invalid or duplicate generated documentation filename');
     }
     names.add(filename.toLowerCase());
-    return { template, filename };
+    return { template, filename, href };
   });
   requireOutputDirectories(docs, templateDocs);
   inspectOutput(path.join(docs, 'index.md'));
@@ -137,7 +161,7 @@ function generateDocs() {
 |---|---|
 | **Total Templates** | ${db.totalTemplates} |
 | **Recently Updated** | ${db.statistics.recentlyUpdated} templates in last 30 days |
-| **Most Common Tag** | ${Object.keys(db.statistics.byTags).reduce((a, b) => db.statistics.byTags[a] > db.statistics.byTags[b] ? a : b)} |
+| **Most Common Tag** | ${Object.keys(db.statistics.byTags).reduce((a, b) => a === null || db.statistics.byTags[a] <= db.statistics.byTags[b] ? b : a, null) ?? 'None'} |
 
 ## 📈 Template Analytics
 
@@ -163,7 +187,7 @@ function generateDocs() {
   console.log('✅ Main documentation page generated');
 
   // Generate individual template documentation
-  outputs.forEach(({ template, filename }) => {
+  outputs.forEach(({ template, filename, href }) => {
     let templateDoc = `# ${template.title}
 
 ## 📄 Template Details
@@ -181,7 +205,7 @@ function generateDocs() {
 
 ${template.description}
 
-[**➡️ View Template File**](/${template.path})
+[**➡️ View Template File**](/${href})
 
 ## 📈 Quality Score
 
