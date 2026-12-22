@@ -1,6 +1,6 @@
 import React from 'react';
 import { schemas } from '../utils/templates';
-import { hasDraftShape } from '../utils/validation';
+import { boundedVersions, appendBoundedVersion } from '../utils/draft-boundary';
 
 export type Version = { name: string; data: Record<string, unknown>; createdAt: number };
 type TemplateKey = keyof typeof schemas;
@@ -91,24 +91,13 @@ export function download(name: string, content: string) {
 }
 function storageKey(templateKey: string) { return `pmtools:demo288:versions:${templateKey}`; }
 export function getVersions(templateKey: TemplateKey): Version[] {
-  const raw = localStorage.getItem(storageKey(templateKey));
-  if (raw === null) return [];
-  const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed) || !parsed.every(v =>
-    v && typeof v === 'object' && typeof v.name === 'string' && v.name.trim() &&
-    typeof v.createdAt === 'number' && Number.isFinite(v.createdAt) && hasDraftShape(schemas[templateKey], v.data)
-  )) throw new Error('Invalid saved versions');
-  const keys = parsed.map(keyOf);
-  if (new Set(keys).size !== keys.length) throw new Error('Duplicate saved versions');
-  return parsed;
+  return boundedVersions(schemas[templateKey], localStorage.getItem(storageKey(templateKey)));
 }
 export function saveVersion(templateKey: TemplateKey, v: Version): Version[] {
   // Re-read before appending: never replace unreadable storage with an empty list.
   const list = getVersions(templateKey);
-  if (!hasDraftShape(schemas[templateKey], v.data)) throw new Error('Invalid draft');
-  const createdAt = Math.max(v.createdAt, ...list.map(item => item.createdAt + 1));
-  const next = [...list, { ...v, createdAt }];
-  localStorage.setItem(storageKey(templateKey), JSON.stringify(next));
-  return next;
+  const next = appendBoundedVersion(schemas[templateKey], list, v);
+  localStorage.setItem(storageKey(templateKey), next.serialized);
+  return next.list;
 }
 export function keyOf(v: Version) { return `${v.name}:${v.createdAt}`; }

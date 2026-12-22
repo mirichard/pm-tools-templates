@@ -153,3 +153,25 @@ test('canceling a load retains edits and retry recovers a failed save', async ({
   const { readFile } = await import('node:fs/promises');
   expect(await readFile((await (await pending).path())!, 'utf8')).toContain('# Edited');
 });
+
+test('oversized restored drafts are rejected without changing saved storage', async ({ page }) => {
+  const raw = JSON.stringify([{ name: 'Oversized', data: { projectName: 'x'.repeat(25001) }, createdAt: 1 }]);
+  await page.addInitScript(saved => localStorage.setItem('pmtools:demo288:versions:charter', saved), raw);
+  await page.goto('/');
+  await expect(page.getByRole('alert').filter({ hasText: 'Saved versions' })).toBeVisible();
+  await page.getByLabel('Project Name').fill('Recovery draft');
+  await page.getByLabel('Version name').fill('New draft');
+  await page.getByRole('button', { name: 'Save Version', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('pmtools:demo288:versions:charter'))).toBe(raw);
+  await expect(page.getByLabel('Project Name')).toHaveValue('Recovery draft');
+});
+
+test('oversized edits retain previous content and explain refusal', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Project Name').fill('Previous draft');
+  await page.getByLabel('Project Name').fill('x'.repeat(25001));
+  await expect(page.getByRole('alert').filter({ hasText: 'Previous draft retained' })).toBeVisible();
+  await expect(page.getByLabel('Project Name')).toHaveValue('Previous draft');
+  await page.getByLabel('Project Name').fill('Valid edit');
+  await expect(page.getByLabel('Project Name')).toHaveValue('Valid edit');
+});

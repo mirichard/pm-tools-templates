@@ -1,6 +1,7 @@
-const $ = selector => document.querySelector(selector);
-const form = $('#review-form');
-const status = $('#status');
+// IDs are literal keys, never interpolated into CSS selector syntax.
+const byId = id => document.getElementById(id);
+const form = byId('review-form');
+const status = byId('status');
 let step = 0;
 let revision = 0;
 let sequence = 0;
@@ -27,15 +28,16 @@ function show(next) {
   document.querySelectorAll('#progress li').forEach((node, index) => {
     if (index === step) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current');
   });
-  $('[data-step="' + step + '"] h2').focus();
+  const section = [...document.querySelectorAll('[data-step]')].find(node => Number(node.dataset.step) === step);
+  section?.querySelector('h2')?.focus();
 }
 function clearErrors() {
-  $('#errors').hidden = true;
-  $('#errors').replaceChildren();
+  byId('errors').hidden = true;
+  byId('errors').replaceChildren();
   form.querySelectorAll('[aria-invalid]').forEach(node => { node.removeAttribute('aria-invalid'); node.classList.remove('invalid'); });
 }
 function errors(messages) {
-  const box = $('#errors'); box.replaceChildren(); box.hidden = false;
+  const box = byId('errors'); box.replaceChildren(); box.hidden = false;
   append(box, 'h2', 'Check these inputs');
   const list = append(box, 'ul');
   messages.forEach(({ node, message }) => {
@@ -52,13 +54,13 @@ function validate(all = false) {
   clearErrors();
   const controls = [...form.querySelectorAll('input,select,textarea')].filter(node => !node.disabled && (all || Number(node.closest('[data-step]').dataset.step) === step));
   controls.forEach(node => node.setCustomValidity(''));
-  const start = $('#periodStart'), end = $('#periodEnd');
+  const start = byId('periodStart'), end = byId('periodEnd');
   if (start.value && end.value && end.value < start.value) end.setCustomValidity('Review end must be on or after the start.');
-  if ($('#assessedAt').value && new Date($('#assessedAt').value) > new Date()) $('#assessedAt').setCustomValidity('Confirmation cannot be in the future.');
-  if ($('#assessedAt').value && $('#reviewDue').value && $('#reviewDue').value <= $('#assessedAt').value) $('#reviewDue').setCustomValidity('Review due must be later than confirmation.');
+  if (byId('assessedAt').value && new Date(byId('assessedAt').value) > new Date()) byId('assessedAt').setCustomValidity('Confirmation cannot be in the future.');
+  if (byId('assessedAt').value && byId('reviewDue').value && byId('reviewDue').value <= byId('assessedAt').value) byId('reviewDue').setCustomValidity('Review due must be later than confirmation.');
   for (const group of ['dependencies', 'handoffs', 'skills']) {
     const seen = new Set();
-    document.querySelectorAll(`#${group} [data-key="id"]`).forEach(node => {
+    byId(group).querySelectorAll('[data-key="id"]').forEach(node => {
       const value = node.value.trim();
       if (seen.has(value)) node.setCustomValidity('Use a unique item name within this group.');
       seen.add(value);
@@ -72,7 +74,7 @@ function dirty() {
   revision++; sequence++; snapshot = null;
   if (record) {
     record.inputsChanged = true;
-    $('#stale').hidden = false;
+    byId('stale').hidden = false;
     status.textContent = 'Inputs changed. Previous findings remain dated; check inputs and reassess.';
   } else status.textContent = 'Inputs changed. Check readiness before running the review.';
 }
@@ -100,33 +102,37 @@ function addField(parent, prefix, key, label, hint, type = 'text', required = fa
   return input;
 }
 function addItem(group, values = {}) {
-  const item = append($('#' + group), 'div', undefined, 'item');
+  if (!Object.hasOwn(itemFields, group)) return null;
+  const container = byId(group);
+  const item = append(container, 'div', undefined, 'item');
   const prefix = `item-${++itemNumber}`;
-  const heading = append(item, 'h3', `${labels[group]} ${$('#' + group).children.length}`);
+  const heading = append(item, 'h3', `${labels[group]} ${container.children.length}`);
   item.setAttribute('role', 'group'); heading.id = prefix + '-heading'; item.setAttribute('aria-labelledby', heading.id);
   const fields = append(item, 'div', undefined, 'fields');
   for (const args of [...itemFields[group], ['owner', 'Who can confirm this?', 'A person or role, such as the researcher, editor or event coordinator. The check needs someone accountable for this information.'], ['reference', 'What supports this answer?', 'Describe the confirmation: for example, “Reviewer checked the draft today” or “Coordinator confirmed by phone.” No file is opened or retrieved.']]) {
     const input = addField(fields, prefix, ...args); if (values[args[0]] !== undefined) input.value = values[args[0]];
   }
   const remove = append(item, 'button', 'Remove this item', 'secondary'); remove.type = 'button';
-  remove.addEventListener('click', () => { item.remove(); dirty(); $(`[data-add="${group}"]`).focus(); });
+  remove.addEventListener('click', () => { item.remove(); dirty(); [...document.querySelectorAll('[data-add]')].find(button => button.dataset.add === group)?.focus(); });
   dirty(); return item;
 }
-document.querySelectorAll('[data-add]').forEach(button => button.addEventListener('click', () => addItem(button.dataset.add).querySelector('input').focus()));
+document.querySelectorAll('[data-add]').forEach(button => button.addEventListener('click', () => addItem(button.dataset.add)?.querySelector('input')?.focus()));
 function updateApplicability(group) {
-  const state = $('#' + group + '-choice').value;
-  const body = $('#' + group + '-inputs'); body.hidden = state !== 'include';
+  if (!Object.hasOwn(labels, group)) return;
+  const state = byId(group + '-choice').value;
+  const body = byId(group + '-inputs'); body.hidden = state !== 'include';
   body.querySelectorAll('input,select,textarea,button').forEach(node => { node.disabled = state !== 'include'; });
-  $('#' + group + '-exclusion').hidden = state !== 'not_applicable';
+  byId(group + '-exclusion').hidden = state !== 'not_applicable';
   const anyIncluded = [...document.querySelectorAll('[data-choice]')].some(node => node.value === 'include');
-  $('#confirmation-inputs').hidden = !anyIncluded;
-  $('#confirmation-inputs').querySelectorAll('input').forEach(node => { node.disabled = !anyIncluded; });
-  const reason = $('#' + group + '-reason'); reason.disabled = state !== 'not_applicable'; reason.required = state === 'not_applicable';
+  byId('confirmation-inputs').hidden = !anyIncluded;
+  byId('confirmation-inputs').querySelectorAll('input').forEach(node => { node.disabled = !anyIncluded; });
+  const reason = byId(group + '-reason'); reason.disabled = state !== 'not_applicable'; reason.required = state === 'not_applicable';
 }
 document.querySelectorAll('[data-choice]').forEach(node => node.addEventListener('change', () => updateApplicability(node.dataset.choice)));
 
 function readItems(group) {
-  return [...$('#' + group).children].map(item => {
+  if (!Object.hasOwn(itemFields, group)) return [];
+  return [...byId(group).children].map(item => {
     const value = {};
     item.querySelectorAll('[data-key]').forEach(input => {
       if (!input.value.trim()) return;
@@ -140,19 +146,19 @@ function readItems(group) {
 function payload() {
   const context = {};
   for (const key of Object.keys(contextLabels)) {
-    context[key] = key === 'timezone' ? Intl.DateTimeFormat().resolvedOptions().timeZone : key === 'alignmentConfirmed' ? $('#alignmentConfirmed').checked : $('#' + key).value.trim();
+    context[key] = key === 'timezone' ? Intl.DateTimeFormat().resolvedOptions().timeZone : key === 'alignmentConfirmed' ? byId('alignmentConfirmed').checked : byId(key).value.trim();
   }
   const applicability = Object.fromEntries(['capacity', 'dependencies', 'handoffs', 'skills'].map(key => {
-    const state = $('#' + key + '-choice').value;
-    return [key, { state, ...(state === 'not_applicable' ? { reason: $('#' + key + '-reason').value.trim() } : {}) }];
+    const state = byId(key + '-choice').value;
+    return [key, { state, ...(state === 'not_applicable' ? { reason: byId(key + '-reason').value.trim() } : {}) }];
   }));
   const included = key => applicability[key].state === 'include';
   const evidence = {}, schedule = {};
-  if (!$('#evidenceVersion').disabled && $('#evidenceVersion').value.trim()) evidence.baselineId = $('#evidenceVersion').value.trim();
-  for (const key of ['assessedAt', 'reviewDue']) if (!$('#' + key).disabled && $('#' + key).value) evidence[key] = new Date($('#' + key).value).toISOString();
-  for (const [id, key] of [['effort', 'remainingEffortHours'], ['capacity', 'availableCapacityHours']]) if (included('capacity') && $('#' + id).value !== '') schedule[key] = Number($('#' + id).value);
-  if (included('capacity') && $('#assumptions').value.trim()) schedule.assumptions = $('#assumptions').value.trim();
-  if (included('capacity') && $('#reference').value.trim()) schedule.evidenceReferences = [$('#reference').value.trim()];
+  if (!byId('evidenceVersion').disabled && byId('evidenceVersion').value.trim()) evidence.baselineId = byId('evidenceVersion').value.trim();
+  for (const key of ['assessedAt', 'reviewDue']) if (!byId(key).disabled && byId(key).value) evidence[key] = new Date(byId(key).value).toISOString();
+  for (const [id, key] of [['effort', 'remainingEffortHours'], ['capacity', 'availableCapacityHours']]) if (included('capacity') && byId(id).value !== '') schedule[key] = Number(byId(id).value);
+  if (included('capacity') && byId('assumptions').value.trim()) schedule.assumptions = byId('assumptions').value.trim();
+  if (included('capacity') && byId('reference').value.trim()) schedule.evidenceReferences = [byId('reference').value.trim()];
   const dependencies = included('dependencies') ? readItems('dependencies') : []; if (dependencies.length) schedule.dependencies = dependencies;
   if (Object.keys(schedule).length) evidence.schedule = schedule;
   for (const group of ['handoffs', 'skills']) { const items = included(group) ? readItems(group) : []; if (items.length) evidence[group] = items; }
@@ -194,9 +200,9 @@ async function request(operation, body) {
 }
 function setBusy(value) {
   busy = value;
-  $('#preview').disabled = value; $('#run').disabled = value;
+  byId('preview').disabled = value; byId('run').disabled = value;
 }
-$('#preview').addEventListener('click', async () => {
+byId('preview').addEventListener('click', async () => {
   if (busy || !validate(true)) return;
   const requestId = ++sequence, startedRevision = revision, body = payload();
   setBusy(true); status.textContent = 'Checking input readiness…';
@@ -204,13 +210,13 @@ $('#preview').addEventListener('click', async () => {
     const data = await request('preview', body);
     if (requestId !== sequence) return;
     snapshot = { body, revision: startedRevision };
-    inputSummary($('#summary'), data); $('#readiness').replaceChildren();
+    inputSummary(byId('summary'), data); byId('readiness').replaceChildren();
     let ready = 0;
     data.assessment.checks.forEach(check => {
       const assessed = ['triggered', 'not_triggered'].includes(check.status); if (assessed) ready++;
-      append($('#readiness'), 'p', `${labels[check.ruleId]}${check.subject ? ': ' + check.subject : ''} — ${assessed ? 'Ready to check' : check.status === 'not_applicable' ? 'Not applicable — ' + check.reason : 'Not assessable: ' + check.reason}`);
+      append(byId('readiness'), 'p', `${labels[check.ruleId]}${check.subject ? ': ' + check.subject : ''} — ${assessed ? 'Ready to check' : check.status === 'not_applicable' ? 'Not applicable — ' + check.reason : 'Not assessable: ' + check.reason}`);
     });
-    $('#run').textContent = ready ? 'Run planning checks' : 'Create preparation summary';
+    byId('run').textContent = ready ? 'Run planning checks' : 'Create preparation summary';
     show(3); status.textContent = `${ready} of ${data.assessment.checks.length} supplied checks have sufficient evidence to evaluate. Review inputs before continuing.`;
   } catch (error) { if (requestId === sequence) { errors([{ message: error.message }]); status.textContent = 'Readiness check failed. No new result is available.'; } }
   finally { setBusy(false); }
@@ -226,18 +232,18 @@ function captureActions() {
   });
 }
 function renderRecord() {
-  $('#findings').replaceChildren();
+  byId('findings').replaceChildren();
   const counts = { triggered: 0, not_triggered: 0, not_assessed: 0, not_applicable: 0 };
   record.assessment.checks.forEach(check => { counts[normalizeAssessmentState(check.status)]++; });
-  $('#coverage').textContent = `${counts.triggered} findings need attention · ${counts.not_triggered} checks found no issue · ${counts.not_assessed} checks not assessed · ${counts.not_applicable} checks excluded as not applicable. This is not approval of the whole plan.`;
-  $('#result-identity').textContent = `${record.context.projectName} · Plan ${record.context.planVersion} · ${record.context.periodStart} to ${record.context.periodEnd} · Assessed ${new Date(record.assessment.assessedAt).toLocaleString()} · Review ${record.reviewId}`;
-  $('#stale').hidden = false === record.inputsChanged;
-  if (previous) append($('#findings'), 'p', record.previousScopeMatches
+  byId('coverage').textContent = `${counts.triggered} findings need attention · ${counts.not_triggered} checks found no issue · ${counts.not_assessed} checks not assessed · ${counts.not_applicable} checks excluded as not applicable. This is not approval of the whole plan.`;
+  byId('result-identity').textContent = `${record.context.projectName} · Plan ${record.context.planVersion} · ${record.context.periodStart} to ${record.context.periodEnd} · Assessed ${new Date(record.assessment.assessedAt).toLocaleString()} · Review ${record.reviewId}`;
+  byId('stale').hidden = false === record.inputsChanged;
+  if (previous) append(byId('findings'), 'p', record.previousScopeMatches
     ? `Reassessment of ${previous.reviewId}. Download this review to retain both snapshots. Open issues must be checked individually.`
     : `The review scope or period changed. Previous review ${previous.reviewId} is included for reference only; actions were not carried forward.`);
   record.assessment.checks.forEach((check, index) => {
     const statusKey = normalizeAssessmentState(check.status);
-    const card = append($('#findings'), 'article', undefined, `finding ${statusKey}`);
+    const card = append(byId('findings'), 'article', undefined, `finding ${statusKey}`);
     append(card, 'p', { triggered: 'Needs attention', not_triggered: 'No issue detected in this check', not_assessed: 'Not assessed', not_applicable: 'Not applicable — excluded by you' }[statusKey], 'badge');
     const title = `${labels[check.ruleId]}${check.subject ? ' · ' + check.subject : ''}`;
     append(card, 'h3', title); append(card, 'p', check.reason);
@@ -259,19 +265,19 @@ function renderRecord() {
     for (const [key, label, hint, type] of actionFields) { const input = addField(fields, `action-${index}`, key, label, hint, type || 'textarea'); input.value = existing[key] || ''; }
     const state = addField(fields, `action-${index}`, 'state', 'Action progress', 'Progress does not change the assessment finding.', ['Open', 'In progress', 'Completed — awaiting reassessment']); state.value = existing.state || 'Open';
   });
-  inputSummary($('#result-inputs'), record);
+  inputSummary(byId('result-inputs'), record);
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (step === 1) { if (validate()) show(2); return; }
-  if (step === 2) { $('#preview').click(); return; }
+  if (step === 2) { byId('preview').click(); return; }
   if (step !== 3) return;
   if (busy || !snapshot || snapshot.revision !== revision) { status.textContent = 'Inputs changed. Check readiness again before running.'; show(2); return; }
   captureActions();
   const prior = record ? structuredClone(record) : previous;
   const requestId = ++sequence; setBusy(true); clearErrors();
   previous = prior;
-  record = null; $('#findings').replaceChildren(); $('#results').hidden = true;
+  record = null; byId('findings').replaceChildren(); byId('results').hidden = true;
   status.textContent = 'Running evidence-based planning checks…';
   try {
     const data = await request('review', snapshot.body);
@@ -283,7 +289,7 @@ form.addEventListener('submit', async event => {
   } catch (error) { if (requestId === sequence) { previous = prior; errors([{ message: error.message }]); status.textContent = 'Review failed. No new result is available.'; } }
   finally { setBusy(false); }
 });
-$('#revise').addEventListener('click', () => { captureActions(); show(1); status.textContent = 'Revise your plan and supporting information, then check inputs and reassess.'; });
+byId('revise').addEventListener('click', () => { captureActions(); show(1); status.textContent = 'Revise your plan and supporting information, then check inputs and reassess.'; });
 function exportData() {
   captureActions();
   return { ...record, previousReview: previous, exportedAt: new Date().toISOString(), limitations: 'User-supplied evidence; no prediction or complete-plan certification. Your planning information is not updated automatically. Session-only; retain this file externally.' };
@@ -326,30 +332,30 @@ function download(contents, type, extension) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   status.textContent = 'Review record download requested. Keep the file with your planning information; the tool does not save a copy.';
 }
-$('#download').addEventListener('click', () => {
+byId('download').addEventListener('click', () => {
   if (record) download('<!doctype html>\n' + readableRecord(exportData()).documentElement.outerHTML, 'text/html', 'html');
 });
-$('#download-data').addEventListener('click', () => {
+byId('download-data').addEventListener('click', () => {
   if (record) download(JSON.stringify(exportData(), null, 2), 'application/json', 'json');
 });
-$('#print').addEventListener('click', () => {
+byId('print').addEventListener('click', () => {
   if (!record) return;
   const doc = readableRecord(exportData());
-  $('#print-record').replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node, true)));
+  byId('print-record').replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node, true)));
   window.print();
 });
 window.addEventListener('beforeunload', event => { if (revision || record) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-$('#example').addEventListener('click', () => {
+byId('example').addEventListener('click', () => {
   if (revision && !window.confirm('Replace entered inputs with a synthetic example? Download any current review first.')) return;
-  form.reset(); ['dependencies', 'handoffs', 'skills'].forEach(group => $('#' + group).replaceChildren());
+  form.reset(); ['dependencies', 'handoffs', 'skills'].forEach(group => byId(group).replaceChildren());
   const localTime = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const today = localTime(new Date()).slice(0, 10);
   const values = { projectName: 'Synthetic acceptance project', scope: 'Draft a research report; exclude publication', periodStart: today, periodEnd: localTime(new Date(Date.now() + 14 * 86400000)).slice(0, 10), asOf: today, planVersion: 'synthetic-v1', decision: 'Can we finish the research draft within two weeks?', evidenceVersion: 'synthetic-v1', assessedAt: localTime(new Date(Date.now() - 60000)), reviewDue: localTime(new Date(Date.now() + 86400000)), effort: 120, capacity: 80, assumptions: 'Qualified capacity after leave and other assignments; no duplicated tasks or people', reference: 'Authors confirmed estimates and available hours in a planning discussion' };
-  Object.entries(values).forEach(([key, value]) => { $('#' + key).value = value; });
+  Object.entries(values).forEach(([key, value]) => { byId(key).value = value; });
   addItem('handoffs', { id: 'Research notes to analyst', status: 'blocked', issue: 'Consent details are missing', owner: 'Research lead', reference: 'Analyst reviewed notes and reported missing consent details' });
   addItem('skills', { id: 'Interview analysis', coverage: 'gap', owner: 'Project lead', reference: 'Team discussion confirmed no available analyst' });
-  for (const key of ['capacity', 'dependencies', 'handoffs', 'skills']) { $('#' + key + '-choice').value = 'include'; updateApplicability(key); }
-  $('#alignmentConfirmed').checked = true; dirty(); clearErrors(); show(1);
+  for (const key of ['capacity', 'dependencies', 'handoffs', 'skills']) { byId(key + '-choice').value = 'include'; updateApplicability(key); }
+  byId('alignmentConfirmed').checked = true; dirty(); clearErrors(); show(1);
   status.textContent = 'Synthetic example loaded. These are demonstration values, not your project data.';
 });
