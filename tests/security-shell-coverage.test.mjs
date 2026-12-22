@@ -119,7 +119,9 @@ test('artifact lifecycle keeps young artifacts and critical evidence through eve
     artifact(5, 'old-large', 40, 200), artifact(6, 'old-test-results', 40, 1),
     artifact(7, 'old-security-sast', 100), artifact(8, 'ordinary', 40),
     artifact(9, 'incident-evidence-large-test', 700, 500), artifact(10, 'semgrep-results-main', 89, 500),
-    artifact(11, 'remediation-recovery-record', 700, 500)
+    artifact(11, 'remediation-recovery-record', 700, 500),
+    artifact(12, 'code-scanning-results-main', 51), artifact(13, 'git-secrets-scan', 51),
+    artifact(14, 'secret-detection-main', 51), artifact(15, 'sbom-main', 51)
   ];
   for (const [scope, ids] of [
     ['all', [7,5,6,8]], ['expired', [7,5,6,8]], ['large', [5]], ['test', [6]]
@@ -133,6 +135,31 @@ test('artifact lifecycle keeps young artifacts and critical evidence through eve
   assert.equal(lifecycle.buildPlan([], artifactRequest(), ARTIFACT_NOW).summary_stats.total_size_gb, 0);
   for (const input of [{retention_days:0}, {retention_days:'bad'}, {storage_limit_gb:-1}, {force_cleanup:'yes'}, {cleanup_type:'unknown'}]) {
     assert.throws(() => artifactRequest(input));
+  }
+});
+
+test('artifact lifecycle rejects malformed creation timestamps in inventory, plan and live metadata before deletion', async () => {
+  const request = artifactRequest();
+  const valid = artifact(1,'ordinary-old',60);
+  const plan = lifecycle.buildPlan([valid],request,ARTIFACT_NOW);
+  for (const created_at of ['1','2026','2026-02-31T00:00:00Z','2026-01-01T24:00:00Z','2026-01-01T00:00:00','2026-01-01T00:00:00+00:00',null]) {
+    const bad = {...valid,created_at};
+    assert.throws(()=>lifecycle.buildPlan([bad],request,ARTIFACT_NOW));
+    let calls = 0;
+    let deletes = 0;
+    const lookup = async () => {calls++; return bad;};
+    const deleteFn = async () => {deletes++; throw new Error('unexpected delete');};
+    const badPlan = {...plan,cleanup_candidates:[{...plan.cleanup_candidates[0],created_at}]};
+    await assert.rejects(lifecycle.executeCleanup(authorization(request,badPlan,lookup,deleteFn)));
+    assert.equal(calls,0);
+    const result = await lifecycle.executeCleanup(authorization(request,plan,lookup,deleteFn));
+    assert.equal(calls,1);
+    assert.equal(result.failed,1);
+    assert.equal(result.successful,0);
+    assert.equal(deletes,0);
+  }
+  for(const created_at of ['2026-01-01T00:00:00Z','2026-01-01T00:00:00.1Z','2026-01-01T00:00:00.123Z']){
+    assert.equal(lifecycle.buildPlan([{...valid,created_at}],request,ARTIFACT_NOW).cleanup_candidates.length,1);
   }
 });
 
@@ -250,7 +277,10 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   };
   const summary = {addRaw:()=>summary,write:async()=>{}};
   const outputs = new Map();
-  const core = {summary,setOutput:(key,value)=>outputs.set(key,value),setFailed:message=>{throw new Error(message);}};
+  const auditLogs = [];
+  const core = {summary,setOutput:(key,value)=>outputs.set(key,value),
+    info:value=>auditLogs.push(value),warning:value=>auditLogs.push(value),
+    setFailed:message=>{throw new Error(message);}};
   const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
     payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
   await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
@@ -266,7 +296,16 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
   await new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core);
   assert.deepEqual(calls,[['get',1],['delete',1]]);
+  assert.deepEqual(auditLogs,['Attempting verified artifact deletion ID 1','Deleted artifact ID 1']);
+  assert.ok(auditLogs.every(line=>!line.includes('ordinary-old')&&!line.includes('sast-security-recent')));
   assert.deepEqual(JSON.parse(files.get('cleanup_results.json')).deleted_ids,[1]);
+  github.rest.actions.deleteArtifact = async ({artifact_id}) => {
+    calls.push(['delete-failed', artifact_id]); throw new Error('sensitive-response-body');
+  };
+  await assert.rejects(new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core));
+  assert.deepEqual(auditLogs.slice(-2),['Attempting verified artifact deletion ID 1','Deletion request failed for artifact ID 1']);
+  assert.ok(auditLogs.every(line=>!line.includes('sensitive-response-body')));
+  assert.equal(JSON.parse(files.get('cleanup_results.json')).failed,1);
 
   const summarySource = jobs['lifecycle-summary'].steps.find(step=>step.with?.script?.includes('renderLifecycleSummary')).with.script;
   const runSummary = new AsyncFunction('require','core','process','context',summarySource);
