@@ -39,7 +39,7 @@ function categoryFor(name) {
   if (/incident|remediation|recovery|forensic|evidence|legal[-_ ]?hold/i.test(name)) return 'protected';
   // Retain audit/release evidence for at least the existing documented
   // critical retention window, even if the selected scope is large or test.
-  if (/security|sast|codeql|semgrep|checkov|vulnerab|sarif|audit|trivy|hadolint|gitleaks|dependency|pr-vuln/i.test(name)) return 'security';
+  if (/security|sast|codeql|code[-_ ]?scanning|semgrep|checkov|vulnerab|sarif|audit|trivy|hadolint|gitleaks|git[-_ ]?secrets|secret[-_ ]?(?:scan|detect)|dependency|pr-vuln|grype|syft|sbom|bandit|snyk/i.test(name)) return 'security';
   if (/release|deployment|production/i.test(name)) return 'release';
   if (/performance|benchmark/i.test(name)) return 'performance';
   if (/quality|coverage/i.test(name)) return 'quality';
@@ -49,14 +49,28 @@ function categoryFor(name) {
   return 'other';
 }
 
+function parseCreationTime(value) {
+  // GitHub artifact created_at uses a UTC ISO8601 instant. Date.parse alone
+  // accepts unrelated strings and normalizes invalid calendar dates.
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+    throw new Error('Invalid artifact creation timestamp');
+  }
+  const parsed = Date.parse(value);
+  const normalized = value.includes('.') ? value.replace(/\.(\d{1,3})Z$/, (_,fraction) => '.' + fraction.padEnd(3,'0') + 'Z') :
+    value.replace(/Z$/, '.000Z');
+  if (!Number.isFinite(parsed) || new Date(parsed).toISOString() !== normalized) {
+    throw new Error('Invalid artifact creation timestamp');
+  }
+  return parsed;
+}
+
 function getRecord(artifact, now) {
   if (!artifact || !Number.isSafeInteger(artifact.id) || artifact.id < 1 ||
       !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 0 ||
-      typeof artifact.name !== 'string' || !artifact.name ||
-      typeof artifact.created_at !== 'string' || !Number.isFinite(Date.parse(artifact.created_at))) {
+      typeof artifact.name !== 'string' || !artifact.name) {
     throw new Error('Invalid artifact metadata; refusing cleanup');
   }
-  const age = (now - Date.parse(artifact.created_at)) / DAY;
+  const age = (now - parseCreationTime(artifact.created_at)) / DAY;
   if (!Number.isFinite(age) || age < 0) throw new Error('Invalid artifact creation timestamp');
   return {
     id: artifact.id, name: artifact.name, size_in_bytes: artifact.size_in_bytes,
@@ -116,8 +130,8 @@ async function executeCleanup({plan, request, eventName, ref, defaultBranch, get
   for (const candidate of candidates) {
     if (!candidate || !Number.isSafeInteger(candidate.id) || candidate.id < 1 || seen.has(candidate.id) ||
         !Number.isSafeInteger(candidate.size_in_bytes) || candidate.size_in_bytes < 0 ||
-        typeof candidate.name !== 'string' || !candidate.name || typeof candidate.created_at !== 'string' ||
-        !Number.isFinite(Date.parse(candidate.created_at))) throw new Error('Invalid cleanup plan record');
+        typeof candidate.name !== 'string' || !candidate.name) throw new Error('Invalid cleanup plan record');
+    parseCreationTime(candidate.created_at);
     seen.add(candidate.id);
   }
   const results = {

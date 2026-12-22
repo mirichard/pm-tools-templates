@@ -410,9 +410,18 @@ jobs:
               getArtifact: async artifactId => (await github.rest.actions.getArtifact({
                 ...context.repo, artifact_id: artifactId
               })).data,
-              deleteArtifact: async artifactId => github.rest.actions.deleteArtifact({
-                ...context.repo, artifact_id: artifactId
-              })
+              deleteArtifact: async artifactId => {
+                // Record bounded ID-only audit evidence immediately. Do not log
+                // artifact names/content or remote error response bodies.
+                core.info('Attempting verified artifact deletion ID ' + artifactId);
+                try {
+                  await github.rest.actions.deleteArtifact({...context.repo, artifact_id: artifactId});
+                  core.info('Deleted artifact ID ' + artifactId);
+                } catch (error) {
+                  core.warning('Deletion request failed for artifact ID ' + artifactId);
+                  throw error;
+                }
+              }
             });
             fs.writeFileSync('cleanup_results.json', JSON.stringify(results, null, 2));
             core.summary.addRaw('Deleted ' + results.successful + ' artifacts; ' + results.skipped +
