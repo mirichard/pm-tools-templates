@@ -9,6 +9,7 @@ they are published to code scanning and compared against the base.
 import argparse
 from collections import Counter
 from types import SimpleNamespace
+from urllib.parse import unquote
 import json
 import os
 import re
@@ -139,15 +140,18 @@ def git_secrets(args):
 
 def finding_identity(result):
     """Use semantic occurrence identity, not mutable line positions or totals."""
+    if result.get('suppressions'):
+        raise Invalid('Scanner result contains a suppression')
     loc = result['locations'][0]['physicalLocation']
     region = loc.get('region', {})
-    detail = region.get('snippet', {}).get('text')
-    if not detail:
-        detail = result.get('partialFingerprints', {}).get('primaryLocationLineHash', '')
-    identity = (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'], detail)
+    detail = region.get('snippet', {}).get('text') or ''
+    fingerprints = result.get('partialFingerprints', {})
+    if not detail and not fingerprints.get('primaryLocationLineHash'):
+        raise Invalid('Finding lacks stable occurrence identity evidence')
+    identity = (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'])
     if not all(isinstance(part, str) and part for part in identity):
         raise Invalid('Finding lacks stable occurrence identity evidence')
-    return identity
+    return (*identity, detail, json.dumps(fingerprints, sort_keys=True))
 
 
 def tool_signature(runs, *, include_rules=True):
@@ -159,7 +163,7 @@ def tool_signature(runs, *, include_rules=True):
         for component in [tool['driver'], *tool.get('extensions', [])]:
             version = component.get('semanticVersion') or component.get('version')
             signature.append((component['name'], version,
-                              tuple(sorted(rule['id'] for rule in component.get('rules', [])))
+                              tuple(sorted(json.dumps(rule, sort_keys=True) for rule in component.get('rules', [])))
                               if include_rules else ()))
     return sorted(signature, key=repr)
 
@@ -179,23 +183,64 @@ def compare_occurrences(label, baseline, candidate):
     return f'{label}: {sum(left.values())} -> {sum(right.values())} findings; {removed} removed, 0 introduced'
 
 
-def checkov_scope(path):
+def successful_invocations(runs):
+    return all(run.get('invocations') and all(
+        invocation.get('executionSuccessful') is True for invocation in run['invocations'])
+        for run in runs)
+
+
+def semgrep_coordinates(report, runs):
+    def json_id(result):
+        start, end = result['start'], result['end']
+        if result['extra'].get('is_ignored'):
+            raise Invalid('Semgrep ignored result present')
+        return (result['check_id'], result['path'], result['extra']['message'],
+                start['line'], start['col'], end['line'], end['col'])
+    def sarif_id(result):
+        loc = result['locations'][0]['physicalLocation']
+        region = loc['region']
+        return (result['ruleId'], loc['artifactLocation']['uri'], result['message']['text'],
+                region['startLine'], region['startColumn'], region['endLine'], region['endColumn'])
+    if Counter(map(json_id, report['results'])) != Counter(
+            sarif_id(result) for run in runs for result in run['results']):
+        raise Invalid('Semgrep JSON and SARIF disagree on finding locations or identities')
+
+
+def codeql_lines(runs):
+    return sum(metric['value'] for run in runs for metric in run['properties']['metricResults']
+               if metric.get('ruleId', '').endswith('/summary/lines-of-code'))
+
+
+def checkov_scope(path, runs):
     report = load_json(path)
     reports = report if isinstance(report, list) else [report]
     scope = {}
-    failed = 0
+    failed = Counter()
     for item in reports:
         framework = item['check_type']
         summary = item['summary']
-        if framework in scope or summary.get('parsing_errors') or summary.get('skipped'):
+        if framework in scope or summary['parsing_errors'] != 0 or summary['skipped'] != 0:
             raise Invalid('Checkov duplicate framework, skipped checks or parsing errors')
         passed, failures = summary['passed'], summary['failed']
         version = summary['checkov_version']
-        if not version or not isinstance(passed, int) or not isinstance(failures, int) or min(passed, failures) < 0:
+        resources = summary['resource_count']
+        if not version or not all(isinstance(v, int) and v >= 0 for v in (passed, failures, resources)):
             raise Invalid('Checkov missing or invalid coverage metadata')
-        scope[framework] = (version, passed + failures, summary.get('resource_count'))
-        failed += failures
-    return scope, failed
+        scope[framework] = (version, passed + failures, resources)
+        checks = item['results']['failed_checks']
+        if len(checks) != failures:
+            raise Invalid('Checkov JSON failure count disagrees with its failed records')
+        for check in checks:
+            failed[(check['check_id'], check['repo_file_path'].lstrip('/'),
+                    check['check_name'], tuple(check['file_line_range']))] += 1
+    def sarif_id(result):
+        loc = result['locations'][0]['physicalLocation']
+        region = loc['region']
+        return (result['ruleId'], unquote(loc['artifactLocation']['uri']), result['message']['text'],
+                (region['startLine'], region['endLine']))
+    if failed != Counter(sarif_id(result) for run in runs for result in run['results']):
+        raise Invalid('Checkov JSON and SARIF disagree on finding locations or identities')
+    return scope
 
 
 def verify_compare_pair(baseline, candidate):
@@ -206,6 +251,9 @@ def verify_compare_pair(baseline, candidate):
     containing their single SARIF. This does not establish commit provenance:
     obtain full artifacts from independently verified exact-sha runs first.
     Scanner configuration and intentional scope changes need separate review.
+    Checkov compact output does not prove every rule evaluated; Hadolint
+    zero-result reports may omit source URI metadata and need independent
+    Dockerfile input/provenance verification.
     """
     base, head = Path(baseline), Path(candidate)
     if base.resolve() == head.resolve():
@@ -218,13 +266,17 @@ def verify_compare_pair(baseline, candidate):
         args = SimpleNamespace(json=root / 'semgrep.json', sarif=root / 'semgrep.sarif', min_scanned=1)
         semgrep(args)
         report = load_json(args.json)
-        if report.get('errors') or not report.get('version'):
+        if report['errors'] != [] or not report.get('version'):
             raise Invalid('Semgrep reports parsing errors or lacks version evidence')
         scanned = report['paths']['scanned']
         if len(set(scanned)) != len(scanned):
             raise Invalid('Semgrep duplicate scanned-file entry')
         reports.append((report['version'], set(scanned)))
-        sem_runs.append(check_sarif(args.sarif, 'semgrep'))
+        runs = check_sarif(args.sarif, 'semgrep')
+        if not successful_invocations(runs):
+            raise Invalid('Semgrep successful invocation evidence missing')
+        semgrep_coordinates(report, runs)
+        sem_runs.append(runs)
     if reports[0] != reports[1] or tool_signature(sem_runs[0]) != tool_signature(sem_runs[1]):
         raise Invalid('Semgrep version, rules or scanned path set changed')
     summaries.append(compare_occurrences('Semgrep', *sem_runs))
@@ -237,6 +289,8 @@ def verify_compare_pair(baseline, candidate):
             folder = root / path
             codeql(SimpleNamespace(sarif_dir=folder))
             report = check_sarif(next(folder.glob('*.sarif')), 'codeql')
+            if not successful_invocations(report):
+                raise Invalid(f'{label}: successful invocation evidence missing')
             if any(run.get('properties', {}).get('incrementalMode') is not None for run in report):
                 raise Invalid(f'{label}: incremental output is not full-scope evidence')
             config = [run.get('properties', {}).get('codeqlConfigSummary') for run in report]
@@ -247,6 +301,8 @@ def verify_compare_pair(baseline, candidate):
         if (configs[0] != configs[1] or tool_signature(runs[0]) != tool_signature(runs[1])
                 or artifact_uris(runs[0]) != artifact_uris(runs[1])):
             raise Invalid(f'{label}: query suite, rules, version or analyzed artifact set changed')
+        if codeql_lines(runs[1]) < codeql_lines(runs[0]):
+            raise Invalid(f'{label}: analyzed lines-of-code decreased; independent scope reconciliation required')
         summaries.append(compare_occurrences(label, *runs))
 
     # Checkov's compact report only advertises failed rule IDs, not its full rule catalog.
@@ -259,11 +315,8 @@ def verify_compare_pair(baseline, candidate):
         args = SimpleNamespace(json=folder / 'results_json.json', sarif=folder / 'results_sarif.sarif',
                                require=['dockerfile', 'github_actions'])
         checkov(args)
-        scope, failed = checkov_scope(args.json)
         run = check_sarif(args.sarif, 'checkov')
-        if failed != result_count(run):
-            raise Invalid('Checkov JSON and SARIF disagree on failed count')
-        scopes.append(scope)
+        scopes.append(checkov_scope(args.json, run))
         check_runs.append(run)
     if scopes[0] != scopes[1] or tool_signature(check_runs[0], include_rules=False) != tool_signature(check_runs[1], include_rules=False):
         raise Invalid('Checkov version or framework check counts changed')
@@ -275,8 +328,9 @@ def verify_compare_pair(baseline, candidate):
         raise Invalid('Hadolint retained report set changed or absent')
     for p, q in zip(*hlists):
         lrun, rrun = check_sarif(p, 'hadolint'), check_sarif(q, 'hadolint')
-        if tool_signature(lrun, include_rules=False) != tool_signature(rrun, include_rules=False):
-            raise Invalid('Hadolint version changed')
+        if (tool_signature(lrun, include_rules=False) != tool_signature(rrun, include_rules=False)
+                or artifact_uris(lrun) != artifact_uris(rrun)):
+            raise Invalid('Hadolint version or available artifact scope changed')
         summaries.append(compare_occurrences(f'Hadolint {p.name}', lrun, rrun))
     return '; '.join(summaries)
 

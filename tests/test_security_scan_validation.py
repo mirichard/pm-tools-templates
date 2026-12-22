@@ -131,7 +131,7 @@ class SecurityScanValidation(unittest.TestCase):
         def result(rule='r1', message='synthetic finding'):
             return {'ruleId': rule, 'message': {'text': message}, 'locations': [
                 {'physicalLocation': {'artifactLocation': {'uri': 'a.js'},
-                                      'region': {'snippet': {'text': 'synthetic'}}}}]}
+                                      'region': {'snippet': {'text': 'synthetic'}, 'startLine': 1, 'startColumn': 1, 'endLine': 1, 'endColumn': 10}}}]}
         def write(path, value):
             self.write(str(Path(name) / path), value)
         def report(tool, findings, **run_extra):
@@ -140,7 +140,9 @@ class SecurityScanValidation(unittest.TestCase):
             run['tool']['driver']['version'] = '1.0'
             run['results'] = findings
             return document
-        write('semgrep.json', {'results': [{}], 'errors': [], 'version': '1.0',
+        write('semgrep.json', {'results': [{'check_id': 'r1', 'path': 'a.js',
+                               'start': {'line': 1, 'col': 1}, 'end': {'line': 1, 'col': 10},
+                               'extra': {'message': 'synthetic finding'}}], 'errors': [], 'version': '1.0',
                                'paths': {'scanned': ['a.js', 'b.py']}})
         write('semgrep.sarif', report('Semgrep OSS', [result()]))
         for language, filename in (('js', 'javascript'), ('python', 'python')):
@@ -149,7 +151,7 @@ class SecurityScanValidation(unittest.TestCase):
             write(f'secondary-{language}/{filename}.sarif',
                   report('CodeQL', [result()], properties=props, artifacts=[{'location': {'uri': 'a.js'}}]))
         write('checkov-results/results_json.json', [
-            {'check_type': kind, 'summary': {'passed': 3, 'failed': 0, 'skipped': 0,
+            {'check_type': kind, 'results': {'failed_checks': []}, 'summary': {'passed': 3, 'failed': 0, 'skipped': 0,
                                              'parsing_errors': 0, 'checkov_version': '1.0', 'resource_count': 1}}
             for kind in ['dockerfile', 'github_actions']])
         write('checkov-results/results_sarif.sarif', report('Checkov', []))
@@ -220,6 +222,39 @@ class SecurityScanValidation(unittest.TestCase):
         c = self.make_compare_fixture('malformed')
         self.mutate(c / 'secondary-js/javascript.sarif', lambda j: j['runs'][0]['results'].append({}))
         self.assertEqual(self.compare(a, c)[0], 1)
+
+
+    def test_independent_comparison_review_cases_fail_closed(self):
+        baseline = self.make_compare_fixture('base')
+        attacks = [
+            ('semgrep.json', lambda j: j['results'][0].update(check_id='different-rule')),
+            ('semgrep.json', lambda j: j['results'][0].update(path='different.js')),
+            ('semgrep.json', lambda j: j.pop('errors')),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['properties']['metricResults'][0].update(value=1)),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['results'][0].update(partialFingerprints={'primaryLocationLineHash': 'new'})),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['results'][0].update(suppressions=[{'kind': 'inSource'}])),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0]['tool']['driver']['rules'][0].update(properties={'security-severity': '0'})),
+            ('secondary-js/javascript.sarif', lambda j: j['runs'][0].pop('invocations')),
+            ('checkov-results/results_json.json', lambda j: j[0]['summary'].pop('skipped')),
+            ('checkov-results/results_json.json', lambda j: j[0]['summary'].pop('parsing_errors')),
+            ('checkov-results/results_json.json', lambda j: j[0]['summary'].pop('resource_count')),
+            ('hadolint-results/dockerfile-1.sarif', lambda j: j['runs'][0].update(artifacts=[{'location': {'uri': 'different/Dockerfile'}}])),
+        ]
+        for i, (path, mutation) in enumerate(attacks):
+            with self.subTest(path=path, i=i):
+                candidate = self.make_compare_fixture(f'review-{i}')
+                self.mutate(candidate / path, mutation)
+                code, out = self.compare(baseline, candidate)
+                self.assertEqual(code, 1, out)
+
+    def test_comparison_accepts_same_fingerprints_at_changed_lines(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        path = 'secondary-js/javascript.sarif'
+        for root in (a, b):
+            self.mutate(root / path, lambda j: j['runs'][0]['results'][0].update(
+                partialFingerprints={'primaryLocationLineHash': 'stable'}))
+        self.mutate(b / path, lambda j: j['runs'][0]['results'][0]['locations'][0]['physicalLocation']['region'].update(startLine=11))
+        self.assertEqual(self.compare(a, b)[0], 0)
 
 
 if __name__ == '__main__':
