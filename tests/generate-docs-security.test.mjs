@@ -55,3 +55,35 @@ for (const scenario of ['ordinary', 'docs-link', 'templates-link', 'index-link',
     } finally { fs.rmSync(temp,{recursive:true,force:true}); }
   });
 }
+
+for (const grow of [false, true]) {
+  test('docs catalog byte limit preserves prior outputs' + (grow ? ' on growth after open' : ''), () => {
+    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-catalog-limit-')));
+    try {
+      fs.mkdirSync(path.join(temp, 'templates'));
+      fs.mkdirSync(path.join(temp, 'docs'));
+      const catalog = path.join(temp, 'templates/templates.json');
+      const output = path.join(temp, 'docs/index.md');
+      const doc = JSON.stringify({ totalTemplates: 1, statistics: { recentlyUpdated: 1, byTags: { one: 1 }, byMethodology: { agile: 1 }, byComplexity: { low: 1 } }, templates: [{ title: 'Example', path: 'templates/example.md', methodology: 'agile', complexity: 'low', tags: ['one'], description: 'Ordinary example', size: 42 }] });
+      fs.writeFileSync(catalog, grow ? doc : doc + ' '.repeat(8 * 1024 * 1024));
+      fs.writeFileSync(output, 'prior good output');
+      const args = [];
+      if (grow) {
+        const hook = path.join(temp, 'grow.cjs');
+        fs.writeFileSync(hook, `const fs = require('fs');
+const original = fs.readSync; let grown = false;
+fs.readSync = function (...args) {
+  if (!grown && fs.fstatSync(args[0]).size === ${Buffer.byteLength(doc)}) {
+    grown = true; fs.appendFileSync(${JSON.stringify(catalog)}, ' '.repeat(8 * 1024 * 1024));
+  }
+  return original.apply(this, args);
+};`);
+        args.push('--require', hook);
+      }
+      const result = spawnSync(process.execPath, [...args, cli], { cwd: temp, encoding: 'utf8' });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /catalog exceeds 8 MiB/);
+      assert.equal(fs.readFileSync(output, 'utf8'), 'prior good output');
+    } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+  });
+}
