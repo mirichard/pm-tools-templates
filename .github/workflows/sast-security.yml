@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 7cbf71c9616e26c7d5a751a98c6e8eca4ba18e5d
+          ref: 1fa0aba1d6a263f6d685d1b5650cc3dca5b68832
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -21,19 +21,22 @@ jobs:
       - name: Generate exact transitive remediation with registry lock resolution
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "7cbf71c9616e26c7d5a751a98c6e8eca4ba18e5d"
+          test "$(git rev-parse HEAD)" = "1fa0aba1d6a263f6d685d1b5650cc3dca5b68832"
           mkdir -p "$RUNNER_TEMP/dependency-recovery"
           npm audit --package-lock-only --json --include=dev > "$RUNNER_TEMP/dependency-recovery/baseline-audit.json" || test "$?" = 1
-          npm update probe-image-size --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm pkg set 'overrides.parse5=8.1.1'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           node - <<'NODE'
           const assert = require('node:assert/strict');
           const lock = require('./package-lock.json');
           assert.equal(lock.packages['node_modules/probe-image-size'].version, '7.5.0');
+          assert.equal(lock.packages['node_modules/parse5'].version, '8.1.1');
           for (const [key,pkg] of Object.entries(lock.packages)) {
             if (pkg.resolved) assert.match(pkg.resolved,/^https:\/\/registry\.npmjs\.org\//,key);
           }
           NODE
-          git diff --exit-code -- package.json
+          git diff --stat -- package.json package-lock.json
+          cp package.json "$RUNNER_TEMP/dependency-recovery/package.json"
           cp package-lock.json "$RUNNER_TEMP/dependency-recovery/package-lock.json"
           git diff --stat
           node -v
@@ -58,11 +61,13 @@ jobs:
           set -euo pipefail
           npm test
           npm run build
+          cmp package.json "$RUNNER_TEMP/dependency-recovery/package.json"
           cmp package-lock.json "$RUNNER_TEMP/dependency-recovery/package-lock.json"
+          node -e 'for(const f of ["runtime-audit.json","full-audit.json"]){const p=require(process.env.RUNNER_TEMP+"/dependency-recovery/"+f); if(p.metadata.vulnerabilities.total!==0)process.exit(1)}'
       - name: Export only lock and audit evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: snowflake-dependency-recovery
+          name: snowflake-parse5-dependency-recovery
           path: ${{ runner.temp }}/dependency-recovery/
           if-no-files-found: error
