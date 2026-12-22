@@ -1,5 +1,6 @@
 import copy
 import json
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -43,45 +44,37 @@ class FakeGitHub:
 
 class ReleaseTests(unittest.TestCase):
     def test_api_failure_preserves_status_without_server_or_token_contents(self):
-        response = MagicMock(status=403)
-        response.read.return_value = b'Resource not accessible by integration secret-token'
-        with patch('scripts.release_management.HTTPSConnection') as transport, patch.dict('os.environ', {'GH_TOKEN': 'secret-token'}, clear=True):
-            transport.return_value.getresponse.return_value = response
+        error = subprocess.CalledProcessError(1, ['gh'], stderr='Resource not accessible (HTTP 403) secret-token')
+        with patch('scripts.release_management.subprocess.run', side_effect=error), patch.dict('os.environ', {'GH_TOKEN': 'secret-token'}):
             with self.assertRaises(ValueError) as caught:
                 GitHub('owner/repo')('POST', 'git/refs', {'ref': 'refs/tags/v2.3.0'})
         self.assertIn('GitHub POST git/refs failed', str(caught.exception))
         self.assertIn('HTTP 403', str(caught.exception))
         self.assertNotIn('secret-token', str(caught.exception))
-        response.read.assert_not_called()
-        transport.return_value.close.assert_called_once()
 
-    def test_network_failure_reports_safe_diagnostic(self):
-        with patch('scripts.release_management.HTTPSConnection') as transport, patch.dict('os.environ', {'GH_TOKEN': 'secret-token'}, clear=True):
-            transport.return_value.request.side_effect = OSError('secret-token')
-            with self.assertRaisesRegex(ValueError, 'GitHub GET tags failed: OSError') as caught:
+    def test_api_failure_without_stderr_reports_status(self):
+        with patch('scripts.release_management.subprocess.run', side_effect=subprocess.CalledProcessError(1, ['gh'])):
+            with self.assertRaisesRegex(ValueError, 'gh exited with status 1'):
                 GitHub('owner/repo')('GET', 'tags')
-            self.assertNotIn('secret-token', str(caught.exception))
-            transport.return_value.close.assert_called_once()
 
-    def test_fixed_https_host_authentication_and_payload(self):
-        with patch('scripts.release_management.HTTPSConnection') as transport, patch.dict('os.environ', {'GITHUB_TOKEN': 'fixture-token'}, clear=True):
-            connection = transport.return_value
-            connection.getresponse.return_value = MagicMock(status=201)
-            connection.getresponse.return_value.read.return_value = b'{"id":123}'
+    def test_fixed_gh_command_host_payload_and_absolute_only_path(self):
+        result = MagicMock(stdout='{"id":123}')
+        with patch('scripts.release_management.subprocess.run', return_value=result) as run, patch.dict('os.environ', {'PATH': ':local-bin:/usr/bin:/bin'}, clear=True):
             self.assertEqual(GitHub('owner/repo')('POST', 'releases', {'draft': True}), {'id': 123})
-            self.assertEqual(transport.call_args.args, ('api.github.com',))
-            self.assertEqual(transport.call_args.kwargs['timeout'], 30)
-            context = transport.call_args.kwargs['context']
-            self.assertTrue(context.check_hostname)
-            self.assertEqual(context.verify_mode, 2)
-            request = connection.request.call_args
-            self.assertEqual(request.args, ('POST', '/repos/owner/repo/releases'))
-            self.assertEqual(json.loads(request.kwargs['body']), {'draft': True})
-            self.assertEqual(request.kwargs['headers']['Authorization'], 'Bearer fixture-token')
-            connection.close.assert_called_once()
+            self.assertEqual(run.call_args.args[0],
+                             ['gh', 'api', '--hostname', 'github.com', '--method', 'POST', 'repos/owner/repo/releases', '--input', '-'])
+            kwargs = run.call_args.kwargs
+            self.assertEqual(json.loads(kwargs['input']), {'draft': True})
+            self.assertEqual(kwargs['env']['PATH'], '/usr/bin:/bin')
+            self.assertFalse(kwargs['shell'])
+            self.assertTrue(kwargs['check'])
+            self.assertEqual(kwargs['timeout'], 60)
+            # No explicit token is required here: gh retains its normal local
+            # authenticated-store fallback rather than calling another host.
+            self.assertNotIn('GH_TOKEN', kwargs['env'])
 
-    def test_invalid_routes_and_missing_or_invalid_token_fail_before_network(self):
-        with patch('scripts.release_management.HTTPSConnection') as transport:
+    def test_invalid_routes_and_relative_only_path_fail_before_launch(self):
+        with patch('scripts.release_management.subprocess.run') as run:
             for method, path in [('GET', '//other.example'), ('GET', 'tags?redirect=elsewhere'),
                                  ('POST', '../other-repo'), ('PATCH', 'git/refs'), ('DELETE', 'releases/123')]:
                 with self.subTest(method=method, path=path), self.assertRaisesRegex(ValueError, 'Unsupported'):
@@ -89,30 +82,20 @@ class ReleaseTests(unittest.TestCase):
             for repository in ('owner/..', 'owner/repo/extra', 'owner/repo?x=1'):
                 with self.subTest(repository=repository), self.assertRaises(ValueError):
                     GitHub(repository)
-            for token in ('', 'bad token', 'bad\r\nheader'):
-                with self.subTest(token=token), patch.dict('os.environ', {'GH_TOKEN': token}, clear=True), self.assertRaisesRegex(ValueError, 'Set GH_TOKEN'):
-                    GitHub('owner/repo')('GET', 'tags')
-            transport.assert_not_called()
-
-    def test_redirect_is_not_followed(self):
-        with patch('scripts.release_management.HTTPSConnection') as transport, patch.dict('os.environ', {'GH_TOKEN': 'fixture-token'}, clear=True):
-            connection = transport.return_value
-            connection.getresponse.return_value = MagicMock(status=302)
-            with self.assertRaisesRegex(ValueError, 'HTTP 302'):
+            with patch.dict('os.environ', {'PATH': ':bin'}, clear=True), self.assertRaisesRegex(ValueError, 'absolute gh PATH'):
                 GitHub('owner/repo')('GET', 'tags')
-            transport.assert_called_once()
-            connection.request.assert_called_once()
-            connection.getresponse.return_value.read.assert_not_called()
+            run.assert_not_called()
 
-    def test_invalid_and_oversized_json_response_fails_closed(self):
-        with patch('scripts.release_management.HTTPSConnection') as transport, patch.dict('os.environ', {'GH_TOKEN': 'fixture-token'}, clear=True):
-            response = transport.return_value.getresponse.return_value
-            response.status = 200
-            for body, expected in [(b'not json', 'invalid JSON'), (b'x' * 33, 'size limit')]:
-                with self.subTest(expected=expected), patch.object(GitHub, 'MAX_RESPONSE_BYTES', 32):
-                    response.read.return_value = body
-                    with self.assertRaisesRegex(ValueError, expected):
-                        GitHub('owner/repo')('GET', 'tags')
+    def test_timeout_and_invalid_json_report_safe_diagnostics(self):
+        for error, expected in ((OSError('token'), 'OSError'), (subprocess.TimeoutExpired('gh', 60), 'TimeoutExpired')):
+            with self.subTest(expected=expected), patch('scripts.release_management.subprocess.run', side_effect=error):
+                with self.assertRaisesRegex(ValueError, expected) as caught:
+                    GitHub('owner/repo')('GET', 'tags')
+                self.assertNotIn('token', str(caught.exception))
+        with patch('scripts.release_management.subprocess.run', return_value=MagicMock(stdout='bad-json-secret')):
+            with self.assertRaisesRegex(ValueError, 'invalid JSON') as caught:
+                GitHub('owner/repo')('GET', 'tags')
+            self.assertNotIn('secret', str(caught.exception))
 
     def test_read_only_preflight(self):
         api = FakeGitHub()
