@@ -15,26 +15,6 @@ on:
     branches: [main, develop]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
-    inputs:
-      analysis_depth:
-        description: 'SAST Analysis Depth'
-        required: true
-        default: 'comprehensive'
-        type: choice
-        options:
-          - quick
-          - comprehensive
-          - deep
-          - custom
-      include_experimental:
-        description: 'Include experimental security rules'
-        required: false
-        default: false
-        type: boolean
-      target_languages:
-        description: 'Target languages (comma-separated, leave empty for auto-detect)'
-        required: false
-        type: string
 
 env:
   # SAST Configuration
@@ -530,7 +510,7 @@ jobs:
       - name: 📊 Generate Comprehensive Security Report
         if: always()
         env:
-          ANALYSIS_DEPTH: ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
+          ANALYSIS_DEPTH: comprehensive
         run: |
           case "$ANALYSIS_DEPTH" in quick|comprehensive|deep|custom) ;; *) echo "Invalid analysis depth" >&2; exit 2 ;; esac
           mkdir -p security-reports
@@ -640,7 +620,7 @@ jobs:
         env:
           GITHUB_REPO: ${{ github.repository }}
           GITHUB_BRANCH: ${{ github.ref_name }}
-          ANALYSIS_DEPTH: ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
+          ANALYSIS_DEPTH: comprehensive
           CODEQL_RESULT: ${{ needs.codeql-analysis.result }}
           SEMGREP_RESULT: ${{ needs.semgrep-analysis.result }}
           ADVANCED_RESULT: ${{ needs.advanced-security.result }}
@@ -699,7 +679,7 @@ jobs:
             
             ### 📊 Analysis Overview
             - **Languages Detected:** ${languages.join(', ')}
-            - **Analysis Depth:** ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
+            - **Analysis Depth:** comprehensive
             - **Security Threshold:** ${{ env.SECURITY_SEVERITY_THRESHOLD }}
             
             ### 🛡️ Security Analysis Status
