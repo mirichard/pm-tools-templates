@@ -1,10 +1,9 @@
 import React from 'react';
-import Ajv, { ErrorObject, JSONSchemaType } from 'ajv';
+import { type ErrorObject, type JSONSchemaType } from 'ajv';
+import { compileBoundedValidator } from '../utils/bounded-validation';
 import {copyBoundedDraft} from '../utils/draft-boundary';
 
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
-
-const ajv = new Ajv({ allErrors: true, strict: false });
 
 type Props = {
   schema: JSONSchemaType<any> | any;
@@ -13,15 +12,14 @@ type Props = {
 };
 
 export function SchemaForm({ schema, value, onChange }: Props) {
-  const validate = React.useMemo(() => ajv.compile(schema), [schema]);
+  const validate = React.useMemo(() => compileBoundedValidator(schema), [schema]);
 
   // Reject unsupported incoming drafts before reading fields, cloning values or
   // rendering arrays. Never relay an unbounded prop back to the controlled app.
   const current = React.useMemo(() => {
     try {
       const draft = copyBoundedDraft(schema, value);
-      validate(draft);
-      return { draft, errors: groupErrorsForRendering(schema, validate.errors || []) };
+      return { draft, errors: groupErrorsForRendering(schema, validate(draft).errors) };
     } catch {
       return null;
     }
@@ -43,8 +41,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
       onChange(draft, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
       return;
     }
-    const valid = validate(bounded);
-    const ajvErrors = validate.errors || [];
+    const { valid, errors: ajvErrors } = validate(bounded);
     const errors = ajvErrors.map(formatAjvError);
     const byField = groupErrorsByField(ajvErrors);
     onChange(bounded, { valid: !!valid, errors, byField });
