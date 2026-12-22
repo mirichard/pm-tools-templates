@@ -5,7 +5,7 @@
  * Extracts structured sections: use case metadata, actors, flows, etc.
  */
 
-const fs = require('fs-extra');
+const { readNFRData, MAX_BYTES } = require('./nfr-data-input');
 const path = require('path');
 
 class RequirementsParser {
@@ -16,11 +16,13 @@ class RequirementsParser {
    */
   async parse(filePath) {
     const resolvedPath = path.resolve(filePath);
-    if (!(await fs.pathExists(resolvedPath))) {
-      throw new Error(`Requirements file not found: ${resolvedPath}`);
+    let content;
+    try {
+      content = readNFRData(resolvedPath);
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new Error(`Requirements file not found: ${resolvedPath}`);
+      throw error;
     }
-
-    const content = await fs.readFile(resolvedPath, 'utf8');
     return this.parseContent(content);
   }
 
@@ -30,6 +32,9 @@ class RequirementsParser {
    * @returns {object} Parsed requirement sections
    */
   parseContent(content) {
+    if (typeof content !== 'string' || Buffer.byteLength(content, 'utf8') > MAX_BYTES) {
+      throw new Error('Requirements text exceeds supported size or is not text.');
+    }
     const sections = this._extractSections(content);
 
     const usedIds = new Set();
@@ -54,7 +59,7 @@ class RequirementsParser {
    * Extract markdown sections by heading
    */
   _extractSections(content) {
-    const sections = {};
+    const sections = Object.create(null);
     // Line endings delimit source lines; rawText still retains the full input.
     const lines = content.split(/\r?\n/);
     let currentHeading = null;
