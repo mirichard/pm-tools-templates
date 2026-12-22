@@ -173,6 +173,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
     [/weekly|status|progress update/i, 'status-report', 'Weekly status report']
   ] as const;
   const suggestions = drafts.filter(([pattern]) => pattern.test(query));
+  const showAlternatives = restrictions.length > 0 || suggestions.length > 0 || /sprint/i.test(query);
   function reset(keepQuery = false) {
     if (!keepQuery) setSearchTerm('');
     setMethodologyFilter('all');
@@ -324,6 +325,30 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             </label>
             <button type="button" className="btn btn-secondary" disabled={!ready} onClick={() => reset()}>Clear search and filters</button>
           </div>
+          {showAlternatives && <aside aria-label="Search alternatives" id="resource-alternatives">
+            {restrictions.length > 0 && <p><button type="button" className="btn btn-secondary" disabled={!ready}
+              onClick={() => reset(true)}>Search all resources</button> Keeps your search and clears {restrictions.join(', ')}.</p>}
+            {suggestions.length > 0 && <>
+              <h2>Beginner drafts (unfiltered)</h2>
+              <ul>{suggestions.map(([, file, label]) => <li key={file}>
+                <a href={'https://github.com/mirichard/pm-tools-templates/blob/main/quick-start-kits/first-time-pm-starter/' + file + '-simple.md'}>{label} (Markdown on GitHub)</a>
+              </li>)}</ul>
+            </>}
+            {(reporting || /sprint/i.test(query) || charterGoal.test(query)) && <>
+              <h2>Related resources (unfiltered)</h2>
+              <ul>
+                {reporting && <>
+                  <li><a href="/pm-tools-templates/templates/status-report-template/">Weekly status report</a></li>
+                  <li><a href="/pm-tools-templates/templates/project-dashboard-template/">Project dashboard</a></li>
+                </>}
+                {/sprint/i.test(query) && <li><a href="/pm-tools-templates/templates/sprint_planning_template/">Plan a Sprint with the full planning template</a></li>}
+                {charterGoal.test(query) && <>
+                  <li><a href="/pm-tools-templates/templates/traditional-project-charter-template/">Lean charter for a bounded predictive project</a></li>
+                  <li><a href="/pm-tools-templates/templates/project_charter_template/">Comprehensive charter for delegated spending and governance boards</a></li>
+                </>}
+              </ul>
+            </>}
+          </aside>}
           <div className="search-controls">
             <div className="form-group">
               <label className="form-label" htmlFor="search-input">
@@ -331,6 +356,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
               </label>
               <input
                 id="search-input"
+                aria-describedby={showAlternatives ? 'resource-alternatives' : undefined}
                 type="search"
                 className="form-input"
                 placeholder="Search titles, descriptions, tags, and content..."
@@ -376,30 +402,6 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
           </div>
         </div>
 
-        {(restrictions.length > 0 || suggestions.length > 0 || /sprint/i.test(query)) && <aside aria-label="Search alternatives">
-          {restrictions.length > 0 && <p><button type="button" className="btn btn-secondary" disabled={!ready}
-            onClick={() => reset(true)}>Search all resources</button> Keeps your search and clears {restrictions.join(', ')}.</p>}
-          {suggestions.length > 0 && <>
-            <h2>Beginner drafts (unfiltered)</h2>
-            <ul>{suggestions.map(([, file, label]) => <li key={file}>
-              <a href={'https://github.com/mirichard/pm-tools-templates/blob/main/quick-start-kits/first-time-pm-starter/' + file + '-simple.md'}>{label} (Markdown on GitHub)</a>
-            </li>)}</ul>
-          </>}
-          {(reporting || /sprint/i.test(query) || charterGoal.test(query)) && <>
-            <h2>Related resources (unfiltered)</h2>
-            <ul>
-              {reporting && <>
-                <li><a href="/pm-tools-templates/templates/status-report-template/">Weekly status report</a></li>
-                <li><a href="/pm-tools-templates/templates/project-dashboard-template/">Project dashboard</a></li>
-              </>}
-              {/sprint/i.test(query) && <li><a href="/pm-tools-templates/templates/sprint_planning_template/">Plan a Sprint with the full planning template</a></li>}
-              {charterGoal.test(query) && <>
-                <li><a href="/pm-tools-templates/templates/traditional-project-charter-template/">Lean charter for a bounded predictive project</a></li>
-                <li><a href="/pm-tools-templates/templates/project_charter_template/">Comprehensive charter for delegated spending and governance boards</a></li>
-              </>}
-            </ul>
-          </>}
-        </aside>}
         {searchState.status === 'error' && (
           <div className="search-error" role="alert">
             The search index could not be loaded. Showing title and description matches instead.{' '}
