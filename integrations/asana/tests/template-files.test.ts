@@ -208,3 +208,45 @@ test('one directory session bounds aggregate reads and does not mutate the offer
     await assert.rejects(() => directory.read('fixture.json'), /session exceeds supported byte budget/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('new template creation refuses a directory replaced during open before writing content', () => {
+  if (process.platform === 'win32') return;
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-write-swap-'));
+  const root = path.join(tmp, 'templates');
+  const moved = path.join(tmp, 'moved');
+  const outside = path.join(tmp, 'outside');
+  const file = path.join(root, 'fixture.json');
+  const dest = path.join(outside, 'fixture.json');
+  const originalOpen = fs.openSync;
+  const originalWrite = fs.writeFileSync;
+  let changed = false;
+  function redirect(filename: fs.PathOrFileDescriptor) {
+    if (filename === file && !changed) {
+      changed = true;
+      fs.renameSync(root, moved);
+      fs.symlinkSync(outside, root, 'dir');
+    }
+  }
+  try {
+    fs.mkdirSync(root);
+    fs.mkdirSync(outside);
+    fs.openSync = ((filename: fs.PathLike, ...args: any[]) => {
+      redirect(filename);
+      return (originalOpen as any)(filename, ...args);
+    }) as typeof fs.openSync;
+    fs.writeFileSync = ((filename: fs.PathOrFileDescriptor, ...args: any[]) => {
+      redirect(filename);
+      return (originalWrite as any)(filename, ...args);
+    }) as typeof fs.writeFileSync;
+    assert.throws(() => writeNewTemplate(root, 'fixture', 'private-template'), /directory changed|Unsafe template directory/);
+    assert.equal(changed, true);
+    // Portable Node path opens cannot exclude a concurrent parent's open
+    // race entirely; the crucial guarantee is that no content is committed.
+    if (fs.existsSync(dest)) assert.equal(fs.readFileSync(dest, 'utf8'), '');
+    assert.equal(fs.existsSync(path.join(moved, 'fixture.json')), false);
+  } finally {
+    fs.openSync = originalOpen;
+    fs.writeFileSync = originalWrite;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
