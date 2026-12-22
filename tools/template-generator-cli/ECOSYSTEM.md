@@ -1,5 +1,7 @@
 # PM Tools Templates - AI-Powered Ecosystem
 
+> Historical design notes. For current supported commands and limitations, see the [generator guide](README.md). AI insights are withdrawn pending validation. The service descriptions below do not establish current availability.
+
 ## 🌟 Overview
 
 The PM Tools Templates CLI has evolved from a simple template generator into a comprehensive AI-powered project management ecosystem. This transformation provides enterprise-grade capabilities including real AI insights, executive dashboards, health monitoring, and intelligent project guidance.
@@ -266,10 +268,9 @@ npm test
 # Quick validation
 npm run test:quick
 
-# Service-specific tests
-npm run test:ai
-npm run test:dashboard
-npm run test:health
+# Targeted checks for generated workflows and health files
+node tests/security-generated-workflow.test.js
+node tests/security-health-files.test.js
 ```
 
 ### Maintenance

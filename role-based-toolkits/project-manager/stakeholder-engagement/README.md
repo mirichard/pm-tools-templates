@@ -13,32 +13,32 @@ Effective stakeholder engagement is critical to project success. These templates
 - **[Stakeholder Mapping Template](stakeholder-mapping.md)** - Visual stakeholder influence and interest analysis
 - **[Stakeholder Analysis Matrix](stakeholder-analysis.md)** - Detailed stakeholder assessment and profiling
 - **[RACI Matrix Template](raci-matrix.md)** - Define roles and responsibilities clearly
-- **[Stakeholder Personas](stakeholder-personas.md)** - Understand stakeholder motivations and needs
+- **[Stakeholder analysis](stakeholder-analysis.md)** - Understand stakeholder motivations and needs
 
 ### Communication Planning
 - **[Communication Matrix](communication-matrix.md)** - Plan stakeholder communication frequency and methods
 - **[Stakeholder Engagement Plan](engagement-plan.md)** - Strategic approach to stakeholder management
 - **[Communication Calendar](communication-calendar.md)** - Schedule regular stakeholder touchpoints
-- **[Message Templates](message-templates.md)** - Consistent communication formats
+- **[Stakeholder update template](../reporting-dashboards/stakeholder-update.md)** - Consistent communication formats
 
 ### Meeting Management
-- **[Stakeholder Meeting Agendas](meeting-agendas.md)** - Structured agendas for different stakeholder groups
-- **[Kick-off Meeting Template](kickoff-meeting.md)** - Project initiation with stakeholders
-- **[Review Meeting Template](review-meeting.md)** - Regular project review sessions
-- **[Decision Meeting Template](decision-meeting.md)** - Facilitate important project decisions
+- **[Stakeholder Meeting Agendas](../../../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)** - Structured agendas for different stakeholder groups
+- **[Kick-off Meeting Template](../../../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md#1-project-kickoff-meeting)** - Project initiation with stakeholders
+- **[Milestone review](../essential-templates/milestone-review.md)** - Regular project review sessions
+- **[Decision log for meetings](../essential-templates/decision-log.md)** - Facilitate important project decisions
 
 <a id="feedback-engagement"></a>
 ### Feedback & Engagement
-- **[Feedback Collection Tools](feedback-tools.md)** - Gather stakeholder input effectively
-- **[Stakeholder Survey Templates](stakeholder-surveys.md)** - Assess satisfaction and engagement
-- **[Conflict Resolution Framework](conflict-resolution.md)** - Address stakeholder disagreements
-- **[Escalation Procedures](escalation-procedures.md)** - Handle stakeholder issues appropriately
+- **[Stakeholder collaboration framework](../../product-owner/stakeholder-collaboration-framework.md)** - Gather stakeholder input effectively
+- **[User research planning](../../product-owner/user-research-planning.md)** - Assess satisfaction and engagement
+- **[Issue resolution and escalation](../../program-manager/risk-management/escalation-issue-resolution.md)** - Address stakeholder disagreements
+- **[Escalation Procedures](../governance-tools/escalation-matrix.md)** - Handle stakeholder issues appropriately
 
 ### Executive Communication
 - **[Executive Summary Template](../../../domains/measurement/project-assessment-suite/executive-summary-template.md)** - High-level project updates for leadership
-- **[Executive Presentation Template](executive-presentation.md)** - Board and leadership presentations
-- **[Steering Committee Template](steering-committee.md)** - Governance and oversight meetings
-- **[Business Update Template](business-update.md)** - Regular business stakeholder communications
+- **[Executive Presentation Template](../../../business-stakeholder-suite/executive-dashboards/PowerPoint/Executive-Dashboard-Slides.md)** - Board and leadership presentations
+- **[Steering committee charter](../../program-manager/governance-framework/steering-committee-charter.md)** - Governance and oversight meetings
+- **[Business Update Template](../reporting-dashboards/stakeholder-update.md)** - Regular business stakeholder communications
 
 ---
 
@@ -79,16 +79,16 @@ Effective stakeholder engagement is critical to project success. These templates
 
 <a id="step-3-execute-engagement-ongoing"></a>
 ### Step 3: Execute Engagement (Ongoing)
-1. **[Meeting Templates](meeting-agendas.md)** - Conduct effective stakeholder meetings
-2. **[Feedback Tools](feedback-tools.md)** - Collect regular stakeholder input
-3. **[Status Updates](business-update.md)** - Provide regular project updates
+1. **[Meeting Templates](../../../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)** - Conduct effective stakeholder meetings
+2. **[Stakeholder collaboration framework](../../product-owner/stakeholder-collaboration-framework.md)** - Collect regular stakeholder input
+3. **[Status Updates](../reporting-dashboards/stakeholder-update.md)** - Provide regular project updates
 
 
 <a id="step-4-monitor-adjust-ongoing"></a>
 ### Step 4: Monitor & Adjust (Ongoing)
-1. **[Stakeholder Surveys](stakeholder-surveys.md)** - Assess satisfaction regularly
-2. **[Conflict Resolution](conflict-resolution.md)** - Address issues proactively
-3. **[Escalation Procedures](escalation-procedures.md)** - Handle serious stakeholder issues
+1. **[User research planning](../../product-owner/user-research-planning.md)** - Assess satisfaction regularly
+2. **[Issue resolution and escalation](../../program-manager/risk-management/escalation-issue-resolution.md)** - Address issues proactively
+3. **[Escalation Procedures](../governance-tools/escalation-matrix.md)** - Handle serious stakeholder issues
 
 ---
 
@@ -217,5 +217,5 @@ Effective stakeholder engagement is critical to project success. These templates
 
 *Effective stakeholder engagement is an investment that pays dividends throughout your project. Start early, be consistent, and adapt your approach based on stakeholder feedback.*
 
-**Need help with challenging stakeholders?** Check out our [Conflict Resolution Framework](conflict-resolution.md) and [Escalation Procedures](escalation-procedures.md).
+**Need help with challenging stakeholders?** Check out our [Issue resolution and escalation](../../program-manager/risk-management/escalation-issue-resolution.md) and [Escalation Procedures](../governance-tools/escalation-matrix.md).
 

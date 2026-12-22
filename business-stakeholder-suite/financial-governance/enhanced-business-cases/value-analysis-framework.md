@@ -53,9 +53,9 @@
 
 ### Analysis Scope and Boundaries
 **Included Elements:**
-- [Element 1]: [Description]
-- [Element 2]: [Description]
-- [Element 3]: [Description]
+- **[Element 1]**: [Description]
+- **[Element 2]**: [Description]
+- **[Element 3]**: [Description]
 
 **Excluded Elements:**
 - [Element 1]: [Reason for exclusion]

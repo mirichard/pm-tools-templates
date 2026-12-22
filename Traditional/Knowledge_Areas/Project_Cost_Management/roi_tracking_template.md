@@ -364,9 +364,9 @@ Next Steps:
 ## Related Templates
 
 - [Business Case Template](../../../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md)
-- [Project Budget Template](./project_budget_template.md)
-- [Cost-Benefit Analysis Template](./cost_benefit_analysis_template.md)
-- [Financial Dashboard Template](../../business-stakeholder-suite/safe-executive-dashboards/financial-dashboard-template.md)
+- [Project Budget Template](../../../domains/planning/role-based-toolkits/project-manager/essential-templates/budget-template.md)
+- [Cost-Benefit Analysis Template](../../../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)
+- [Financial Dashboard Template](../../../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)
 
 ---
 

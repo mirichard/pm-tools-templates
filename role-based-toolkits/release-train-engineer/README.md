@@ -67,7 +67,7 @@ Agile Practices:
 ├── Retrospectives and Improvement   ████████████████████ 95%
 └── Metrics and Measurement          ████████████████     80%
 
-Target Proficiency: 80%+ for effective RTE performance
+Fictional self-assessment scores. Choose development goals with the team.
 ```
 
 #### Leadership Competencies
@@ -332,6 +332,7 @@ Quality Metrics:
 └─────────────────┴──────────┴──────────┴─────────┘
 
 Team Health:
+Fictional team ratings for discussion
 Team Alpha:  ████████████████████ 90% (Excellent)
 Team Beta:   ███████████████      75% (Good)
 Team Gamma:  ██████████████████   85% (Very Good)

@@ -21,27 +21,23 @@ Effective issue management ensures that problems are identified, analyzed, and r
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 <a id="issue-log-tracker"></a>
 ### Issue Log & Tracker
-**[→ Download: Issue Log Template](issue-log-template.md)**
+**[Open Issue Log Template](issue-log-template.md)**
 - Comprehensive issue tracking from identification to resolution
 - Priority, status, and action assignment
 - Perfect for all project types and methodologies
 
 ### Agile Issue Board
-**[→ Download: Agile Issue Board Template](agile-issue-board-template.md)**
-- Visual management for Agile teams
-- Integration with backlog and sprint planning
-- Kanban approach for flow visualization
-- Ideal for software development projects
+**[Open the issue log to adapt for a board](issue-log-template.md)**
+Group log entries by status to create a board. Link each issue to its backlog item and review blocked items during planning.
 
 <a id="risk-issue-integration"></a>
 ### Risk & Issue Integration
-**[→ Download: Risk-Issue Integration Template](risk-issue-integration-template.md)**
-- Combination register for risks and issues
-- Technical, financial, and operational impacts
-- Transition points from risk to issue management
-- Great for complex projects
+**[Open the escalation and resolution process](../../../role-based-toolkits/program-manager/risk-management/escalation-issue-resolution.md)**
+When a risk materializes, add an issue and cross-reference both IDs. Apply the linked process to assign an owner, assess consequences and escalate unresolved decisions.
 
 ---
 

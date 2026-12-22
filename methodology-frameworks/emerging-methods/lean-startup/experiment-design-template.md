@@ -3,7 +3,7 @@ title: "Experiment Design Template"
 methodology: "universal"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2026-10-08"
+updated: "2026-12-22"
 domain: "Uncertainty"
 primary_principles: ["evidence-based-decisions", "risk-optimization"]
 secondary_principles: ["quality-by-design", "continuous-learning"]
@@ -287,9 +287,9 @@ Data Source 2: [e.g., Survey Responses]
 #### Statistical Analysis
 ```
 Statistical Test: [t-test, chi-square, ANOVA, etc.]
-Significance Level: [Usually 0.05]
+Significance Level: [Prespecified level and rationale, e.g. 0.05]
 Sample Size Calculation: [Power analysis results]
-Confidence Interval: [Usually 95%]
+Confidence Interval: [Prespecified level, e.g. 95%, and calculation method]
 ```
 
 #### Analysis Timeline
@@ -317,7 +317,7 @@ Variant (B): [New version being tested]
 Traffic Split: [50/50 or specify percentages]
 Primary Metric: [Conversion rate, click-through rate, etc.]
 Minimum Sample Size: [Based on power analysis]
-Test Duration: [Time needed for statistical significance]
+Test Duration: [Predefined window based on sample size, recruitment rate and stopping rule]
 ```
 
 ### 2. Landing Page Experiments
@@ -338,7 +338,7 @@ Success Metric: [Conversion rate to CTA]
 #### Setup Template
 ```
 Interview Type: [Problem discovery, solution validation, etc.]
-Duration: [15-45 minutes typical]
+Duration: [Pilot the interview and record planned minutes]
 Sample Size: [15-30 interviews for patterns]
 Interview Guide: [Prepared questions and topics]
 Recording Method: [Audio, video, notes]
@@ -352,7 +352,7 @@ Analysis Method: [Thematic analysis, affinity mapping]
 ```
 Survey Tool: [Typeform, SurveyMonkey, Google Forms]
 Distribution Method: [Email, social media, ads]
-Target Response Rate: [Typically 5-15% for cold outreach]
+Target Response Rate: [Use a comparable pilot or record unknown. Define eligible contacts and valid responses.]
 Question Types: [Multiple choice, rating scales, open-ended]
 Survey Length: [5-15 minutes maximum]
 Incentive: [Gift card, discount, early access]
@@ -387,12 +387,12 @@ Resource Requirements: [Time and people needed]
 ## Common Experiment Mistakes to Avoid
 
 ### 1. Sample Size Too Small
-❌ Running test with 50 visitors per variant
-✅ Calculate minimum sample size using power analysis (typically 1000+ per variant)
+❌ Choosing a fixed sample per variant without checking what effect the test can detect
+✅ For a fixed-sample comparison, calculate sample size from the design, baseline variability, minimum meaningful effect, significance level and desired power.
 
 ### 2. Stopping Test Too Early
 ❌ Calling results after 2 days because one variant is winning
-✅ Run until statistical significance AND practical significance achieved
+✅ Follow the predefined stopping rule. Report the estimate and uncertainty even when the result is inconclusive.
 
 ### 3. Testing Multiple Things
 ❌ Changing headline, button color, and price simultaneously

@@ -521,8 +521,8 @@
 6. Use in conjunction with other Traditional testing and quality documents
 
 **Related Templates:**
-- [UAT Test Case Template](uat_test_case_template.md)
-- [UAT Execution Report Template](uat_execution_report_template.md)
-- [UAT Sign-off Template](uat_signoff_template.md)
-- [Quality Management Plan](../Process_Groups/Planning/quality_management_plan_template.md)
+- [UAT Test Case Template](#test-case-template)
+- [UAT status reporting](#status-reporting)
+- [UAT sign-off process](#sign-off-process)
+- [Quality Management Plan](../../role-based-toolkits/program-manager/governance-framework/program-quality-management-plan.md)
 

@@ -12,33 +12,33 @@ Effective reporting provides stakeholders with timely, accurate, and actionable 
 ### Executive Reporting
 - **[Executive Dashboard](executive-dashboard.md)** - High-level project health for leadership
 - **[Executive Status Report](executive-status-report.md)** - Concise weekly/monthly updates
-- **[Portfolio Dashboard](portfolio-dashboard.md)** - Multiple project oversight
-- **[Steering Committee Report](steering-committee-report.md)** - Governance body updates
+- **[Portfolio benefits dashboard](../../program-manager/portfolio-management/benefits-tracking-dashboard.md)** - Multiple project oversight
+- **[Executive status report](executive-status-report.md)** - Governance body updates
 
 ### Operational Reporting
 - **[Team Performance Dashboard](team-dashboard.md)** - Team productivity and health metrics
-- **[Sprint/Iteration Report](sprint-report.md)** - Agile team progress reporting
-- **[Milestone Tracking Dashboard](milestone-dashboard.md)** - Key milestone progress
-- **[Deliverable Status Report](deliverable-report.md)** - Deliverable completion tracking
+- **[Team dashboard](team-dashboard.md)** - Agile team progress reporting
+- **[Milestone status](../essential-templates/performance-dashboard.md#milestone-status)** - Key milestone progress
+- **[Deliverable status](../essential-templates/performance-dashboard.md#deliverable-status)** - Deliverable completion tracking
 
 ### Financial Reporting
 - **[Budget Dashboard](../../../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)** - Financial performance tracking
-- **[Cost Performance Report](cost-performance.md)** - Earned value and variance analysis
-- **[Resource Utilization Report](resource-utilization.md)** - Team and resource efficiency
-- **[Financial Forecast Dashboard](financial-forecast.md)** - Budget projections and trends
+- **[Earned value metrics](../essential-templates/performance-dashboard.md#earned-value-metrics)** - Earned value and variance analysis
+- **[Resource planning worksheet](../essential-templates/resource-planning.md)** - Team and resource efficiency
+- **[Financial forecasting models](../../../business-stakeholder-suite/executive-dashboards/financial-integration/financial-forecasting-models.md)** - Budget projections and trends
 
 <a id="risk-quality-reporting"></a>
 ### Risk & Quality Reporting
-- **[Risk Dashboard](risk-dashboard.md)** - Risk exposure and mitigation status
-- **[Issue Tracking Report](issue-tracking.md)** - Problem identification and resolution
-- **[Quality Metrics Dashboard](quality-dashboard.md)** - Quality performance indicators
-- **[Compliance Report](compliance-report.md)** - Regulatory and standard compliance
+- **[Risk performance](../essential-templates/performance-dashboard.md#risk-performance)** - Risk exposure and mitigation status
+- **[Issue log](../essential-templates/issue-log.md)** - Problem identification and resolution
+- **[Quality performance](../essential-templates/performance-dashboard.md#quality-performance)** - Quality performance indicators
+- **[Quality checklist](../essential-templates/quality-checklist.md)** - Regulatory and standard compliance
 
 ### Stakeholder Communication
 - **[Stakeholder Update Report](stakeholder-update.md)** - Regular stakeholder communications
-- **[Project Newsletter Template](project-newsletter.md)** - Engaging project updates
-- **[Change Impact Report](change-impact-report.md)** - Change communication and status
-- **[Lessons Learned Dashboard](lessons-learned-dashboard.md)** - Knowledge capture and sharing
+- **[Stakeholder update](stakeholder-update.md)** - Engaging project updates
+- **[Change readiness and impact](../../program-manager/stakeholder-management/change-readiness-impact.md)** - Change communication and status
+- **[Lessons learned log](../essential-templates/lessons-learned.md)** - Knowledge capture and sharing
 
 ---
 

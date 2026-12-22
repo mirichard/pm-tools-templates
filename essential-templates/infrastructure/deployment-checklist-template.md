@@ -353,7 +353,7 @@ This deployment checklist ensures all critical activities are completed for a su
 - [DevOps Pipeline Template](../../domains/measurement/methodology-frameworks/emerging-methods/devops/cicd_pipeline_planning_template.md)
 
 ### Supporting Documentation
-- [Change Management Process](../../essential-templates/change-management/)
+- [Change Management Process](../../role-based-toolkits/project-manager/governance-tools/change-control-process.md)
 - [Risk Management Plan](../../project-lifecycle/02-planning/risk-management/)
 - [Communication Plan](../../project-lifecycle/02-planning/communication-planning/)
 
@@ -374,7 +374,7 @@ This deployment checklist ensures all critical activities are completed for a su
 - [ ] Monitoring and support systems operational
 - [ ] User acceptance testing completed successfully
 
-**Post-deployment monitoring period:** [Duration - typically 24-72 hours]
+**Post-deployment monitoring period:** [Duration based on release risk, traffic cycles and operational coverage]
 
 ---
 

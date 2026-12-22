@@ -47,13 +47,13 @@ These tools work regardless of project methodology:
 **Purpose:** Streamlined, consistent communication with minimal manual effort
 
 **What's Included:**
-- **[Email Templates](communication-automation/email-templates/)** - Automated project updates
-- **[Meeting Management](communication-automation/meeting-management/)** - Structured executive meetings
-- **[Notification Systems](communication-automation/notification-systems/)** - Alert and escalation workflows
-- **[Stakeholder Updates](communication-automation/stakeholder-updates/)** - Personalized communication
+- **[Email Templates](executive-dashboards/Outlook/Executive-Communication-Automation.md)** - Automated project updates
+- **[Meeting Management](../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)** - Structured executive meetings
+- **[Notification Systems](../role-based-toolkits/program-manager/communications/escalation-notification-templates.md)** - Alert and escalation workflows
+- **[Stakeholder Updates](../role-based-toolkits/project-manager/reporting-dashboards/stakeholder-update.md)** - Personalized communication
 
 <a id="financial-governancefinancial-governance-budget-control-and-roi-tracking"></a>
-**Setup Time:** 2-4 hours | **Maintenance:** 30 minutes/week
+**Illustrative planning assumptions.** Setup time 2-4 hours | **Maintenance:** 30 minutes/week
 
 ---
 
@@ -69,19 +69,19 @@ These tools work regardless of project methodology:
 - **[Budget Tracking & Controls](financial-governance/budget-dashboard-template.md)** - Real-time financial monitoring
 - **[ROI Measurement](financial-governance/roi-tracking-dashboard.md)** - Value realization tracking and reporting
 
-**Financial Impact:** Typical 15-25% improvement in budget accuracy, 20-30% better ROI realization
+**Measure financial impact.** Compare forecast and actual spending for the same period. Document net benefits, costs and assumptions before reporting ROI.
 
 ---
 
 <a id="strategic-alignmentstrategic-alignment-connecting-projects-to-strategy"></a>
-### [Strategic Alignment](strategic-alignment/) - "Connecting Projects to Strategy"
+### [Strategic Alignment](../role-based-toolkits/program-manager/portfolio-management/README.md) - "Connecting Projects to Strategy"
 **Purpose:** Ensure projects deliver on strategic objectives and business goals
 
 **What's Included:**
-- **[Business Case Management](strategic-alignment/business-case-management/)** - Investment justification and tracking
-- **[Value Realization](strategic-alignment/value-realization/)** - Benefits delivery measurement
-- **[Portfolio Oversight](strategic-alignment/portfolio-oversight/)** - Multi-project strategic view
-- **[Governance Frameworks](strategic-alignment/governance-frameworks/)** - Decision-making structures
+- **[Business Case Management](../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)** - Investment justification and tracking
+- **[Value Realization](financial-governance/benefit-realization-framework.md)** - Benefits delivery measurement
+- **[Portfolio Oversight](financial-governance/portfolio-financial-oversight.md)** - Multi-project strategic view
+- **[Governance Frameworks](../role-based-toolkits/program-manager/governance-framework/README.md)** - Decision-making structures
 
 **Strategic Impact:** Alignment with business objectives, clearer ROI
 
@@ -101,7 +101,7 @@ These tools work regardless of project methodology:
 **Recommended Tools:**
 - [PowerPoint Executive Dashboard](executive-dashboards/PowerPoint/) (weekly)
 - [Executive Status Reports](executive-dashboards/executive-reports/) (monthly)
-- [Email Automation](communication-automation/email-templates/) (ongoing)
+- [Email Automation](executive-dashboards/Outlook/Executive-Communication-Automation.md) (ongoing)
 
 ---
 
@@ -115,8 +115,8 @@ These tools work regardless of project methodology:
 
 **Recommended Tools:**
 - [Excel Financial Workbooks](executive-dashboards/excel-workbooks/) (real-time)
-- [Budget Tracking Dashboards](financial-governance/budget-tracking/) (weekly)
-- [ROI Measurement Tools](financial-governance/roi-measurement/) (monthly)
+- [Budget Tracking Dashboards](../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md) (weekly)
+- [ROI Measurement Tools](financial-governance/roi-tracking-dashboard.md) (monthly)
 
 ---
 
@@ -130,8 +130,8 @@ These tools work regardless of project methodology:
 
 **Recommended Tools:**
 - [Board Presentation Templates](executive-dashboards/board-presentations/) (quarterly)
-- [Strategic Alignment Reports](strategic-alignment/portfolio-oversight/) (quarterly)
-- [Governance Framework Status](strategic-alignment/governance-frameworks/) (annual)
+- [Strategic Alignment Reports](financial-governance/portfolio-financial-oversight.md) (quarterly)
+- [Governance Framework Status](../role-based-toolkits/program-manager/governance-framework/README.md) (annual)
 
 ---
 
@@ -144,9 +144,9 @@ These tools work regardless of project methodology:
 - Resource optimization opportunities
 
 **Recommended Tools:**
-- [Portfolio Oversight Dashboards](strategic-alignment/portfolio-oversight/) (weekly)
-- [Resource Management Tools](financial-governance/cost-management/) (ongoing)
-- [Cross-Project Communication](communication-automation/stakeholder-updates/) (weekly)
+- [Portfolio Oversight Dashboards](financial-governance/portfolio-financial-oversight.md) (weekly)
+- [Cost management framework](financial-governance/cost-management-framework.md) (ongoing)
+- [Cross-Project Communication](../role-based-toolkits/project-manager/reporting-dashboards/stakeholder-update.md) (weekly)
 
 ---
 
@@ -175,19 +175,19 @@ These tools work regardless of project methodology:
 ### 🗓️ Week 2: Full Implementation
 
 **Day 1-2: Financial Integration**
-- [ ] Set up [Budget Tracking](financial-governance/budget-tracking/)
-- [ ] Configure [ROI Measurement](financial-governance/roi-measurement/)
+- [ ] Set up [Budget Tracking](../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)
+- [ ] Configure [ROI Measurement](financial-governance/roi-tracking-dashboard.md)
 - [ ] Connect to existing financial systems
 
 **Day 3-4: Communication Workflows**
-- [ ] Implement [Email Templates](communication-automation/email-templates/)
-- [ ] Schedule [Meeting Management](communication-automation/meeting-management/)
-- [ ] Set up [Notification Systems](communication-automation/notification-systems/)
+- [ ] Implement [Email Templates](executive-dashboards/Outlook/Executive-Communication-Automation.md)
+- [ ] Schedule [Meeting Management](../domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)
+- [ ] Set up [Notification Systems](../role-based-toolkits/program-manager/communications/escalation-notification-templates.md)
 
 **Day 5: Strategic Alignment**
-- [ ] Review [Business Case](strategic-alignment/business-case-management/)
-- [ ] Set up [Value Tracking](strategic-alignment/value-realization/)
-- [ ] Establish [Governance Framework](strategic-alignment/governance-frameworks/)
+- [ ] Review [Business Case](../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)
+- [ ] Set up [Value Tracking](financial-governance/benefit-realization-framework.md)
+- [ ] Establish [Governance Framework](../role-based-toolkits/program-manager/governance-framework/README.md)
 
 <a id="week-3-optimization"></a>
 ### 🗓️ Week 3+: Optimization
@@ -208,10 +208,10 @@ These tools work regardless of project methodology:
 **Situation:** Starting a $2M digital transformation project
 
 **Tools to Use:**
-1. **[Business Case Management](strategic-alignment/business-case-management/)** - Document investment justification
+1. **[Business Case Management](../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)** - Document investment justification
 2. **[Executive Dashboard](executive-dashboards/PowerPoint/)** - Set up weekly status reporting
-3. **[Budget Tracking](financial-governance/budget-tracking/)** - Monitor financial performance
-4. **[Communication Automation](communication-automation/email-templates/)** - Keep stakeholders informed
+3. **[Budget Tracking](../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)** - Monitor financial performance
+4. **[Communication Automation](executive-dashboards/Outlook/Executive-Communication-Automation.md)** - Keep stakeholders informed
 
 **Timeline:** 2 weeks setup, ongoing maintenance
 
@@ -219,13 +219,13 @@ These tools work regardless of project methodology:
 
 <a id="scenario-2-project-in-crisis"></a>
 ### 🔴 **Scenario 2: Project in Crisis**
-**Situation:** Project is 3 months behind schedule and 20% over budget
+**Fictional situation.** The project is 3 months behind schedule and 20% over budget
 
 **Tools to Use:**
 1. **[Executive Status Report](executive-dashboards/executive-reports/)** - Document current situation
-2. **[Email Escalation](communication-automation/notification-systems/)** - Alert key stakeholders
-3. **[ROI Impact Analysis](financial-governance/roi-measurement/)** - Assess business case viability
-4. **[Decision Framework](strategic-alignment/governance-frameworks/)** - Guide recovery decisions
+2. **[Email Escalation](../role-based-toolkits/program-manager/communications/escalation-notification-templates.md)** - Alert key stakeholders
+3. **[ROI Impact Analysis](financial-governance/roi-tracking-dashboard.md)** - Assess business case viability
+4. **[Decision Framework](../role-based-toolkits/program-manager/governance-framework/README.md)** - Guide recovery decisions
 
 **Timeline:** Immediate implementation, daily updates until resolved
 
@@ -237,9 +237,9 @@ These tools work regardless of project methodology:
 
 **Tools to Use:**
 1. **[Board Presentation Template](executive-dashboards/board-presentations/)** - Professional slide deck
-2. **[Portfolio Oversight](strategic-alignment/portfolio-oversight/)** - Cross-project summary
-3. **[Financial Performance](financial-governance/roi-measurement/)** - ROI and budget status
-4. **[Strategic Alignment](strategic-alignment/value-realization/)** - Benefits delivery status
+2. **[Portfolio Oversight](financial-governance/portfolio-financial-oversight.md)** - Cross-project summary
+3. **[Financial Performance](financial-governance/roi-tracking-dashboard.md)** - ROI and budget status
+4. **[Strategic Alignment](financial-governance/benefit-realization-framework.md)** - Benefits delivery status
 
 **Timeline:** 2-3 days preparation, 30-60 minute presentation
 
@@ -251,9 +251,9 @@ These tools work regardless of project methodology:
 
 **Tools to Use:**
 1. **[Agile-Adapted Dashboard](executive-dashboards/excel-workbooks/)** - Sprint-based metrics
-2. **[Value Delivery Tracking](strategic-alignment/value-realization/)** - Working software value
-3. **[Stakeholder Updates](communication-automation/stakeholder-updates/)** - Sprint review summaries
-4. **[Budget Tracking](financial-governance/budget-tracking/)** - Velocity-based forecasting
+2. **[Value Delivery Tracking](financial-governance/benefit-realization-framework.md)** - Working software value
+3. **[Stakeholder Updates](../role-based-toolkits/project-manager/reporting-dashboards/stakeholder-update.md)** - Sprint review summaries
+4. **[Budget Tracking](../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)** - Velocity-based forecasting
 
 **Timeline:** Sprint-aligned updates (every 2-4 weeks)
 
@@ -263,11 +263,11 @@ These tools work regardless of project methodology:
 ## 🔗 Integration with Other Sections
 
 ### From Project Lifecycle
-- **Initiation:** Use [Business Case Management](strategic-alignment/business-case-management/)
-- **Planning:** Set up [Budget Tracking](financial-governance/budget-tracking/)
+- **Initiation:** Use [Business Case Management](../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)
+- **Planning:** Set up [Budget Tracking](../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md)
 - **Execution:** Deploy [Executive Dashboards](executive-dashboards/)
-- **Monitoring:** Use [ROI Measurement](financial-governance/roi-measurement/)
-- **Closure:** Document [Value Realization](strategic-alignment/value-realization/)
+- **Monitoring:** Use [ROI Measurement](financial-governance/roi-tracking-dashboard.md)
+- **Closure:** Document [Value Realization](financial-governance/benefit-realization-framework.md)
 
 ### From Role-Based Toolkits
 - **Project Managers:** Create content for executive dashboards

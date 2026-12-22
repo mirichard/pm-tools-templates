@@ -114,7 +114,7 @@ This document tracks the implementation status of the comprehensive enhancement 
 
 ### Strategic Documents
 - ✅ **[ROADMAP.md](./ROADMAP.md)**: Comprehensive 3-phase roadmap with timelines, budgets, and metrics
-- ✅ **[ENHANCEMENT_RECOMMENDATIONS.md](./ENHANCEMENT_RECOMMENDATIONS.md)**: Technical analysis and implementation details
+- ✅ **[Template enhancement report](TEMPLATE_ENHANCEMENT_REPORT.md)**: Technical analysis and implementation details
 - ✅ **[IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)**: This tracking document
 
 ### Technical Assets
@@ -172,7 +172,7 @@ This document tracks the implementation status of the comprehensive enhancement 
 - **🎯 [Epic #23](https://github.com/mirichard/pm-tools-templates/issues/23)**: Main roadmap tracking
 - **📊 [Project Board](https://github.com/mirichard/pm-tools-templates/projects)**: Kanban view (when created)
 - **📈 [Roadmap](./ROADMAP.md)**: Detailed strategic plan
-- **🔍 [Technical Analysis](./ENHANCEMENT_RECOMMENDATIONS.md)**: Implementation details
+- **🔍 [Template enhancement report](TEMPLATE_ENHANCEMENT_REPORT.md)**: Implementation details
 
 ---
 

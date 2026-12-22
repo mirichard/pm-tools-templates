@@ -22,10 +22,8 @@ This directory provides sophisticated hybrid methodology templates that seamless
 
 ```
 Hybrid/
-├── Frameworks/               # Hybrid methodology frameworks and guides
 ├── MPP-Jira-Integration/    # Microsoft Project + JIRA integration
-├── Templates/               # Hybrid approach templates
-└── Tools/                   # Hybrid planning and tracking tools
+└── Templates/               # Hybrid approach templates
 ```
 
 ### **🔄 Hybrid Approach Types:**
@@ -40,7 +38,7 @@ Hybrid/
 ## 🚀 **Quick Start Guide**
 
 ### **1. New to Hybrid Approaches?**
-Start with: `Frameworks/` → Understanding hybrid methodology principles and selection criteria
+Start with: [Hybrid approaches](../../../docs/methodology-guides/methodology-comparison.md#hybrid-approaches) → Understanding hybrid methodology principles and selection criteria
 
 ### **2. Tool Integration Needed?**
 Explore: `MPP-Jira-Integration/` → Connect traditional planning tools with agile execution
@@ -49,7 +47,7 @@ Explore: `MPP-Jira-Integration/` → Connect traditional planning tools with agi
 Browse: `Templates/` → Ready-to-use hybrid approach templates
 
 ### **4. Assessment Tools?**
-Check: `Tools/` → Methodology selection and maturity assessment tools
+Check: [Methodology selector](../../../docs/getting-started/methodology-selector.md) → Choose an approach for the project
 
 ---
 
@@ -87,6 +85,8 @@ Check: `Tools/` → Methodology selection and maturity assessment tools
 ---
 
 ## 🛠️ **Template Categories**
+
+The tables describe design patterns. For available files, open the [Templates folder](Templates/). Follow any move notice to the maintained worksheet and copy the Raw Markdown to edit it.
 
 ### **📋 Planning & Governance**
 | Template | Methodology Mix | Best For |
@@ -275,15 +275,15 @@ Located in: `MPP-Jira-Integration/`
 ## 🔗 **Related Resources**
 
 ### **Within This Repository:**
-- [`/Agile/`](../Agile/) - Pure agile methodology templates and tools
-- [`/Traditional/`](../Traditional/) - Traditional-aligned project management
-- [`/role-based-toolkits/`](../role-based-toolkits/) - Role-specific hybrid tools
-- [`/methodology-frameworks/`](../methodology-frameworks/) - Comparative methodology guidance
+- [`/Agile/`](../../../Agile/README.md) - Pure agile methodology templates and tools
+- [`/Traditional/`](../../../Traditional/README.md) - Traditional-aligned project management
+- [`/role-based-toolkits/`](../../../role-based-toolkits/README.md) - Role-specific resources
+- [`/methodology-frameworks/`](../../../methodology-frameworks/README.md) - Comparative methodology guidance
 
 ### **External Standards & Frameworks:**
 - [SAFe (Scaled Agile Framework)](https://scaledagileframework.com/) - Enterprise agile scaling
 - [Industry Standard Agile Practice Guide](https://pmi.org/learning/library/agile-practice-guide-better-results-6063) - Industry Standard's hybrid guidance
-- [PRINCE2 Agile](https://prince2.com/prince2-agile) - Structured hybrid approach
+- [PRINCE2 Agile certification overview](https://www.peoplecert.org/browse-certifications/project-programme-and-portfolio-management/PRINCE2-Agile-28) - Structured hybrid approach
 - [Disciplined Agile (DA)](https://disciplinedagiledelivery.com/) - Context-driven methodology selection
 
 ---
@@ -291,9 +291,9 @@ Located in: `MPP-Jira-Integration/`
 ## 📞 **Support & Expertise Development**
 
 ### **Getting Help:**
-- Review `Frameworks/` for methodology selection guidance
+- Review [Hybrid approaches](../../../docs/methodology-guides/methodology-comparison.md#hybrid-approaches) for methodology selection guidance
 - Consult `MPP-Jira-Integration/` for tool integration examples
-- Access assessment tools in `Tools/` for maturity evaluation
+- Access assessment tools in [Methodology selector](../../../docs/getting-started/methodology-selector.md) for approach selection
 - Follow implementation roadmap for systematic adoption
 
 ### **Building Hybrid Expertise:**

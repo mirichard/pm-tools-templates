@@ -1,6 +1,19 @@
 #!/usr/bin/env node
 
 const path = require('path');
+const os = require('node:os');
+const fs = require('node:fs/promises');
+const { setTimeout: delay } = require('node:timers/promises');
+
+function usage(total, free) {
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(free) || free < 0 || free > total) return null;
+  return (total - free) / total;
+}
+
+function percentage(value) {
+  return Number.isFinite(value) ? Math.round(value * 100) + '%' : 'unknown';
+}
+
 const chalk = require('chalk');
 const cron = require('node-cron');
 const express = require('express');
@@ -46,7 +59,7 @@ class HealthMonitor {
     
     // Health state
     this.healthData = {
-      overall: { status: 'unknown', score: 0 },
+      overall: { status: 'unknown', score: null },
       system: {},
       services: {},
       repository: {},
@@ -159,7 +172,7 @@ class HealthMonitor {
       await this.saveHealthData();
       
       const duration = Date.now() - startTime;
-      console.log(chalk.green(`✅ Health check completed in ${duration}ms - Overall score: ${Math.round(this.healthData.overall.score * 100)}%`));
+      console.log(chalk.green(`✅ Health check completed in ${duration}ms - Overall score: ${percentage(this.healthData.overall.score)}`));
       
     } catch (error) {
       console.error(chalk.red('❌ Health check failed:'), error);
@@ -281,75 +294,72 @@ class HealthMonitor {
   // System monitoring methods
   async getCPUUsage() {
     try {
-      const { stdout } = await execAsync("top -l 1 | grep 'CPU usage' | awk '{print $3}' | sed 's/%//'");
-      return parseFloat(stdout.trim()) / 100;
-    } catch (error) {
-      return 0;
+      // Measure changes in CPU time over a short interval, not since boot.
+      const before = os.cpus();
+      await delay(100);
+      const after = os.cpus();
+      if (!before.length || before.length !== after.length) return null;
+      let total = 0;
+      let idle = 0;
+      for (let i = 0; i < after.length; i++) {
+        for (const key of ['user', 'nice', 'sys', 'idle', 'irq']) {
+          const delta = after[i].times[key] - before[i].times[key];
+          if (!Number.isFinite(delta) || delta < 0) return null;
+          total += delta;
+          if (key === 'idle') idle += delta;
+        }
+      }
+      return usage(total, idle);
+    } catch {
+      return null;
     }
   }
 
   async getMemoryUsage() {
     try {
-      const { stdout } = await execAsync("vm_stat | grep 'Pages free\\|Pages active\\|Pages inactive\\|Pages speculative\\|Pages wired down'");
-      const lines = stdout.trim().split('\n');
-      
-      let free = 0, active = 0, inactive = 0, speculative = 0, wired = 0;
-      
-      lines.forEach(line => {
-        const value = parseInt(line.split(':')[1].trim().replace('.', ''));
-        if (line.includes('free')) free = value;
-        else if (line.includes('active')) active = value;
-        else if (line.includes('inactive')) inactive = value;
-        else if (line.includes('speculative')) speculative = value;
-        else if (line.includes('wired')) wired = value;
-      });
-      
-      const total = free + active + inactive + speculative + wired;
-      const used = active + inactive + speculative + wired;
-      
-      return used / total;
-    } catch (error) {
-      return 0;
+      return usage(os.totalmem(), os.freemem());
+    } catch {
+      return null;
     }
   }
 
   async getDiskUsage() {
     try {
-      const { stdout } = await execAsync("df -h / | tail -1 | awk '{print $5}' | sed 's/%//'");
-      return parseFloat(stdout.trim()) / 100;
-    } catch (error) {
-      return 0;
+      const { blocks, bfree } = await fs.statfs(this.persistenceRoot);
+      return usage(blocks, bfree);
+    } catch {
+      return null;
     }
   }
 
   async getNetworkStatus() {
     try {
-      const { stdout } = await execAsync("ping -c 1 google.com");
-      return { status: 'connected', details: 'Internet connectivity confirmed' };
-    } catch (error) {
-      return { status: 'disconnected', details: 'No internet connectivity' };
+      await execAsync('ping -c 1 google.com', { timeout: 5000 });
+      return { status: 'connected', details: 'Ping to google.com succeeded' };
+    } catch {
+      // A missing ping utility or blocked ICMP cannot establish an outage.
+      return { status: 'unknown', details: 'Ping unavailable or unsuccessful' };
     }
   }
 
   getSystemUptime() {
     try {
-      return process.uptime();
-    } catch (error) {
-      return 0;
+      const seconds = os.uptime();
+      return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+    } catch {
+      return null;
     }
   }
 
   async getLoadAverage() {
     try {
-      const { stdout } = await execAsync("uptime | awk -F'load averages: ' '{print $2}'");
-      const loads = stdout.trim().split(' ').map(parseFloat);
-      return {
-        '1min': loads[0] || 0,
-        '5min': loads[1] || 0,
-        '15min': loads[2] || 0
-      };
-    } catch (error) {
-      return { '1min': 0, '5min': 0, '15min': 0 };
+      // Windows reports three placeholder zeroes for this Unix metric.
+      if (os.platform() === 'win32') return null;
+      const loads = os.loadavg();
+      if (loads.length !== 3 || !loads.every(value => Number.isFinite(value) && value >= 0)) return null;
+      return { '1min': loads[0], '5min': loads[1], '15min': loads[2] };
+    } catch {
+      return null;
     }
   }
 
@@ -517,6 +527,9 @@ class HealthMonitor {
 
   // Health calculation methods
   calculateSystemHealthScore(health) {
+    if (![health.cpu, health.memory, health.disk].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+      return null;
+    }
     const weights = {
       cpu: 0.25,
       memory: 0.25,
@@ -573,6 +586,7 @@ class HealthMonitor {
   }
 
   calculateOverallHealth() {
+    if (!Number.isFinite(this.healthData.system.score)) return { score: null, status: 'unknown' };
     const weights = {
       system: 0.3,
       services: 0.4,
@@ -605,6 +619,7 @@ class HealthMonitor {
   }
 
   getHealthStatus(score) {
+    if (!Number.isFinite(score)) return 'unknown';
     if (score >= 0.8) return 'healthy';
     if (score >= 0.6) return 'warning';
     if (score >= 0.3) return 'degraded';
@@ -636,8 +651,8 @@ class HealthMonitor {
     });
     
     // Check overall health
-    if (this.healthData.overall.score < 0.5) {
-      await this.createAlert('system', `Overall system health degraded: ${Math.round(this.healthData.overall.score * 100)}%`, 'critical');
+    if (Number.isFinite(this.healthData.overall.score) && this.healthData.overall.score < 0.5) {
+      await this.createAlert('system', `Overall system health degraded: ${percentage(this.healthData.overall.score)}`, 'critical');
     }
   }
 
@@ -805,14 +820,14 @@ class HealthMonitor {
     const summary = {
       date: new Date().toISOString().split('T')[0],
       overallScore: this.healthData.overall.score,
-      systemHealth: this.healthData.system?.score || 0,
+      systemHealth: this.healthData.system?.score,
       serviceAvailability: Object.values(this.healthData.services).filter(s => s.status === 'healthy').length,
       totalAlerts: this.healthData.alerts?.filter(a => a.timestamp.startsWith(new Date().toISOString().split('T')[0])).length || 0
     };
     
     console.log(chalk.blue('📊 Daily Health Summary:'));
-    console.log(chalk.white(`  Overall Score: ${Math.round(summary.overallScore * 100)}%`));
-    console.log(chalk.white(`  System Health: ${Math.round(summary.systemHealth * 100)}%`));
+    console.log(chalk.white(`  Overall Score: ${percentage(summary.overallScore)}`));
+    console.log(chalk.white(`  System Health: ${percentage(summary.systemHealth)}`));
     console.log(chalk.white(`  Service Availability: ${summary.serviceAvailability}/${this.config.services.length}`));
     console.log(chalk.white(`  Today's Alerts: ${summary.totalAlerts}`));
   }

@@ -335,4 +335,4 @@ This template provides a structured approach to planning and implementing techno
 Related Resources:
 - [Process Digitization Workflow](./process_digitization_workflow.md)
 - [Digital Maturity Assessment](./digital_maturity_assessment.md)
-- [Change Management Plan](../../../essential-templates/change-management/)
+- [Change Management Plan](../../../quick-start-kits/agile-transformation/change-management-plan.md)

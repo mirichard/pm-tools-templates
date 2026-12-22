@@ -17,7 +17,7 @@ This Zapier automation template consolidates time tracking data from multiple so
 - **Accurate Billing**: Precise client invoicing with detailed breakdowns
 - **Cost Analysis**: True project profitability with complete time costs
 - **Resource Optimization**: Data-driven team allocation decisions
-- **Process Efficiency**: 70% reduction in manual timesheet compilation
+- **Process efficiency**: Measure time spent compiling and correcting timesheets for comparable periods.
 
 ## Supported Time Tracking Tools
 
@@ -557,26 +557,21 @@ Efficient Zap Design:
   - Schedule non-urgent syncs
   - Minimize redundant actions
 
-Expected Usage:
+Fictional task volumes for planning:
   - 500-1000 tasks/month for small team
   - 1500-3000 tasks/month for medium team
   - 3000+ tasks/month for large team
 ```
 
 ### ROI Analysis
-```yaml
-Cost Savings:
-  - Reduced manual data entry: 10-15 hours/week
-  - Faster billing preparation: 75% time reduction
-  - Improved accuracy: 95% reduction in errors
-  - Better project insights: Enhanced profitability
 
-Investment vs Returns:
-  - Zapier subscription: $20-50/month
-  - Setup time: 2-4 hours initially
-  - Maintenance: 1-2 hours/month
-  - Savings: $1000-3000/month in productivity
-```
+Compare the same number of timesheets over comparable periods. Record correction time, billing delays and any new exceptions.
+
+**Fictional first-month example in USD.** Assume 12 hours of manual work avoided at $40 per hour, three hours of setup and one hour of maintenance at the same rate, and a $50 subscription. Check current pricing before budgeting.
+
+- Time value = 12 × $40 = $480.
+- Cost = (3 + 1) × $40 + $50 = $210.
+- Simple return = ($480 − $210) ÷ $210 = 128.6% rounded. The value depends on productive reuse of those hours. It is not a cash saving unless actual spending falls.
 
 ## Security & Compliance
 

@@ -21,23 +21,25 @@ Effective stakeholder management is often the difference between project success
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 <a id="stakeholder-register-analysis-matrix"></a>
 ### Stakeholder Register & Analysis Matrix
-**[→ Download: Comprehensive Stakeholder Register Template](stakeholder-register-template.md)**
+**[Open Comprehensive Stakeholder Register Template](../../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md)**
 - Complete stakeholder identification and analysis
 - Power/Interest grid with engagement strategies
 - Contact information and communication preferences
 - Perfect for all project types and methodologies
 
 ### Agile Stakeholder Map
-**[→ Download: Agile Stakeholder Map Template](agile-stakeholder-map-template.md)**
+**[Open Agile Stakeholder Map Template](../../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/agile-stakeholder-map-template.md)**
 - Visual stakeholder mapping for Agile projects
 - Focus on Product Owner, Users, and Development Team relationships
 - Includes personas and user story mapping connections
 - Ideal for software development and product projects
 
 ### Enterprise Stakeholder Analysis
-**[→ Download: Enterprise Stakeholder Analysis Template](enterprise-stakeholder-analysis-template.md)**
+**[Open Enterprise Stakeholder Analysis Template](../../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md)**
 - Comprehensive analysis for large, complex projects
 - Multi-level organizational mapping
 - Change impact assessment by stakeholder group
@@ -300,7 +302,7 @@ Effective stakeholder management is often the difference between project success
 ### Supporting Templates
 - **[Communication Plan Template](../../02-planning/communication-planning/)** - Structured communication planning
 - **[Meeting Templates](../../03-execution/team-coordination/)** - Stakeholder meeting formats
-- **[Change Impact Assessment](../../organizational-change/)** - Assess change impacts by stakeholder
+- **[Change Impact Assessment](../../../role-based-toolkits/program-manager/stakeholder-management/change-readiness-impact.md)** - Assess change impacts by stakeholder
 
 ---
 

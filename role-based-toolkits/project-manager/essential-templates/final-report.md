@@ -80,9 +80,9 @@ The Final Project Report provides a comprehensive summary of the project from in
 **Scope Statement**: [Original approved scope]
 
 **Key Deliverables**: 
-- [Deliverable 1]: [Description]
-- [Deliverable 2]: [Description]
-- [Deliverable 3]: [Description]
+- **[Deliverable 1]**: [Description]
+- **[Deliverable 2]**: [Description]
+- **[Deliverable 3]**: [Description]
 
 **Out of Scope**: [What was explicitly excluded]
 

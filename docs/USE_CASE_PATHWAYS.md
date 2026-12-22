@@ -32,7 +32,7 @@ Each pathway below gives you a **quick start** (single most important template) 
 - [Risk Management Plan](../project-lifecycle/02-planning/risk-management/) — Define your approach to risk
 - [Risk Register](../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md) — Track risks, impacts, and responses
 - [Risk Assessment](../domains/measurement/project-assessment-suite/risk-management-assessment-template.md) — Evaluate risk management maturity
-- [Risk Metrics Dashboard](../metrics/risk-data/) — Monitor risk trends over time
+- [Risk metrics dashboard](../role-based-toolkits/project-manager/essential-templates/performance-dashboard.md#risk-performance) — Record changes over time. The [historical data folder](../metrics/risk-data/) contains JSON snapshots.
 
 **Works for:** All methodologies — scale the formality to match your project's risk profile
 

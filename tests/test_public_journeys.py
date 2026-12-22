@@ -82,3 +82,82 @@ class EditablePrompts(unittest.TestCase):
                     for prompt in set(prompts):
                         self.assertEqual(rendered.count(prompt), prompts.count(prompt), prompt)
         self.assertFalse(expected, 'Missing template with required prompts')
+
+
+class NavigationGraph(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        (self.root / 'README.md').write_text('[Toolkit](kit/)')
+        (self.root / 'kit').mkdir()
+        (self.root / 'kit/README.md').write_text('<a href="Guide%20One.md#next">Choose</a>')
+        (self.root / 'kit/Guide One.md').write_text('# Next\n\n[Root](../README.md)')
+        (self.root / 'templates').mkdir()
+        (self.root / 'templates/index.html').write_text('<h1>Legacy</h1>')
+        self.graph = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                        'scripts/check-public-journeys.py'))['graph']
+
+    def scan(self):
+        return self.graph(self.root, ['README.md'])
+
+    def test_closed_cycle_html_and_encoded_name(self):
+        pages, rows, errors = self.scan()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(pages), 3)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[1]['target'], 'kit/Guide One.md')
+
+    def reject(self, source, text, reason):
+        (self.root / source).write_text(text)
+        errors = self.scan()[2]
+        self.assertEqual(len(errors), 1)
+        self.assertIn(source, errors[0])
+        self.assertIn(reason, errors[0])
+
+    def test_nonexistent_path(self):
+        self.reject('README.md', '[Plan](missing.md)', 'missing or out of bounds')
+
+    def test_case(self):
+        self.reject('README.md', '[Plan](Kit/README.md)', 'missing or out of bounds')
+
+    def test_anchor(self):
+        self.reject('kit/README.md', '[Plan](Guide%20One.md#wrong)', 'missing fragment')
+
+    def test_second_level(self):
+        self.reject('kit/Guide One.md', '# Next\n\n[Plan](deeper.md)', 'missing or out of bounds')
+
+    def test_github_absolute(self):
+        self.reject('README.md', '[Plan](https://github.com/mirichard/pm-tools-templates/blob/main/missing.md)',
+                    'missing or out of bounds')
+
+    def test_github_wrong_branch(self):
+        self.reject('README.md', '[Plan](https://github.com/mirichard/pm-tools-templates/blob/maim/root.md)',
+                    'unrecognized repository revision')
+
+    def test_missing_kit_artifact(self):
+        (self.root / 'kit/Guide One.md').unlink()
+        errors = self.scan()[2]
+        self.assertEqual(len(errors), 1)
+        self.assertIn('kit/README.md', errors[0])
+        self.assertIn('missing or out of bounds', errors[0])
+
+    def test_placeholder_instead_of_guidance(self):
+        self.reject('kit/README.md', '# Placeholder directory', 'placeholder instead of usable guidance')
+
+    def test_stale_browser(self):
+        self.reject('kit/README.md', '[Interactive browser](../templates/index.html)', 'legacy source')
+
+    def test_built_fragment(self):
+        dist = self.root / 'docs/site/dist'
+        (self.root / 'templates/templates.json').write_text('{"templates":[]}')
+        for name in ('guides', 'favorites'):
+            (dist / name).mkdir(parents=True)
+            (dist / name / 'index.html').write_text('<a href="/pm-tools-templates/">Browse</a>' * 8)
+        (dist / 'index.html').write_text('<a href="/pm-tools-templates/guides/#missing">Choose</a>')
+        errors = self.graph(self.root, ['README.md'], built=True)[2]
+        self.assertEqual(len(errors), 1)
+        self.assertIn('missing fragment', errors[0])
+        with (dist / 'guides/index.html').open('a') as guide:
+            guide.write('<h1 id="missing">Choose</h1>')
+        self.assertEqual(self.graph(self.root, ['README.md'], built=True)[2], [])

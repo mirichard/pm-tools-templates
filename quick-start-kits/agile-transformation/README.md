@@ -4,7 +4,7 @@
 
 ## Overview
 
-This kit provides everything needed to successfully transition a team or organization from traditional project management to agile methodologies. It includes change management guidance, hybrid transition templates, and training materials.
+Use this kit to plan a pilot, agree on responsibilities and review the results. Open Markdown files on GitHub and copy their Raw text into an editor to adapt a draft. Obtain required approvals separately. Schedules and costs below are fictional planning assumptions. Replace them with local estimates.
 
 ## Who This Kit Is For
 
@@ -25,24 +25,65 @@ This kit provides everything needed to successfully transition a team or organiz
 
 <a id="2-transition-templates"></a>
 ### 2. Transition Templates
-- **[Hybrid Project Charter](hybrid-project-charter.md)** - Bridge traditional and agile planning
-- **[Transition Timeline](transition-timeline.md)** - Phase your transformation
-- **[Team Formation Guide](team-formation-guide.md)** - Build cross-functional agile teams
-- **[Stakeholder Communication](stakeholder-communication.md)** - Keep executives informed during change
+- **[Hybrid Project Charter](../../project-lifecycle/01-initiation/project-charter/hybrid-project-charter-template.md)** - Bridge traditional and agile planning
+- **[Transition Timeline](transformation-roadmap.md#transformation-phases)** - Phase your transformation
+- **[Agile team charter](../../domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md)** - Build cross-functional agile teams
+- **[Stakeholder Communication](../../role-based-toolkits/program-manager/communications/multi-level-communication-plan.md)** - Keep executives informed during change
 
 <a id="3-training-education"></a>
 ### 3. Training & Education
-- **[Agile 101 Workshop](training/agile-101-workshop.md)** - Introduction to agile concepts
-- **[Scrum Training Plan](training/scrum-training-plan.md)** - Comprehensive scrum education
-- **[Role Transition Guides](training/role-transition-guides/)** - PM to Scrum Master, etc.
-- **[Coaching Templates](training/coaching-templates/)** - Support ongoing learning
+- **[Pilot workshop](#pilot-workshop)** - Introduction to agile concepts
+- **[Scrum practice plan](#practice-plan)** - Rehearse a Sprint and check understanding
+- **[Role changes](#role-changes)** - Clarify responsibilities before changing titles
+- **[Coaching record](#coaching-record)** - Support ongoing learning
 
 <a id="4-quick-reference"></a>
 ### 4. Quick Reference
-- **[Agile vs Traditional Comparison](quick-reference/agile-vs-traditional.md)** - Side-by-side methodology comparison
-- **[Terminology Translation](quick-reference/terminology-translation.md)** - Traditional to agile term mapping
-- **[Common Pitfalls](quick-reference/common-pitfalls.md)** - Avoid transformation mistakes
-- **[Quick Wins](quick-reference/quick-wins.md)** - Build momentum early
+- **[Agile vs Traditional Comparison](../../docs/methodology-guides/methodology-comparison.md)** - Side-by-side methodology comparison
+- **[Working vocabulary](#working-vocabulary)** - Traditional to agile term mapping
+- **[Common Pitfalls](#common-transformation-mistakes)** - Avoid transformation mistakes
+- **[Early experiment](#early-experiment)** - Build momentum early
+
+## Pilot workshop
+
+Choose a small change that users can try. Invite the people who can order work, deliver the change, remove obstacles and give feedback. Bring one current request and its acceptance checks. Copy this worksheet into a shared document for the pilot.
+
+### Practice plan
+
+1. Start with a user problem. Ask a participant to describe what the user should be able to do. Compare committing to a detailed plan up front with delivering a usable increment and inspecting the result together.
+2. Ask the Product Owner to explain the objective and order candidate items. Have the Scrum Team agree a Sprint Goal. Ask Developers to select work within capacity and describe how it can meet the Definition of Done.
+3. Introduce a dependency delay. Have Developers adapt the plan and negotiate scope with the Product Owner while protecting the goal. Identify an impediment the Scrum Master can help remove.
+4. Rehearse a Sprint Review with stakeholders inspecting a usable result. Record feedback and update the Product Backlog. In a retrospective, agree one improvement to try next.
+5. Check learning by asking participants to explain the difference between a goal and a forecast and to demonstrate how an unexpected change would be handled.
+
+Record the facilitator, learning need, follow-up date and evidence of practice. Repeat the exercise where responsibilities or quality criteria remain unclear.
+
+### Role changes
+
+Map current decisions before changing titles. For each decision, write who holds authority, which constraints remain and who needs to be consulted. A project manager does not automatically become a Scrum Master. Retain required sponsor approvals separately and make their timing visible.
+
+| Decision | Current owner | Pilot accountability | Boundary or escalation |
+| --- | --- | --- | --- |
+| Order work | [Role] | Product Owner | [Funding or policy limit] |
+| Adapt delivery plan | [Role] | Developers | [Dependency to resolve] |
+| Improve team effectiveness | [Role] | Scrum Master | [Organizational obstacle] |
+
+### Working vocabulary
+
+- A scope baseline describes agreed boundaries. A Product Backlog orders evolving work within applicable constraints.
+- A milestone marks a date or event. A Sprint Goal describes the objective of one Sprint.
+- A progress report summarizes work. A Sprint Review inspects the outcome and informs what happens next.
+- A sign-off records a decision. The Definition of Done describes the quality state required for an Increment.
+
+### Coaching record
+
+| Observed behavior | Question to explore | Practice agreed | Owner | Review date | Evidence and next step |
+| --- | --- | --- | --- | --- | --- |
+| [Observation] | [Question] | [Action] | [Role] | [Date] | [Result] |
+
+### Early experiment
+
+Pick a frequent handoff delay. Record how long comparable requests currently wait and what counts as a delay. Agree a contact and a review window with the receiving team. Compare the next batch against the baseline, note changes in volume or complexity, and decide whether to keep, change or stop the experiment.
 
 <a id="getting-started-first-week"></a>
 ## 🚀 Getting Started (First Week)
@@ -61,7 +102,7 @@ This kit provides everything needed to successfully transition a team or organiz
 
 <a id="step-3-communicate-change-day-5"></a>
 ### Step 3: Communicate Change (Day 5)
-1. Use [Stakeholder Communication](stakeholder-communication.md) templates
+1. Use [Stakeholder Communication](../../role-based-toolkits/program-manager/communications/multi-level-communication-plan.md) plan
 2. Address concerns and resistance
 3. Build coalition of supporters
 
@@ -114,7 +155,7 @@ This kit provides everything needed to successfully transition a team or organiz
 - **Velocity:** Story points completed per sprint
 - **Cycle Time:** Time from story start to completion
 - **Quality:** Defect rates and customer satisfaction
-- **Predictability:** Ability to meet sprint commitments
+- **Predictability:** Progress toward the Sprint Goal
 
 ### Organizational Level Metrics
 - **Time to Market:** Faster delivery of business value
@@ -144,17 +185,15 @@ This kit provides everything needed to successfully transition a team or organiz
 <a id="investment-planning"></a>
 ## 💰 Investment Planning
 
-### Training Investment
+### Training investment (fictional budget assumptions)
 - **Scrum Master certification:** $1,500-3,000 per person
 - **Team training:** $5,000-15,000 per team
 - **Coaching support:** $10,000-25,000 per quarter
 - **Tools and licenses:** $100-500 per person per year
 
-### ROI Expectations
-- **Faster delivery:** 25-50% reduction in time to market
-- **Higher quality:** 30-60% reduction in defects
-- **Better satisfaction:** 20-40% improvement in team engagement
-- **Increased adaptability:** Faster response to changing requirements
+### Measuring outcomes
+
+Record baseline and follow-up periods for comparable releases. Compare approval-to-release days, confirmed defects per release and the same anonymous engagement question each time. Record response rates and changes in scope or staffing. Report deterioration as well as gains. These measures alone cannot establish causation or financial return.
 
 <a id="implementation-checklist"></a>
 ## 📋 Implementation Checklist
@@ -200,23 +239,23 @@ This kit provides everything needed to successfully transition a team or organiz
 4. **Evolve practices** - Adapt based on experience
 
 ### For Advanced Transformation
-- **[SAFe Implementation](../../methodology-frameworks/agile-scrum/scaling-frameworks/)** - Enterprise agile scaling
-- **[DevOps Integration](../../integration-toolkits/development-tools/)** - Technical agility
-- **[Agile Portfolio Management](../../role-based-toolkits/program-manager/)** - Strategic agility
+- **[SAFe planning](../../methodology-frameworks/agile-scrum/scaling-frameworks/safe/)** - Enterprise agile scaling
+- **[CI/CD pipeline planning](../../domains/measurement/methodology-frameworks/emerging-methods/devops/cicd_pipeline_planning_template.md)** - Technical agility
+- **[Portfolio Kanban](../../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_portfolio_kanban_template.md)** - Strategic agility
 
 <a id="support-resources"></a>
 ## 🆘 Support Resources
 
 ### When You Need Help
 - **Resistance to change** → [Change Management Plan](change-management-plan.md)
-- **Training needs** → [Training Plans](training/)
+- **Training needs** → [Practice plan](#practice-plan)
 - **Measuring success** → [Success Metrics](success-metrics.md)
 - **Technical challenges** → [Integration Guides](../../integration_guides/)
 
 ### Additional Resources
-- **[Full Agile Templates](../../methodology-frameworks/agile-scrum/)** - Complete agile toolkit
-- **[Hybrid Approaches](../../methodology-frameworks/hybrid-approaches/)** - Blend methodologies
-- **[Change Management Framework](../../organizational-frameworks/change-management/)** - Organizational change
+- **[Scrum guide and templates](../../methodology-frameworks/agile-scrum/)** - Framework, events and measurement
+- **[Hybrid Approaches](../../templates/hybrid/Hybrid/README.md)** - Blend methodologies
+- **[Change Management Framework](../../organizational_change_management_framework.md)** - Organizational change
 
 ---
 

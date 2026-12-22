@@ -8,7 +8,7 @@ This guide helps you select between Traditional/Waterfall, Agile, and Hybrid met
 
 ## 📊 Interactive Methodology Scoring System
 
-Use this weighted scoring system to determine the most appropriate methodology for your project. Each characteristic is weighted based on its impact on methodology selection.
+Use these illustrative weights and cutoffs to start a discussion. They do not predict success. Validate the result against project constraints and stakeholder needs.
 
 ### Instructions:
 1. Score each characteristic from 1-5 (see scoring guide for each factor)
@@ -117,7 +117,7 @@ Use this weighted scoring system to determine the most appropriate methodology f
 
 ## 📊 Quick Assessment (5 minutes)
 
-If you prefer a simpler approach, answer these key questions:
+Treat five minutes as a suggested timebox. If you prefer a simpler approach, answer these key questions:
 
 **1. How well-defined are your requirements?**
 - 🟢 **Highly defined** - You know exactly what needs to be built
@@ -356,6 +356,8 @@ Start Here
 
 ## 🧩 Practical Scenario Assessment
 
+These fictional examples multiply each score by the corresponding weight above. Sum the ten products to find the applicable range.
+
 ### Scenario 1: Enterprise Resource Planning (ERP) Implementation
 
 **Project Characteristics:**
@@ -365,7 +367,7 @@ Start Here
 - Multiple departments with different needs and readiness
 - 18-month timeline with phased roll-out
 
-**Scoring Highlights:**
+**Fictional scoring example**
 
 | Characteristic | Score | Rationale |
 |---------------|-------|-----------|
@@ -374,7 +376,12 @@ Start Here
 | Compliance Needs | 4 | Financial system with audit requirements |
 | Stakeholder Involvement | 3 | Mix of ongoing and milestone-based engagement |
 | Project Size/Duration | 4 | Large-scale, 18-month implementation |
-| **Total Weighted Score** | **83** | **→ Hybrid Methodology** |
+| Delivery Expectations | 2 | Monthly incremental releases within phases |
+| Team Experience | 2 | Comfortable adapting the configuration |
+| Project Complexity | 2 | Novel integrations |
+| Budget Constraints | 2 | Funds available for discovery |
+| Time Constraints | 2 | Adjustable rollout dates |
+| **Total Weighted Score** | **87** | **→ Hybrid Methodology** |
 
 **Recommendation:** A hybrid approach with traditional governance and documentation for compliance, with agile techniques for configuration and user acceptance phases. Program-level traditional planning with sprint-based implementation teams.
 
@@ -387,7 +394,7 @@ Start Here
 - Small team of 8 developers, 3 designers, and product manager
 - 4-month initial development timeline
 
-**Scoring Highlights:**
+**Fictional scoring example**
 
 | Characteristic | Score | Rationale |
 |---------------|-------|-----------|
@@ -396,7 +403,12 @@ Start Here
 | Delivery Expectations | 1 | Continuous delivery with frequent updates |
 | Compliance Needs | 2 | Standard app store and data privacy requirements |
 | Stakeholder Involvement | 2 | Regular feedback from users and business owners |
-| **Total Weighted Score** | **47** | **→ Agile Methodology** |
+| Team Experience | 1 | Experienced with user testing and short iterations |
+| Project Complexity | 2 | Novel feature design |
+| Project Size/Duration | 3 | Twelve people, with team size driving this score |
+| Budget Constraints | 2 | Discovery funding available |
+| Time Constraints | 4 | Narrow launch window |
+| **Total Weighted Score** | **55** | **→ Agile Methodology** |
 
 **Recommendation:** Full Agile/Scrum approach with 2-week sprints, continuous user feedback, and flexible backlog prioritization. Use Minimum Viable Product (MVP) strategy with regular app store updates based on analytics and user feedback.
 
@@ -409,16 +421,21 @@ Start Here
 - Multiple specialized subcontractors and vendors
 - 3-year construction timeline with defined phases
 
-**Scoring Highlights:**
+**Fictional scoring example**
 
 | Characteristic | Score | Rationale |
 |---------------|-------|-----------|
 | Requirements Clarity | 5 | Detailed architectural and engineering specifications |
 | Tolerance for Change | 4 | Limited changes due to regulatory and safety constraints |
 | Compliance Needs | 5 | Extensive healthcare, safety, and building regulations |
-| Budget Constraints | 4 | Fixed budget with formal change control |
+| Budget Constraints | 5 | Fixed budget with formal change control |
 | Project Size/Duration | 5 | Large-scale, multi-year project |
-| **Total Weighted Score** | **127** | **→ Highly Traditional Methodology** |
+| Delivery Expectations | 4 | Phase handovers |
+| Stakeholder Involvement | 4 | Milestone reviews |
+| Team Experience | 4 | Familiar with phase-based delivery |
+| Project Complexity | 3 | Standard construction with specialized equipment |
+| Time Constraints | 4 | Limited schedule flexibility |
+| **Total Weighted Score** | **130** | **→ Highly Traditional Methodology** |
 
 **Recommendation:** Traditional/Waterfall methodology with comprehensive planning, formal change control, detailed documentation, and phase-based delivery. Implement stage-gate reviews and robust risk management protocols.
 

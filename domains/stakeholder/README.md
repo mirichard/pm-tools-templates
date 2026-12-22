@@ -12,4 +12,4 @@ Stakeholder includes identification, analysis, engagement strategy, audience-foc
 - [Enterprise stakeholder analysis](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md)
 - [Advanced business case](../../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md)
 
-Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](../../templates/index.html) for additional filters.
+Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](https://mirichard.github.io/pm-tools-templates/) for additional filters.

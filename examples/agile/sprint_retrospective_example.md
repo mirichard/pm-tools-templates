@@ -4,7 +4,7 @@
 
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
-**Date**: May 27, 2025 (Day after Sprint Review)  
+**Date**: May 23, 2025 (after the Sprint Review)<br>
 **Facilitator**: David Chen (Scrum Master)  
 **Duration**: 1.5 hours
 
@@ -65,7 +65,7 @@ At the beginning of the session, team members were asked to describe their feeli
 
 2. **Documentation**: "Reserve the last hour of each day for documentation and knowledge capture." - Maria
 
-3. **Planning**: "Build in 15% buffer capacity for unexpected issues." - David
+3. **Planning**: "Reserve 15% of capacity for unexpected issues." - David
 
 4. **Technical Debt**: "Dedicate 10% of each sprint to addressing technical debt." - Wei
 
@@ -84,7 +84,7 @@ The following observations assume a fictional burndown pattern for this exercise
 **Observations**:
 - The burndown shows an inconsistent pattern with slow progress in the middle of the sprint
 - The team completed 42 of 47 planned points (89%)
-- The team exceeded their planned capacity by working 302 hours vs. 280 hours planned
+- The team logged 302 hours against 280 planned. The time records separately confirm 22 hours of overtime.
 
 ### Team Capacity and Sustainability
 
@@ -165,6 +165,6 @@ The team rated the retrospective effectiveness as 4.5/5, with feedback that the 
 ---
 
 **Document prepared by**: David Chen, Scrum Master  
-**Date**: May 27, 2025
+**Date**: May 23, 2025
 
 *Note: All retrospective discussions are conducted with the principle of psychological safety. The retrospective is a safe space for open and honest feedback, without blame or judgment.*

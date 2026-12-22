@@ -7554,16 +7554,16 @@
       "methodology": "traditional",
       "complexity": "advanced",
       "owner": "mirichard",
-      "updated": "2025-08-05",
-      "description": "Obtain sponsor authorization for project scope, objectives and responsibilities.",
+      "updated": "2026-12-22",
+      "description": "Use a comprehensive charter for a complex initiative. Adapt a worked example with governance boards and spending, technical and staffing authority.",
       "tags": [
         "project",
         "charter",
         "define",
         "planning"
       ],
-      "size": 10807,
-      "lastModified": "2025-08-05",
+      "size": 14119,
+      "lastModified": "2026-12-22",
       "qualityScore": 85,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -9626,16 +9626,16 @@
       "methodology": "universal",
       "complexity": "advanced",
       "owner": "mirichard",
-      "updated": "2025-08-05",
-      "description": "Record threats and opportunities, assign owners and track triggers, contingencies and residual exposure.",
+      "updated": "2026-12-22",
+      "description": "Track threats and opportunities with owners, triggers, responses, residual scores and review evidence.",
       "tags": [
         "risk",
         "register",
         "manage-risk",
         "uncertainty"
       ],
-      "size": 2316,
-      "lastModified": "2025-08-05",
+      "size": 9361,
+      "lastModified": "2026-12-22",
       "qualityScore": 85,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -10398,16 +10398,16 @@
       "methodology": "agile",
       "complexity": "intermediate",
       "owner": "mirichard",
-      "updated": "2025-08-05",
-      "description": "Agree a Sprint Goal and select feasible work based on team capacity.",
+      "updated": "2026-12-22",
+      "description": "Set a Sprint Goal and forecast adaptable work using team capacity and item estimates.",
       "tags": [
         "sprint",
         "planning",
         "plan",
         "delivery"
       ],
-      "size": 19854,
-      "lastModified": "2025-08-05",
+      "size": 24367,
+      "lastModified": "2026-12-22",
       "qualityScore": 85,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -10756,15 +10756,15 @@
       "methodology": "universal",
       "complexity": "intermediate",
       "owner": "mirichard",
-      "updated": "2025-08-05",
-      "description": "Record affected groups, decision roles and engagement needs throughout delivery.",
+      "updated": "2026-12-22",
+      "description": "Record decision authority, escalation limits and engagement owners while restricting access to contact data.",
       "tags": [
         "stakeholder",
         "register",
         "engage"
       ],
-      "size": 3107,
-      "lastModified": "2025-08-05",
+      "size": 7676,
+      "lastModified": "2026-12-22",
       "qualityScore": 85,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -11353,8 +11353,8 @@
       "methodology": "traditional",
       "complexity": "advanced",
       "owner": "mirichard",
-      "updated": "2025-08-05",
-      "description": "Agree predictive project boundaries and authority with the sponsor.",
+      "updated": "2026-12-22",
+      "description": "Use a lean charter for a small, bounded predictive project. Confirm scope, milestones and budget with the sponsor.",
       "tags": [
         "traditional",
         "project",
@@ -11362,8 +11362,8 @@
         "define",
         "planning"
       ],
-      "size": 2827,
-      "lastModified": "2025-08-05",
+      "size": 5438,
+      "lastModified": "2026-12-22",
       "qualityScore": 85,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -12502,15 +12502,15 @@
       "methodology": "universal",
       "complexity": "advanced",
       "owner": "mirichard",
-      "updated": "2026-10-08",
+      "updated": "2026-12-22",
       "description": "Define variables, sample boundaries and criteria for testing a high-risk assumption.",
       "tags": [
         "experiment",
         "design",
         "uncertainty"
       ],
-      "size": 12984,
-      "lastModified": "2026-10-08",
+      "size": 14694,
+      "lastModified": "2026-12-22",
       "qualityScore": 100,
       "qualityIssues": [],
       "relatedTemplates": [
@@ -13168,6 +13168,6 @@
       "pivot": 1,
       "decision": 1
     },
-    "recentlyUpdated": 2
+    "recentlyUpdated": 8
   }
 }

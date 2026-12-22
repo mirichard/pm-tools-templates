@@ -472,7 +472,7 @@ Transitioning between methodologies requires careful planning and change managem
 4. Gradually reduce documentation requirements
 5. Celebrate and publicize early wins
 
-**Reference:** [Transition Support](../../methodology-frameworks/agile-scrum/README.md#transition-support)
+**Reference:** [Transition Support](../../quick-start-kits/agile-transformation/README.md)
 
 ### Agile to Scaled Agile Transition
 

@@ -1,6 +1,6 @@
 # PowerPoint Executive Dashboard Template
 
-**Purpose:** Ready-to-use PowerPoint slides for executive presentations  
+**Purpose:** Copy these fictional slide outlines into a presentation. Amounts, estimates and ratings illustrate a review in USD. Replace them with project evidence.
 **Audience:** C-Suite, Board Members, Steering Committees  
 **Update Frequency:** Weekly/Monthly  
 
@@ -20,7 +20,7 @@
 
 📈 THIS WEEK'S HIGHLIGHTS:
 ✅ Security audit completed (zero critical findings)
-⚠️ Vendor costs 15% over budget
+⚠️ Vendor costs $150K above the $1M vendor allocation (15%)
 🎯 MVP delivery on schedule for [Date]
 
 📞 ESCALATION: [PM Name] - [Phone] - [Email]
@@ -41,7 +41,7 @@
 • Labor:         +$50K  (Additional testing resources)
 • Vendor:        +$150K (Scope additions, rate increases)
 • Infrastructure: -$25K  (Cloud cost savings)
-• Contingency:   -$25K  (75% utilized)
+• Contingency:   -$25K  (75% of $100K used)
 
 🚨 CFO ACTION REQUIRED:
 Approve $150K budget increase OR scope reduction
@@ -75,7 +75,7 @@ Deployment window may need adjustment due to vendor delays
 🔥 TOP 3 CRITICAL RISKS:
 
 1️⃣ DATA MIGRATION COMPLEXITY (Score: 20)
-   Impact: 4-week delay, potential data loss
+   Impact: 4-week delay, potential data loss, $400K exposure
    Status: 🔴 Needs immediate funding approval
 
 2️⃣ VENDOR DELIVERY DELAYS (Score: 16)
@@ -86,7 +86,7 @@ Deployment window may need adjustment due to vendor delays
    Impact: Major scope change, $100K cost increase
    Status: 🟡 Monitoring regulatory announcements
 
-💰 TOTAL $ AT RISK: $550K (37% of project budget)
+💰 Combined impacts if all occur: $400K + $50K + $100K = $550K (37% of $1.5M rounded)
 📊 RISK TREND: ↗️ Increasing (3 new risks this period)
 ```
 
@@ -94,14 +94,14 @@ Deployment window may need adjustment due to vendor delays
 ```
 💎 BUSINESS VALUE REALIZATION
 
-📈 ROI STATUS: 32% (Target: 25%) ✅ EXCEEDING
-💰 VALUE REALIZED: $385K (Target: $300K)
-⏰ PAYBACK PERIOD: 18 months (Target: 24 months)
+📈 Separate pilot ROI: $385K net gain ÷ $1,200K investment = 32% rounded (target 25%)
+💰 Net gain: $1,585K benefits less $1,200K investment = $385K (target $300K)
+⏰ Assumed payback target: 24 months. Verify against monthly cash flows.
 
 🏆 KEY ACHIEVEMENTS:
-• Customer Satisfaction: 4.1/5 (↑28% improvement)
-• Processing Time: -63% reduction (2hrs → 45min)
-• Employee Productivity: +40% increase
+• Customer Satisfaction: 3.2 to 4.1 out of 5 (0.9-point gain)
+• Processing Time: 62.5% reduction (120 minutes → 45 minutes)
+• Employee Productivity: 14 requests per hour versus 10 previously (+40%)
 • System Uptime: 99.5% (Target: 99%)
 
 🎯 VALUE PIPELINE (Next 12 Months):
@@ -113,8 +113,8 @@ Q1: $146K | Q2: $301K | Q3: $469K | Q4: $644K
 ⚡ EXECUTIVE DECISIONS REQUIRED
 
 🔥 IMMEDIATE (Next 7 Days):
-1. Budget Approval: $150K contingency release
-   Deadline: [Date + 3]
+1. Budget decision: approve the $150K increase or reduce scope to stay within budget
+   Deadline: [Date + 5 days]
    Decision Maker: CFO + Executive Sponsor
    Impact: Project delay, vendor penalties
 

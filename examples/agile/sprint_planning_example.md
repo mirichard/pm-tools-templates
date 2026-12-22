@@ -4,7 +4,7 @@
 
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
-**Duration**: 2 weeks (May 12 - May 26, 2025)  
+**Duration**: 2 weeks (May 12–25, 2025, inclusive)<br>
 **Scrum Master**: David Chen  
 **Product Owner**: Sarah Johnson
 
@@ -39,11 +39,11 @@
 
 | Team Member | Role | Availability (hours) | Notes |
 |-------------|------|----------------------|-------|
-| Maria Garcia | Full Stack Developer | 70 | Tech Lead (10% allocation to tech leadership) |
+| Maria Garcia | Full Stack Developer | 70 | 10 hours reserved for technical leadership |
 | Alex Johnson | Backend Developer | 80 | |
 | Wei Zhang | Frontend Developer | 80 | |
 | Priya Patel | UI/UX Designer | 60 | Supporting multiple projects |
-| James Wilson | QA Engineer | 70 | 10% allocation to test automation framework |
+| James Wilson | QA Engineer | 70 | 10 hours reserved for the test automation framework |
 | Rafael Sanchez | DevOps Engineer | 40 | 50% allocation to this project |
 
 ### Capacity Calculation
@@ -53,11 +53,23 @@
 - Total available hours: 400 hours
 - Focus factor (historical): 70%
 - Actual capacity: 280 hours
-- Estimated hours needed (based on 47 story points with average 6 hours/point): 282 hours
+- Initial task estimate below: 80 + 60 + 66 + 76 = 282 hours. The team uses hours to check feasibility independently of points.
 
-**Conclusion**: The sprint plan is at capacity with little buffer for unexpected issues.
+**Conclusion**: The 282-hour estimate exceeds the 280-hour capacity by two hours. Developers and the Product Owner defer two hours of optional batch-operation polish in US-102. The revised estimate is 280 hours. The relative sizing remains 47 points. With no reserve, review progress daily and renegotiate scope if secure access is at risk. Do not assume overtime.
 
 ## Sprint Backlog: Task Breakdown
+
+The tables show the initial estimates. The 70% focus factor is a team assumption, not an individual quota. Developers split the 12 role-testing hours equally between Alex and Wei before rebalancing.
+
+| Developer | Initial hours | Change agreed during planning | Revised hours |
+| --- | --- | --- | --- |
+| Maria | 48 | No change | 48 |
+| Alex | 74 | Defer 2 hours of polish and transfer 6 testing hours to James | 66 |
+| Wei | 68 | Transfer 8 responsive layout hours to Priya | 60 |
+| Priya | 20 | Take 8 layout hours using front-end experience | 28 |
+| James | 34 | Take 6 testing hours and 4 pipeline verification hours | 44 |
+| Rafael | 38 | Transfer 4 pipeline verification hours to James | 34 |
+| Total | 282 | Defer 2 hours and redistribute 18 hours | 280 |
 
 ### US-101: Administrator User Management
 
@@ -127,7 +139,7 @@ A user story is considered DONE when:
 4. Integration tests are passing
 5. UI components are responsive on all target devices
 6. Documentation is complete and up-to-date
-7. Product Owner has accepted the implementation
+7. Required security and access checks have passed
 8. Code is deployed to the development environment
 
 ## Sprint Planning Notes
@@ -150,9 +162,9 @@ A user story is considered DONE when:
 
 ## Team Commitments
 
-The team commits to:
+Developers commit to the Sprint Goal. The selected work is an adaptable forecast. Local practices include the following.
 
-1. Delivering all must-have user stories and requirements
+1. Inspecting the Sprint Backlog daily and negotiating scope with the Product Owner as needed
 2. Holding daily stand-ups at 9:30 AM
 3. Maintaining the task board with up-to-date status
 4. Communicating blockers immediately to the Scrum Master
@@ -174,10 +186,12 @@ During sprint planning, the team refined some acceptance criteria for clarity:
 
 ---
 
-**Sprint Planning Approval**
+**Optional local planning acknowledgment**
+
+Record only if required locally. Scrum requires no sign-off. Product Owner feedback informs refinements and does not replace the Definition of Done.
 
 - [ ] Product Owner: Sarah Johnson
 - [ ] Scrum Master: David Chen 
 - [ ] Team Lead: Maria Garcia
 
-Date: May 11, 2025
+Date: May 12, 2025

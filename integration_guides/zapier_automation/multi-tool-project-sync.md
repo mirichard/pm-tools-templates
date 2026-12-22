@@ -13,7 +13,7 @@ This Zapier automation template synchronizes project data across multiple projec
 - **Reporting Consolidation**: Aggregating data from various sources
 
 ### Business Benefits
-- **Reduced Manual Work**: 80% less time spent on data entry
+- **Manual work**: Compare data entry time before and after synchronization for the same volume of records.
 - **Data Consistency**: Eliminate discrepancies between tools
 - **Team Flexibility**: Use preferred tools without data silos
 - **Client Satisfaction**: Work in client's preferred platform
@@ -454,15 +454,15 @@ Strategies:
      - Reduce frequency for stable data
      - Use webhooks over polling
 
-Expected Savings:
-  - 40-60% reduction in task usage
-  - Better plan utilization
-  - Predictable monthly costs
+Pilot measures:
+  - Compare tasks consumed per synchronized record
+  - Check subscription utilization and failed retries
+  - Record total monthly costs
 ```
 
 ### Free Tier Maximization
 ```yaml
-Free Plan Strategy (100 tasks/month):
+Fictional task budget (100 tasks/month, check current vendor limits):
   1. Priority Sync Only:
      - Critical projects only
      - High-value data elements

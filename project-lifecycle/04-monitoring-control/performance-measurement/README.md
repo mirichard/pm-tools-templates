@@ -1,9 +1,11 @@
-# Placeholder directory
+# Performance measurement
 
-This area is currently a placeholder during ongoing reorganization.
+Define each measure with its unit, source, owner and reporting period. Compare the actual result with its baseline and target. Record missing data explicitly and assign an action for material deviations.
 
-Go to canonical templates here:
-- templates/ (all canonical templates)
+For each variance, explain whether higher or lower is desirable. Record the action and follow-up date alongside the owner. Escalate a missed tolerance through the agreed reporting process.
 
-See NAVIGATION_GUIDE.md for up-to-date guidance on where to find content.
+Open the [performance dashboard](../../../role-based-toolkits/project-manager/essential-templates/performance-dashboard.md) for more detail. For a quick working record, copy this table into an editor and add a row for each item.
 
+| Measure and unit | Source | Period | Baseline | Target | Actual | Action, owner and date |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Measure and unit] | [Source] | [Period] | [Baseline] | [Target] | [Actual] | [Action, owner and date] |

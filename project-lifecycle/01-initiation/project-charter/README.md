@@ -21,22 +21,24 @@ The project charter is your project's "birth certificate" - it formally authoriz
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 <a id="traditionaltraditional-project-charter"></a>
 ### Traditional/Traditional Project Charter
-**[→ Download: Traditional Project Charter Template](traditional-project-charter-template.md)**
+**[Open Traditional Project Charter Template](../../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)**
 - Comprehensive charter for waterfall/traditional projects
 - Includes detailed success criteria and constraints
 - Perfect for regulated industries or complex projects
 
 <a id="agile-project-charter-team-charter"></a>
 ### Agile Project Charter (Team Charter)
-**[→ Download: Agile Team Charter Template](agile-team-charter-template.md)**
+**[Open Agile Team Charter Template](../../../domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md)**
 - Lightweight charter focused on team alignment
 - Emphasizes vision, goals, and working agreements
 - Ideal for software development and iterative projects
 
 ### Hybrid Project Charter
-**[→ Download: Hybrid Project Charter Template](hybrid-project-charter-template.md)**
+**[Open Hybrid Project Charter Template](hybrid-project-charter-template.md)**
 - Balances structure with flexibility
 - Adapts to projects with both predictable and adaptive phases
 - Great for digital transformation initiatives

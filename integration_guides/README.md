@@ -12,4 +12,4 @@ This directory has been moved to follow kebab-case naming conventions.
 - [Jira Integration](../integration-guides/jira_integration/)
 - [Microsoft Project Integration](../integration-guides/microsoft_project_integration/)
 - [Trello Integration](../integration-guides/trello_integration/)
-- [DevOps Tools](../integration-guides/devops_tools/)
+- [DevOps Tools](../methodology-frameworks/emerging-methods/devops/README.md)

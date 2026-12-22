@@ -219,12 +219,12 @@ This section provides robust financial governance frameworks, advanced business 
 ### Executive Communication
 - **[Executive Dashboards](../executive-dashboards/)** → Financial Performance Visualization
 - **[Communication Automation](../communication-automation/)** → Stakeholder Financial Updates
-- **[Strategic Alignment](../strategic-alignment/)** → Investment Strategy Integration
+- **[Strategic Alignment](../../role-based-toolkits/program-manager/portfolio-management/README.md)** → Investment Strategy Integration
 
 ### Role-Based Toolkits
 - **[Project Manager](../../role-based-toolkits/project-manager/)** → Budget Management and Control
 - **[Program Manager](../../role-based-toolkits/program-manager/)** → Portfolio Financial Oversight
-- **[Executive Sponsor](../../role-based-toolkits/executive-sponsor/)** → Investment Governance
+- **[Investment approval process](investment-approval-process.md)** → Investment Governance
 
 ---
 
