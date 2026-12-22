@@ -3,6 +3,9 @@
  * Manages the state and variables during workflow execution
  */
 
+const isSafeVariableName = name => typeof name === 'string' && name.length > 0 &&
+  name.split('.').every(part => part && !['__proto__', 'prototype', 'constructor'].includes(part));
+
 export class ExecutionContext {
   constructor(options = {}) {
     this.executionId = options.executionId;
@@ -63,6 +66,7 @@ export class ExecutionContext {
    * Get a variable from the execution context
    */
   getVariable(name) {
+    if (!isSafeVariableName(name)) return undefined;
     const value = this.variables.get(name);
     
     // If it's a function, call it and return the result
@@ -70,6 +74,8 @@ export class ExecutionContext {
       return value();
     }
     
+    // An exact registered step-result key takes precedence over traversal.
+    if (this.variables.has(name)) return value;
     // Support dot notation for nested properties
     if (name.includes('.')) {
       return this.getNestedVariable(name);
@@ -82,8 +88,8 @@ export class ExecutionContext {
    * Get nested variable using dot notation
    */
   getNestedVariable(path) {
+    if (!isSafeVariableName(path)) return undefined;
     const parts = path.split('.');
-    if (parts.some(part => ['__proto__', 'prototype', 'constructor'].includes(part))) return undefined;
     const rootVar = this.variables.get(parts[0]);
     
     if (rootVar === undefined) {
@@ -96,11 +102,12 @@ export class ExecutionContext {
         return undefined;
       }
       
-      if (typeof current === 'object' && Object.hasOwn(current, parts[i])) {
-        current = current[parts[i]];
-      } else {
-        return undefined;
-      }
+      if (typeof current !== 'object') return undefined;
+      // Only own data properties are workflow values. Do not execute an
+      // accessor inserted into a previously returned context object.
+      const descriptor = Object.getOwnPropertyDescriptor(current, parts[i]);
+      if (!descriptor || !Object.hasOwn(descriptor, 'value')) return undefined;
+      current = descriptor.value;
     }
     
     return current;
@@ -110,6 +117,8 @@ export class ExecutionContext {
    * Check if a variable exists
    */
   hasVariable(name) {
+    if (!isSafeVariableName(name)) return false;
+    if (this.variables.has(name)) return true;
     if (name.includes('.')) {
       return this.getNestedVariable(name) !== undefined;
     }
