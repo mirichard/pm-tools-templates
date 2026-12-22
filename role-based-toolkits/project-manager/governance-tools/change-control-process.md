@@ -8,18 +8,20 @@ Apply the [adaptive governance model](../../../docs/governance/governance-decisi
 Standardized process for managing and controlling project changes.
 
 ## Usage
-This template provides a standardized approach for Change Control Process.
+Identify the approved baseline and the reason for change. Compare the proposal with keeping the baseline, including cost, timing and risk. Record the authorized decision before changing scope. Notify affected owners and verify implementation against the revised baseline.
 
 ## Template Sections
 
 ### 1. Introduction
-Brief description of the purpose and scope.
+Record the project, preparer, review date and intended audience. Restrict the working copy to authorized participants.
 
 ### 2. Key Components
-List the main elements that should be included.
+| Request and baseline | Options and impact | Approver and authority | Decision and date | Owner and due date | Verification |
+| --- | --- | --- | --- | --- | --- |
+| [Request and baseline] | [Options and impact] | [Approver and authority] | [Decision and date] | [Owner and due date] | [Verification] |
 
 ### 3. Implementation Guidelines
-Step-by-step instructions for using this template.
+Copy the table into an editor. Add a row per item, link supporting evidence and agree on the next review. Preserve earlier decisions when updating the record.
 
 ### 4. Best Practices
 - Follow established project management standards

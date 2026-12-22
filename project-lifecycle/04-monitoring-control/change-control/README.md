@@ -1,9 +1,11 @@
-# Placeholder directory
+# Change control
 
-This area is currently a placeholder during ongoing reorganization.
+Record the requested change and its source. Assess scope, cost, risk and schedule effects together. Send the impact analysis to the authorized decision maker. Update baselines only after approval and notify affected teams.
 
-Go to canonical templates here:
-- templates/ (all canonical templates)
+Use the [change control process](../../../role-based-toolkits/project-manager/governance-tools/change-control-process.md) to record requests through disposition. For an approved schedule change, retain the earlier baseline and link the decision to the revised dependencies and completion dates.
 
-See NAVIGATION_GUIDE.md for up-to-date guidance on where to find content.
+Open the [change request](../../../role-based-toolkits/project-manager/essential-templates/change-request.md) for more detail. For a quick working record, copy this table into an editor and add a row for each item.
 
+| Request ID | Baseline | Impact | Decision and date | Approver | Updated records |
+| --- | --- | --- | --- | --- | --- |
+| [Request ID] | [Baseline] | [Impact] | [Decision and date] | [Approver] | [Updated records] |

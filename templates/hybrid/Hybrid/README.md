@@ -23,7 +23,7 @@ This directory provides sophisticated hybrid methodology templates that seamless
 ```
 Hybrid/
 ├── MPP-Jira-Integration/    # Microsoft Project + JIRA integration
-├── Templates/               # Hybrid approach templates
+└── Templates/               # Hybrid approach templates
 ```
 
 ### **🔄 Hybrid Approach Types:**
@@ -277,7 +277,7 @@ Located in: `MPP-Jira-Integration/`
 ### **Within This Repository:**
 - [`/Agile/`](../../../Agile/README.md) - Pure agile methodology templates and tools
 - [`/Traditional/`](../../../Traditional/README.md) - Traditional-aligned project management
-- [`/role-based-toolkits/`](../../../role-based-toolkits/README.md) - Role-specific hybrid tools
+- [`/role-based-toolkits/`](../../../role-based-toolkits/README.md) - Role-specific resources
 - [`/methodology-frameworks/`](../../../methodology-frameworks/README.md) - Comparative methodology guidance
 
 ### **External Standards & Frameworks:**

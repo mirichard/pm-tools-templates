@@ -8,18 +8,20 @@ Apply the [adaptive governance model](../../../docs/governance/governance-decisi
 Quality gate criteria and checkpoints for project phases and deliverables.
 
 ## Usage
-This template provides a standardized approach for Quality Gates Checklist.
+Before starting work, agree the entry criteria, acceptance evidence and gate authority. Have a reviewer compare actual evidence with each criterion. Record missing evidence as unresolved. Hold the gate when a mandatory control fails. Record the outcome and recheck outstanding actions.
 
 ## Template Sections
 
 ### 1. Introduction
-Brief description of the purpose and scope.
+Record the project, preparer, review date and intended audience. Restrict the working copy to authorized participants.
 
 ### 2. Key Components
-List the main elements that should be included.
+| Gate | Required criterion | Evidence | Reviewer and result | Decision and authority | Corrective action and date |
+| --- | --- | --- | --- | --- | --- |
+| [Gate] | [Required criterion] | [Evidence] | [Reviewer and result] | [Decision and authority] | [Corrective action and date] |
 
 ### 3. Implementation Guidelines
-Step-by-step instructions for using this template.
+Copy the table into an editor. Add a row per item, link supporting evidence and agree on the next review. Preserve earlier decisions when updating the record.
 
 ### 4. Best Practices
 - Follow established project management standards

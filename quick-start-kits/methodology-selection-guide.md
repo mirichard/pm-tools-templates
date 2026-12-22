@@ -87,7 +87,7 @@ Guide to help project managers select the most appropriate methodology for their
 **Agile Approach:**
 1. Begin with [Product backlog management](../domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
 2. Form cross-functional team
-3. Start with [Sprint Zero](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+3. Agree on a Sprint Goal during [Sprint Planning](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
 4. Implement iterative delivery
 
 **Hybrid Approach:**
@@ -97,7 +97,7 @@ Guide to help project managers select the most appropriate methodology for their
 4. Plan governance structure
 
 ### Methodology Transition Support
-- [Training Resources](agile-transformation/pilot-workshop.md)
+- [Training Resources](agile-transformation/README.md#pilot-workshop)
 - [Change Management](agile-transformation/change-management-plan.md)
 - [Team Formation Guidance](../domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md)
 

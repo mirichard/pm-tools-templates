@@ -4,24 +4,38 @@
 Key performance indicators and success metrics for agile transformation.
 
 ## Usage
-This template provides a standardized approach for Agile Success Metrics.
+
+Before the pilot, choose the decision each measure will inform. Agree on the population, time windows, source, owner and acceptable limits. Compare like periods and record changes in workload, staffing and reporting practices.
 
 ## Template Sections
 
 ### 1. Introduction
-Brief description of the purpose and scope.
+
+- Pilot — [Team, change and decision date]
+- Baseline and follow-up — [Dates and comparable work included in each period]
+- Decision owner — [Role, authority and escalation route]
 
 ### 2. Key Components
-List the main elements that should be included.
+
+| Measure | Definition and units | Source and owner | Baseline | Target | Follow-up | Interpretation |
+| --- | --- | --- | --- | --- | --- | --- |
+| Delivery | Median calendar days from approval to release | [Release log, owner] | [Days] | [Days] | [Days] | [Scope changes] |
+| Quality | Confirmed defects within the agreed observation window divided by releases observed for the full window | [Issue log, owner] | [Defects per release] | [Limit] | [Defects per release] | [Severity and reporting changes] |
+| Engagement | Favorable responses divided by valid answers to the same anonymous question, expressed as a percentage | [Aggregate survey, owner] | [Counts and rate] | [Rate] | [Counts and rate] | [Response rate and participation changes] |
 
 ### 3. Implementation Guidelines
-Step-by-step instructions for using this template.
+
+Keep numerator and denominator together. If the denominator is zero or records are missing, enter unknown and assign a follow-up. Avoid reporting survey results for groups small enough to identify respondents.
+
+**Fictional example.** Six defects across three releases give 2 defects per release. Four defects across four comparable releases give 1 per release. The difference is one fewer defect per release. Check severity and scope before drawing conclusions. This comparison alone cannot establish the cause.
 
 ### 4. Best Practices
-- Follow established project management standards
-- Ensure stakeholder review and approval
-- Document all decisions and changes
-- Regular updates and maintenance
+
+Record adverse results alongside gains. Investigate any breached limit before recommending expansion.
+
+- Evidence and limitations — [Source, sample size, gaps, competing explanations]
+- Decision and rationale — [Continue, change or stop and why]
+- Action — [Owner, deadline, next review and evidence to collect]
 
 ## Related Templates
 - [Project Charter](../../project-lifecycle/01-initiation/project-charter/README.md)
@@ -29,6 +43,7 @@ Step-by-step instructions for using this template.
 - [Communication Plan](../../role-based-toolkits/project-manager/essential-templates/communication-plan.md)
 
 ## Version History
+- v1.1 - Added an editable pilot worksheet and decision criteria.
 - v1.0 - Initial template creation
 
 ---

@@ -4,8 +4,8 @@
 
 **Project**: Enterprise Customer Portal  
 **Sprint**: 1  
-**Duration**: 2 weeks (May 12 - May 26, 2025)  
-**Date of Review**: May 26, 2025  
+**Duration**: 2 weeks (May 12–25, 2025, inclusive)<br>
+**Date of Review**: May 23, 2025<br>
 **Facilitator**: David Chen (Scrum Master)
 
 ## Sprint Goal Achievement
@@ -21,7 +21,7 @@
 - Set up CI/CD pipeline and dev environment
 - Role-based authorization system was partially completed but not fully tested
 
-## Completed Product Backlog Items
+## Product Backlog Item Status
 
 | ID | Type | Description | Story Points | Status |
 |----|------|-------------|--------------|--------|
@@ -31,7 +31,7 @@
 | TR-02 | Technical Req | Create RESTful APIs for all backend functionality (authentication portion) | 8 | DONE |
 | NFR-01 | Non-Functional | All data must be encrypted in transit and at rest | 3 | DONE |
 | NFR-02 | Non-Functional | System must maintain GDPR and SOC 2 compliance | 5 | DONE |
-| US-102 | User Story | As an administrator, I want to assign specific roles to users so that they have appropriate access levels | 5 | PARTIALLY DONE |
+| US-102 | User Story | As an administrator, I want to assign specific roles to users so that they have appropriate access levels | 5 | NOT DONE (partial work) |
 
 **Total Story Points Completed**: 42 out of 47 planned (89%)
 
@@ -224,7 +224,7 @@ The Product Owner has indicated that completing role management functionality (U
    - Enhance error handling and logging
 
 2. **Capacity Adjustment**:
-   - Consider reducing Sprint 2 commitment by 10% to account for underestimation observed in Sprint 1
+   - Reassess the Sprint 2 forecast against capacity and reserve time for integration risks
    - Allocate 20% of capacity to technical debt and refinement
 
 3. **Risk Management**:
@@ -238,7 +238,7 @@ The team has successfully established the foundation for the Customer Portal wit
 
 The velocity achieved (42 points) provides a baseline for future sprint planning, though capacity calculations should be adjusted based on the observed effort. The team demonstrated strong technical execution but needs to improve estimation accuracy for complex integration tasks.
 
-Overall, Sprint 1 is considered successful, with clear direction established for Sprint 2 priorities and adjustments.
+The Sprint Goal was only partially achieved. Complete the missing role checks before enabling the affected access.
 
 ---
 
@@ -267,4 +267,4 @@ Overall, Sprint 1 is considered successful, with clear direction established for
 ---
 
 **Document prepared by**: David Chen, Scrum Master  
-**Date**: May 26, 2025
+**Date**: May 23, 2025

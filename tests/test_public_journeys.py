@@ -142,6 +142,9 @@ class NavigationGraph(unittest.TestCase):
         self.assertIn('kit/README.md', errors[0])
         self.assertIn('missing or out of bounds', errors[0])
 
+    def test_placeholder_instead_of_guidance(self):
+        self.reject('kit/README.md', '# Placeholder directory', 'placeholder instead of usable guidance')
+
     def test_stale_browser(self):
         self.reject('kit/README.md', '[Interactive browser](../templates/index.html)', 'legacy source')
 

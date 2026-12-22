@@ -275,5 +275,5 @@
 - [Stakeholder Register Template](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md)
 - [Communication Plan Template](communication_plan_template.md)
 - [Risk Register Template](risk_register_template.md)
-- [Pilot training workshop](../../quick-start-kits/agile-transformation/pilot-workshop.md)
+- [Pilot training workshop](../../quick-start-kits/agile-transformation/README.md#pilot-workshop)
 

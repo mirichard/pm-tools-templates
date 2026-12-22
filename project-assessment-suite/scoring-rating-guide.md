@@ -4,18 +4,20 @@
 A comprehensive guide for scoring and rating project assessments across different criteria.
 
 ## Usage
-This template provides a standardized approach for Scoring and Rating Guide.
+Define observable criteria before review. Use the approved assessment scale where one exists. Otherwise classify each criterion as met, partly met, unmet or unknown. Use partly met when only some required evidence meets the standard and unknown when evidence is insufficient. Report each mandatory gap separately and agree on a remedy before reassessment.
 
 ## Template Sections
 
 ### 1. Introduction
-Brief description of the purpose and scope.
+Record the project, preparer, review date and intended audience. Restrict the working copy to authorized participants.
 
 ### 2. Key Components
-List the main elements that should be included.
+| Criterion | Required evidence | Observation | Rating and rationale | Reviewer | Action owner | Review date |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Criterion] | [Required evidence] | [Observation] | [Rating and rationale] | [Reviewer] | [Action owner] | [Review date] |
 
 ### 3. Implementation Guidelines
-Step-by-step instructions for using this template.
+Copy the table into an editor. Add a row per item, link supporting evidence and agree on the next review. Preserve earlier decisions when updating the record.
 
 ### 4. Best Practices
 - Follow established project management standards

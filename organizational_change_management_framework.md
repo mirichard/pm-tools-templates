@@ -76,7 +76,7 @@ This framework provides a comprehensive approach to managing organizational chan
 - [Agile readiness assessment](quick-start-kits/agile-transformation/readiness-assessment.md)
 - [Change readiness and impact](role-based-toolkits/program-manager/stakeholder-management/change-readiness-impact.md)
 - [Change Management Plan](Traditional/Templates/change_management_plan_template.md)
-- [Pilot training workshop](quick-start-kits/agile-transformation/pilot-workshop.md)
+- [Pilot training workshop](quick-start-kits/agile-transformation/README.md#pilot-workshop)
 - [Multi-level communication plan](role-based-toolkits/program-manager/communications/multi-level-communication-plan.md)
 
 ### Agile Templates

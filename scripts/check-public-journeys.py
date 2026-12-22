@@ -160,7 +160,10 @@ def graph(root, seeds, built=False, revision=None):
             issues.append(f'{name}: missing entry point')
             continue
         html = source.suffix == '.html'
-        doc = renderer['RenderedDocument' if html else 'rendered'](source.read_text(encoding='utf-8'))
+        content = source.read_text(encoding='utf-8')
+        if content.lstrip().startswith('# Placeholder directory'):
+            issues.append(f'{name}: placeholder instead of usable guidance')
+        doc = renderer['RenderedDocument' if html else 'rendered'](content)
         if name.endswith('template-selector.md') and sum(n.tag == 'h1' for n in doc.elements) != 1:
             issues.append('Selector must have one title')
         count = 0

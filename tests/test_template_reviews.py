@@ -86,7 +86,8 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(expected & additional)
         self.assertEqual({record['path'] for record in records}, expected | additional)
         self.assertEqual(len(records), len(expected) + len(additional))
-        self.assertFalse(load_reviews(root, TODAY)[1])
+        # The checked-in records evolve. Only synthetic fixtures use the frozen clock.
+        self.assertFalse(load_reviews(root)[1])
 
     def test_missing_or_malformed_manifest(self):
         self.assertEqual(load_reviews(self.root, TODAY), ({}, []))

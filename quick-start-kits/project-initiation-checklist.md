@@ -196,7 +196,7 @@ This comprehensive project initiation checklist ensures all critical activities 
 - [Resource Planning](../project-lifecycle/02-planning/resource-planning/)
 
 ### Methodology-Specific Initiation:
-- [Agile Project Initiation](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+- [Sprint Planning for an agile team](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
 - [Traditional project charter](../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)
 - [Hybrid Approach Initiation](../methodology-frameworks/hybrid/)
 

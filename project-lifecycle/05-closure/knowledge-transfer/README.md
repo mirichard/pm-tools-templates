@@ -1,9 +1,11 @@
-# Placeholder directory
+# Knowledge transfer
 
-This area is currently a placeholder during ongoing reorganization.
+List essential procedures and identify a receiving owner. Demonstrate each task, have the recipient perform it and record unresolved gaps. Transfer access through approved channels without including credentials in the handover.
 
-Go to canonical templates here:
-- templates/ (all canonical templates)
+Capture acceptance after the recipient can repeat the procedure without help. Assign any remaining training needs and a due date before ending support.
 
-See NAVIGATION_GUIDE.md for up-to-date guidance on where to find content.
+Open the [handover worksheet](../../../domains/measurement/role-based-toolkits/project-manager/essential-templates/handover-template.md) for more detail. For a quick working record, copy this table into an editor and add a row for each item.
 
+| Procedure | Receiving owner | Demonstration date | Practice result | Remaining action and due date |
+| --- | --- | --- | --- | --- |
+| [Procedure] | [Receiving owner] | [Demonstration date] | [Practice result] | [Remaining action and due date] |
