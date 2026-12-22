@@ -16,7 +16,36 @@
 const axios = require('axios');
 const fs = require('fs-extra');
 const path = require('path');
+const nativeFs = require('node:fs');
+const { readNFRData } = require('./nfr-data-input');
 const { validateStructuredResponse, sanitizeErrorPayload, buildSafeOutputPath, buildContainedChildPath, safeWriteJSON } = require('./security');
+
+// Reject redirected package data and verify the identity of the descriptor
+// that will actually be read. The file and stat callbacks have fixed paths.
+function readVerifiedPrompt(statFile, readFile) {
+  const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
+  const regular = stat => stat.isFile() && stat.nlink === 1;
+  const dir = nativeFs.lstatSync(path.join(__dirname, '..', 'prompts'));
+  const verifyDirectory = () => {
+    const current = nativeFs.lstatSync(path.join(__dirname, '..', 'prompts'));
+    if (!current.isDirectory() || !same(dir, current) ||
+        nativeFs.realpathSync(path.join(__dirname, '..', 'prompts')) !== path.join(__dirname, '..', 'prompts')) {
+      throw new Error('Prompt template directory changed or is redirected.');
+    }
+  };
+  if (!dir.isDirectory()) throw new Error('Expected a real prompt directory.');
+  verifyDirectory();
+  const expected = statFile();
+  if (!regular(expected)) throw new Error('Expected a regular single-link prompt file.');
+  verifyDirectory();
+  return readFile(opened => {
+    const current = statFile();
+    if (!regular(opened) || !regular(current) || !same(expected, opened) || !same(current, opened)) {
+      throw new Error('Prompt template changed while being opened.');
+    }
+    verifyDirectory();
+  });
+}
 
 // ─── Provider defaults ──────────────────────────────────────────────────────
 const PROVIDER_DEFAULTS = {
@@ -118,15 +147,60 @@ class LLMClient {
 
   /**
    * Load a prompt template from the prompts/ directory
-   * @param {string} promptName - Filename in prompts/ (e.g., '01-structure-requirements.md')
+   * @param {string} promptName - Name of a bundled template (e.g., '01-structure-requirements.md')
    * @returns {string} The prompt template content
    */
   async loadPrompt(promptName) {
-    const promptPath = path.resolve(__dirname, '..', 'prompts', promptName);
-    if (!(await fs.pathExists(promptPath))) {
-      throw new Error(`Prompt template not found: ${promptPath}`);
+    // The caller chooses a shipped template, not a filesystem path.
+    // Every supported name has a fixed package-local file.
+    switch (promptName) {
+      case '00-detect-ambiguity.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '00-detect-ambiguity.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '00-detect-ambiguity.md'), verify)
+        );
+      case '01-structure-requirements.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '01-structure-requirements.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '01-structure-requirements.md'), verify)
+        );
+      case '02-correct-business-objects.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '02-correct-business-objects.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '02-correct-business-objects.md'), verify)
+        );
+      case '03-generate-ucs-template.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '03-generate-ucs-template.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '03-generate-ucs-template.md'), verify)
+        );
+      case '04-identify-gaps.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '04-identify-gaps.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '04-identify-gaps.md'), verify)
+        );
+      case '05-suggest-test-cases.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '05-suggest-test-cases.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '05-suggest-test-cases.md'), verify)
+        );
+      case '06-discover-implicit-reqs.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '06-discover-implicit-reqs.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '06-discover-implicit-reqs.md'), verify)
+        );
+      case '07-refine-from-feedback.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '07-refine-from-feedback.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '07-refine-from-feedback.md'), verify)
+        );
+      case '08-classify-quality-attributes-v1.md':
+        return readVerifiedPrompt(
+          () => nativeFs.lstatSync(path.join(__dirname, '..', 'prompts', '08-classify-quality-attributes-v1.md')),
+          verify => readNFRData(path.join(__dirname, '..', 'prompts', '08-classify-quality-attributes-v1.md'), verify)
+        );
+      default: throw new Error('Unknown bundled prompt template.');
     }
-    return fs.readFile(promptPath, 'utf8');
   }
 
   /**

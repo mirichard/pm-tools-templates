@@ -600,7 +600,7 @@ class TestRunner {
       try { buildContainedChildPath(root, 'link/file.json'); return false; } catch { return true; }
     });
 
-    for (const [name, test] of require('./security-output-tests')) {
+    for (const [name, test] of [...require('./security-output-tests'), ...require('./security-prompt-tests')]) {
       await this.test(name, async () => { await test(); return true; });
     }
 

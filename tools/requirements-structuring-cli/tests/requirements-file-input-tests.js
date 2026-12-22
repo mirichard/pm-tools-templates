@@ -13,6 +13,8 @@ const groups = [
       fs.writeFileSync(file,'# Use Case ID\nUC-01\n# Use Case Name\nExample\n# Basic Flow\n1. Review');
       const parser = new RequirementsParser();
       assert.equal((await parser.parse(file)).useCaseId,'UC-01');
+      assert.equal((await parser.parse(path.relative(process.cwd(),file))).useCaseId,'UC-01');
+      for(const invalid of [null,undefined,42,'','bad\0.md']) await assert.rejects(parser.parse(invalid), /local requirements input filename/);
       fs.writeFileSync(file,Buffer.alloc(2_000_001,32));
       await assert.rejects(parser.parse(file), /bounded|size/);
       assert.throws(() => parser.parseContent(' '.repeat(2_000_001)), /bounded|size/);
