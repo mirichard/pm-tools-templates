@@ -39,6 +39,7 @@ class TestRunner {
     await this.testConsistencyChecker();
     await this.testParser();
     await require('./requirements-file-input-tests')(this);
+    await require('./command-io-tests')(this);
     await require('./source-traceability-tests')(this);
     await require('./transcript-tests')(this);
     await this.testAmbiguityDetector();

@@ -39,6 +39,7 @@ const { addNFROptions, normalizeNFROptions, configureNFRProvider } = require('./
 const { loadNFRInput } = require('./nfr-input');
 const { listOverlays } = require('./nfr-overlays');
 const { registerTranscript } = require('./transcript-cli');
+const { readCommandText, readCommandJSON, deriveSiblingName, distinctOutputPath } = require('./command-io');
 
 function terminalLog(message) {
   const safeMessage = sanitizeTerminalValue(message);
@@ -151,24 +152,24 @@ program
   .action(async (inputFile, opts) => {
     const spinner = await startSpinner('Scanning for ambiguities (Phase 0)...');
     try {
-      const rawContent = await fs.readFile(path.resolve(inputFile), 'utf-8');
+      const rawContent = readCommandText(inputFile);
       const detector = new AmbiguityDetector();
       const result = await detector.detect(rawContent);
       spinner.succeed('Ambiguity scan complete');
 
       terminalLog(detector.formatFindings(result));
 
-      if (opts.output) {
+      // Resolve both destinations before saving either output.
+      const outputPath = opts.output ? distinctOutputPath(opts.output, inputFile) : null;
+      const jsonPath = opts.output
+        ? deriveSiblingName(opts.output, '.md', '.json')
+        : deriveSiblingName(inputFile, '.md', '-ambiguity.json');
+      const safeJsonPath = distinctOutputPath(jsonPath, inputFile, ...(outputPath ? [outputPath] : []));
+      if (outputPath) {
         const markdown = detector.formatMarkdown(result);
-        const outputPath = buildSafeOutputPath(opts.output);
         await safeWriteText(outputPath, markdown);
         terminalLog(chalk.green(`✓ Report saved to ${outputPath}`));
       }
-
-      const jsonPath = opts.output
-        ? opts.output.replace(/\.md$/, '.json')
-        : inputFile.replace(/\.md$/, '-ambiguity.json');
-      const safeJsonPath = buildSafeOutputPath(jsonPath);
       await safeWriteJSON(safeJsonPath, result, { spaces: 2 });
       terminalLog(chalk.dim(`  → ${safeJsonPath}`));
     } catch (err) {
@@ -193,8 +194,8 @@ program
       const structured = await structurer.structure(parsed);
       spinner.succeed('Requirements structured');
 
-      const outputPath = opts.output || inputFile.replace(/\.md$/, '-structured.json');
-      const safeOutputPath = buildSafeOutputPath(outputPath);
+      const outputPath = opts.output || deriveSiblingName(inputFile, '.md', '-structured.json');
+      const safeOutputPath = distinctOutputPath(outputPath, inputFile);
       await safeWriteJSON(safeOutputPath, structured, { spaces: 2 });
       terminalLog(chalk.green(`✓ Formal structure saved to ${safeOutputPath}`));
       terminalLog(chalk.dim(`  Business objects identified: ${(structured.businessObjects || []).join(', ')}`));
@@ -213,7 +214,7 @@ program
   .action(async (structuredFile, opts) => {
     const spinner = await startSpinner('Loading structured requirements...');
     try {
-      const formalStructure = await fs.readJSON(path.resolve(structuredFile));
+      const formalStructure = readCommandJSON(structuredFile);
       const transformer = new UCSTransformer();
 
       let ucs;
@@ -226,8 +227,8 @@ program
       }
       spinner.succeed('UCS template generated');
 
-      const outputPath = opts.output || structuredFile.replace(/-structured\.json$/, '-ucs.json');
-      const safeOutputPath = buildSafeOutputPath(outputPath);
+      const outputPath = opts.output || deriveSiblingName(structuredFile, '-structured.json', '-ucs.json');
+      const safeOutputPath = distinctOutputPath(outputPath, structuredFile);
       await safeWriteJSON(safeOutputPath, ucs.toJSON ? ucs.toJSON() : ucs, { spaces: 2 });
       terminalLog(chalk.green(`✓ UCS template saved to ${safeOutputPath}`));
     } catch (err) {
@@ -244,13 +245,13 @@ program
   .action(async (ucsFile, opts) => {
     const spinner = await startSpinner('Loading UCS template...');
     try {
-      const ucsData = await fs.readJSON(path.resolve(ucsFile));
+      const ucsData = readCommandJSON(ucsFile);
       const generator = new TestGenerator();
       const testCases = generator.generate(ucsData);
       spinner.succeed(`Generated ${testCases.length} test case(s)`);
 
-      const outputPath = opts.output || ucsFile.replace(/-ucs\.json$/, '-tests.json');
-      const safeOutputPath = buildSafeOutputPath(outputPath);
+      const outputPath = opts.output || deriveSiblingName(ucsFile, '-ucs.json', '-tests.json');
+      const safeOutputPath = distinctOutputPath(outputPath, ucsFile);
       await safeWriteJSON(safeOutputPath, testCases, { spaces: 2 });
       terminalLog(chalk.green(`✓ Test cases saved to ${safeOutputPath}`));
       terminalLog(generator.formatSummary(testCases));
@@ -268,19 +269,19 @@ program
   .option('--state <files...>', 'State model JSON file(s)')
   .action(async (ucsFile, opts) => {
     try {
-      const ucsData = await fs.readJSON(path.resolve(ucsFile));
+      const ucsData = readCommandJSON(ucsFile);
       const checker = new ConsistencyChecker();
 
       const options = {};
 
       if (opts.activity) {
-        options.bpm = await fs.readJSON(path.resolve(opts.activity));
+        options.bpm = readCommandJSON(opts.activity);
       }
 
       if (opts.state) {
         options.stateModels = [];
         for (const stateFile of opts.state) {
-          options.stateModels.push(await fs.readJSON(path.resolve(stateFile)));
+          options.stateModels.push(readCommandJSON(stateFile));
         }
       }
 
@@ -310,8 +311,8 @@ program
   .option('-o, --output <file>', 'Output file for refined UCS', null)
   .action(async (ucsFile, testCasesFile, opts) => {
     try {
-      const ucsData = await fs.readJSON(path.resolve(ucsFile));
-      const testCases = await fs.readJSON(path.resolve(testCasesFile));
+      const ucsData = readCommandJSON(ucsFile);
+      const testCases = readCommandJSON(testCasesFile);
 
       const feedbackLoop = new FeedbackLoop();
       const result = await feedbackLoop.run(ucsData, testCases);
@@ -324,8 +325,8 @@ program
       terminalLog(`  Suggestions accepted: ${passResults.accepted}`);
 
       if (passResults.accepted > 0) {
-        const outputPath = opts.output || ucsFile.replace(/\.json$/, '-refined.json');
-        const safeOutputPath = buildSafeOutputPath(outputPath, { rootDir: process.cwd(), allowAbsolute: true });
+        const outputPath = opts.output || deriveSiblingName(ucsFile, '.json', '-refined.json');
+        const safeOutputPath = distinctOutputPath(outputPath, ucsFile, testCasesFile);
         await safeWriteJSON(safeOutputPath, result.updatedUCS, { spaces: 2 });
         terminalLog(chalk.green(`\n✓ Refined UCS saved to ${safeOutputPath}`));
       }
@@ -344,12 +345,12 @@ program
   .action(async (testCasesFile, opts) => {
     const spinner = await startSpinner('Generating Gherkin feature file...');
     try {
-      const testCases = await fs.readJSON(path.resolve(testCasesFile));
-      const ucs = await fs.readJSON(path.resolve(opts.ucs));
+      const testCases = readCommandJSON(testCasesFile);
+      const ucs = readCommandJSON(opts.ucs);
 
       const gherkin = new GherkinGenerator();
-      const outputPath = opts.output || testCasesFile.replace(/-tests\.json$/, '.feature');
-      const safeOutputPath = buildSafeOutputPath(outputPath);
+      const outputPath = opts.output || deriveSiblingName(testCasesFile, '-tests.json', '.feature');
+      const safeOutputPath = distinctOutputPath(outputPath, testCasesFile, opts.ucs);
       await gherkin.generateFile(testCases, ucs, safeOutputPath);
       spinner.succeed('Gherkin feature file generated');
       terminalLog(chalk.green(`✓ Feature file saved to ${safeOutputPath}`));
@@ -416,7 +417,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       const baseName = path.basename(inputFile, path.extname(inputFile));
       // ═══ Phase 0: Ambiguity Detection ═══════════════════════════════════════
       terminalLog(chalk.blue.bold('\n═══ Phase 0: Ambiguity Detection ═══'));
-      const rawContent = await fs.readFile(path.resolve(inputFile), 'utf-8');
+      const rawContent = readCommandText(inputFile);
       const detector = new AmbiguityDetector();
       const spinnerA = await startSpinner('Scanning for ambiguities...');
       const ambiguityResult = await detector.detect(rawContent);
@@ -425,9 +426,9 @@ addNFROptions(program.command('pipeline <input-file>'))
       terminalLog(detector.formatFindings(ambiguityResult));
 
       // Save ambiguity report
-      const ambiguityJsonPath = path.join(outputDir, `${baseName}-ambiguity.json`);
+      const ambiguityJsonPath = buildContainedChildPath(outputDir, `${baseName}-ambiguity.json`);
       await safeWriteJSON(ambiguityJsonPath, ambiguityResult, { spaces: 2, rootDir: outputDir });
-      const ambiguityMdPath = path.join(outputDir, `${baseName}-ambiguity-report.md`);
+      const ambiguityMdPath = buildContainedChildPath(outputDir, `${baseName}-ambiguity-report.md`);
       await safeWriteText(ambiguityMdPath, detector.formatMarkdown(ambiguityResult), 'utf8', { rootDir: outputDir });
       terminalLog(chalk.dim(`  → ${ambiguityJsonPath}`));
       terminalLog(chalk.dim(`  → ${ambiguityMdPath}`));
@@ -461,7 +462,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       const structured = await structurer.structure(parsed);
       spinner1.succeed('Phase 1 complete');
 
-      const structuredPath = path.join(outputDir, `${baseName}-structured.json`);
+      const structuredPath = buildContainedChildPath(outputDir, `${baseName}-structured.json`);
       await safeWriteJSON(structuredPath, structured, { spaces: 2, rootDir: outputDir });
       terminalLog(chalk.dim(`  → ${structuredPath}`));
 
@@ -477,12 +478,12 @@ addNFROptions(program.command('pipeline <input-file>'))
       const ucs = await transformer.transform(structured);
       spinner2.succeed('UCS template generated');
 
-      const ucsPath = path.join(outputDir, `${baseName}-ucs.json`);
+      const ucsPath = buildContainedChildPath(outputDir, `${baseName}-ucs.json`);
       await safeWriteJSON(ucsPath, ucs.toJSON ? ucs.toJSON() : ucs, { spaces: 2, rootDir: outputDir });
 
       const generator = new TestGenerator();
       const testCases = generator.generate(ucs);
-      const testsPath = path.join(outputDir, `${baseName}-tests.json`);
+      const testsPath = buildContainedChildPath(outputDir, `${baseName}-tests.json`);
       await safeWriteJSON(testsPath, testCases, { spaces: 2, rootDir: outputDir });
 
       terminalLog(chalk.dim(`  → ${ucsPath}`));
@@ -492,8 +493,8 @@ addNFROptions(program.command('pipeline <input-file>'))
       // Generate Gherkin .feature file
       const gherkin = new GherkinGenerator();
       const ucsJSON2 = ucs.toJSON ? ucs.toJSON() : ucs;
-      const featurePath = path.join(outputDir, `${baseName}.feature`);
-      const safeFeaturePath = buildContainedChildPath(outputDir, path.basename(featurePath));
+      const featurePath = buildContainedChildPath(outputDir, `${baseName}.feature`);
+      const safeFeaturePath = featurePath;
       await gherkin.generateFile(testCases, ucsJSON2, safeFeaturePath);
       terminalLog(chalk.dim(`  → ${safeFeaturePath} (Gherkin/BDD)`));
 
@@ -521,7 +522,7 @@ addNFROptions(program.command('pipeline <input-file>'))
 
       let currentUCS = feedbackResult.updatedUCS;
       if (feedbackResult.suggestions.length > 0) {
-        const refinedPath = path.join(outputDir, `${baseName}-ucs-refined.json`);
+        const refinedPath = buildContainedChildPath(outputDir, `${baseName}-ucs-refined.json`);
         await safeWriteJSON(refinedPath, currentUCS, { spaces: 2, rootDir: outputDir });
         terminalLog(chalk.dim(`  → ${refinedPath}`));
       }
@@ -529,7 +530,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       // ═══ Phase 4: Consistency Validation — Activity Diagram ════════════════
       if (opts.activity) {
         terminalLog(chalk.blue.bold('\n═══ Phase 4: Activity Diagram Consistency ═══'));
-        const bpm = await fs.readJSON(path.resolve(opts.activity));
+        const bpm = readCommandJSON(opts.activity);
         const checker = new ConsistencyChecker();
         const processResult = checker.validateWithProcess(currentUCS, bpm);
 
@@ -549,7 +550,7 @@ addNFROptions(program.command('pipeline <input-file>'))
         terminalLog(chalk.blue.bold('\n═══ Phase 5: State Machine Consistency ═══'));
         const checker = new ConsistencyChecker();
         for (const stateFile of opts.state) {
-          const sm = await fs.readJSON(path.resolve(stateFile));
+          const sm = readCommandJSON(stateFile);
           const stateResult = checker.validateWithState(currentUCS, sm);
 
           terminalLog(chalk.cyan(`  ${sm.businessObjectName}:`));
@@ -572,14 +573,14 @@ addNFROptions(program.command('pipeline <input-file>'))
       const validationResults = { totalViolations: 0 };
 
       if (opts.activity) {
-        const bpm = await fs.readJSON(path.resolve(opts.activity));
+        const bpm = readCommandJSON(opts.activity);
         validationResults.processResult = checker.validateWithProcess(currentUCS, bpm);
         validationResults.totalViolations += validationResults.processResult.violations.length;
       }
       if (opts.state) {
         validationResults.stateResults = [];
         for (const stateFile of opts.state) {
-          const sm = await fs.readJSON(path.resolve(stateFile));
+          const sm = readCommandJSON(stateFile);
           const sr = checker.validateWithState(currentUCS, sm);
           sr.businessObjectName = sm.businessObjectName;
           validationResults.stateResults.push(sr);
