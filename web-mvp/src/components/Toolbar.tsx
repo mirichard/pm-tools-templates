@@ -1,4 +1,5 @@
 import React from 'react';
+import { parseVersions } from '../utils/version-storage';
 
 export type Version = { name: string; data: Record<string, unknown>; createdAt: number };
 
@@ -12,7 +13,11 @@ export type ToolbarProps = {
 
 export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequest }: ToolbarProps) {
   const [verName, setVerName] = React.useState('');
-  const versions = getVersions(templateKey);
+  const [saveError, setSaveError] = React.useState('');
+  let versions: Version[] = [];
+  let readError = '';
+  try { versions = getVersions(templateKey); }
+  catch { readError = 'Saved versions cannot be read safely. Existing data has not been changed.'; }
   const [vA, setVA] = React.useState<string>('');
   const [vB, setVB] = React.useState<string>('');
 
@@ -21,7 +26,13 @@ export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequ
       <button onClick={() => download(`${templateKey}.md`, markdown)}>Download Markdown</button>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <input aria-label="Version name" placeholder="Version name" value={verName} onChange={e=>setVerName(e.target.value)} />
-        <button onClick={() => { if(!verName.trim()) return; saveVersion(templateKey, { name: verName.trim(), data, createdAt: Date.now() }); setVerName(''); }}>Save Version</button>
+        <button disabled={!!readError} onClick={() => {
+          if (!verName.trim()) return;
+          try {
+            saveVersion(templateKey, { name: verName.trim(), data, createdAt: Date.now() });
+            setVerName(''); setSaveError('');
+          } catch { setSaveError('Version could not be saved. Existing data has not been changed.'); }
+        }}>Save Version</button>
       </div>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <label>Load:</label>
@@ -46,6 +57,7 @@ export function Toolbar({ markdown, templateKey, data, onLoadVersion, onDiffRequ
           if (a && b) onDiffRequest(a,b);
         }}>Show Diff</button>
       </div>
+      {(readError || saveError) && <span role="alert">{readError || saveError}</span>}
     </div>
   );
 }
@@ -61,11 +73,13 @@ function download(name: string, content: string) {
 function storageKey(templateKey: string) { return `pmtools:versions:${templateKey}`; }
 
 export function getVersions(templateKey: string): Version[] {
-  try { const raw = localStorage.getItem(storageKey(templateKey)); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  return parseVersions(localStorage.getItem(storageKey(templateKey)));
 }
 export function saveVersion(templateKey: string, v: Version) {
   const list = getVersions(templateKey);
   list.push(v);
-  localStorage.setItem(storageKey(templateKey), JSON.stringify(list));
+  const raw = JSON.stringify(list);
+  parseVersions(raw);
+  localStorage.setItem(storageKey(templateKey), raw);
 }
 export function keyOf(v: Version) { return `${v.name}:${v.createdAt}`; }

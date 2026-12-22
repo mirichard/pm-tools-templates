@@ -97,3 +97,16 @@ test('an overly permissive credential record is not read or overwritten', async 
     assert.equal(await fs.readFile(file, 'utf8'), original);
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
+
+test('oversized credential writes preserve the previous record and oversized reads are rejected', async () => {
+  const tmp = await fs.mkdtemp(join(await fs.realpath(tmpdir()), 'token-size-'));
+  try {
+    const store = new FileTokenStore(tmp, encryptionKey);
+    await store.save('fixture', token);
+    await assert.rejects(store.save('fixture', {...token, accessToken:'x'.repeat(512_001)}), /supported size/);
+    assert.deepEqual(await store.load('fixture'), token);
+    await fs.writeFile(join(tmp, filename), Buffer.alloc(1_000_001,65), {mode:0o600});
+    await assert.rejects(store.load('fixture'), /supported size/);
+    assert.equal((await fs.stat(join(tmp,filename))).size,1_000_001);
+  } finally { await fs.rm(tmp,{recursive:true,force:true}); }
+});

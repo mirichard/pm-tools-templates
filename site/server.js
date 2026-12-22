@@ -8,13 +8,13 @@ import { fileURLToPath } from 'url';
 import { marked } from 'marked';
 import rateLimit from 'express-rate-limit';
 import { readPreviewFile } from './preview-file.js';
+import { allowTelemetryOrigin, createTelemetryStore } from './telemetry.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5173;
 
 app.use(morgan('dev'));
-app.use(express.json());
 
 // Rate limiter for expensive endpoints
 const previewLimiter = rateLimit({
@@ -87,24 +87,25 @@ app.get('/api/preview', previewLimiter, (req, res) => {
   res.json({ path: rel, tokens });
 });
 
-// Simple opt-in telemetry (privacy-first)
-// Stores anonymous counters in-memory only; deletion clears client id
-const telemetry = {
-  events: {},
-  last: {},
-};
+// Simple opt-in telemetry: bounded anonymous counters, no arbitrary payload retention.
+const telemetry = createTelemetryStore();
+const telemetryLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false
+});
 
-app.post('/api/telemetry', (req, res) => {
-  const { event, path: mdPath, ts } = req.body || {};
-  if (!event) return res.status(400).json({ ok: false });
-  const key = `${event}:${mdPath || ''}`;
-  telemetry.events[key] = (telemetry.events[key] || 0) + 1;
-  telemetry.last[key] = ts || new Date().toISOString();
-  res.json({ ok: true });
+app.post('/api/telemetry', telemetryLimiter, (req,res,next) => {
+  if (!allowTelemetryOrigin(req.get('origin'), req.get('host'), req.protocol, req.get('sec-fetch-site'))) {
+    return res.status(403).json({ok:false});
+  }
+  if (!req.is('application/json')) return res.status(415).json({ok:false});
+  next();
+}, express.json({limit:'4kb'}), (req, res) => {
+  const status = telemetry.record(req.body);
+  return res.status(status).json({ok:status === 200});
 });
 
 app.get('/api/dashboard', (req, res) => {
-  res.json({ events: telemetry.events, last: telemetry.last });
+  res.json(telemetry.snapshot());
 });
 
 // Static client

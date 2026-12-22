@@ -3,6 +3,9 @@ import { dirname, join, resolve, sep } from 'path';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import type { Token, TokenStore } from '../types';
 
+const MAX_TOKEN_BYTES = 512_000;
+const MAX_ENVELOPE_BYTES = 1_000_000;
+
 interface EncryptedToken {
   version: 1;
   algorithm: 'aes-256-gcm';
@@ -29,12 +32,14 @@ export class FileTokenStore implements TokenStore {
   }
 
   private encrypt(token: Token): EncryptedToken {
+    const json = JSON.stringify(token);
+    if (Buffer.byteLength(json, 'utf8') > MAX_TOKEN_BYTES) throw new Error('Token exceeds supported size');
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', this.encryptionKey(), iv, {
       authTagLength: 16
     });
     const ciphertext = Buffer.concat([
-      cipher.update(JSON.stringify(token), 'utf8'),
+      cipher.update(json, 'utf8'),
       cipher.final()
     ]);
     return {
@@ -130,6 +135,7 @@ export class FileTokenStore implements TokenStore {
   async save(key: string, token: Token): Promise<void> {
     const file = this.fileFor(key);
     const encoded = JSON.stringify(this.encrypt(token));
+    if (Buffer.byteLength(encoded, 'utf8') > MAX_ENVELOPE_BYTES) throw new Error('Token record exceeds supported size');
     const root = await this.checkedRoot(true);
     if (!root) throw new Error('Token-store directory unavailable');
     await this.checkFile(file);
@@ -175,7 +181,17 @@ export class FileTokenStore implements TokenStore {
         throw new Error('Token-store file changed');
       }
       await this.verifyRoot(root);
-      const data = await handle.readFile('utf8');
+      if (st.size > MAX_ENVELOPE_BYTES) throw new Error('Token record exceeds supported size');
+      // A verified file can still grow. Never allocate/read beyond the cap.
+      const buffer = Buffer.alloc(MAX_ENVELOPE_BYTES + 1);
+      let length = 0;
+      for (;;) {
+        const { bytesRead } = await handle.read(buffer, length, buffer.length - length, null);
+        if (bytesRead === 0) break;
+        length += bytesRead;
+        if (length > MAX_ENVELOPE_BYTES) throw new Error('Token record exceeds supported size');
+      }
+      const data = buffer.subarray(0, length).toString('utf8');
       return this.decrypt(JSON.parse(data) as EncryptedToken);
     } finally {
       await handle.close();
