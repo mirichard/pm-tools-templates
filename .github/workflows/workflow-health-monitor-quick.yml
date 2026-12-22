@@ -1,0 +1,16 @@
+name: 🏥 Workflow Health Monitor (Quick)
+
+# Fixed manual entry for the former include_historical=false mode.
+# Same read-only monitoring and classification; no 30-day trend crawl.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  monitor:
+    uses: ./.github/workflows/workflow-health-monitor.yml
+    with:
+      quick: true

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-test('all three entry points use one tested engine without issue body interpolation',()=>{
+test('scheduled entry points use one tested engine without issue body interpolation',()=>{
  for(const name of ['weekly-triage-automation','sprint-management','verify-completion-claims']){
   const text=fs.readFileSync(path.join(__dirname,`../.github/workflows/${name}.yml`),'utf8');
   assert.match(text,/uses: \.\/\.github\/workflows\/planning-review.yml/);
@@ -21,7 +21,8 @@ test('planning uses the project credential for GraphQL and retains the repositor
   assert.ok(scriptMatch, 'planning script must be present');
   const script = scriptMatch[1].split('\n').map(line => line.replace(/^ {12}/, '')).join('\n');
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const execute = new AsyncFunction('github', 'getOctokit', 'core', 'require', 'process', script);
+  const compile = code => new AsyncFunction('github', 'getOctokit', 'core', 'require', 'process', code);
+  const execute = compile(script);
   const projectToken = 'synthetic-project-read-token';
   const repositoryClient = {
     graphql: {
@@ -70,4 +71,72 @@ test('planning uses the project credential for GraphQL and retains the repositor
   );
   assert.equal(clientCreations, 1);
   assert.equal(engineCalls, 1);
+
+  const previewWorkflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/planning-review-preview.yml'), 'utf8');
+  const previewScript = previewWorkflow.match(/          script: \|\n([\s\S]*?)(?=      - uses:)/);
+  assert.ok(previewScript, 'read-only planning script must be present');
+  const previewExecute = compile(previewScript[1].split('\n').map(line => line.replace(/^ {12}/, '')).join('\n'));
+  // Preview behavior must not depend on any caller-supplied PREVIEW/ISSUE_NUMBER.
+  for (const value of ['true', 'false', '', 'unexpected']) {
+    await previewExecute(repositoryClient, getOctokit, {}, requireEngine, {
+      env: { PROJECT_TOKEN: projectToken, PREVIEW: value, ISSUE_NUMBER: '123' }
+    });
+  }
+  await assert.rejects(
+    previewExecute(repositoryClient, getOctokit, {}, requireEngine, { env: { PROJECT_TOKEN: '' } }),
+    /ROADMAP_PROJECT_TOKEN required/
+  );
+  assert.equal(clientCreations, 5);
+  assert.equal(engineCalls, 5);
+});
+
+const readWorkflow = name => fs.readFileSync(path.join(__dirname, `../.github/workflows/${name}.yml`), 'utf8');
+
+test('sprint and triage manual entry points always preview; schedules alone publish', () => {
+  for (const [workflow, job, cron] of [
+    ['sprint-management', 'prepare-sprint', "0 9 * * 1"],
+    ['weekly-triage-automation', 'prepare-triage', "0 14 * * 2"]
+  ]) {
+    const source = readWorkflow(workflow);
+    assert.ok(source.includes(`cron: '${cron}'`));
+    assert.match(source, /  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n/);
+    assert.doesNotMatch(source, /inputs\.preview/);
+    const [manual, scheduled] = source.split(`  ${job}:\n`);
+    assert.ok(manual.includes(`  ${job}-preview:\n`));
+    assert.match(manual, /if: github\.event_name == 'workflow_dispatch'\n    permissions:\n      contents: read\n      issues: read\n    uses: \.\/\.github\/workflows\/planning-review-preview\.yml/);
+    assert.doesNotMatch(manual, /issues: write/);
+    assert.match(scheduled, /if: github\.event_name == 'schedule'\n    permissions:\n      contents: read\n      issues: write\n    uses: \.\/\.github\/workflows\/planning-review\.yml\n    with:\n      preview: false/);
+  }
+});
+
+test('manual publication requires a successful read-only authorization job and default branch', () => {
+  const source = readWorkflow('planning-publish-digest');
+  assert.match(source, /  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n/);
+  const [gate, publish] = source.split('  publish-digest:\n');
+  assert.match(gate, /  authorize-publication:[\s\S]*?permissions:\n      contents: read/);
+  assert.match(gate, /REQUESTED_REF: \$\{\{ github\.ref \}\}/);
+  assert.match(gate, /DEFAULT_BRANCH: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+  assert.match(gate, /-z "\$DEFAULT_BRANCH" \|\| "\$REQUESTED_REF" != "refs\/heads\/\$DEFAULT_BRANCH"/);
+  assert.match(gate, /exit 2/);
+  assert.doesNotMatch(gate, /issues: write|secrets\./);
+  assert.match(publish, /needs: authorize-publication/);
+  assert.match(publish, /if: github\.event_name == 'workflow_dispatch' && github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
+  assert.match(publish, /permissions:\n      contents: read\n      issues: write\n    uses: \.\/\.github\/workflows\/planning-review\.yml\n    with:\n      preview: false/);
+});
+
+test('both reusable workflows retain the report artifacts and preview has no write permission', () => {
+  const preview = readWorkflow('planning-review-preview');
+  const publish = readWorkflow('planning-review');
+  assert.match(preview, /permissions:\n  contents: read\n  issues: read/);
+  assert.doesNotMatch(preview, /issues: write|inputs\.preview|process\.env\.PREVIEW/);
+  for (const workflow of [preview, publish]) {
+    assert.match(workflow, /group: planning-decision-digest\n  cancel-in-progress: false/);
+    assert.match(workflow, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}\n          persist-credentials: false/);
+    assert.match(workflow, /name: planning-preview-\$\{\{ github\.run_id \}\}\n          path: planning-preview\/\n          if-no-files-found: ignore\n          retention-days: 14/);
+    assert.match(workflow, /run: node --test tests\/planning-automation\.test\.cjs/);
+  }
+  const acceptance = readWorkflow('verify-completion-claims');
+  assert.match(acceptance, /issue_number:[\s\S]*?preview:[\s\S]*?default: true/);
+  assert.match(acceptance, /preview: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.preview \}\}/);
+  assert.match(acceptance, /issue_number: \$\{\{ inputs\.issue_number \|\| '' \}\}/);
 });

@@ -280,8 +280,8 @@ def verify_compare_pair(baseline, candidate):
     """Compare full scanner artifacts of same-scope revisions, not diff-aware PR output.
 
     Directory layout: semgrep.json and semgrep.sarif; checkov-results and
-    hadolint-results as retained by SAST; secondary-js and secondary-python
-    containing their single SARIF. This does not establish commit provenance:
+    hadolint-results as retained by SAST; secondary-js, secondary-python,
+    and standalone-js each containing their single full CodeQL SARIF. This does not establish commit provenance:
     obtain full artifacts from independently verified exact-sha runs first.
     Scanner configuration and intentional scope changes need separate review.
     Checkov compact output does not prove every rule evaluated; Hadolint
@@ -315,7 +315,8 @@ def verify_compare_pair(baseline, candidate):
     summaries.append(compare_occurrences('Semgrep', *sem_runs))
 
     # CodeQL full source coverage and exact suite metadata are mandatory.
-    for label, path in (('Secondary JS CodeQL', 'secondary-js'), ('Secondary Python CodeQL', 'secondary-python')):
+    for label, path in (('Secondary JS CodeQL', 'secondary-js'), ('Secondary Python CodeQL', 'secondary-python'),
+                        ('Standalone JS CodeQL', 'standalone-js')):
         runs = []
         configs = []
         for root in (base, head):

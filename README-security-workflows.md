@@ -46,7 +46,7 @@ This security workflow system provides comprehensive automated security analysis
 ```bash
 # Copy workflow files to your repository
 mkdir -p .github/workflows
-cp dependency-security.yml .github/workflows/
+cp dependency-security*.yml .github/workflows/
 cp sast-security.yml .github/workflows/
 cp infrastructure-security.yml .github/workflows/
 
@@ -73,26 +73,16 @@ env:
 ## 📁 Workflow Files
 
 ### Phase 1: Dependency Security (`dependency-security.yml`)
-**Automated vulnerability scanning for project dependencies**
+Manual vulnerability analysis for dependency manifests in the checkout root.
 
-```yaml
-🔍 What it scans:
-├── Node.js packages (package.json, package-lock.json)
-├── Python packages (requirements.txt, Pipfile)
-├── PHP packages (composer.json)
-├── Go modules (go.mod)
-└── Rust crates (Cargo.toml)
+- JavaScript: `package.json` via the repository's JavaScript audit runner
+- Python: `requirements.txt` via Safety
+- Ruby: `Gemfile` via Bundler Audit
 
-🛡️ Security tools:
-├── GitHub Dependency Review
-├── npm audit
-├── Safety (Python)
-├── pip-audit
-├── Semgrep (secrets)
-└── TruffleHog (secrets)
-
-⏰ Schedule: Weekly Monday 6 AM UTC + PR triggers
-```
+The input-free manual workflow analyzes all detected supported manifests. The
+three language-specific workflows provide targeted analysis. Review the
+workflow's artifacts and analysis outcome; this workflow does not publish
+issues or pull request comments. It has no automatic schedule or PR trigger.
 
 ### Phase 2: SAST Security (`sast-security.yml`)
 **Static application security testing for source code**
@@ -154,7 +144,9 @@ gh workflow run sast-security.yml
 gh workflow run infrastructure-security.yml
 
 # Run with custom options
-gh workflow run dependency-security.yml -f scan_type=vulnerability-only
+gh workflow run dependency-security-javascript.yml
+gh workflow run dependency-security-python.yml
+gh workflow run dependency-security-ruby.yml
 gh workflow run sast-security.yml -f include_experimental=true
 gh workflow run infrastructure-security.yml -f scan_scope=terraform-only
 ```
@@ -162,7 +154,10 @@ gh workflow run infrastructure-security.yml -f scan_scope=terraform-only
 ### Workflow Dispatch Options
 
 #### Dependency Security Options
-- `scan_type`: comprehensive, vulnerability-only, license-only, outdated-packages
+- `dependency-security.yml`: all detected supported languages (unchanged full-scan command)
+- `dependency-security-javascript.yml`, `dependency-security-python.yml`, `dependency-security-ruby.yml`: targeted scans
+- The former `scan_type` input was only a report label, not an analysis mode.
+  For older `scan_scope=all` use the original command; for a language scope use the matching workflow.
 
 #### SAST Security Options
 - `analysis_depth`: quick, comprehensive, deep, custom

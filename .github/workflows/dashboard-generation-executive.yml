@@ -1,0 +1,21 @@
+name: Executive Project Dashboard Generator
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate-dashboard:
+    permissions:
+      contents: read
+      issues: read
+    uses: ./.github/workflows/dashboard-generate-report.yml
+    with:
+      dashboard_type: executive
+  publish-dashboard:
+    needs: generate-dashboard
+    if: (github.event_name == 'schedule' || github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && (toJSON(github.event.inputs) == '{}' || toJSON(github.event.inputs) == 'null'))) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+    uses: ./.github/workflows/dashboard-publish-report.yml
+    with:
+      dashboard_type: executive

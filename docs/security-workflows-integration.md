@@ -63,7 +63,7 @@ The enterprise security workflow system consists of three complementary phases t
    mkdir -p .github/workflows
    
    # Copy the three workflow files
-   cp dependency-security.yml .github/workflows/
+   cp dependency-security*.yml .github/workflows/
    cp sast-security.yml .github/workflows/
    cp infrastructure-security.yml .github/workflows/
    ```
@@ -84,38 +84,27 @@ The enterprise security workflow system consists of three complementary phases t
 
 ### Phase 1: Dependency Security Setup
 
-#### Automatic Triggers
-- **Schedule:** Weekly Monday 6 AM UTC
-- **Pull Requests:** On dependency file changes
-- **Push:** On main branch dependency changes
+#### Triggers and Scope
+- **Manual:** `gh workflow run dependency-security.yml` analyzes all detected supported root manifests.
+- **Targeted:** dispatch `dependency-security-javascript.yml`, `dependency-security-python.yml`, or `dependency-security-ruby.yml`.
+- **Reusable:** callers may select a supported scope (`all`, `javascript`, `python`, `ruby`, default `all`).
+- The old `scan_type` was only a label; the former manual `scan_scope` maps to the fixed workflows above.
 
-#### Required Files
-The workflow automatically detects and scans:
+#### Supported Root Manifests
+The workflow checks for:
 ```
-package.json, package-lock.json    # Node.js
-requirements.txt, Pipfile         # Python
-composer.json                     # PHP
-go.mod                           # Go
-Cargo.toml                       # Rust
+package.json, package-lock.json, yarn.lock
+requirements.txt, Pipfile, Pipfile.lock
+Gemfile, Gemfile.lock
 ```
+It uses the repository JavaScript audit runner, Safety and Bundler Audit
+respectively. It does not provide a license or outdated-package mode.
 
-#### Configuration
-```yaml
-env:
-  VULNERABILITY_THRESHOLD: 'moderate'  # moderate, high, critical
-  LICENSE_ALLOWLIST: 'MIT,Apache-2.0,BSD-3-Clause,ISC'
-```
-
-#### Manual Trigger Options
-```yaml
-workflow_dispatch:
-  inputs:
-    scan_type:
-      - comprehensive
-      - vulnerability-only
-      - license-only
-      - outdated-packages
-```
+#### Reporting
+The workflow produces available scan artifacts and reports the analysis
+outcome. It has no automatic schedule or PR trigger and publishes no issue
+or PR comment. Use the separate repository security workflows for their
+documented automated coverage.
 
 ### Phase 2: SAST Security Setup
 

@@ -88,13 +88,33 @@ CI checks the validator behavior, intake type coverage and the known automated
 creator syntax. Extend those checks when introducing a new creation mechanism;
 static checks are not a universal parser of arbitrary API clients.
 
-After merging to the default branch, run **Issue type validation** manually with
-`preview: true` to inspect the full backlog, then `preview: false` to reconcile it.
+After merging to the default branch, run **Issue type validation**
+(`issue-types.yml`) manually to inspect the full backlog in read-only preview,
+then run **Issue type validation (Apply changes)** (`issue-types-live.yml`) on
+the current default branch to reconcile it. Neither entry accepts dispatch
+inputs. Old CLI/API requests using `preview=true` should instead dispatch
+`issue-types.yml` without inputs; those using `preview=false` should dispatch
+`issue-types-live.yml` without inputs. GitHub rejects undeclared dispatch inputs.
 Event and scheduled runs reconcile automatically once merged. Reconciliation
 creates missing approved labels and `needs-type`, without overwriting existing
 label descriptions or colors. Template labels must already exist to be applied
 at issue creation. The approved type labels were established during backlog
 cleanup; bootstrap also supports recovery if any are removed.
+
+Template rating analytics has two explicit manual entry points:
+
+- **Template Analytics & Usage Tracking** (existing workflow): generates preview
+  artifacts only on a manual run, with a read-only issue token. Daily scheduled
+  report publication and issue-triggered tracking continue automatically.
+- **Publish Template Analytics Reports**: explicitly publishes the two issue
+  reports after tests on the default branch. Non-default branch publication
+  fails before a write-permission job can start.
+
+Both retain report evidence in the `template-analytics-reports` artifact.
+The former `preview` dispatch input is retired; replace invocations using
+`preview: true` with a no-input run of the existing analytics workflow, and
+`preview: false` with a no-input run of the named publication workflow.
+A former input value cannot authorize publication from the preview workflow.
 
 Workflow changes are tested on pull requests without issue-write permissions.
 The mutation workflow checks out the event commit, accepts issue content as data,
@@ -102,8 +122,11 @@ and serializes reconciliation per issue. Sweep and event jobs share that lock;
 activity on another issue cannot replace a pending correction. A superseding job
 for the same issue reads current state. Sweeps run at most four jobs concurrently
 and fail explicitly above 256 targets, requiring batching before further growth.
-A maintainer can dispatch a reviewed branch before merge; scheduled and issue
-runs use the default branch. Concurrent manual edits can require another event.
+A maintainer can dispatch a reviewed branch before merge for read-only preview;
+manual live, scheduled and issue runs require exact current default-branch
+authorization from a read-only job before label creation or reconciliation
+receives issue-write permissions. Preview target selection and classification
+never receive an issue-write token. Concurrent manual edits can require another event.
 
 `good first issue` is a manual maintainer decision after triage. Topic automation
 uses an unambiguous `type:bug` label or an explicit documentation, template request,

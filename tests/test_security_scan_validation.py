@@ -151,6 +151,10 @@ class SecurityScanValidation(unittest.TestCase):
                      'codeqlConfigSummary': {'queries': ['synthetic-suite']}}
             write(f'secondary-{language}/{filename}.sarif',
                   report('CodeQL', [result()], properties=props, artifacts=[{'location': {'uri': 'a.js'}}]))
+        write('standalone-js/javascript.sarif',
+              report('CodeQL', [], properties={'metricResults': [{'ruleId': 'js/summary/lines-of-code', 'value': 12}],
+                     'codeqlConfigSummary': {'queries': ['standalone-security-suite']}},
+                     artifacts=[{'location': {'uri': 'a.js'}}]))
         write('checkov-results/results_json.json', [
             {'check_type': kind, 'results': {'failed_checks': []}, 'summary': {'passed': 3, 'failed': 0, 'skipped': 0,
                                              'parsing_errors': 0, 'checkov_version': '1.0', 'resource_count': 1}}
@@ -193,6 +197,23 @@ class SecurityScanValidation(unittest.TestCase):
         code, out = self.compare(a, b)
         self.assertEqual(code, 1, out)
         self.assertIn('1 new finding occurrence(s)', out)
+
+    def test_standalone_codeql_is_mandatory_and_not_diff_informed(self):
+        a, b = self.make_compare_fixture('base'), self.make_compare_fixture('candidate')
+        path = 'standalone-js/javascript.sarif'
+        self.mutate(b / path, lambda j: j['runs'][0]['properties'].update(incrementalMode='diff-informed'))
+        code, out = self.compare(a, b)
+        self.assertEqual(code, 1, out)
+        self.assertIn('Standalone JS CodeQL: incremental output', out)
+        c = self.make_compare_fixture('missing')
+        (c / path).unlink()
+        self.assertEqual(self.compare(a, c)[0], 1)
+        d = self.make_compare_fixture('new-finding')
+        result = json.loads((d / 'secondary-js/javascript.sarif').read_text())['runs'][0]['results'][0]
+        self.mutate(d / path, lambda j: j['runs'][0]['results'].append(result))
+        code, out = self.compare(a, d)
+        self.assertEqual(code, 1, out)
+        self.assertIn('Standalone JS CodeQL: 1 new finding occurrence', out)
 
     def test_comparison_rejects_scope_and_parser_regressions(self):
         a = self.make_compare_fixture('base')

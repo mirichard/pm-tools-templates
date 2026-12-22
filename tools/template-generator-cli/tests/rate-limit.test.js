@@ -117,3 +117,111 @@ test('invalid WebSocket diagnostics do not expose untrusted payloads and valid r
     }
   });
 });
+
+function recordAlertBroadcasts(dashboard) {
+  const messages = [];
+  dashboard.clients.add({readyState:WebSocket.OPEN,send:message=>messages.push(JSON.parse(message))});
+  return messages;
+}
+
+const alertRoute = '/api/dashboard/alerts';
+const jsonHeaders = {'Content-Type':'application/json'};
+const validAlert = {type:'project-risk',message:'Risk reviewed',severity:'warning',projectId:'project-17'};
+
+test('dashboard alert route rejects missing bodies and unsupported shapes without broadcasting', async t => {
+  await withDashboard(t, async ({dashboard,request}) => {
+    const messages = recordAlertBroadcasts(dashboard);
+    for(const [headers,body] of [
+      [{},undefined], [{'Content-Type':'text/plain'},'invalid'],
+      [jsonHeaders,'null'], [jsonHeaders,'[]'], [jsonHeaders,'{}'],
+      [jsonHeaders,JSON.stringify({type:'project-risk',severity:'warning'})]
+    ]) {
+      const response = await request('POST',alertRoute,headers,body);
+      assert.equal(response.status,400);
+      assert.deepEqual(JSON.parse(response.body),{error:'Invalid alert request'});
+      assert.deepEqual(messages,[]);
+    }
+  });
+});
+
+test('dashboard alert route rejects nested, wrong-type, and oversized fields without broadcasting', async t => {
+  await withDashboard(t,async ({dashboard,request}) => {
+    const messages=recordAlertBroadcasts(dashboard);
+    for(const patch of [
+      {type:{nested:'not a type'}}, {message:['not a message']}, {severity:1},
+      {projectId:{nested:['not an ID']}}, {projectId:true}, {message:''},
+      {type:' '.repeat(4)}, {severity:'x'.repeat(129)}, {type:'x'.repeat(129)},
+      {message:'x'.repeat(4097)}, {message:'é'.repeat(2049)},
+      {projectId:'x'.repeat(257)}, {projectId:9007199254740992}
+    ]) {
+      const response=await request('POST',alertRoute,jsonHeaders,JSON.stringify({...validAlert,...patch}));
+      assert.equal(response.status,400);
+      assert.deepEqual(JSON.parse(response.body),{error:'Invalid alert request'});
+      assert.deepEqual(messages,[]);
+    }
+  });
+});
+
+test('dashboard alert route returns generic errors for JSON parser failures and limits without logging request content', async t => {
+  await withDashboard(t, async ({dashboard,request}) => {
+    const messages=recordAlertBroadcasts(dashboard);
+    const diagnostics=[];
+    const originalError=console.error;
+    console.error=(...args)=>diagnostics.push(args);
+    try {
+      const malformed=await request('POST',alertRoute,jsonHeaders,'{"message":"synthetic-marker",oops}');
+      assert.equal(malformed.status,400);
+      assert.deepEqual(JSON.parse(malformed.body),{error:'Invalid alert request'});
+      const caseAndSlash=await request('POST','/api/dashboard/ALERTS/',jsonHeaders,'{invalid}');
+      assert.equal(caseAndSlash.status,400);
+      assert.deepEqual(JSON.parse(caseAndSlash.body),{error:'Invalid alert request'});
+      const tooLarge=await request('POST',alertRoute,jsonHeaders,JSON.stringify({...validAlert,message:'x'.repeat(110*1024)}));
+      assert.equal(tooLarge.status,413);
+      assert.deepEqual(JSON.parse(tooLarge.body),{error:'Alert request body too large'});
+      const charset=await request('POST',alertRoute,{'Content-Type':'application/json; charset=latin1'},JSON.stringify(validAlert));
+      assert.equal(charset.status,415);
+      assert.deepEqual(JSON.parse(charset.body),{error:'Unsupported alert request encoding'});
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.deepEqual(messages,[]);
+      assert.deepEqual(diagnostics,[]);
+    } finally {
+      console.error=originalError;
+    }
+  });
+});
+
+test('dashboard alert route preserves valid response and broadcast protocol, including optional project ID', async t => {
+  await withDashboard(t, async ({dashboard,request,port}) => {
+    const messages=recordAlertBroadcasts(dashboard);
+    const cases=[
+      {...validAlert,ignored:{nested:true}},
+      {type:'performance',message:'Synthetic system alert',severity:'critical'},
+      {...validAlert,projectId:17},
+      {...validAlert,projectId:null},
+      {...validAlert,message:'é'.repeat(2048)},
+      {...validAlert,type:'x'.repeat(128),severity:'s'.repeat(128),projectId:'p'.repeat(256)}
+    ];
+    for(const input of cases) {
+      const before=messages.length;
+      const response=await request('POST',alertRoute,{...jsonHeaders,Origin:'http://127.0.0.1:'+port},JSON.stringify(input));
+      assert.equal(response.status,200);
+      const result=JSON.parse(response.body);
+      assert.deepEqual(Object.keys(result).sort(),['alertId','success']);
+      assert.equal(result.success,true);
+      assert.match(result.alertId,/^alert-\d+$/);
+      assert.equal(messages.length,before+1);
+      const event=messages.at(-1);
+      assert.equal(event.type,'alert');
+      const {id,timestamp,status,...received}=event.data;
+      assert.equal(id,result.alertId);
+      assert.equal(status,'active');
+      assert.ok(Number.isFinite(Date.parse(timestamp)));
+      const {ignored,...expected}=input;
+      assert.deepEqual(received,expected);
+    }
+    const before=messages.length;
+    const crossSite=await request('POST',alertRoute,{...jsonHeaders,Origin:'https://outside.invalid'},JSON.stringify(validAlert));
+    assert.equal(crossSite.status,403);
+    assert.equal(messages.length,before);
+  });
+});

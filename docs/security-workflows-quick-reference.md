@@ -35,7 +35,6 @@ permissions:
 ```yaml
 # In each workflow file, modify env section:
 env:
-  VULNERABILITY_THRESHOLD: 'high'        # dependency-security.yml
   SECURITY_SEVERITY_THRESHOLD: 'high'   # sast-security.yml  
   SEVERITY_THRESHOLD: 'high'            # infrastructure-security.yml
 ```
@@ -73,8 +72,10 @@ Actions → Choose workflow → Run workflow
 
 ### Custom Scan Options
 ```bash
-# Dependency scan with specific type
-gh workflow run dependency-security.yml -f scan_type=vulnerability-only
+# Dependency scan limited to one language (full scan uses the original workflow)
+gh workflow run dependency-security-javascript.yml
+gh workflow run dependency-security-python.yml
+gh workflow run dependency-security-ruby.yml
 
 # SAST with experimental rules
 gh workflow run sast-security.yml -f include_experimental=true

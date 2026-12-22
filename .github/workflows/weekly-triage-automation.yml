@@ -3,18 +3,24 @@ on:
   schedule:
     - cron: '0 14 * * 2' # Tuesday 14:00 UTC; no fixed Eastern-time claim
   workflow_dispatch:
-    inputs:
-      preview:
-        description: 'Prepare artifacts without updating the planning digest'
-        type: boolean
-        default: true
 permissions:
   contents: read
-  issues: write
 jobs:
+  prepare-triage-preview:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      issues: read
+    uses: ./.github/workflows/planning-review-preview.yml
+    secrets:
+      ROADMAP_PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
   prepare-triage:
+    if: github.event_name == 'schedule'
+    permissions:
+      contents: read
+      issues: write
     uses: ./.github/workflows/planning-review.yml
     with:
-      preview: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
+      preview: false
     secrets:
       ROADMAP_PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
