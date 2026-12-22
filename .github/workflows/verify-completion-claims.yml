@@ -3,23 +3,91 @@ on:
   schedule:
     - cron: '23 13 * * 1-5'
   workflow_dispatch:
-    inputs:
-      issue_number:
-        description: 'Optional issue number for acceptance-record inspection (never inferred from unrelated checks)'
-        type: string
-        default: ''
-      preview:
-        description: 'Generate evidence-gap report without updating the digest'
-        type: boolean
-        default: true
+  issue_comment:
+    types: [created]
+
 permissions:
   contents: read
-  issues: write
+
 jobs:
-  reconcile:
-    uses: ./.github/workflows/planning-review.yml
-    with:
-      preview: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
-      issue_number: ${{ inputs.issue_number || '' }}
+  reconcile-preview:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      issues: read
+    uses: ./.github/workflows/planning-review-preview.yml
     secrets:
       ROADMAP_PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+
+  reconcile:
+    if: github.event_name == 'schedule'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/planning-review.yml
+    with:
+      preview: false
+    secrets:
+      ROADMAP_PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+
+  # An authorized maintainer can request issue-specific read-only inspection
+  # by commenting on that exact issue; never infer an issue from other checks.
+  inspect-issue:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      !github.event.issue.pull_request &&
+      github.event.comment.body == '/acceptance-inspect' &&
+      (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'COLLABORATOR')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+    concurrency:
+      group: planning-decision-digest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Test deterministic planning rules
+        run: node --test tests/planning-automation.test.cjs
+      - name: Inspect the comment's exact issue without publishing
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+        with:
+          script: |
+            const { issue, comment, action } = context.payload;
+            if (context.eventName !== 'issue_comment' || action !== 'created' ||
+                !issue || issue.pull_request || !Number.isSafeInteger(issue.number) || issue.number < 1 ||
+                !comment || comment.body !== '/acceptance-inspect' ||
+                !['OWNER', 'COLLABORATOR'].includes(comment.author_association)) {
+              throw new Error('Issue-specific acceptance inspection is not authorized.');
+            }
+            const login = comment.user?.login;
+            if (typeof login !== 'string' || !login) throw new Error('Comment author is missing.');
+            const owner = comment.author_association === 'OWNER' && login === context.repo.owner;
+            if (!owner) {
+              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+                ...context.repo, username: login
+              });
+              if (!['write', 'maintain', 'admin'].includes(data.permission)) {
+                throw new Error('Issue-specific acceptance inspection requires repository write access.');
+              }
+            }
+            if (!process.env.PROJECT_TOKEN) throw new Error('Read-only ROADMAP_PROJECT_TOKEN required; no report published');
+            const graphql = getOctokit(process.env.PROJECT_TOKEN).graphql;
+            await require('./scripts/planning-automation.cjs').run({github, graphql, core,
+              preview: true, issueNumber: issue.number});
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: planning-preview-${{ github.run_id }}
+          path: planning-preview/
+          if-no-files-found: ignore
+          retention-days: 14

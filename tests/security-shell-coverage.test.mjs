@@ -396,6 +396,20 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   assert.equal(data.true.workflow_dispatch,null);
   assert.equal(liveData.true.workflow_dispatch,null);
   assert.equal(data.true.workflow_call.inputs.live_requested.default,false);
+  // Workflow-call outputs can reference only job outputs, not job.result.
+  // Each complete marker runs after its mandatory evidence artifact upload.
+  for (const [key,job] of [['discovery_result','manage-artifacts'],
+                           ['storage_result','storage-analysis'],
+                           ['policy_result','retention-policy-manager']]) {
+    assert.equal(data.true.workflow_call.outputs[key].value,
+      '${{ jobs.'+job+'.outputs.evidence_result }}');
+    assert.equal(jobs[job].outputs.evidence_result,'${{ steps.complete.outputs.result }}');
+    const tail=jobs[job].steps.slice(-2);
+    assert.match(tail[0].uses,/actions\/upload-artifact@/);
+    assert.equal(tail[0].with['if-no-files-found'],'error');
+    assert.equal(tail[1].id,'complete');
+    assert.match(tail[1].run,/result=success/);
+  }
   assert.deepEqual(Object.entries(jobs).filter(([,job])=>job.permissions?.actions==='write'),[]);
   assert.deepEqual(Object.entries(liveJobs).filter(([,job])=>job.permissions?.actions==='write').map(([key])=>key),['automated-cleanup']);
   assert.match(liveJobs['automated-cleanup'].if,/needs\.plan\.result == 'success'/);

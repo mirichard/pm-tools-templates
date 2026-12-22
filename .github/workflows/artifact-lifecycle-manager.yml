@@ -22,11 +22,11 @@ on:
       live_authorized:
         value: ${{ jobs.manage-artifacts.outputs.live_authorized }}
       discovery_result:
-        value: ${{ jobs.manage-artifacts.result }}
+        value: ${{ jobs.manage-artifacts.outputs.evidence_result }}
       storage_result:
-        value: ${{ jobs.storage-analysis.result }}
+        value: ${{ jobs.storage-analysis.outputs.evidence_result }}
       policy_result:
-        value: ${{ jobs.retention-policy-manager.result }}
+        value: ${{ jobs.retention-policy-manager.outputs.evidence_result }}
 
 env:
   # Enhanced lifecycle configuration
@@ -63,6 +63,7 @@ jobs:
       storage_warning_gb: ${{ steps.analyze.outputs.storage_warning_gb }}
       cleanup_scope: ${{ steps.analyze.outputs.cleanup_scope }}
       live_authorized: ${{ steps.analyze.outputs.live_authorized }}
+      evidence_result: ${{ steps.complete.outputs.result }}
     steps:
       - name: Checkout lifecycle logic
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -115,12 +116,17 @@ jobs:
           path: artifact_analysis.json
           retention-days: 14
           if-no-files-found: error
+      - name: Record complete discovery evidence
+        id: complete
+        run: echo "result=success" >> "$GITHUB_OUTPUT"
 
   # Storage Analysis and Optimization
   storage-analysis:
     name: 💾 Storage Analysis
     runs-on: ubuntu-latest
     needs: manage-artifacts
+    outputs:
+      evidence_result: ${{ steps.complete.outputs.result }}
 
     steps:
       - name: 📥 Checkout Repository
@@ -378,6 +384,10 @@ jobs:
             storage_optimization.json
             storage-report.md
           retention-days: ${{ env.DEFAULT_RETENTION_DAYS }}
+          if-no-files-found: error
+      - name: Record complete storage evidence
+        id: complete
+        run: echo "result=success" >> "$GITHUB_OUTPUT"
 
   # Retention Policy Management
   retention-policy-manager:
@@ -385,6 +395,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: manage-artifacts
     if: always() && needs.manage-artifacts.result == 'success'
+    outputs:
+      evidence_result: ${{ steps.complete.outputs.result }}
 
     steps:
       - name: 📥 Checkout Repository
@@ -633,6 +645,10 @@ jobs:
             retention_policy_analysis.json
             retention-policy-report.md
           retention-days: ${{ env.CRITICAL_RETENTION_DAYS }}
+          if-no-files-found: error
+      - name: Record complete retention policy evidence
+        id: complete
+        run: echo "result=success" >> "$GITHUB_OUTPUT"
 
   # Read-only lifecycle summary. High-storage alerts remain report-only;
   # publishing an issue would require a separately authorized write job.

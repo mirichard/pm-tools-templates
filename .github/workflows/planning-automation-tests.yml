@@ -5,6 +5,7 @@ on:
       - 'scripts/planning-automation.cjs'
       - 'scripts/roadmap-sync.cjs'
       - 'tests/planning-automation.test.cjs'
+      - 'tests/weekly-triage.test.cjs'
       - '.github/planning-policy.json'
       - '.github/workflows/planning-*.yml'
       - '.github/workflows/sprint-management.yml'

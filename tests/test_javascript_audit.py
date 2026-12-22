@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import textwrap
 import sys
 import unittest
 
@@ -157,6 +158,81 @@ class JavascriptAuditTests(unittest.TestCase):
         self.assertIn("raise ValueError('JavaScript audit did not complete successfully')", workflow)
         self.assertNotIn('Security scanning completed successfully!', workflow)
         self.assertIn('ANALYSIS_OUTCOME: ${{ steps.analyze.outcome }}', workflow)
+
+
+class DependencySecurityFixedModeTests(unittest.TestCase):
+    workflow_dir = ROOT / '.github/workflows'
+
+    def setUp(self):
+        self.workflow = (self.workflow_dir / 'dependency-security.yml').read_text()
+
+    def test_manual_entries_select_immutable_scopes(self):
+        self.assertIn('  workflow_dispatch:\n  workflow_call:\n', self.workflow)
+        self.assertNotIn('github.event.inputs.', self.workflow)
+        self.assertNotIn('scan_type', self.workflow)
+        self.assertEqual(self.workflow.count("SCAN_SCOPE: ${{ inputs.scan_scope || 'all' }}"), 2)
+        for scope in ('javascript', 'python', 'ruby'):
+            wrapper = (self.workflow_dir / f'dependency-security-{scope}.yml').read_text()
+            self.assertEqual(wrapper.split('\non:\n', 1)[1],
+                             '  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n'
+                             '  security-scan:\n    uses: ./.github/workflows/dependency-security.yml\n'
+                             f'    with:\n      scan_scope: {scope}\n')
+
+    def test_read_only_has_no_issue_or_pr_mutation(self):
+        self.assertNotIn('issues: write', self.workflow)
+        self.assertNotIn('pull-requests: write', self.workflow)
+        self.assertNotIn('gh issue create', self.workflow)
+        self.assertNotIn('createComment(', self.workflow)
+        self.assertIn('persist-credentials: false', self.workflow)
+        self.assertIn('name: security-scan-${{ github.run_number }}', self.workflow)
+        self.assertIn('name: security-scan-results-${{ github.run_number }}', self.workflow)
+        self.assertIn('ANALYSIS_OUTCOME: ${{ steps.analyze.outcome }}', self.workflow)
+        self.assertIn('echo "Scan Scope: $SCAN_SCOPE"', self.workflow)
+
+    def test_actual_scope_routing_and_result_processing_are_preserved(self):
+        # Execute the workflow's analysis shell with local mock scanner binaries;
+        # no package installation, network access, or GitHub actions occur.
+        start = self.workflow.index('          echo "🔍 Analyzing dependencies..."')
+        end = self.workflow.index('\n      - name:', start)
+        analysis = textwrap.dedent(self.workflow[start:end])
+        paths = {'javascript': 'package.json', 'python': 'requirements.txt', 'ruby': 'Gemfile'}
+        counts = {'javascript': 2, 'python': 1, 'ruby': 3}
+        for scope in ('all', *paths, 'unsupported; touch injected'):
+            with self.subTest(scope=scope), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / 'bin').mkdir()
+                (root / 'scripts').mkdir()
+                (root / 'security-scan').mkdir()
+                for manifest in paths.values():
+                    (root / 'security-scan' / manifest).touch()
+                (root / 'scripts/javascript-audit.py').write_text(
+                    'from pathlib import Path\n'
+                    'Path("javascript-audit.json").write_text(\'{"status":"complete","total_vulnerabilities":2}\')\n')
+                commands = {
+                    'pip': '#!/bin/sh\nexit 0\n',
+                    'safety': '#!/bin/sh\nprintf \'[{}]\\n\'\n',
+                    'bundle': '#!/bin/sh\nif [ "$2" = check ]; then printf \'{"vulnerabilities":[{},{},{}]}\\n\'; fi\n',
+                }
+                for name, command in commands.items():
+                    file = root / 'bin' / name
+                    file.write_text(command)
+                    file.chmod(0o755)
+                env = {**os.environ, 'SCAN_SCOPE': scope,
+                       'PATH': str(root / 'bin') + os.pathsep + os.environ['PATH']}
+                result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', analysis],
+                                        cwd=root, env=env, capture_output=True, text=True)
+                if scope not in ('all', *paths):
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertFalse((root / 'injected').exists())
+                    self.assertFalse((root / 'security-report.json').exists())
+                    continue
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                report_data = json.loads((root / 'security-report.json').read_text())['summary']
+                expected = counts if scope == 'all' else {scope: counts[scope]}
+                self.assertEqual(report_data, {'total_vulnerabilities': sum(expected.values()),
+                                               'by_language': expected})
+                for language in paths:
+                    self.assertEqual((root / f'{language}-audit.json').exists(), language in expected)
 
 
 class MigrationAuditCommandTests(unittest.TestCase):

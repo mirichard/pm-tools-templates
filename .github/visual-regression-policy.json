@@ -1,0 +1,6 @@
+{
+  "test_scope": "comprehensive",
+  "test_resolution": "standard",
+  "diff_threshold": "2",
+  "custom_paths": []
+}

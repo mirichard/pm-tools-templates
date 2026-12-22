@@ -19,6 +19,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = yaml.safe_load((ROOT / '.github/workflows/visual-regression-testing.yml').read_text())
+STANDARD_MATRIX = json.dumps([{'identifier': 'chromium_mobile'}, {'identifier': 'chromium_desktop'}])
 HAVE_RENDER_LIBS = all(importlib.util.find_spec(m) for m in ('markdown', 'frontmatter'))
 
 
@@ -49,6 +50,9 @@ class VisualWorkflowTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / 'visual-comparison-results').mkdir()
+        (self.root / '.github').mkdir()
+        (self.root / '.github/visual-regression-policy.json').write_text(
+            (ROOT / '.github/visual-regression-policy.json').read_text())
 
     def tearDown(self):
         self.temp.cleanup()
@@ -73,7 +77,8 @@ class VisualWorkflowTests(unittest.TestCase):
 
     def compare(self, passed=False, mode='pr_diff', **env):
         result = subprocess.run(['python3', '-c', COMPARE], cwd=self.root,
-                                env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': mode, **env}, capture_output=True, text=True)
+                                env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': mode, 'VISUAL_DIFF_THRESHOLD': '2',
+                                     'VISUAL_EXPECTED_MATRIX': STANDARD_MATRIX, **env}, capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, passed, result.stdout + result.stderr)
         return json.loads((self.root / 'visual-comparison-results/summary.json').read_text())
 
@@ -96,7 +101,7 @@ class VisualWorkflowTests(unittest.TestCase):
                 result = subprocess.run(
                     ['python3', '-c', COMPARE], cwd=self.root,
                     env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': 'pr_diff',
-                         'VISUAL_DIFF_THRESHOLD': threshold},
+                         'VISUAL_DIFF_THRESHOLD': threshold, 'VISUAL_EXPECTED_MATRIX': STANDARD_MATRIX},
                     capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse((self.root / 'visual-comparison-results/summary.json').exists())
@@ -110,10 +115,11 @@ class VisualWorkflowTests(unittest.TestCase):
 
     def test_bad_threshold_fails_before_discovery_outputs(self):
         (self.root / 'visual-discovery').mkdir()
+        self.policy(diff_threshold='NaN')
         result = subprocess.run(
             ['python3', '-c', DISCOVER], cwd=self.root,
-            env={**os.environ, 'PYTHONPATH': str(ROOT), 'GITHUB_OUTPUT': str(self.root / 'outputs'),
-                 'VISUAL_DIFF_THRESHOLD': 'NaN'}, capture_output=True, text=True)
+            env={**os.environ, 'PYTHONPATH': str(ROOT), 'GITHUB_OUTPUT': str(self.root / 'outputs')},
+            capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / 'visual-discovery/targets.json').exists())
 
@@ -159,7 +165,32 @@ class VisualWorkflowTests(unittest.TestCase):
         (self.root / 'screenshots/chromium_mobile/sample.png').write_text('not an image')
         self.assertEqual(self.compare(mode='full')['status'], 'incomplete')
 
+    def test_selected_nonstandard_matrix_is_required_and_reported(self):
+        self.fixture(base=None)
+        (self.root / 'screenshots/chromium_mobile').rename(self.root / 'screenshots/chromium_mobile_portrait')
+        (self.root / 'screenshots/chromium_desktop').rename(self.root / 'screenshots/chromium_mobile_landscape')
+        matrix = json.dumps([{'identifier':'chromium_mobile_portrait'}, {'identifier':'chromium_mobile_landscape'}])
+        self.assertEqual(self.compare(passed=True, mode='full', VISUAL_EXPECTED_MATRIX=matrix)['status'], 'passed')
+        self.assertEqual(self.compare(mode='full')['status'], 'incomplete')
+        (self.root / 'screenshots/chromium_mobile_portrait').rename(self.root / 'screenshots/chromium_mobile')
+        self.assertEqual(self.compare(mode='full', VISUAL_EXPECTED_MATRIX=matrix)['status'], 'incomplete')
+
+    def test_empty_duplicate_or_untrusted_matrix_fails(self):
+        self.fixture(base=None)
+        for matrix in ('[]', '[{"identifier":"chromium_mobile"},{"identifier":"chromium_mobile"}]',
+                       '[{"identifier":"../outside"}]'):
+            subprocess_result = subprocess.run(
+                ['python3', '-c', COMPARE], cwd=self.root,
+                env={**os.environ, 'PYTHONPATH': str(ROOT), 'VISUAL_MODE': 'full',
+                     'VISUAL_DIFF_THRESHOLD': '2', 'VISUAL_EXPECTED_MATRIX': matrix}, capture_output=True, text=True)
+            self.assertNotEqual(subprocess_result.returncode, 0)
+            self.assertFalse((self.root / 'visual-comparison-results/summary.json').exists())
+
     # ---- discovery --------------------------------------------------------------------
+    def policy(self, **changes):
+        p = self.root / '.github/visual-regression-policy.json'
+        p.write_text(json.dumps({**json.loads(p.read_text()), **changes}))
+
     def discover(self, **env):
         (self.root / 'visual-discovery').mkdir(exist_ok=True)
         result = subprocess.run(['python3', '-c', DISCOVER], cwd=self.root,
@@ -177,6 +208,29 @@ class VisualWorkflowTests(unittest.TestCase):
         self.assertEqual([t['path'] for t in targets], ['docs/example.md'])
         self.assertEqual((summary['mode'], summary['sides']), ('full', ['head']))
 
+    def test_reviewed_custom_scope_and_resolution_are_used_for_full_run(self):
+        (self.root / 'docs').mkdir()
+        (self.root / 'docs/example.md').write_text('# Example')
+        (self.root / 'docs/other.md').write_text('# Other')
+        self.policy(test_scope='custom', custom_paths=['docs/example.md'],
+                    test_resolution='mobile-only', diff_threshold='3.5')
+        targets, summary = self.discover()
+        self.assertEqual([t['path'] for t in targets], ['docs/example.md'])
+        self.assertEqual((summary['test_scope'], summary['test_resolution'],summary['diff_threshold']),
+                         ('custom','mobile-only','3.5'))
+        matrix=json.loads((self.root / 'visual-discovery/test_matrix.json').read_text())
+        self.assertEqual([m['identifier'] for m in matrix],
+                         ['chromium_mobile_portrait','chromium_mobile_landscape'])
+
+    def test_full_run_rejects_custom_unknown_or_empty_targets(self):
+        self.policy(test_scope='custom',custom_paths=['../outside'])
+        (self.root / 'visual-discovery').mkdir()
+        result=subprocess.run(['python3','-c',DISCOVER],cwd=self.root,
+            env={**os.environ,'PYTHONPATH':str(ROOT),'GITHUB_OUTPUT':str(self.root/'outputs')},
+            capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertFalse((self.root/'visual-discovery/targets.json').exists())
+
     def git(self, *args):
         return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True,
                               text=True, env={**os.environ, **GIT_ENV}).stdout.strip()
@@ -193,7 +247,11 @@ class VisualWorkflowTests(unittest.TestCase):
         (self.root / 'docs/c.md').write_text('# C new')
         self.git('add', '.')
         self.git('commit', '-q', '-m', 'head')
+        # A PR's changed policy cannot narrow its own normal comparison.
+        self.policy(test_scope='docs-only',test_resolution='mobile-only',diff_threshold='99')
         targets, summary = self.discover(EVENT_NAME='pull_request', PR_BASE_SHA=base)
+        self.assertEqual((summary['test_scope'],summary['test_resolution'],summary['diff_threshold']),
+                         ('comprehensive','standard','2'))
         self.assertEqual(sorted(t['path'] for t in targets), ['docs/a.md', 'docs/c.md'])
         self.assertEqual((summary['mode'], summary['sides']), ('pr_diff', ['head', 'base']))
 
