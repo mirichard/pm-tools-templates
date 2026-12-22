@@ -21,7 +21,9 @@ The policy defaults remain comprehensive, standard and 2%. A pull request
 uses the normal fixed scope/resolution/threshold regardless of changes in
 this policy, then selects changed visual targets compared with its base.
 Full runs use the policy from their checked-out revision. Discovery records
-the effective policy and the exact test matrix. Comparison requires every
+the effective policy and the exact test matrix, and dispatches the actual
+Playwright capture jobs from that matrix (including each required side).
+Comparison requires every
 matrix capture and manifest, detects unexpected capture sets, and fails on
 incomplete evidence. The report records that same effective scope,
 resolution and threshold.

@@ -51,6 +51,7 @@ jobs:
     outputs:
       test_targets: ${{ steps.discover.outputs.test_targets }}
       test_matrix: ${{ steps.discover.outputs.test_matrix }}
+      capture_matrix: ${{ steps.discover.outputs.capture_matrix }}
       total_tests: ${{ steps.discover.outputs.total_tests }}
       mode: ${{ steps.discover.outputs.mode }}
       sides: ${{ steps.discover.outputs.sides }}
@@ -357,6 +358,7 @@ jobs:
           if mode == 'full' and not targets:
               raise ValueError('Full visual run has no matching targets; refusing empty success')
           sides = ['head', 'base'] if mode == 'pr_diff' else ['head']
+          capture_matrix = {'include': [{**entry, 'side': side} for entry in test_matrix for side in sides]}
           
           # Generate summary
           summary = {
@@ -399,6 +401,9 @@ jobs:
           
           with open('visual-discovery/test_matrix.json', 'w') as f:
               json.dump(test_matrix, f, indent=2)
+
+          with open('visual-discovery/capture_matrix.json', 'w') as f:
+              json.dump(capture_matrix, f, indent=2)
           
           with open('visual-discovery/summary.json', 'w') as f:
               json.dump(summary, f, indent=2)
@@ -417,6 +422,7 @@ jobs:
           echo "mode=$MODE" >> $GITHUB_OUTPUT
           echo "sides=$SIDES" >> $GITHUB_OUTPUT
           echo "test_matrix=$TEST_MATRIX" >> $GITHUB_OUTPUT
+          echo "capture_matrix=$(jq -c '.' visual-discovery/capture_matrix.json)" >> "$GITHUB_OUTPUT"
           echo "total_tests=$TOTAL_TESTS" >> $GITHUB_OUTPUT
           echo "test_scope=$(jq -r '.test_scope' visual-discovery/summary.json)" >> "$GITHUB_OUTPUT"
           echo "test_resolution=$(jq -r '.test_resolution' visual-discovery/summary.json)" >> "$GITHUB_OUTPUT"
@@ -749,13 +755,7 @@ jobs:
     if: needs.visual-discovery.outputs.total_tests > 0
     
     strategy:
-      matrix:
-        browser: [chromium]
-        resolution: [
-          { width: 375, height: 667, name: 'mobile' },
-          { width: 1366, height: 768, name: 'desktop' }
-        ]
-        side: ${{ fromJSON(needs.visual-discovery.outputs.sides) }}
+      matrix: ${{ fromJSON(needs.visual-discovery.outputs.capture_matrix) }}
       fail-fast: false
     
     steps:

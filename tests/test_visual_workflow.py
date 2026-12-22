@@ -221,6 +221,12 @@ class VisualWorkflowTests(unittest.TestCase):
         matrix=json.loads((self.root / 'visual-discovery/test_matrix.json').read_text())
         self.assertEqual([m['identifier'] for m in matrix],
                          ['chromium_mobile_portrait','chromium_mobile_landscape'])
+        capture=json.loads((self.root / 'visual-discovery/capture_matrix.json').read_text())
+        self.assertEqual([m['identifier'] for m in capture['include']],
+                         ['chromium_mobile_portrait','chromium_mobile_landscape'])
+        self.assertEqual([m['side'] for m in capture['include']],['head','head'])
+        self.assertEqual(WORKFLOW['jobs']['visual-capture']['strategy']['matrix'],
+                         '${{ fromJSON(needs.visual-discovery.outputs.capture_matrix) }}')
 
     def test_full_run_rejects_custom_unknown_or_empty_targets(self):
         self.policy(test_scope='custom',custom_paths=['../outside'])
@@ -254,6 +260,10 @@ class VisualWorkflowTests(unittest.TestCase):
                          ('comprehensive','standard','2'))
         self.assertEqual(sorted(t['path'] for t in targets), ['docs/a.md', 'docs/c.md'])
         self.assertEqual((summary['mode'], summary['sides']), ('pr_diff', ['head', 'base']))
+        capture=json.loads((self.root/'visual-discovery/capture_matrix.json').read_text())
+        self.assertEqual({(m['identifier'],m['side']) for m in capture['include']},
+                         {('chromium_mobile','head'),('chromium_mobile','base'),
+                          ('chromium_desktop','head'),('chromium_desktop','base')})
 
     def test_pull_request_without_visual_changes_has_no_targets(self):
         (self.root / 'docs').mkdir()
