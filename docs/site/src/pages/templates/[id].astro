@@ -1,15 +1,34 @@
 ---
+import { execFileSync } from 'node:child_process';
 import Layout from '../../layouts/Layout.astro';
 import TemplateViewer from '../../components/TemplateViewer.tsx';
+import SafePreview, { sourceUrl } from '../../components/SafePreview';
 import { templates } from '../../data/templates';
 
 export function getStaticPaths() {
-  return templates.map(template => ({ params: { id: template.id }, props: { template } }));
+  const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd();
+  const revision = process.env.SEARCH_SOURCE_REVISION || process.env.GITHUB_SHA || git('rev-parse', 'HEAD');
+  if (!/^[0-9a-f]{40}$/.test(revision)) throw Error('Invalid source revision');
+  const files = new Set(git('ls-files', '--full-name', '-z', '--', ':/' ).split('\0').filter(Boolean));
+  for (const file of [...files]) {
+    const parts = file.split('/');
+    parts.pop();
+    while (parts.length) {
+      const folder = parts.join('/');
+      files.add(folder);
+      files.add(folder + '/');
+      parts.pop();
+    }
+  }
+  const ids = new Map(templates.map(t => [t.path, t.id]));
+  return templates.map(template => ({ params: { id: template.id }, props: { template, files, ids, revision } }));
 }
 
-const { template } = Astro.props;
+const { template, files, ids, revision } = Astro.props;
 ---
-
 <Layout title={template.title}>
-  <TemplateViewer templateId={template.id} filePath={template.path} title={template.title} content={template.content} client:load />
+  <TemplateViewer templateId={template.id} source={sourceUrl(template.path, revision)} title={template.title}
+    content={template.content} client:load>
+    <SafePreview filePath={template.path} content={template.content} files={files} ids={ids} revision={revision} />
+  </TemplateViewer>
 </Layout>

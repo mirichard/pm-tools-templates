@@ -1,24 +1,25 @@
 {
   "version": 1,
-  "catalog_commit": "b12b8bb237b7270334803ba8f764824f90f6356e",
-  "catalog_sha256": "f45ee7c70b9928406278415116ed33f88f8574b51dcee2722692a30e3cea46c7",
+  "catalog_commit": "same-commit-as-manifest",
+  "catalog_blob": "eaf1f9c73c210e97b9ae0f20fcf3821a475db48b",
+  "catalog_sha256": "533eedb2f7980e60d41a726d455bacf450b4088d918d1e30a2e3da844b91039c",
   "schema_sha256": "16c22874616d0e1c0edcf77567fd28d79898e6205329fa48eb408a3363d3c08b",
-  "catalog_records": 148,
-  "denominator": 148,
-  "annotated": 148,
+  "catalog_records": 150,
+  "denominator": 150,
+  "annotated": 150,
   "coverage_percent": 100.0,
   "exclusions": [],
   "principle_counts": {
     "adaptability": 46,
     "collaborative-leadership": 30,
-    "continuous-learning": 28,
-    "evidence-based-decisions": 85,
+    "continuous-learning": 29,
+    "evidence-based-decisions": 87,
     "quality-by-design": 50,
     "risk-optimization": 48,
     "stakeholder-engagement": 33,
-    "stewardship": 63,
+    "stewardship": 64,
     "systems-thinking": 49,
-    "value-focus": 39
+    "value-focus": 41
   },
   "templates": [
     {
@@ -430,7 +431,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_art_coordination_template.md",
-      "sha256": "f1e8908645bc0a8d038e2543ee4ac2db40b4b9ea69e4ce0e5c409aa714cdd83f",
+      "sha256": "9e2d8a797121bfb440e67435d9b0142151311f62c8672c6fc1b9494674d635f0",
       "annotation_lines": 3,
       "primary_principles": [
         "systems-thinking",
@@ -443,7 +444,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_dashboard_template.md",
-      "sha256": "823561987367fce89beb4173cf707fee3700b8b1f64e16cdcd2881f2a4923099",
+      "sha256": "d172607cef8432bc68a48ec5bcb8eebbf213254a300321bb26fd390102806aaf",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -456,7 +457,7 @@
     },
     {
       "path": "domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_reporting_template.md",
-      "sha256": "92ae1eb5bb6faf52240d1c6d35a9abc255452a1d4f7dab61e52d536297bf6389",
+      "sha256": "e8ecb66d3a4144741973ecfc08ebe97857931723835aff19ef56c976c1e9c154",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -508,7 +509,7 @@
     },
     {
       "path": "domains/delivery/project-assessment-suite/agile-project-assessment-template.md",
-      "sha256": "5afea8ab5095d60142ebfc974a91b0271923786c5ae0659da2a2d38b6e25d8c3",
+      "sha256": "be606a83b3bd59ad1d8b02479f9766cbd6b14f95d1ad2ddddd5dff3f337502ef",
       "annotation_lines": 3,
       "primary_principles": [
         "adaptability",
@@ -522,7 +523,7 @@
     },
     {
       "path": "domains/delivery/project-assessment-suite/hybrid-project-assessment-template.md",
-      "sha256": "8d0e772fd25d4e4185eff19237fb20f581e76597cc40bd5149e4e88f55c889aa",
+      "sha256": "11b5b6cf08a01a7e276225e57a58afc2434fcc94540089b82a08cd67692d0c75",
       "annotation_lines": 3,
       "primary_principles": [
         "adaptability",
@@ -535,7 +536,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/agile-release-plan-template.md",
-      "sha256": "ab03714194f39c6b10a424329446699514997023a80ac25c9a7d017f76abaae3",
+      "sha256": "dd351322beb9a99e7c0acfa5d6e68c7b3b81ac867e0371eaf1ef58cded263816",
       "annotation_lines": 3,
       "primary_principles": [
         "adaptability",
@@ -549,7 +550,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/hybrid-project-management-plan-template.md",
-      "sha256": "8097c40e0e95941ad5467e58bc644624a8151d933ecfee3f34de760e37c19561",
+      "sha256": "94abc597ac7e0e3a5a32316da0325422f784392fcd97fb6e06459c12375e800a",
       "annotation_lines": 3,
       "primary_principles": [
         "systems-thinking",
@@ -562,7 +563,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md",
-      "sha256": "82b4f90a49e9a94fa766fcf4104e9aaf6d47aa3a2ec824709cc6a130bc3f1668",
+      "sha256": "b5d1f8b4de9bddd83659e72a15cf104a4b1537ebc497a0789c86ed6960f299b0",
       "annotation_lines": 3,
       "primary_principles": [
         "systems-thinking",
@@ -575,7 +576,7 @@
     },
     {
       "path": "domains/delivery/project-lifecycle/02-planning/risk-management/agile-risk-board-template.md",
-      "sha256": "5ffc71f3380841d4119bc6c5059c4eed9eabcd154d62f8915f15f0d246f0344a",
+      "sha256": "fbbdf371c07364fd903544bb7e2b51d748038650cbaabadaeeae6415c111aa24",
       "annotation_lines": 3,
       "primary_principles": [
         "risk-optimization",
@@ -1095,7 +1096,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/current-state-analysis-template.md",
-      "sha256": "f5de495ce605e7e4fc3af9796d286bb5063fc631de135e478779b856f4250545",
+      "sha256": "772c56d0fc0247f073de6dac58e2977d26ecc2d27e0672fc98b9d079bb13bd29",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1108,7 +1109,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/executive-summary-template.md",
-      "sha256": "6819502348519d938991273ee01f8e2a9bd90ce6205a7ea3a389e0b5efb51485",
+      "sha256": "c960d15bd3fb35279486c9556745d0223007da8c86ceec9a6635d39917a7604d",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1121,7 +1122,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/future-state-blueprint-template.md",
-      "sha256": "d3b7f87a47e293384060cfb9708a1c02bc113944369b02b5f22b9ab63937f342",
+      "sha256": "769a9ff20403cf7193454ce9a6c2e174daaeac36d4299bbc58e6bb0498bd9ef6",
       "annotation_lines": 3,
       "primary_principles": [
         "systems-thinking",
@@ -1134,7 +1135,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/gap-analysis-matrix-template.md",
-      "sha256": "19db8873130fc44f7ae384fd08dfac34c9e4156165f3022ef27572927631b15d",
+      "sha256": "df7c73390eb6c47cb19566e65d083c04e03e38858faa91a02946ac8bd4a98afa",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1160,7 +1161,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/process-maturity-assessment-template.md",
-      "sha256": "8f5a0d9d2717ce31cb4aabb1877b59156fc225f16a582f2501e06cbbe1dc5c96",
+      "sha256": "fcff80ed3354512978d9bcea5a11871a4d8da99cff67a5d9f6575f67ef7d7f8b",
       "annotation_lines": 3,
       "primary_principles": [
         "continuous-learning",
@@ -1173,7 +1174,7 @@
     },
     {
       "path": "domains/measurement/project-assessment-suite/project-health-assessment-template.md",
-      "sha256": "dc5121f85c9cf6d7302c853628f69ad0a56fb5883ac3a6f55487de9ca57cfcfa",
+      "sha256": "790af8e99da97fc609d9cb822e25d898708d927a91ca2c8cebdeb3c120c28a26",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1304,7 +1305,7 @@
     },
     {
       "path": "domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md",
-      "sha256": "0adbc2de934221c36a09267c2741a9a168b926a428a5a907b4becc3cee181274",
+      "sha256": "d7ddadef0a982afe0dab80fafd97dffcd6549806ded0d44775678fb93bf6cddd",
       "annotation_lines": 3,
       "primary_principles": [
         "stewardship",
@@ -1477,7 +1478,7 @@
     },
     {
       "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/agile-stakeholder-map-template.md",
-      "sha256": "11efb94105ad2a44755769c9d02e1387f2b0865e0041c025f70dfc079ad1ee75",
+      "sha256": "689f5a4caf5900e56eb71997fe040cb4f4c5eea9e6103d60f8b027ddf14e8cac",
       "annotation_lines": 3,
       "primary_principles": [
         "stakeholder-engagement",
@@ -1543,7 +1544,7 @@
     },
     {
       "path": "domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md",
-      "sha256": "bd3f2d23f28d2fbd6e65d7929387a1fba2595ffa70cfe97298eb7565f483ac2a",
+      "sha256": "5200083ffa0bfc65013b041918fcca2d522d797c0be0ca294eda2bcd7d352c86",
       "annotation_lines": 3,
       "primary_principles": [
         "collaborative-leadership",
@@ -1688,7 +1689,7 @@
     },
     {
       "path": "domains/uncertainty/project-assessment-suite/assessment-report-template.md",
-      "sha256": "f5f868455e1027c074b9ef2a6ffd74750fff92b8762dba7ef1a0830383907273",
+      "sha256": "eeae60879ca78e08a82c5bd2598850f9d82f2be577ed95dab2d69c1216c10a42",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1715,7 +1716,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
-      "sha256": "f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba",
+      "sha256": "9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98",
       "annotation_lines": 3,
       "primary_principles": [
         "risk-optimization"
@@ -1847,7 +1848,7 @@
     },
     {
       "path": "methodology-frameworks/emerging-methods/lean-startup/build-measure-learn-cycle.md",
-      "sha256": "52f65ef8e587b9c91d44630e4fca4cc35b60b485803070c79f454ea751987de4",
+      "sha256": "e307f965a0585974471553aa62d55afe23c0d5fa3db0f792cc9d41570cc6ac79",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",
@@ -1944,6 +1945,19 @@
       "principle_rationale": "Structures pivot decisions around measured signals so organizations adapt responsibly while managing risk and resource accountability."
     },
     {
+      "path": "templates/universal/benefits-register-lightweight.md",
+      "sha256": "756aa793db48707264ad8888a0f51b539db696598047544ddabe79d4c1adb947",
+      "annotation_lines": 3,
+      "primary_principles": [
+        "value-focus",
+        "evidence-based-decisions"
+      ],
+      "secondary_principles": [
+        "stewardship"
+      ],
+      "principle_rationale": "Tracks each target against its baseline and assigns an owner to explain actual business value."
+    },
+    {
       "path": "templates/universal/benefits-review-template.md",
       "sha256": "8a81652b665372f3eb10fa3aab62363abd94de4b11cffb8337cdd56bab41bcca",
       "annotation_lines": 3,
@@ -1970,6 +1984,19 @@
         "risk-optimization"
       ],
       "principle_rationale": "Makes benefit variance, confidence, thresholds, and decision evidence explicit."
+    },
+    {
+      "path": "templates/universal/post-implementation-review-template.md",
+      "sha256": "b9b66f4e9f4ef2034b2a1968be86f3a1a4160873b07e542141f908d4ba94d5bf",
+      "annotation_lines": 3,
+      "primary_principles": [
+        "value-focus",
+        "evidence-based-decisions"
+      ],
+      "secondary_principles": [
+        "continuous-learning"
+      ],
+      "principle_rationale": "Compares realized outcomes with commitments and records lessons for future delivery decisions."
     }
   ]
 }

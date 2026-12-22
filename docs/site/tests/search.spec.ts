@@ -357,7 +357,7 @@ test('a persistently stale excerpt offers an explicit refresh instead of looping
 
 test('existing browse, methodology and favorites behaviour is preserved with search', async ({ page }) => {
   await page.goto(HOME);
-  await expect(status(page)).toContainText('148 of 148 templates');
+  await expect(status(page)).toContainText('150 of 150 templates');
   await timedQuery(page, 'sprint');
   const favorite = page.getByRole('button', { name: /Add Sprint Planning Template to favorites/ });
   await favorite.click();
@@ -365,7 +365,7 @@ test('existing browse, methodology and favorites behaviour is preserved with sea
   await page.getByRole('button', { name: /Show All/ }).click();
   await expect(page.getByRole('list', { name: 'Search results' }).getByRole('link')).toHaveText(['Sprint Planning Template']);
   await page.getByLabel(/Search templates and guides/).fill('');
-  await expect(status(page)).toContainText('1 of 148 templates');
+  await expect(status(page)).toContainText('1 of 150 templates');
 });
 
 test('search states have no automatically detectable WCAG A/AA violations', async ({ page }) => {

@@ -7,12 +7,12 @@
 ## What Are We Building? (1-2 sentences)
 [Describe what you're creating in simple terms that anyone can understand]
 
-*Example: We're building a new customer portal that allows clients to view their account information, make payments, and submit support requests online.*
+*Fictional example: We're building a new customer portal that allows clients to view their account information, make payments, and submit support requests online.*
 
 ## Why Are We Building It? (The Business Case)
 [Explain the problem this project solves or the opportunity it captures]
 
-*Example: Our current customer service team spends 60% of their time answering basic account questions. This portal will reduce those calls by 70% while improving customer satisfaction.*
+*Fictional example: Customers call for basic account details. Test whether self-service reduces repeat calls by comparing support logs before and after the pilot.*
 
 ## Success Criteria (How we'll know we're done)
 - [ ] [Specific deliverable 1]
@@ -81,5 +81,5 @@ By signing below, stakeholders agree this project should proceed as described:
 
 ---
 
-*This is a simplified version. For complex projects, use the [full project charter template](../../project-lifecycle/01-initiation/project-charter/).*
+*This is a simplified version. For complex projects, use the [full project charter template](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md).*
 

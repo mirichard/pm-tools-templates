@@ -5,6 +5,8 @@
 **Reporting Period:** [Date Range, e.g., June 10-17, 2025]  
 **Report Date:** [YYYY-MM-DD]
 
+Examples are fictional. Replace them with current evidence and carry risk IDs forward from the register.
+
 ## Project Overview
 
 **Project Objective:** [1-2 sentence description of project goal]

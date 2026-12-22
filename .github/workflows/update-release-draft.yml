@@ -26,6 +26,7 @@ jobs:
       - name: Validate release management
         run: |
           python3 scripts/release_management.py
+          python3 scripts/public-release.py
           python3 -m unittest discover -s tests -p 'test_release_management.py' -v
       - name: Reconcile release identity and draft
         run: python3 scripts/release_management.py --apply

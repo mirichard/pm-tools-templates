@@ -1,6 +1,6 @@
 ---
 title: "Agile Release Plan Template"
-methodology: "universal"
+methodology: "agile"
 complexity: "advanced"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -26,7 +26,7 @@ principle_rationale: "Connects adaptable release decisions to value, dependencie
 - [Product Backlog Template](../../../../../domains/delivery/templates/agile/product_backlog_template.md).
 - [Release Management Template](../../../../../domains/measurement/methodology-frameworks/emerging-methods/devops/release_management_template.md).
 
-Selection context: Delivery domain; universal methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Delivery domain; agile methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Iterative release cadence
 

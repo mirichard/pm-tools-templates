@@ -59,6 +59,8 @@ Use this guide alongside template-level applicability guidance. Each pattern des
 
 **Relevant templates:**
 
+- [Lightweight benefits register](../../templates/universal/benefits-register-lightweight.md).
+- [Post-implementation review](../../templates/universal/post-implementation-review-template.md).
 - [Benefits Review Template](../../templates/universal/benefits-review-template.md).
 - [Advanced Business Case Template](../../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/advanced-business-case-template.md).
 - [Business Case Template](../../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md).

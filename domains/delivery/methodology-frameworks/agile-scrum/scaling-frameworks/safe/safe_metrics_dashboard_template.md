@@ -697,7 +697,7 @@ Sources          →   Collection    →   Processing     →   Presentation
 
 - **SAFe Framework:** [www.scaledagileframework.com](https://www.scaledagileframework.com/)
 - **SAFe Metrics Article:** [www.scaledagileframework.com/metrics](https://www.scaledagileframework.com/metrics/)
-- **Flow Metrics:** [www.scaledagileframework.com/flow-metrics](https://www.scaledagileframework.com/flow-metrics/)
+- **Flow Metrics:** [Measure and Grow — flow metrics](https://framework.scaledagile.com/measure-and-grow/)
 - **Measure and Grow Article:** [www.scaledagileframework.com/measure-and-grow](https://www.scaledagileframework.com/measure-and-grow/)
 
 ## 🔄 Related Templates

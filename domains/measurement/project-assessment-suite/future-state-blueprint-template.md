@@ -1,11 +1,11 @@
 ---
 title: "Future State Blueprint Template"
-methodology: "traditional"
+methodology: "universal"
 complexity: "advanced"
 process_group: "initiating"
 industry: "financial"
 role: "stakeholder"
-tags: ["traditional", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
+tags: ["universal", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
 version: "1.0.0"
 owner: "mirichard"
 updated: "2026-09-19"

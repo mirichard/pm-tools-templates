@@ -822,6 +822,66 @@ tests.push(['Decoded model JSON preserves international Unicode and legitimate m
   });
 }]);
 
+tests.push(['Formal projection requires own schema fields, rejects malformed values and preserves parser-owned provenance', () => {
+  const { formalPromptData, sourceMap } = require('../src/source-traceability');
+  const step = { stepId: '1', actor: 'A', action: 'checks', businessObject: 'B', sourceRequirementId: 'FR1' };
+  const data = { useCaseId: 'UC1', useCaseName: 'Fixture', steps: [step] };
+  const map = sourceMap([{ id: 'FR1', originalText: 'Fixture original source' }]);
+
+  for (const field of ['useCaseId', 'useCaseName', 'steps']) {
+    const own = { ...data };
+    delete own[field];
+    assert.throws(() => formalPromptData(Object.assign(Object.create({ [field]: data[field] }), own), map));
+  }
+  for (const field of ['stepId', 'actor', 'action', 'businessObject', 'sourceRequirementId']) {
+    const own = { ...step };
+    delete own[field];
+    const inheritedStep = Object.assign(Object.create({ [field]: step[field] }), own);
+    assert.throws(() => formalPromptData({ ...data, steps: [inheritedStep] }, map));
+  }
+  for (const businessObjects of [null, '', {}, false, 0, [{}]]) {
+    assert.throws(() => formalPromptData({ ...data, businessObjects }, map));
+  }
+  for (const sourceRequirementId of [null, '', 'FR2', 2, [], {}]) {
+    assert.throws(() => formalPromptData({ ...data, steps: [{ ...step, sourceRequirementId }] }, map));
+  }
+  assert.throws(() => sourceMap([Object.create({ id: 'FR1', originalText: 'Inherited' })]));
+  assert.throws(() => formalPromptData(data, new Map()));
+  assert.throws(() => formalPromptData(data, new Map([['FR1', { invalid: 'source' }]])));
+  for (const malformed of [[{ id: ' FR1', originalText: 'Source' }], [{ id: 'FR1', originalText: '' }]]) {
+    assert.throws(() => sourceMap(malformed));
+  }
+
+  // Inherited optional fields are not data. Unknown own response metadata
+  // is stripped, not allowed to become outbound prompt content.
+  const inheritedOptional = Object.assign(Object.create({ businessObjects: ['not own'] }), {
+    ...data,
+    provider: 'untrusted routing metadata',
+    steps: [Object.assign(Object.create({ description: 'not own' }), {
+      ...step, precondition: null, destination: 'untrusted route',
+      sourceText: 'model-invented provenance',
+    })],
+  });
+  const projected = JSON.parse(formalPromptData(inheritedOptional, map));
+  assert.equal(projected.businessObjects, undefined);
+  assert.equal(projected.provider, undefined);
+  assert.equal(projected.steps[0].description, undefined);
+  assert.equal(projected.steps[0].destination, undefined);
+  assert.equal(projected.steps[0].precondition, null);
+  assert.equal(projected.steps[0].sourceText, 'Fixture original source');
+  assert.deepEqual(projected.sourceRequirements, [{ id: 'FR1', originalText: 'Fixture original source' }]);
+
+  const legacy = JSON.parse(formalPromptData({
+    ...data, sourceRequirements: [{ id: 'FR1', originalText: 'untrusted model catalog' }],
+    steps: [{ ...step, sourceText: 'untrusted provenance' }],
+    businessObjects: [],
+  }, undefined));
+  assert.equal(legacy.sourceRequirements, undefined);
+  assert.equal(legacy.steps[0].sourceRequirementId, undefined);
+  assert.equal(legacy.steps[0].sourceText, undefined);
+  assert.deepEqual(legacy.businessObjects, []);
+}]);
+
 module.exports = tests;
 module.exports.withProviderEnv = withProviderEnv;
 module.exports.withTransport = withTransport;

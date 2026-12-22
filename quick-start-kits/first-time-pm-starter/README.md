@@ -1,21 +1,25 @@
 # First-Time PM Starter Kit
 
-**Everything you need to manage your first project successfully**
+**Beginner path for a first project**
 
 ## Overview
 
-This starter kit contains 5-7 essential templates that every new project manager needs, regardless of methodology. These templates are simplified versions of our comprehensive library, designed for immediate use with clear guidance.
+Open each file below and select Raw on GitHub. Copy the text into a text editor or word processor, replace the sample data, and save a local editable copy. No installation or account is required to read the files. For a formal document, follow the [export instructions](../../docs/exporting-templates.md).
 
 <a id="whats-included"></a>
 ## What's Included
 <a id="core-templates-always-needed"></a>
 
-### 📋 Core Templates (Always Needed)
+<a id="-core-templates-always-needed"></a>
+
+### Core templates
 1. **[Project Charter](project-charter-simple.md)** - Define what you're building and why
 2. **[Stakeholder Register](stakeholder-register-simple.md)** - Know who matters to your project
 3. **[Communication Plan](communication-plan-simple.md)** - Keep everyone informed
 4. **[Risk Register](risk-register-simple.md)** - Identify what could go wrong
-5. **[Status Report](status-report-simple.md)** - Regular progress updates
+5. **[Weekly status report](status-report-simple.md)** - Share progress, decisions and blockers
+
+Optional [simple budget](budget-simple.md) for tracking costs.
 
 <a id="quick-reference"></a>
 ### 📊 Quick Reference
@@ -24,25 +28,22 @@ This starter kit contains 5-7 essential templates that every new project manager
 - **[Quick Wins](quick-wins.md)** - Build credibility early
 
 <a id="getting-started-10-minutes"></a>
-## Getting Started (10 Minutes)
+## Getting started
 
 <a id="step-1-project-charter-5-minutes"></a>
-### Step 1: Project Charter (5 minutes)
-1. Open `project-charter-simple.md`
-2. Fill in the basic project information
-3. Get stakeholder approval on the charter
+### Step 1. Draft the charter
+
+Propose an objective, boundaries, owner and success criteria. Mark unknowns for discussion. A draft does not authorize work. Review it with stakeholders and record the sponsor’s decision and date separately before committing resources.
 
 <a id="step-2-stakeholder-register-3-minutes"></a>
-### Step 2: Stakeholder Register (3 minutes)
-1. List everyone who cares about your project
-2. Note their expectations and communication preferences
-3. Identify your key allies and potential blockers
+### Step 2. Identify stakeholders
+
+List the people affected, who decides and who needs updates. Confirm their responsibilities and communication preferences.
 
 <a id="step-3-communication-plan-2-minutes"></a>
-### Step 3: Communication Plan (2 minutes)
-1. Decide on meeting cadence
-2. Set up status reporting schedule
-3. Create team communication channels
+### Step 3. Agree on communication
+
+Choose channels, meeting cadence and the first reporting date. Use the risk register to record uncertainties, response owners and review dates. Each week update the status report with progress, next steps and any risks or decisions needing attention.
 
 ## When to Upgrade
 
@@ -63,4 +64,3 @@ You'll know this kit is working when:
 ---
 
 *Part of the PM Tools & Templates Library - Designed for immediate impact*
-

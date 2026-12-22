@@ -205,3 +205,103 @@ test('template selection reads only the approved bounded descriptor, with stable
   finally { fs.openSync = original; }
   assert.equal(reads, 1);
 });
+
+const Recommender = require('../src/recommender');
+const inquirer = require('inquirer');
+
+for (const [method, industry, size, duration, complexity, change, expected] of [
+  ['traditional', 'construction', 'small', 'short', 'simple', 'rarely', [
+    'project_charter_template.md', 'project_management_plan_template.md',
+    'work_breakdown_structure_template.md', 'status_report_template.md',
+    'construction_project_charter.md', 'construction_risk_register.md'
+  ]],
+  ['agile', 'software_development', 'small', 'short', 'simple', 'constantly', [
+    'product_backlog_template.md', 'sprint_planning_template.md', 'sprint_retrospective_template.md',
+    'user_story_template.md', 'software_project_charter.md', 'software_risk_register.md'
+  ]],
+  ['hybrid', 'general', 'medium', 'medium', 'moderate', 'occasionally', [
+    'hybrid_project_charter_template.md', 'hybrid_release_planning_template.md',
+    'integrated_change_strategy_template.md', 'progressive_acceptance_plan_template.md'
+  ]]
+]) {
+  test('real checkout writes the complete ' + method + ' draft set and selected GitHub files', async t => {
+    const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'generator-project-')));
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    const assessment = {
+      projectName: 'Locker Pilot', industry, teamSize: size, duration, complexity,
+      changeFrequency: change, stakeholderTypes: ['executive'], experience: 'beginner'
+    };
+    const recommendation = new Recommender().recommend(assessment);
+    assert.equal(recommendation.methodology, method);
+    // Supply only the human choices. All reads, transformations and writes use the CLI implementation.
+    t.mock.method(inquirer, 'prompt', async ([question]) => {
+      if (question.name === 'outputDir') return { outputDir: project };
+      assert.equal(question.name, 'selectedIntegrations');
+      return { selectedIntegrations: ['github'] };
+    });
+    await new TemplateGenerator().generateTemplates(assessment, recommendation);
+    assert.deepEqual(fs.readdirSync(path.join(project, 'templates')).sort(), [...expected].sort());
+    const read = file => fs.readFileSync(path.join(project, file), 'utf8');
+    const summary = read('README.md');
+    assert.match(summary, /Heuristic score:/);
+    assert.doesNotMatch(summary, /confidence:/i);
+    for (const name of expected) {
+      const contents = read('templates/' + name);
+      assert.ok(contents.length > 1000, name);
+      assert.match(contents, /^# .+/m);
+      assert.match(contents, /Draft for Locker Pilot/);
+      assert.doesNotMatch(contents, /Canonical location:|\]\(\.\.\//);
+      assert.ok(summary.includes('](templates/' + name + ')'));
+    }
+    assert.match(read('docs/SETUP_INSTRUCTIONS.md'), /Project Setup Instructions/);
+    assert.ok(read('integrations/github-setup.md').length > 100);
+    assert.ok(read('.github/workflows/project-automation.yml').length > 100);
+  });
+}
+
+test('missing and redirected canonical sources fail before any destination prompt', async t => {
+  const { generator, assessment, recommendation, outside } = fixture(t);
+  const name = 'product_backlog_template.md';
+  recommendation.templates = [name];
+  t.mock.method(inquirer, 'prompt', () => assert.fail('preflight was bypassed'));
+  const sourceDir = path.join(generator.rootPath, 'domains', 'delivery', 'templates', 'agile');
+  fs.mkdirSync(sourceDir, { recursive: true });
+  await assert.rejects(generator.generateTemplates(assessment, recommendation), /Missing required template/);
+  fs.symlinkSync(path.join(outside, 'protected.md'), path.join(sourceDir, name));
+  await assert.rejects(generator.generateTemplates(assessment, recommendation), /ELOOP|Unsafe/);
+});
+
+test('all method and industry combinations resolve including optional role and complexity drafts', () => {
+  const engine = new Recommender();
+  const generator = new TemplateGenerator();
+  for (const methodology of ['traditional', 'agile', 'hybrid']) {
+    for (const industry of ['construction', 'software_development', 'general', 'financial_services',
+      'healthcare_pharmaceutical', 'information_technology']) {
+      const assessment = { projectName: 'Pilot', industry, teamSize: 'large', duration: 'long',
+        complexity: 'complex', changeFrequency: 'occasionally' };
+      const templates = engine.getRecommendedTemplates(methodology, assessment);
+      const prepared = generator.prepareTemplates(assessment, { methodology, templates });
+      assert.deepEqual(prepared.map(item => item.name), templates);
+      assert.equal(new Set(templates).size, templates.length);
+      assert.ok(prepared.every(item => item.content.length > 1000));
+      assert.ok(!templates.includes('clinical_trial_project_charter.md'));
+    }
+  }
+});
+
+test('reject ambiguous output roots before creating files', async t => {
+  const generator = new TemplateGenerator();
+  const assessment = {
+    projectName: 'Locker Pilot', industry: 'construction', teamSize: 'small', duration: 'short',
+    complexity: 'simple', changeFrequency: 'rarely', stakeholderTypes: ['executive'], experience: 'beginner'
+  };
+  const recommendation = new Recommender().recommend(assessment);
+  let outputDir;
+  t.mock.method(inquirer, 'prompt', async ([question]) => {
+    assert.equal(question.name, 'outputDir');
+    return { outputDir };
+  });
+  for (outputDir of ['', ' ', '../other', 'draft/../other', 'draft\\..\\other', 'C:draft', '//server/share', 'draft\nother']) {
+    await assert.rejects(generator.generateTemplates(assessment, recommendation), /local project directory/);
+  }
+});

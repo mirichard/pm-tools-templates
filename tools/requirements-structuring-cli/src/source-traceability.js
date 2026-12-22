@@ -7,7 +7,8 @@ function sourceMap(entries) {
   }
   const map = new Map();
   for (const entry of entries) {
-    if (!entry || typeof entry.id !== 'string' || !ID.test(entry.id)
+    if (!entry || !Object.hasOwn(entry, 'id') || !Object.hasOwn(entry, 'originalText')
+      || typeof entry.id !== 'string' || !ID.test(entry.id)
       || typeof entry.originalText !== 'string' || !entry.originalText.trim() || map.has(entry.id)) {
       throw new Error('Source traceability: invalid or duplicate source catalog entry. Re-run structure from source Markdown.');
     }
@@ -67,25 +68,56 @@ const validFormal = new Ajv({ ownProperties: true }).compile(formalSchema);
 const stepFields = Object.keys(formalSchema.definitions.structuredStep.properties)
   .filter(name => name !== 'sourceText' && name !== 'sourceRequirementId');
 
+function malformedFormal() {
+  throw new Error('Cannot send malformed formal requirements. Check the formal structure and its steps.');
+}
+
+function formalRecord(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) malformedFormal();
+}
+
+function formalText(value) {
+  if (typeof value !== 'string') malformedFormal();
+  return value;
+}
+
 function formalPromptData(document, map) {
-  if (!validFormal(document)) {
-    throw new Error('Cannot send malformed formal requirements. Check the formal structure and its steps.');
+  // First select only supported, own data fields, then validate the precise
+  // object that will be transmitted. Unrecognized model metadata must never
+  // be handed to the schema validator or forwarded to the next stage.
+  formalRecord(document);
+  for (const field of formalSchema.required) {
+    if (!Object.hasOwn(document, field)) malformedFormal();
   }
+  if (!Array.isArray(document.steps)) malformedFormal();
   const steps = document.steps.map(step => {
+    formalRecord(step);
     const fields = {};
     for (const field of stepFields) {
-      if (Object.hasOwn(step, field)) fields[field] = step[field];
+      if (!Object.hasOwn(step, field)) continue;
+      const value = step[field];
+      fields[field] = value === null ? null : formalText(value);
     }
     if (map) {
-      if (!map.has(step.sourceRequirementId)) throw new Error('Cannot send a step without a valid source ID.');
-      fields.sourceRequirementId = step.sourceRequirementId;
-      fields.sourceText = map.get(step.sourceRequirementId);
+      if (!Object.hasOwn(step, 'sourceRequirementId') || !map.has(step.sourceRequirementId)) {
+        throw new Error('Cannot send a step without a valid source ID.');
+      }
+      fields.sourceRequirementId = formalText(step.sourceRequirementId);
+      fields.sourceText = formalText(map.get(step.sourceRequirementId));
     }
     return fields;
   });
-  const data = { useCaseId: document.useCaseId, useCaseName: document.useCaseName, steps };
-  if (document.businessObjects) data.businessObjects = [...document.businessObjects];
+  const data = {
+    useCaseId: formalText(document.useCaseId),
+    useCaseName: formalText(document.useCaseName),
+    steps,
+  };
+  if (Object.hasOwn(document, 'businessObjects')) {
+    if (!Array.isArray(document.businessObjects)) malformedFormal();
+    data.businessObjects = document.businessObjects.map(formalText);
+  }
   if (map) data.sourceRequirements = Array.from(map, ([id, originalText]) => ({ id, originalText }));
+  if (!validFormal(data)) malformedFormal();
 
   // Keep the surrounding Markdown code fence intact even for literal
   // backticks in a requirement. Decoding the JSON restores the original text.

@@ -1,11 +1,11 @@
 ---
 title: "Project Health Assessment Template"
-methodology: "traditional"
+methodology: "universal"
 complexity: "intermediate"
 process_group: "initiating"
 industry: "financial"
 role: "stakeholder"
-tags: ["traditional", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
+tags: ["universal", "initiating", "risk-management", "stakeholder-management", "communication", "planning", "quality"]
 version: "1.0.0"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -33,7 +33,7 @@ principle_rationale: "Assesses project health across delivery dimensions to prio
 - [Assessment Report Template](../../../domains/uncertainty/project-assessment-suite/assessment-report-template.md).
 - [Remediation Action Plan Template](../../../domains/measurement/project-assessment-suite/remediation-action-plan-template.md).
 
-Selection context: Measurement domain; universal methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Measurement domain; universal methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Completing the worksheet
 

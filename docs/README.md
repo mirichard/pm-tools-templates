@@ -16,7 +16,7 @@ This documentation helps you navigate and effectively use our comprehensive coll
 
 <a id="need-templates-now"></a>
 ### Need Templates Now?
-👉 **[Template Selector](../TEMPLATE_INDEX.md)** - Find the right templates for your situation
+👉 **[Template Selector](getting-started/template-selector.md)** - Find the right templates for your situation
 
 <a id="choosing-your-approach"></a>
 ### Choosing Your Approach?
@@ -67,7 +67,7 @@ Change management, tool integration, and scaling practices
 
 ### Common Questions
 1. **"Which methodology should I use?"** → [Methodology Selector](getting-started/methodology-selector.md)
-2. **"What templates do I need for my project?"** → [Template Selector](../TEMPLATE_INDEX.md)
+2. **"What templates do I need for my project?"** → [Template Selector](getting-started/template-selector.md)
 3. **"How do I implement these in my organization?"** → [Implementation Guide](implementation/)
 
 ### Quick Links
@@ -80,4 +80,3 @@ Change management, tool integration, and scaling practices
 ---
 
 *This library follows industry best practices from PMI, Scrum Alliance, and SAFe while remaining practical and adaptable to your organization's needs.*
-
