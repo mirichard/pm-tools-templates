@@ -1,309 +1,61 @@
-name: 🔍 Static Application Security Testing (SAST)
-
-# Concurrency control to prevent multiple SAST runs
-concurrency:
-  group: sast-security-${{ github.ref }}
-  cancel-in-progress: true
-
-on:
-  schedule:
-    # Daily at 2 AM UTC for comprehensive analysis
-    - cron: '0 2 * * *'
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
-    types: [opened, synchronize, reopened]
-  workflow_dispatch:
-    inputs:
-      analysis_depth:
-        description: 'SAST Analysis Depth'
-        required: true
-        default: 'comprehensive'
-        type: choice
-        options:
-          - quick
-          - comprehensive
-          - deep
-          - custom
-      include_experimental:
-        description: 'Include experimental security rules'
-        required: false
-        default: false
-        type: boolean
-      target_languages:
-        description: 'Target languages (comma-separated, leave empty for auto-detect)'
-        required: false
-        type: string
-
-env:
-  # SAST Configuration
-  SEMGREP_TIMEOUT: 1800  # 30 minutes
-  CODEQL_TIMEOUT: 3600   # 60 minutes
-  SONAR_TIMEOUT: 1800    # 30 minutes
-  SECURITY_SEVERITY_THRESHOLD: 'medium'  # low, medium, high, critical
-
+name: v2.5 incident CodeQL paired comparison (no publication)
+'on':
+  workflow_dispatch: {}
 permissions:
   contents: read
-  security-events: write
+  packages: read
   actions: read
-  pull-requests: write
-  checks: write
-
 jobs:
-  # Language and Framework Detection
-  detect-languages:
-    name: 🔍 Detect Languages & Frameworks
+  codeql-paired:
+    name: CodeQL comparison ${{ matrix.variant }} / ${{ matrix.language }}
     runs-on: ubuntu-latest
-    outputs:
-      languages: ${{ steps.detection.outputs.languages }}
-      frameworks: ${{ steps.detection.outputs.frameworks }}
-      has_javascript: ${{ steps.detection.outputs.has_javascript }}
-      has_typescript: ${{ steps.detection.outputs.has_typescript }}
-      has_python: ${{ steps.detection.outputs.has_python }}
-      has_java: ${{ steps.detection.outputs.has_java }}
-      has_csharp: ${{ steps.detection.outputs.has_csharp }}
-      has_go: ${{ steps.detection.outputs.has_go }}
-      has_rust: ${{ steps.detection.outputs.has_rust }}
-      has_php: ${{ steps.detection.outputs.has_php }}
-      has_ruby: ${{ steps.detection.outputs.has_ruby }}
-      matrix_languages: ${{ steps.detection.outputs.matrix_languages }}
-      matrix_languages_list: ${{ steps.detection.outputs.matrix_languages_list }}
-
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: 🔍 Comprehensive Language Detection
-        id: detection
-        run: |
-          echo "🔍 Detecting languages and frameworks..."
-          
-          # Initialize arrays
-          LANGUAGES=()
-          FRAMEWORKS=()
-          MATRIX_LANGS=()
-          
-          # JavaScript/TypeScript Detection
-          HAS_JS="false"
-          HAS_TS="false"
-          if find . -name "*.js" -o -name "package.json" | head -1 | grep -q .; then
-            HAS_JS="true"
-            LANGUAGES+=("javascript")
-            MATRIX_LANGS+=("javascript")
-          fi
-          if find . -name "*.ts" -o -name "tsconfig.json" | head -1 | grep -q .; then
-            HAS_TS="true"
-            LANGUAGES+=("typescript")
-            MATRIX_LANGS+=("javascript")  # CodeQL uses javascript for TypeScript
-          fi
-          
-          # Framework Detection for JS/TS
-          if [[ "$HAS_JS" == "true" || "$HAS_TS" == "true" ]]; then
-            if find . -name "package.json" -exec grep -l "react" {} \;; then
-              FRAMEWORKS+=("react")
-            fi
-            if find . -name "package.json" -exec grep -l "vue" {} \;; then
-              FRAMEWORKS+=("vue")
-            fi
-            if find . -name "package.json" -exec grep -l "angular" {} \;; then
-              FRAMEWORKS+=("angular")
-            fi
-            if find . -name "package.json" -exec grep -l "express" {} \;; then
-              FRAMEWORKS+=("express")
-            fi
-            if find . -name "next.config.js" -o -name "package.json" -exec grep -l "next" {} \;; then
-              FRAMEWORKS+=("nextjs")
-            fi
-          fi
-          
-          # Python Detection
-          HAS_PYTHON="false"
-          if find . -name "*.py" -o -name "requirements.txt" -o -name "pyproject.toml" -o -name "Pipfile" | head -1 | grep -q .; then
-            HAS_PYTHON="true"
-            LANGUAGES+=("python")
-            MATRIX_LANGS+=("python")
-            
-            # Python Framework Detection
-            if find . -name "manage.py" -o -name "settings.py" | head -1 | grep -q .; then
-              FRAMEWORKS+=("django")
-            fi
-            if find . -name "app.py" -o -name "requirements.txt" -exec grep -l "flask" {} \;; then
-              FRAMEWORKS+=("flask")
-            fi
-            if find . -name "requirements.txt" -exec grep -l "fastapi" {} \;; then
-              FRAMEWORKS+=("fastapi")
-            fi
-          fi
-          
-          # Java Detection
-          HAS_JAVA="false"
-          if find . -name "*.java" -o -name "pom.xml" -o -name "build.gradle" | head -1 | grep -q .; then
-            HAS_JAVA="true"
-            LANGUAGES+=("java")
-            MATRIX_LANGS+=("java")
-            
-            # Java Framework Detection
-            if find . -name "pom.xml" -exec grep -l "spring" {} \;; then
-              FRAMEWORKS+=("spring")
-            fi
-            if find . -name "pom.xml" -exec grep -l "struts" {} \;; then
-              FRAMEWORKS+=("struts")
-            fi
-          fi
-          
-          # C# Detection
-          HAS_CSHARP="false"
-          if find . -name "*.cs" -o -name "*.csproj" -o -name "*.sln" | head -1 | grep -q .; then
-            HAS_CSHARP="true"
-            LANGUAGES+=("csharp")
-            MATRIX_LANGS+=("csharp")
-            
-            # .NET Framework Detection
-            if find . -name "*.csproj" -exec grep -l "Microsoft.AspNetCore" {} \;; then
-              FRAMEWORKS+=("aspnetcore")
-            fi
-          fi
-          
-          # Go Detection
-          HAS_GO="false"
-          if find . -name "*.go" -o -name "go.mod" | head -1 | grep -q .; then
-            HAS_GO="true"
-            LANGUAGES+=("go")
-            MATRIX_LANGS+=("go")
-            
-            # Go Framework Detection
-            if find . -name "go.mod" -exec grep -l "gin-gonic" {} \;; then
-              FRAMEWORKS+=("gin")
-            fi
-            if find . -name "go.mod" -exec grep -l "echo" {} \;; then
-              FRAMEWORKS+=("echo")
-            fi
-          fi
-          
-          # Rust Detection
-          HAS_RUST="false"
-          if find . -name "*.rs" -o -name "Cargo.toml" | head -1 | grep -q .; then
-            HAS_RUST="true"
-            LANGUAGES+=("rust")
-            # Note: CodeQL doesn't support Rust yet, but Semgrep does
-          fi
-          
-          # PHP Detection
-          HAS_PHP="false"
-          if find . -name "*.php" -o -name "composer.json" | head -1 | grep -q .; then
-            HAS_PHP="true"
-            LANGUAGES+=("php")
-            # Note: CodeQL doesn't support PHP, but Semgrep does
-            
-            # PHP Framework Detection
-            if find . -name "composer.json" -exec grep -l "laravel" {} \;; then
-              FRAMEWORKS+=("laravel")
-            fi
-            if find . -name "composer.json" -exec grep -l "symfony" {} \;; then
-              FRAMEWORKS+=("symfony")
-            fi
-          fi
-          
-          # Ruby Detection
-          HAS_RUBY="false"
-          if find . -name "*.rb" -o -name "Gemfile" | head -1 | grep -q .; then
-            HAS_RUBY="true"
-            LANGUAGES+=("ruby")
-            MATRIX_LANGS+=("ruby")
-            
-            # Ruby Framework Detection
-            if find . -name "Gemfile" -exec grep -l "rails" {} \;; then
-              FRAMEWORKS+=("rails")
-            fi
-          fi
-          
-          # Create simple space-separated strings for outputs (no JSON)
-          if [ ${#LANGUAGES[@]} -eq 0 ]; then
-            LANGUAGES_LIST=""
-          else
-            LANGUAGES_LIST=$(IFS=' '; echo "${LANGUAGES[*]}")
-          fi
-          
-          if [ ${#FRAMEWORKS[@]} -eq 0 ]; then
-            FRAMEWORKS_LIST=""
-          else
-            FRAMEWORKS_LIST=$(IFS=' '; echo "${FRAMEWORKS[*]}")
-          fi
-          
-          # Remove duplicates from matrix languages and create simple list
-          UNIQUE_LANGS=()
-          for lang in "${MATRIX_LANGS[@]}"; do
-            if [[ ! " ${UNIQUE_LANGS[*]} " =~ " ${lang} " ]]; then
-              UNIQUE_LANGS+=("$lang")
-            fi
-          done
-          
-          if [ ${#UNIQUE_LANGS[@]} -eq 0 ]; then
-            MATRIX_LIST=""
-          else
-            MATRIX_LIST=$(IFS=' '; echo "${UNIQUE_LANGS[*]}")
-          fi
-          
-          # Set outputs using simple string values only (no JSON)
-          echo "languages=$LANGUAGES_LIST" >> $GITHUB_OUTPUT
-          echo "frameworks=$FRAMEWORKS_LIST" >> $GITHUB_OUTPUT
-          echo "has_javascript=$HAS_JS" >> $GITHUB_OUTPUT
-          echo "has_typescript=$HAS_TS" >> $GITHUB_OUTPUT
-          echo "has_python=$HAS_PYTHON" >> $GITHUB_OUTPUT
-          echo "has_java=$HAS_JAVA" >> $GITHUB_OUTPUT
-          echo "has_csharp=$HAS_CSHARP" >> $GITHUB_OUTPUT
-          echo "has_go=$HAS_GO" >> $GITHUB_OUTPUT
-          echo "has_rust=$HAS_RUST" >> $GITHUB_OUTPUT
-          echo "has_php=$HAS_PHP" >> $GITHUB_OUTPUT
-          echo "has_ruby=$HAS_RUBY" >> $GITHUB_OUTPUT
-          echo "matrix_languages_list=$MATRIX_LIST" >> $GITHUB_OUTPUT
-          
-          echo "🔍 Detection Results:"
-          echo "Languages: ${LANGUAGES[*]}"
-          echo "Frameworks: ${FRAMEWORKS[*]}"
-          echo "CodeQL Matrix: ${MATRIX_LANGS[*]}"
-
-  # CodeQL Analysis (GitHub's semantic analysis)
-  codeql-analysis:
-    name: 🔎 CodeQL Analysis
-    runs-on: ubuntu-latest
-    needs: detect-languages
-    if: ${{ needs.detect-languages.outputs.matrix_languages_list != '' }}
-    
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        language: ['javascript', 'python']
-    
+        variant: [baseline, candidate]
+        language: [javascript, python]
+        include:
+          - variant: baseline
+            source: f5ce0c3771e5037da6fabc80506d494af471e3f9
+          - variant: candidate
+            source: 5e12b630cab8f66fc6508f59ebfa8e70d5f10727
     steps:
-      - name: 📥 Checkout Repository
+      - name: Checkout exact source
         uses: actions/checkout@v7
         with:
+          ref: ${{ matrix.source }}
           fetch-depth: 0
-
-      - name: 🚀 Initialize CodeQL
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+          persist-credentials: false
+      - name: Verify exact source
+        env:
+          EXPECTED_SHA: ${{ matrix.source }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git diff --quiet HEAD --
+          git rev-parse HEAD
+          git rev-parse HEAD^{tree}
+      - name: Initialize CodeQL using production configuration
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           languages: ${{ matrix.language }}
           config: |
             name: "Advanced Security Analysis"
-            
+
             disable-default-queries: false
-            
+
             queries:
               - name: security-and-quality
                 uses: security-and-quality
               - name: security-experimental
                 uses: security-experimental
-            
+
             query-filters:
               - exclude:
                   kind: path-problem
                   tags: ["maintainability"]
-                  
+
             paths-ignore:
               - "**/*.test.*"
               - "**/*.spec.*"
@@ -315,445 +67,93 @@ jobs:
               - "**/target/**"
               - "**/bin/**"
               - "**/obj/**"
-
-      - name: 🔎 Perform CodeQL Analysis
-        id: analyze
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - name: Perform CodeQL analysis without publication
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
         with:
-          category: "/language:${{ matrix.language }}"
-          upload: always
-          wait-for-processing: true
+          category: /language:${{ matrix.language }}
+          upload: never
           output: codeql-results
-
-      - name: ✅ Validate CodeQL evidence and publication
+      - name: Validate and export sanitized exact comparison
         env:
-          SARIF_ID: ${{ steps.analyze.outputs.sarif-id }}
+          EXPECTED_SHA: ${{ matrix.source }}
+          LANGUAGE: ${{ matrix.language }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           python3 scripts/validate-security-scan.py codeql --sarif-dir codeql-results
-          test -n "$SARIF_ID" || { echo '::error::CodeQL SARIF was not published to code scanning'; exit 1; }
-          echo "Published SARIF id $SARIF_ID"
-
-  # Semgrep SAST Analysis
-  semgrep-analysis:
-    name: 🛡️ Semgrep SAST Analysis
-    runs-on: ubuntu-latest
-    needs: detect-languages
-    
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
+          git diff --quiet HEAD --
+          mkdir -p "$RUNNER_TEMP/incident-codeql-evidence"
+          python3 - <<'PY'
+          import collections, glob, hashlib, json, os, pathlib, subprocess, urllib.parse, zipfile
+          root = pathlib.Path.cwd()
+          stem = os.environ["LANGUAGE"]
+          expected = os.environ["EXPECTED_SHA"]
+          actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          assert actual == expected
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
+          def normalized(path):
+              path = urllib.parse.unquote(path or "").replace("\\", "/")
+              prefix = str(root).replace("\\", "/").lstrip("/") + "/"
+              if path.startswith("file://"):
+                  path = path[7:]
+              path = path.lstrip("/")
+              if path.startswith(prefix):
+                  path = path[len(prefix):]
+              return path
+          def loc(x):
+              place = x.get("physicalLocation", x)
+              return {"path": normalized(place.get("artifactLocation", {}).get("uri")),
+                      "region": {k: v for k, v in place.get("region", {}).items() if k in ("startLine","startColumn","endLine","endColumn")}}
+          def digest_text(s):
+              s = str(s or "").replace(str(root), "<repository>").replace(os.environ["RUNNER_TEMP"], "<runner-temp>")
+              return hashlib.sha256(s.encode()).hexdigest()
+          files = sorted(glob.glob("codeql-results/**/*.sarif", recursive=True))
+          assert files, "Missing CodeQL SARIF"
+          results, tools, notifications, metrics, rules = [], [], [], [], []
+          for filename in files:
+              sarif = json.load(open(filename))
+              assert sarif.get("runs"), "Missing SARIF runs"
+              for run in sarif["runs"]:
+                  driver = run.get("tool", {}).get("driver", {})
+                  tools.append({k: driver.get(k) for k in ("name","version","semanticVersion")})
+                  for comp in [driver] + run.get("tool", {}).get("extensions", []):
+                      rules.append({"name": comp.get("name"), "version": comp.get("version"), "semanticVersion": comp.get("semanticVersion"),
+                                    "ruleIds": sorted(x["id"] for x in comp.get("rules", []) if "id" in x)})
+                  for r in run.get("results", []):
+                      results.append({"rule": r.get("ruleId"), "kind": r.get("kind"), "level": r.get("level"),
+                                      "locations": [loc(v) for v in r.get("locations", [])],
+                                      "fingerprints": r.get("fingerprints", {}),
+                                      "partialFingerprints": r.get("partialFingerprints", {}),
+                                      "messageDigest": digest_text(r.get("message", {}).get("text"))})
+                  for invocation in run.get("invocations", []):
+                      assert invocation.get("executionSuccessful", True), "CodeQL invocation unsuccessful"
+                      for n in invocation.get("toolExecutionNotifications", []) + invocation.get("toolConfigurationNotifications", []):
+                          notifications.append({"rule": n.get("descriptor", {}).get("id"), "level": n.get("level"),
+                                                "locations": [loc(v) for v in n.get("locations", [])],
+                                                "messageDigest": digest_text(n.get("message", {}).get("text"))})
+                  for m in run.get("properties", {}).get("metricResults", []):
+                      metrics.append({"rule": m.get("ruleId"), "value": m.get("value"), "locations": [loc(v) for v in m.get("locations", [])]})
+          database = pathlib.Path(os.environ["RUNNER_TEMP"]) / "codeql_databases" / stem
+          source_archive = database / "src.zip"
+          assert source_archive.is_file(), "CodeQL source archive missing"
+          with zipfile.ZipFile(source_archive) as archive:
+              paths = {normalized(p) for p in archive.namelist() if not p.endswith("/")}
+          tracked_archive = sorted(paths & tracked)
+          assert tracked_archive, "No tracked paths mapped from CodeQL source archive"
+          # Source archive inventory only; never upload source, SARIF, messages, or snippets.
+          report = {"commit": actual, "tree": tree, "language": stem, "tools": tools,
+                    "rules": rules, "results": results, "notifications": notifications,
+                    "metrics": metrics, "trackedArchivePaths": tracked_archive, "archivePathCount": len(paths)}
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "incident-codeql-evidence" / "manifest.json"
+          out.write_text(json.dumps(report, sort_keys=True, indent=2))
+          print("Manifest summary:", actual, tree, stem, len(results), len(tracked_archive), len(notifications))
+          PY
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git diff --quiet HEAD --
+      - uses: actions/upload-artifact@v7
         with:
-          fetch-depth: 0
-
-      - name: 🛡️ Fetch pinned Semgrep rules
-        env:
-          # Published release of the open-source semgrep/semgrep-rules repository.
-          RULES_SHA: 8e3789bcfc99d0a602e2a3537819476adeeca843
-        run: |
-          set -euo pipefail
-          rules="$RUNNER_TEMP/semgrep-rules"
-          git init -q "$rules"
-          git -C "$rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules.git "$RULES_SHA"
-          git -C "$rules" -c advice.detachedHead=false checkout -q FETCH_HEAD
-          test "$(git -C "$rules" rev-parse HEAD)" = "$RULES_SHA"
-
-      - name: 🛡️ Configure Semgrep Rules
-        id: configure
-        env:
-          HAS_JS: ${{ needs.detect-languages.outputs.has_javascript }}
-          HAS_TS: ${{ needs.detect-languages.outputs.has_typescript }}
-          HAS_PYTHON: ${{ needs.detect-languages.outputs.has_python }}
-          HAS_JAVA: ${{ needs.detect-languages.outputs.has_java }}
-          HAS_CSHARP: ${{ needs.detect-languages.outputs.has_csharp }}
-          HAS_GO: ${{ needs.detect-languages.outputs.has_go }}
-          HAS_RUST: ${{ needs.detect-languages.outputs.has_rust }}
-          HAS_PHP: ${{ needs.detect-languages.outputs.has_php }}
-          HAS_RUBY: ${{ needs.detect-languages.outputs.has_ruby }}
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/semgrep-rules"
-          # Security rule families only; correctness and style packs are out of scope for SAST.
-          roots=(bash yaml/github-actions)
-          [[ "$HAS_JS" == true || "$HAS_TS" == true ]] && roots+=(javascript typescript)
-          [[ "$HAS_PYTHON" == true ]] && roots+=(python)
-          [[ "$HAS_JAVA" == true ]] && roots+=(java)
-          [[ "$HAS_CSHARP" == true ]] && roots+=(csharp)
-          [[ "$HAS_GO" == true ]] && roots+=(go)
-          [[ "$HAS_RUST" == true ]] && roots+=(rust)
-          [[ "$HAS_PHP" == true ]] && roots+=(php)
-          [[ "$HAS_RUBY" == true ]] && roots+=(ruby)
-          {
-            find "${roots[@]}" -type d -name security
-            echo generic/secrets
-          } | sort -u | sed 's#^#/rules/#' > "$RUNNER_TEMP/semgrep-configs.txt"
-          count=$(wc -l < "$RUNNER_TEMP/semgrep-configs.txt")
-          test "$count" -gt 1
-          echo "Semgrep security rule directories: $count (${roots[*]} + generic/secrets)"
-
-      - name: 🛡️ Run Semgrep SAST (pinned engine)
-        env:
-          # semgrep/semgrep:1.189.0
-          SEMGREP_IMAGE: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
-        run: |
-          set -euo pipefail
-          args=()
-          while read -r config; do args+=(--config "$config"); done < "$RUNNER_TEMP/semgrep-configs.txt"
-          docker run --rm --network none \
-            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/semgrep-rules:/rules:ro" -w /src \
-            "$SEMGREP_IMAGE" semgrep scan --metrics=off --disable-version-check --timeout 60 \
-            "${args[@]}" --sarif-output=/src/semgrep.sarif --json-output=/src/semgrep.json --quiet .
-
-      - name: ✅ Validate Semgrep evidence
-        run: python3 scripts/validate-security-scan.py semgrep --json semgrep.json --sarif semgrep.sarif --min-scanned 100
-
-      - name: 📤 Upload Semgrep SARIF
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          sarif_file: semgrep.sarif
-          category: semgrep
-          wait-for-processing: true
-
-      - name: 📦 Keep Semgrep report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: semgrep-results-${{ github.run_number }}
-          path: |
-            semgrep.sarif
-            semgrep.json
-          retention-days: 30
-          if-no-files-found: warn
-
-  # Advanced Security Analysis
-  advanced-security:
-    name: 🔒 Advanced Security Analysis
-    runs-on: ubuntu-latest
-    needs: [detect-languages]
-    
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: 🔍 Secrets Scanning with TruffleHog
-        id: trufflehog
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
-        with:
-          path: ./
-          version: 3.100.2@sha256:95a65156437eb1a8c5504806f2cea2052a2d0ca08d105a44eae22017fe979332
-          extra_args: --only-verified
-
-      - name: 🔐 Git-secrets Analysis
-        id: git_secrets
-        env:
-          GIT_SECRETS_SHA: 7d6b970cbd3c216353cb22b383b70c150140662e
-        run: |
-          set -euo pipefail
-          tool="$RUNNER_TEMP/git-secrets"
-          git init -q "$tool"
-          git -C "$tool" fetch -q --depth 1 https://github.com/awslabs/git-secrets.git "$GIT_SECRETS_SHA"
-          git -C "$tool" -c advice.detachedHead=false checkout -q FETCH_HEAD
-          test "$(git -C "$tool" rev-parse HEAD)" = "$GIT_SECRETS_SHA"
-          export PATH="$tool:$PATH"
-          git secrets --register-aws
-          status=0
-          # Never publish raw matched credential lines as workflow artifacts.
-          log="$(mktemp "$RUNNER_TEMP/git-secrets.XXXXXX")"
-          trap 'rm -f "$log"' EXIT
-          git secrets --scan-history > "$log" 2>&1 || status=$?
-          python3 scripts/validate-security-scan.py git-secrets --log "$log" --exit-code "$status"
-
-      - name: 🔍 Container Security (if Dockerfile present)
-        if: hashFiles('**/Dockerfile*') != ''
-        env:
-          HADOLINT_VERSION: v2.17.0
-          HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --retry 3 \
-            "https://github.com/hadolint/hadolint/releases/download/$HADOLINT_VERSION/hadolint-linux-x86_64" \
-            -o "$RUNNER_TEMP/hadolint"
-          echo "$HADOLINT_SHA256  $RUNNER_TEMP/hadolint" | sha256sum --check --quiet
-          chmod +x "$RUNNER_TEMP/hadolint"
-          mkdir -p hadolint-results
-          reports=()
-          index=0
-          while IFS= read -r -d '' dockerfile; do
-            index=$((index + 1))
-            echo "🔍 Scanning $dockerfile"
-            # --no-fail: findings are published below; a crash or unreadable file still fails.
-            "$RUNNER_TEMP/hadolint" --no-fail --format sarif "$dockerfile" > "hadolint-results/dockerfile-$index.sarif"
-            reports+=("hadolint-results/dockerfile-$index.sarif")
-          done < <(git ls-files -z -- '*Dockerfile*')
-          python3 scripts/validate-security-scan.py hadolint "${reports[@]}"
-
-      - name: 📤 Upload Hadolint SARIF
-        if: hashFiles('**/Dockerfile*') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          sarif_file: hadolint-results
-          category: hadolint
-          wait-for-processing: true
-
-      - name: 🔍 Infrastructure as Code Security
-        env:
-          CHECKOV_VERSION: 3.4.15
-        run: |
-          set -euo pipefail
-          python3 -m pip install --quiet "checkov==$CHECKOV_VERSION"
-          required=(github_actions)
-          if git ls-files -- '*Dockerfile*' | grep -q .; then required+=(dockerfile); fi
-          if git ls-files -- '*.tf' | grep -q .; then required+=(terraform); fi
-          # --soft-fail reports findings without failing; invocation errors and crashes still fail.
-          checkov -d . --framework github_actions dockerfile terraform kubernetes --soft-fail --compact --quiet \
-            -o json -o sarif --output-file-path checkov-results
-          python3 scripts/validate-security-scan.py checkov --json checkov-results/results_json.json \
-            --sarif checkov-results/results_sarif.sarif --require "${required[@]}"
-
-      - name: 📤 Upload Checkov SARIF
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
-        with:
-          sarif_file: checkov-results/results_sarif.sarif
-          category: checkov
-          wait-for-processing: true
-
-      - name: 📊 Generate Comprehensive Security Report
-        if: always()
-        env:
-          ANALYSIS_DEPTH: ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
-        run: |
-          case "$ANALYSIS_DEPTH" in quick|comprehensive|deep|custom) ;; *) echo "Invalid analysis depth" >&2; exit 2 ;; esac
-          mkdir -p security-reports
-          
-          cat > security-reports/sast-comprehensive-report.md << 'EOF'
-          # 🔍 Comprehensive SAST Security Report
-          
-          **Generated:** $(date)
-          **Repository:** ${{ github.repository }}
-          EOF
-          printf '**Analysis Depth:** %s\n' "$ANALYSIS_DEPTH" >> security-reports/sast-comprehensive-report.md
-          cat >> security-reports/sast-comprehensive-report.md << 'EOF'
-          **Branch:** ${{ github.ref_name }}
-          
-          ## 📊 Analysis Overview
-          
-          ### 🔍 Languages Detected
-          | Language | Detected | Analysis Coverage |
-          |----------|----------|-------------------|
-          | JavaScript | ${{ needs.detect-languages.outputs.has_javascript }} | CodeQL + Semgrep |
-          | TypeScript | ${{ needs.detect-languages.outputs.has_typescript }} | CodeQL + Semgrep |
-          | Python | ${{ needs.detect-languages.outputs.has_python }} | CodeQL + Semgrep |
-          | Java | ${{ needs.detect-languages.outputs.has_java }} | CodeQL + Semgrep |
-          | C# | ${{ needs.detect-languages.outputs.has_csharp }} | CodeQL + Semgrep |
-          | Go | ${{ needs.detect-languages.outputs.has_go }} | CodeQL + Semgrep |
-          | Rust | ${{ needs.detect-languages.outputs.has_rust }} | Semgrep |
-          | PHP | ${{ needs.detect-languages.outputs.has_php }} | Semgrep |
-          | Ruby | ${{ needs.detect-languages.outputs.has_ruby }} | CodeQL + Semgrep |
-          
-          ### 🛡️ Analysis Tools Used
-          - ✅ **GitHub CodeQL** - Semantic analysis and vulnerability detection
-          - ✅ **Semgrep** - Rule-based static analysis
-          - ✅ **TruffleHog** - Secrets detection
-          - ✅ **Git-secrets** - AWS credentials scanning
-          - ✅ **Hadolint** - Dockerfile security (when Dockerfiles are tracked)
-          - ✅ **Checkov** - GitHub Actions, Dockerfile, Terraform and Kubernetes configuration
-          
-          ## 🔍 Security Findings Summary
-          
-          ### CodeQL Results
-          📄 View detailed CodeQL results in the [Security tab](https://github.com/${{ github.repository }}/security/code-scanning)
-          
-          ### Semgrep Results
-          📄 View Semgrep findings in the [Security tab](https://github.com/${{ github.repository }}/security/code-scanning)
-          
-          ### Secrets Detection
-          EOF
-          
-          # Add secrets detection results
-          echo "- **TruffleHog:** ${{ steps.trufflehog.outcome }} (any verified secret fails this job)" >> security-reports/sast-comprehensive-report.md
-          
-          # Reflect validated step outcome; a missing or failed scan is not clean.
-          echo "- **Git-secrets:** ${{ steps.git_secrets.outcome }} (success means validated full-history scan; other outcomes do not establish cleanliness)" >> security-reports/sast-comprehensive-report.md
-
-          cat >> security-reports/sast-comprehensive-report.md << 'EOF'
-          
-          ## 🔧 Remediation Guidelines
-          
-          ### High Priority Actions
-          1. **Review CodeQL Alerts** - Address any high/critical severity findings
-          2. **Fix Semgrep Issues** - Resolve security rule violations
-          3. **Secure Secrets** - Remove any exposed credentials or API keys
-          4. **Update Dependencies** - Ensure all dependencies are up-to-date
-          
-          ### Security Best Practices
-          - **Input Validation** - Validate and sanitize all user inputs
-          - **Authentication** - Implement strong authentication mechanisms
-          - **Authorization** - Use principle of least privilege
-          - **Encryption** - Encrypt sensitive data at rest and in transit
-          - **Error Handling** - Avoid exposing sensitive information in errors
-          
-          ## 📋 Continuous Security
-          
-          - **Automated Scanning** - This SAST analysis runs on every push/PR
-          - **Dependency Scanning** - Complement with dependency vulnerability scanning
-          - **Runtime Protection** - Consider RASP (Runtime Application Self-Protection)
-          - **Security Training** - Keep development team updated on security practices
-          
-          ---
-          *Generated by SAST Security Workflow*
-          EOF
-
-      - name: 📤 Upload Security Analysis Artifacts
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: sast-security-results-${{ github.run_number }}
-          path: |
-            security-reports/
-            hadolint-results/
-            checkov-results/
-          retention-days: 30
-          if-no-files-found: warn
-
-  # Security Summary and Notification
-  security-summary:
-    name: 📋 Security Summary & Notification
-    runs-on: ubuntu-latest
-    needs: [detect-languages, codeql-analysis, semgrep-analysis, advanced-security]
-    if: always()
-    
-    steps:
-      - name: 📥 Checkout Repository
-        uses: actions/checkout@v7
-
-      - name: 📊 Generate Security Summary
-        env:
-          GITHUB_REPO: ${{ github.repository }}
-          GITHUB_BRANCH: ${{ github.ref_name }}
-          ANALYSIS_DEPTH: ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
-          CODEQL_RESULT: ${{ needs.codeql-analysis.result }}
-          SEMGREP_RESULT: ${{ needs.semgrep-analysis.result }}
-          ADVANCED_RESULT: ${{ needs.advanced-security.result }}
-          LANGUAGES_ANALYZED: ${{ needs.detect-languages.outputs.languages }}
-        run: |
-          echo "📋 SAST Security Analysis Summary"
-          echo "================================="
-          echo "Repository: $GITHUB_REPO"
-          echo "Branch: $GITHUB_BRANCH"
-          echo "Analysis Depth: $ANALYSIS_DEPTH"
-          echo "Timestamp: $(date)"
-          echo ""
-          echo "🔍 Analysis Jobs Status:"
-          echo "- Language Detection: ✅ Completed"
-          echo "- CodeQL Analysis: $CODEQL_RESULT"
-          echo "- Semgrep Analysis: $SEMGREP_RESULT"
-          echo "- Advanced Security: $ADVANCED_RESULT"
-          echo ""
-          echo "📊 Languages Analyzed:"
-          echo "$LANGUAGES_ANALYZED"
-          echo ""
-          echo "🛡️ Security Tools Coverage:"
-          echo "- Semantic Analysis (CodeQL)"
-          echo "- Rule-based Analysis (Semgrep)"
-          echo "- Secrets Detection (TruffleHog + Git-secrets)"
-          echo "- Container Security (Hadolint)"
-          echo "- Infrastructure Security (Checkov)"
-
-      - name: 💬 Comment on Pull Request
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v9
-        env:
-          LANGUAGES_LIST: ${{ needs.detect-languages.outputs.languages }}
-          CODEQL_STATUS: ${{ needs.codeql-analysis.result }}
-          SEMGREP_STATUS: ${{ needs.semgrep-analysis.result }}
-          ADVANCED_STATUS: ${{ needs.advanced-security.result }}
-        with:
-          script: |
-            const languagesList = process.env.LANGUAGES_LIST || '';
-            const languages = languagesList.split(' ').filter(lang => lang.length > 0);
-            const codeqlStatus = process.env.CODEQL_STATUS;
-            const semgrepStatus = process.env.SEMGREP_STATUS;
-            const advancedStatus = process.env.ADVANCED_STATUS;
-            
-            const statusIcon = (status) => {
-              switch(status) {
-                case 'success': return '✅';
-                case 'failure': return '❌';
-                case 'cancelled': return '⏹️';
-                case 'skipped': return '⏭️';
-                default: return '🔄';
-              }
-            };
-            
-            const commentBody = `## 🔍 SAST Security Analysis Results
-            
-            ### 📊 Analysis Overview
-            - **Languages Detected:** ${languages.join(', ')}
-            - **Analysis Depth:** ${{ github.event.inputs.analysis_depth || 'comprehensive' }}
-            - **Security Threshold:** ${{ env.SECURITY_SEVERITY_THRESHOLD }}
-            
-            ### 🛡️ Security Analysis Status
-            | Tool | Status | Coverage |
-            |------|--------|----------|
-            | CodeQL | ${statusIcon(codeqlStatus)} ${codeqlStatus} | Semantic Analysis |
-            | Semgrep | ${statusIcon(semgrepStatus)} ${semgrepStatus} | Rule-based SAST |
-            | Advanced Security | ${statusIcon(advancedStatus)} ${advancedStatus} | Secrets, Containers, IaC |
-            
-            ### 🔍 Next Steps
-            1. **Review Security Tab** - Check [Security alerts](https://github.com/${{ github.repository }}/security/code-scanning) for findings
-            2. **Address High Priority Issues** - Focus on critical and high severity vulnerabilities
-            3. **Verify Fixes** - Re-run analysis after implementing fixes
-            
-            📄 [View Full SAST Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            `;
-            
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: commentBody
-            });
-
-      - name: 🚨 Create Security Issue for Critical Findings
-        if: failure() && (github.event_name == 'schedule' || github.event_name == 'push')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh issue create \
-            --title "🚨 Critical SAST Security Findings Detected" \
-            --label "type:operational,security,critical,sast" \
-            --body "## 🔍 SAST Security Alert
-          
-          **Detection Date:** $(date)
-          **Repository:** ${{ github.repository }}
-          **Branch:** ${{ github.ref_name }}
-          **Analysis Type:** Static Application Security Testing (SAST)
-          
-          ### 🚨 Critical Security Issues Detected
-          
-          Our automated SAST analysis has identified critical security vulnerabilities in the codebase.
-          
-          ### 🔍 Analysis Coverage
-          - **CodeQL:** Semantic code analysis
-          - **Semgrep:** Rule-based security patterns
-          - **Secrets Detection:** Credential and API key scanning
-          - **Container Security:** Dockerfile analysis
-          - **Infrastructure Security:** IaC security review
-          
-          ### 📋 Immediate Actions Required
-          
-          1. **Review Security Alerts** - Check the [Security tab](https://github.com/${{ github.repository }}/security/code-scanning)
-          2. **Prioritize Critical Issues** - Address high/critical severity findings first
-          3. **Implement Fixes** - Apply recommended security patches
-          4. **Verify Resolution** - Re-run SAST analysis to confirm fixes
-          5. **Security Review** - Conduct thorough security review before deployment
-          
-          ### 📊 Analysis Details
-          - **Workflow Run:** [View Details](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-          - **Languages Analyzed:** ${{ needs.detect-languages.outputs.languages }}
-          - **Security Threshold:** ${{ env.SECURITY_SEVERITY_THRESHOLD }}
-          
-          ---
-          *Auto-generated by SAST Security Workflow*"
+          name: incident-codeql-${{ matrix.variant }}-${{ matrix.language }}
+          path: ${{ runner.temp }}/incident-codeql-evidence/manifest.json
+          retention-days: 3
+          if-no-files-found: error
