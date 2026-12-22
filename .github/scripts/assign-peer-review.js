@@ -15,7 +15,6 @@ async function run() {
 
     const context = github.context;
     const issueNumber = context.payload.issue.number;
-    const issueBody = context.payload.issue.body || '';
 
     // Define peer reviewers
     const peerReviewers = [
