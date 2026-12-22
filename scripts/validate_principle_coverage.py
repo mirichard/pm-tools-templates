@@ -193,7 +193,7 @@ def validate(root, check_manifest=True):
         # commit explicitly when the manifest actually needs to change.
         if git_value(root, 'rev-parse', '--verify', f'HEAD:{CATALOG}') == manifest['catalog_blob']:
             previous = git_value(root, 'show', f'HEAD:{MANIFEST}')
-            if previous != json.dumps(manifest, indent=2):
+            if previous is None or not hmac.compare_digest(previous.encode('utf-8'), json.dumps(manifest, indent=2).encode('utf-8')):
                 manifest['catalog_commit'] = last_change(root, CATALOG)
     if check_manifest:
         try:

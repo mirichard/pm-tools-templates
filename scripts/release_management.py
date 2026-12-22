@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -45,7 +46,7 @@ APPROVED_MANIFEST = '386cf23555f8c8065baf6b17387170b75a787060876a3ac791b14bd7f99
 def approved_manifest(root):
     config = validate(root)
     canonical = json.dumps(config, sort_keys=True, separators=(',', ':')).encode('utf-8')
-    if hashlib.sha256(canonical).hexdigest() != APPROVED_MANIFEST:
+    if not hmac.compare_digest(hashlib.sha256(canonical).hexdigest(), APPROVED_MANIFEST):
         raise ValueError('Release manifest differs from the owner-approved decision')
     return config
 

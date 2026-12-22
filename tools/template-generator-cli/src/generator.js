@@ -82,7 +82,6 @@ function sanitizeIndustryPrefix(name) {
 class TemplateGenerator {
   constructor() {
     this.rootPath = path.resolve(__dirname, '../../..');
-    this.outputPath = process.cwd();
   }
 
   async generateTemplates(assessment, recommendation) {
@@ -102,7 +101,14 @@ class TemplateGenerator {
       }
     ]);
 
-    const projectPath = initializeProjectRoot(path.resolve(this.outputPath, outputDir));
+    // This prompt selects the root itself. Reject ambiguous traversal before
+    // resolving it, and let the shared directory guard check every ancestor.
+    if (typeof outputDir !== 'string' || !outputDir.trim() || /[\x00-\x1f\x7f]/.test(outputDir) ||
+        outputDir.split(/[\\/]/).includes('..') || /^[A-Za-z]:(?![\\/])/.test(outputDir) ||
+        /^[\\/]{2}/.test(outputDir)) {
+      throw new Error('Choose an absolute or relative local project directory without parent traversal.');
+    }
+    const projectPath = initializeProjectRoot(outputDir);
     
     if (nativeFs.readdirSync(projectPath).length) {
       throw new Error('Choose a new or empty project directory to preserve existing files.');
@@ -125,8 +131,8 @@ class TemplateGenerator {
     
     console.log(chalk.green('\n✅ Project setup complete!'));
     console.log(chalk.white(`📁 Project created at: ${projectPath}`));
-    console.log(chalk.white(`📋 See ${path.join(outputDir, 'README.md')} for next steps`));
-    if (nativeFs.existsSync(path.join(projectPath, 'integrations'))) {
+    console.log(chalk.white('📋 See README.md in the project directory for next steps.'));
+    if (nativeFs.readdirSync(projectPath, { withFileTypes: true }).some(entry => entry.name === 'integrations' && entry.isDirectory())) {
       console.log(chalk.white('Check integrations/ for selected tool setup guides.'));
     }
     return prepared.map(item => item.name);

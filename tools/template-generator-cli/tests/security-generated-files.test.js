@@ -288,3 +288,20 @@ test('all method and industry combinations resolve including optional role and c
     }
   }
 });
+
+test('reject ambiguous output roots before creating files', async t => {
+  const generator = new TemplateGenerator();
+  const assessment = {
+    projectName: 'Locker Pilot', industry: 'construction', teamSize: 'small', duration: 'short',
+    complexity: 'simple', changeFrequency: 'rarely', stakeholderTypes: ['executive'], experience: 'beginner'
+  };
+  const recommendation = new Recommender().recommend(assessment);
+  let outputDir;
+  t.mock.method(inquirer, 'prompt', async ([question]) => {
+    assert.equal(question.name, 'outputDir');
+    return { outputDir };
+  });
+  for (outputDir of ['', ' ', '../other', 'draft/../other', 'draft\\..\\other', 'C:draft', '//server/share', 'draft\nother']) {
+    await assert.rejects(generator.generateTemplates(assessment, recommendation), /local project directory/);
+  }
+});
