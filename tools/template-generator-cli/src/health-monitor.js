@@ -10,7 +10,7 @@ const util = require('util');
 const execAsync = util.promisify(exec);
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
-const { sampleMarkdown, inspectAnalytics } = require('./health-file-checks');
+const { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity } = require('./health-file-checks');
 const { createProjectDirectory, readTemplate, writeProjectComponents } = require('./safe-project-files');
 
 /**
@@ -386,40 +386,7 @@ class HealthMonitor {
 
   async checkTemplateIntegrity(repoPath) {
     try {
-      // Count templates and check for required files
-      const templateDirs = [
-        'methodology-frameworks',
-        'industry-specializations', 
-        'role-based-toolkits',
-        'business-stakeholder-suite'
-      ];
-      
-      let totalTemplates = 0;
-      let missingReadmes = 0;
-      
-      for (const dir of templateDirs) {
-        const dirPath = path.join(repoPath, dir);
-        if (await fs.pathExists(dirPath)) {
-          const files = await fs.readdir(dirPath, { recursive: true });
-          const mdFiles = files.filter(f => f.endsWith('.md'));
-          totalTemplates += mdFiles.length;
-          
-          // Check for README files in subdirectories
-          const subdirs = files.filter(f => !f.includes('.'));
-          for (const subdir of subdirs) {
-            const readmePath = path.join(dirPath, subdir, 'README.md');
-            if (!await fs.pathExists(readmePath)) {
-              missingReadmes++;
-            }
-          }
-        }
-      }
-      
-      return {
-        totalTemplates,
-        missingReadmes,
-        integrity: missingReadmes === 0 ? 'good' : 'degraded'
-      };
+      return inspectTemplateIntegrity(repoPath);
     } catch (error) {
       return { error: error.message };
     }

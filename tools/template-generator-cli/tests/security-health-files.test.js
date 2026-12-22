@@ -152,3 +152,44 @@ test('health trend and state writes never overwrite linked outside-file content'
   assert.equal(fs.readFileSync(outside, 'utf8'), original);
   assert.deepEqual(JSON.parse(fs.readFileSync(state, 'utf8')), monitor.healthData);
 });
+
+test('template integrity checks real subdirectories, including dotted names, not extensionless files', async t => {
+  const { root, monitor } = monitorFixture(t);
+  const dir = path.join(root, 'methodology-frameworks');
+  fs.mkdirSync(path.join(dir, 'release.2'), {recursive:true});
+  fs.mkdirSync(path.join(dir, 'ordinary'));
+  fs.writeFileSync(path.join(dir, 'LICENSE'), 'not a directory');
+  fs.writeFileSync(path.join(dir, 'ordinary', 'README.md'), '# Readme');
+  fs.writeFileSync(path.join(dir, 'release.2', 'template.md'), '# Template');
+  assert.deepEqual(await monitor.checkTemplateIntegrity(root),
+    {totalTemplates:2, missingReadmes:1, integrity:'degraded'});
+});
+test('template integrity rejects linked top-level folders and does not count linked files', async t => {
+  const { temp, root, monitor } = monitorFixture(t);
+  const outside = path.join(temp, 'outside');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'outside.md'), '# Outside');
+  const dir = path.join(root, 'methodology-frameworks');
+  fs.symlinkSync(outside, dir, 'dir');
+  assert.match((await monitor.checkTemplateIntegrity(root)).error, /Unsafe template integrity directory/);
+  fs.unlinkSync(dir);
+  fs.mkdirSync(dir);
+  fs.mkdirSync(path.join(dir, 'ordinary'));
+  fs.symlinkSync(path.join(outside, 'outside.md'), path.join(dir, 'ordinary', 'README.md'));
+  assert.deepEqual(await monitor.checkTemplateIntegrity(root),
+    {totalTemplates:0, missingReadmes:1, integrity:'degraded'});
+});
+test('template integrity reports an incomplete scan as an error at the entry budget', async t => {
+  const { root, monitor } = monitorFixture(t);
+  fs.mkdirSync(path.join(root, 'methodology-frameworks'));
+  const original = fs.opendirSync;
+  let inspected = 0;
+  try {
+    fs.opendirSync = () => ({
+      readSync() { inspected++; return {name:'synthetic', isSymbolicLink:()=>false, isDirectory:()=>false, isFile:()=>true}; },
+      closeSync() {}
+    });
+    assert.match((await monitor.checkTemplateIntegrity(root)).error, /entry limit/);
+    assert.equal(inspected, 20001);
+  } finally { fs.opendirSync = original; }
+});

@@ -96,4 +96,43 @@ function inspectAnalytics(selectedRoot, { limit = Infinity, failOnInvalid = fals
   return { totalFiles: Math.min(files.length, limit), validFiles, corruptFiles, integrity: corruptFiles === 0 ? 'good' : 'degraded' };
 }
 
-module.exports = { sampleMarkdown, inspectAnalytics };
+// Inspect actual directory entries, not names inferred to be directories by
+// their lack of a dot. Stream each directory to bound allocation and reject
+// incomplete inspection rather than reporting an over-budget tree as healthy.
+function inspectTemplateIntegrity(selectedRoot) {
+  const root = fs.realpathSync(selectedRoot);
+  const roots = ['methodology-frameworks', 'industry-specializations',
+    'role-based-toolkits', 'business-stakeholder-suite'];
+  const pending = roots.map(name => ({ directory: path.join(root, name), requireReadme: false }));
+  let visited = 0;
+  let totalTemplates = 0;
+  let missingReadmes = 0;
+  while (pending.length) {
+    const { directory, requireReadme } = pending.pop();
+    try {
+      if (!safeDirectory(root, directory)) throw new Error('Unsafe template integrity directory');
+    } catch (error) {
+      if (error.code === 'ENOENT' && !requireReadme) continue;
+      throw error;
+    }
+    let hasReadme = false;
+    const entries = fs.opendirSync(directory);
+    try {
+      for (let entry; (entry = entries.readSync()) !== null;) {
+        if (++visited > MAX_VISITED_ENTRIES) throw new Error('Template integrity inspection exceeds entry limit');
+        // A linked entry is not a template or evidence of a valid README.
+        if (entry.isSymbolicLink()) continue;
+        if (entry.isDirectory()) {
+          pending.push({ directory: path.join(directory, entry.name), requireReadme: true });
+        } else if (entry.isFile() && entry.name.endsWith('.md')) {
+          totalTemplates++;
+          if (entry.name === 'README.md') hasReadme = true;
+        }
+      }
+    } finally { entries.closeSync(); }
+    if (requireReadme && !hasReadme) missingReadmes++;
+  }
+  return { totalTemplates, missingReadmes, integrity: missingReadmes === 0 ? 'good' : 'degraded' };
+}
+
+module.exports = { sampleMarkdown, inspectAnalytics, inspectTemplateIntegrity };

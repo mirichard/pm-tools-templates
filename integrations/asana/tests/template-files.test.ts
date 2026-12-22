@@ -79,3 +79,24 @@ test('a replacement after open is rejected before the descriptor is read', () =>
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('the opened template is rechecked after looking up its directory entry', () => {
+  if (process.platform === 'win32') return;
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-final-link-check-'));
+  const original = fs.lstatSync;
+  const file = path.join(tmp, 'fixture.json');
+  let changed = false;
+  try {
+    fs.writeFileSync(file, '{}');
+    fs.lstatSync = ((filename: fs.PathLike, ...args: any[]) => {
+      const result = (original as any)(filename, ...args);
+      if (filename === file && !changed) {
+        changed = true;
+        fs.linkSync(file, path.join(tmp, 'alias.json'));
+      }
+      return result;
+    }) as typeof fs.lstatSync;
+    assert.throws(() => readTemplateFile(tmp, 'fixture.json'), /Template file changed/);
+    assert.equal(changed, true);
+  } finally { fs.lstatSync = original; fs.rmSync(tmp, { recursive: true, force: true }); }
+});
