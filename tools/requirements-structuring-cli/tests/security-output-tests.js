@@ -281,3 +281,35 @@ module.exports.push(
     } finally { nativeFs.promises.open = open; }
   })]
 );
+
+module.exports.push(
+  ['Structured response envelopes are bounded before fence extraction', () => {
+    const { validateStructuredResponse } = require('../src/security');
+    const options = { maxTotalLength: 64 };
+    assert.deepEqual(validateStructuredResponse('before\n```json\n{"ok":true}\n```', options), {ok:true});
+    assert.throws(() => validateStructuredResponse('x'.repeat(5000) + '\n```json\n{"ok":true}\n```', options), /envelope exceeds/);
+    assert.throws(() => validateStructuredResponse({ok:true}, options), /must be text/);
+  }],
+  ['Generated child names reject cross-platform path and device syntax', fixture(async root => {
+    const { buildContainedChildPath } = require('../src/security');
+    assert.equal(buildContainedChildPath(root, 'project report.feature'), path.join(root, 'project report.feature'));
+    for (const name of ['..\\escape.md', 'C:output.md', 'output.md:stream', 'nul.txt', 'CON.json', 'file.md.', 'file.md ', 'line\nfeed.md']) {
+      assert.throws(() => buildContainedChildPath(root, name), /application-controlled names/);
+    }
+  })],
+  ['Provider diagnostics do not retain credential fragments in quoted or multi-part values', () => {
+    const { sanitizeErrorPayload } = require('../src/security');
+    for (const message of [
+      '{"authorization":"Bearer synthetic-one","password":"synthetic-two words"}',
+      'Cookie: id=synthetic-one; session=synthetic-two',
+      'Basic synthetic-one',
+      'password="synthetic-one synthetic-two"'
+    ]) {
+      const redacted = sanitizeErrorPayload({provider:'fixture', status:401, message, requestId:'req-123'});
+      assert.doesNotMatch(JSON.stringify(redacted), /synthetic-one|synthetic-two/);
+      assert.match(redacted.message, /REDACTED/);
+      assert.equal(redacted.requestId, 'req-123');
+    }
+    assert.equal(sanitizeErrorPayload({message:'Request exceeded token limit'}).message, 'Request exceeded token limit');
+  }]
+);

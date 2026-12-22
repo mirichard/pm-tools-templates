@@ -43,6 +43,12 @@ function validateStructuredResponse(raw, options = {}) {
     throw new Error('Response payload is empty.');
   }
 
+  // Enforce a bound on the provider envelope before scanning for fences.
+  // Permit small formatting overhead without changing the JSON payload limit.
+  if (typeof raw !== 'string') throw new Error('Remote response must be text.');
+  if (raw.length > maxTotalLength + 4096) {
+    throw new Error('Remote response envelope exceeds supported size.');
+  }
   const jsonString = stripJsonFences(raw);
   if (!jsonString) {
     throw new Error('No JSON content found in the remote response.');
@@ -148,7 +154,11 @@ function buildContainedChildPath(rootDir, childName) {
   if (typeof rootDir !== 'string' || typeof childName !== 'string' || !childName) {
     throw new Error('A root directory and application-controlled filename are required.');
   }
-  if (childName.includes('\0') || childName === '.' || childName === '..' || childName !== path.basename(childName)) {
+  // Reject path syntax on every supported platform, even when paths are
+  // generated on one OS and consumed on another (including NTFS streams).
+  if (/[\\/:*?"<>|\x00-\x1f]/.test(childName) || /[. ]$/.test(childName) ||
+      /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(childName) ||
+      childName === '.' || childName === '..' || childName !== path.basename(childName)) {
     throw new Error('Generated filenames must be simple application-controlled names.');
   }
 
@@ -170,10 +180,15 @@ function buildContainedChildPath(rootDir, childName) {
 function sanitizeErrorPayload(value) {
   const text = (input, limit = 400) => {
     if (input === null || input === undefined) return '';
-    return sanitizeTerminalValue(String(input)).replace(
-      /(Bearer\s+|(?:authorization|api[-_]?key|x-api-key|token|secret|password|cookie|set-cookie)\s*[:=]\s*)[^\s,;]+/gi,
-      '$1[REDACTED]'
-    ).slice(0, limit);
+    const sanitized = sanitizeTerminalValue(String(input));
+    // A remote diagnostic is free text, not a parsed header. Do not keep
+    // the rest of a field that appears to contain credentials: quoted JSON,
+    // multi-part cookies and values containing spaces can defeat token-only
+    // redaction and leave credential fragments in logs.
+    if (/\b(?:Bearer|Basic)\s+|\b(?:authorization|api[-_]?key|x-api-key|token|secret|password|cookie|set-cookie)["']?\s*[:=]/i.test(sanitized)) {
+      return '[REDACTED: credential-like diagnostic]';
+    }
+    return sanitized.slice(0, limit);
   };
   const source = value && typeof value === 'object' ? value : {};
   const nestedError = source.error && typeof source.error === 'object' ? source.error : {};
