@@ -65,7 +65,12 @@ class HealthMonitor {
 
   setupRoutes() {
     this.app.use(localRequestGuard);
-    this.app.use(express.json());
+    this.app.use(express.json({ limit: '16kb' }));
+    this.app.use((error, req, res, next) => {
+      if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
+      if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body' });
+      return next(error);
+    });
     
     // Health dashboard endpoints
     this.app.get('/api/health/overview', this.getHealthOverview.bind(this));
@@ -78,7 +83,7 @@ class HealthMonitor {
     
     // Control endpoints
     this.app.post('/api/health/check', this.performHealthCheck.bind(this));
-    this.app.post('/api/health/alert', this.createAlert.bind(this));
+    this.app.post('/api/health/alert', this.createHttpAlert.bind(this));
     this.app.delete('/api/health/alert/:id', this.dismissAlert.bind(this));
     
     // Main health status
@@ -636,7 +641,7 @@ class HealthMonitor {
     }
   }
 
-  async createAlert(type, message, severity, metadata = {}) {
+  recordAlert(type, message, severity, metadata = {}) {
     const alert = {
       id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
@@ -656,8 +661,12 @@ class HealthMonitor {
       this.healthData.alerts = this.healthData.alerts.slice(-100);
     }
     
+    return alert;
+  }
+
+  async createAlert(type, message, severity, metadata = {}) {
+    const alert = this.recordAlert(type, message, severity, metadata);
     console.log(chalk.red(`🚨 ALERT [${severity.toUpperCase()}]: ${message}`));
-    
     return alert;
   }
 
@@ -702,6 +711,36 @@ class HealthMonitor {
   async performHealthCheck(req, res) {
     await this.performComprehensiveHealthCheck();
     res.json({ success: true, timestamp: this.healthData.lastCheck });
+  }
+
+  async createHttpAlert(req, res) {
+    // Keep the Express request/response objects out of the internal state.
+    // Only the bounded, validated alert data crosses into recordAlert.
+    const body = req.body;
+    const plainObject = value => value !== null && typeof value === 'object' &&
+      !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+    const validText = (value, maxLength) => typeof value === 'string' &&
+      value.trim().length > 0 && value.length <= maxLength &&
+      !/[\x00-\x1f\x7f]/.test(value);
+    if (!plainObject(body)) return res.status(400).json({ error: 'Invalid alert' });
+    const { type, message, severity, metadata = {} } = body;
+    if (!validText(type, 64) || !validText(message, 1024) ||
+        !['info', 'notice', 'warning', 'error', 'critical'].includes(severity) ||
+        !plainObject(metadata)) {
+      return res.status(400).json({ error: 'Invalid alert' });
+    }
+    // Metadata is JSON data only and must fit within the persisted-state budget.
+    try {
+      if (Buffer.byteLength(JSON.stringify(metadata)) > 4096) {
+        return res.status(400).json({ error: 'Invalid alert' });
+      }
+    } catch {
+      return res.status(400).json({ error: 'Invalid alert' });
+    }
+    const alert = this.recordAlert(type.trim(), message.trim(), severity, metadata);
+    // Do not place caller-supplied alert text or metadata in operational logs.
+    console.log(chalk.red('🚨 HTTP health alert recorded'));
+    return res.status(201).json({ success: true, alertId: alert.id });
   }
 
   async dismissAlert(req, res) {
