@@ -216,7 +216,10 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
 
   useEffect(() => {
     if (focusNext.current === null) return;
-    resultsList.current?.children[focusNext.current]?.querySelector('a')?.focus();
+    // Leave room for the first page’s pending excerpts to reflow above the focused result.
+    const firstNewLink = resultsList.current?.children[focusNext.current]?.querySelector('a');
+    firstNewLink?.focus({ preventScroll: true });
+    firstNewLink?.scrollIntoView({ block: 'center' });
     focusNext.current = null;
   }, [limit]);
 

@@ -11,6 +11,7 @@ for (const interrupt of [false, true]) {
     await expect(link).toBeFocused();
     const snippets = page.locator('.search-snippet');
     await expect(snippets).toHaveCount(40);
+    await expect(link).toBeInViewport({ ratio: 1 });
     const y = await page.evaluate(() => window.scrollY);
     expect(y).toBeGreaterThan(0);
     await page.keyboard.press('Enter');
