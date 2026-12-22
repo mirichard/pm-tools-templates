@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-const { ensureDirectory, simpleName, readTemplate, writeProjectFile } = require('./safe-project-files');
+const { createProjectDirectory, simpleName, readTemplate, writeProjectFile } = require('./safe-project-files');
 
 class InteractiveOnboarding {
     constructor() {
@@ -220,10 +220,9 @@ Let's get started! 🎉
         
         // Create project directory
         const cwd = fs.realpathSync(process.cwd());
-        const fullPath = path.join(cwd, 'my-projects', projectDir);
         
         try {
-            ensureDirectory(cwd, fullPath, true);
+            const fullPath = createProjectDirectory(cwd, ['my-projects', projectDir]);
             console.log(`✅ Project directory created: ${fullPath}`);
             
             // Copy selected templates
@@ -349,8 +348,7 @@ Need help? Check out:
         ];
 
         directories.forEach(dir => {
-            const dirPath = path.join(projectDir, dir);
-            ensureDirectory(projectDir, dirPath, true);
+            createProjectDirectory(projectDir, [dir]);
         });
 
         console.log('   ✅ Project folder structure created');

@@ -43,3 +43,25 @@ test('container withdrawal gate passes absence and rejects restored tracked file
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('recovery and planning UAT accept only loopback origins before opening a browser page', async () => {
+  const {localUatOrigin,newUatPage} = await import('../ai-insights/scripts/uat-browser-boundary.cjs');
+  assert.equal(localUatOrigin(), 'http://127.0.0.1:3101');
+  for (const [input,expected] of [
+    ['http://localhost:3101/', 'http://localhost:3101'],
+    ['http://[::1]:3101', 'http://[::1]:3101'],
+    ['https://127.0.0.1:443', 'https://127.0.0.1']
+  ]) assert.equal(localUatOrigin(input),expected);
+  for (const invalid of ['https://example.com','http://localhost.evil.test','http://127.0.0.1@evil.test',
+    'file:///etc/passwd','data:text/html,hello','http://user:pass@localhost','http://localhost/path',
+    'http://localhost?x=1','http://localhost#x','http://127.1','http://2130706433','http://localhost:0',
+    'http://localhost:99999','http://localhost\\evil.test','http://localhost\n','']) {
+    assert.throws(()=>newUatPage({newPage(){throw Error('unexpected browser call');}},invalid,{}),
+      /UAT_BASE_URL|Invalid URL/, invalid);
+  }
+  let options;
+  const page = {};
+  const browser = {newPage(value){options=value;return page;}};
+  assert.equal(await newUatPage(browser,'http://127.0.0.1:3111',{width:800,height:600}),page);
+  assert.deepEqual(options,{baseURL:'http://127.0.0.1:3111',viewport:{width:800,height:600},serviceWorkers:'block'});
+});
