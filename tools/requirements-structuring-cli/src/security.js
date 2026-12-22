@@ -217,7 +217,7 @@ async function safeWriteJSON(filePath, data, options = {}) {
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedJson = validateAndSerializeJSON(data, options);
   const directory = await prepareOutputDirectory(resolvedPath, options.rootDir);
-  await writeValidatedBytes(resolvedPath, Buffer.from(validatedJson, 'utf8'), directory);
+  await writeValidatedBytes(resolvedPath, Buffer.from(validatedJson, 'utf8'), directory, options);
   return resolvedPath;
 }
 
@@ -257,14 +257,17 @@ async function prepareGeneratedOutputRoot(rootDir) {
   await prepareOutputDirectory(target, rootDir);
 }
 
-async function writeValidatedBytes(filePath, bytes, directory, { exclusive = false, expectedIdentity = null } = {}) {
+async function writeValidatedBytes(filePath, bytes, directory, { exclusive = false, expectedIdentity = null, privateFile = false } = {}) {
   const io = nativeFs.promises;
   const { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = nativeFs.constants;
   // No truncate flag: verify the actual opened inode first. Both new and
   // existing regular outputs are supported by this API.
   if (exclusive && expectedIdentity) throw new Error('Conflicting output creation options.');
+  // A private trace must be newly created; rewriting a preexisting file
+  // would retain its potentially broader permissions.
+  if (privateFile && !exclusive) throw new Error('Private outputs require exclusive creation.');
   const creation = exclusive ? O_CREAT | O_EXCL : (expectedIdentity ? 0 : O_CREAT);
-  const handle = await io.open(filePath, O_WRONLY | creation | O_NOFOLLOW | O_NONBLOCK, 0o666);
+  const handle = await io.open(filePath, O_WRONLY | creation | O_NOFOLLOW | O_NONBLOCK, privateFile ? 0o600 : 0o666);
   try {
     const opened = await handle.stat();
     const current = await io.lstat(filePath);

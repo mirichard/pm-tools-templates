@@ -5,8 +5,53 @@ const path = require('path');
 const chalk = require('chalk');
 const express = require('express');
 const axios = require('axios');
+const { performance } = require('node:perf_hooks');
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard } = require('./local-request-guard');
+const { initializeProjectRoot, readTemplateRecord } = require('./safe-project-files');
+
+const MAX_PROVIDER_CONCURRENCY = 2;
+const MAX_PROVIDER_REQUESTS_PER_MINUTE = 10;
+const PROVIDER_DEADLINE_MS = 30000;
+const MAX_ANALYTICS_FILE_BYTES = 256 * 1024;
+const MAX_ANALYTICS_BYTES = 16 * 1024 * 1024;
+const MAX_ANALYTICS_ENTRIES = 2000;
+const MAX_ANALYTICS_RECORDS = 500;
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
+}
+
+function allowedValue(value, choices) {
+  return value === undefined || choices.includes(value);
+}
+
+// Use the same finite choices as the interactive CLI. Missing values retain
+// the existing local-analysis defaults; supplied values must be valid and
+// cannot select inherited Object prototype properties in the lookup tables.
+function validatedAssessment(value) {
+  if (!isRecord(value)) return null;
+  const { projectName, industry, teamSize, duration, complexity, changeFrequency, stakeholderTypes, experience } = value;
+  if ((projectName !== undefined && (typeof projectName !== 'string' || projectName.length > 512)) ||
+      !allowedValue(industry, ['construction', 'financial_services', 'healthcare_pharmaceutical', 'information_technology', 'software_development', 'general']) ||
+      !allowedValue(teamSize, ['small', 'medium', 'large', 'enterprise']) ||
+      !allowedValue(duration, ['short', 'medium', 'long', 'ongoing']) ||
+      !allowedValue(complexity, ['simple', 'moderate', 'complex', 'highly_complex']) ||
+      !allowedValue(changeFrequency, ['rarely', 'occasionally', 'frequently', 'constantly']) ||
+      !allowedValue(experience, ['beginner', 'intermediate', 'advanced', 'expert']) ||
+      (stakeholderTypes !== undefined && (!Array.isArray(stakeholderTypes) || stakeholderTypes.length > 6 ||
+        !stakeholderTypes.every(item => ['executive', 'business', 'technical', 'external', 'regulatory', 'vendors'].includes(item))))) {
+    return null;
+  }
+  return { projectName, industry, teamSize, duration, complexity, changeFrequency, stakeholderTypes, experience };
+}
+
+function assessmentGuard(req, res, next) {
+  const assessment = isRecord(req.body) ? validatedAssessment(req.body.assessment) : null;
+  if (!assessment) return res.status(400).json({ error: 'Invalid project assessment' });
+  req.body = { assessment };
+  return next();
+}
 
 /**
  * Real AI Service for Project Intelligence
@@ -43,20 +88,27 @@ class AIService {
     };
     
     this.historicalData = [];
+    this.activeProviderRequests = 0;
+    this.providerRequestTimes = [];
     this.setupRoutes();
     this.loadHistoricalData(); // Async but don't wait in constructor
   }
 
   setupRoutes() {
     this.app.use(localRequestGuard);
-    this.app.use(express.json());
+    this.app.use(express.json({ limit: '32kb' }));
+    this.app.use((error, req, res, next) => {
+      if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
+      if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON request' });
+      return next(error);
+    });
     
     // AI Intelligence endpoints
-    this.app.post('/api/ai/project-intelligence', this.getProjectIntelligence.bind(this));
-    this.app.post('/api/ai/risk-analysis', this.analyzeRisks.bind(this));
-    this.app.post('/api/ai/resource-optimization', this.optimizeResources.bind(this));
-    this.app.post('/api/ai/schedule-forecast', this.forecastSchedule.bind(this));
-    this.app.post('/api/ai/success-factors', this.identifySuccessFactors.bind(this));
+    this.app.post('/api/ai/project-intelligence', assessmentGuard, this.getProjectIntelligence.bind(this));
+    this.app.post('/api/ai/risk-analysis', assessmentGuard, this.analyzeRisks.bind(this));
+    this.app.post('/api/ai/resource-optimization', assessmentGuard, this.optimizeResources.bind(this));
+    this.app.post('/api/ai/schedule-forecast', assessmentGuard, this.forecastSchedule.bind(this));
+    this.app.post('/api/ai/success-factors', assessmentGuard, this.identifySuccessFactors.bind(this));
     
     // Health check
     this.app.get('/api/ai/health', (req, res) => {
@@ -71,26 +123,43 @@ class AIService {
 
   async loadHistoricalData() {
     try {
-      await fs.ensureDir(this.analyticsPath);
+      const root = initializeProjectRoot(this.analyticsPath);
       await fs.ensureDir(this.modelsPath);
-      
-      // Load historical project data for training
-      const analyticsFiles = await fs.readdir(this.analyticsPath);
-      const jsonFiles = analyticsFiles.filter(f => f.endsWith('.json'));
-      
-      this.historicalData = [];
-      for (const file of jsonFiles) {
+      const history = [];
+      let visited = 0;
+      let bytes = 0;
+      let skipped = 0;
+      // Stream directory entries and bound aggregate bytes as well as each
+      // regular file. Reuse the established descriptor-based I/O boundary.
+      const directory = await fs.promises.opendir(root);
+      for await (const entry of directory) {
+        if (++visited > MAX_ANALYTICS_ENTRIES) throw new Error('Analytics directory exceeds supported entry limit');
+        if (!entry.name.endsWith('.json')) continue;
+        if (!entry.isFile() || entry.isSymbolicLink()) { skipped++; continue; }
+        if (history.length >= MAX_ANALYTICS_RECORDS || bytes >= MAX_ANALYTICS_BYTES) {
+          throw new Error('Analytics history exceeds supported budget');
+        }
         try {
-          const data = await fs.readJSON(path.join(this.analyticsPath, file));
-          this.historicalData.push(data);
-        } catch (error) {
-          console.log(chalk.dim(`Warning: Could not load ${file}: ${error.message}`));
+          const record = readTemplateRecord(root, entry.name, Math.min(MAX_ANALYTICS_FILE_BYTES, MAX_ANALYTICS_BYTES - bytes));
+          if (!record) { skipped++; continue; }
+          bytes += record.content.length;
+          const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(record.content));
+          const assessment = isRecord(data) ? validatedAssessment(data.assessment) : null;
+          if (!assessment || !assessment.industry || !assessment.teamSize || !assessment.complexity || !assessment.duration) {
+            skipped++;
+            continue;
+          }
+          // Similarity and confidence currently use only assessment fields.
+          history.push({ assessment });
+        } catch (_) {
+          skipped++;
         }
       }
-      
-      console.log(chalk.green(`🧠 AI Service loaded ${this.historicalData.length} historical projects`));
-    } catch (error) {
-      console.log(chalk.yellow(`Warning: Could not load historical data: ${error.message}`));
+      this.historicalData = history;
+      console.log(chalk.green(`🧠 AI Service loaded ${history.length} historical projects`));
+      if (skipped) console.log(chalk.yellow(`Skipped ${skipped} invalid or unsafe historical records`));
+    } catch (_) {
+      console.log(chalk.yellow('Historical data unavailable'));
       this.historicalData = [];
     }
   }
@@ -139,8 +208,8 @@ class AIService {
       
       res.json(intelligence);
     } catch (error) {
-      console.error(chalk.red('AI Service Error:'), error);
-      res.status(500).json({ error: 'AI analysis failed', details: error.message });
+      console.error(chalk.red('AI analysis failed'));
+      res.status(500).json({ error: 'AI analysis failed' });
     }
   }
 
@@ -373,10 +442,23 @@ class AIService {
       return { message: 'External AI not configured' };
     }
     
+    const safeAssessment = validatedAssessment(assessment);
+    if (!safeAssessment) return { message: 'External AI analysis unavailable' };
+    const now = performance.now();
+    this.providerRequestTimes = this.providerRequestTimes.filter(time => now - time < 60000);
+    // Bound simultaneous paid requests and sustained local traffic; no queue
+    // grows behind a slow provider. Local analysis still returns normally.
+    if (this.activeProviderRequests >= MAX_PROVIDER_CONCURRENCY ||
+        this.providerRequestTimes.length >= MAX_PROVIDER_REQUESTS_PER_MINUTE) {
+      return { message: 'External AI temporarily unavailable; request budget reached' };
+    }
+    this.activeProviderRequests++;
+    this.providerRequestTimes.push(now);
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), PROVIDER_DEADLINE_MS);
     try {
-      // Use external AI for advanced reasoning
-      const prompt = this.buildAIPrompt(assessment);
-      
+      const prompt = this.buildAIPrompt(safeAssessment);
+
       const response = await axios.post('https://api.openai.com/v1/chat/completions', {
         model: this.aiConfig.openai.model,
         messages: [
@@ -384,10 +466,7 @@ class AIService {
             role: 'system',
             content: 'You are an expert project management consultant with 20+ years of experience across multiple industries.'
           },
-          {
-            role: 'user',
-            content: prompt
-          }
+          { role: 'user', content: prompt }
         ],
         max_tokens: 800,
         temperature: 0.7
@@ -395,17 +474,26 @@ class AIService {
         headers: {
           'Authorization': `Bearer ${this.aiConfig.openai.apiKey}`,
           'Content-Type': 'application/json'
-        }
+        },
+        timeout: PROVIDER_DEADLINE_MS,
+        signal: controller.signal,
+        maxRedirects: 0,
+        maxBodyLength: 32 * 1024,
+        maxContentLength: 256 * 1024
       });
-      
-      return {
-        insights: response.data.choices[0].message.content,
-        source: 'external_ai',
-        confidence: 0.85
-      };
-    } catch (error) {
-      console.log(chalk.yellow('External AI unavailable:', error.message));
+
+      const insights = response.data?.choices?.[0]?.message?.content;
+      if (typeof insights !== 'string' || !insights.trim() || insights.length > 16384) {
+        return { message: 'External AI analysis unavailable' };
+      }
+      return { insights, source: 'external_ai', confidence: 0.85 };
+    } catch (_) {
+      // Do not echo provider diagnostics that can contain credentials.
+      console.log(chalk.yellow('External AI unavailable'));
       return { message: 'External AI analysis unavailable' };
+    } finally {
+      clearTimeout(deadline);
+      this.activeProviderRequests--;
     }
   }
 
@@ -506,7 +594,7 @@ Keep response concise and actionable.
       const risks = await this.performRiskAnalysis(assessment);
       res.json(risks);
     } catch (error) {
-      res.status(500).json({ error: 'Risk analysis failed', details: error.message });
+      res.status(500).json({ error: 'Risk analysis failed' });
     }
   }
 
@@ -516,7 +604,7 @@ Keep response concise and actionable.
       const optimization = await this.performResourceOptimization(assessment);
       res.json(optimization);
     } catch (error) {
-      res.status(500).json({ error: 'Resource optimization failed', details: error.message });
+      res.status(500).json({ error: 'Resource optimization failed' });
     }
   }
 
@@ -526,7 +614,7 @@ Keep response concise and actionable.
       const forecast = await this.performScheduleForecasting(assessment);
       res.json(forecast);
     } catch (error) {
-      res.status(500).json({ error: 'Schedule forecasting failed', details: error.message });
+      res.status(500).json({ error: 'Schedule forecasting failed' });
     }
   }
 
@@ -536,7 +624,7 @@ Keep response concise and actionable.
       const factors = await this.performSuccessFactorAnalysis(assessment);
       res.json(factors);
     } catch (error) {
-      res.status(500).json({ error: 'Success factor analysis failed', details: error.message });
+      res.status(500).json({ error: 'Success factor analysis failed' });
     }
   }
 

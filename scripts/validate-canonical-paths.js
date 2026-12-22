@@ -46,19 +46,36 @@ function safeFile(relative) { return fileStatus(relative) === 'safe'; }
 
 function main() {
   const db = loadCatalog();
-  const list = Array.isArray(db) ? db : (db.templates || []);
+  const list = Array.isArray(db) ? db : db?.templates;
+  if (!Array.isArray(list)) {
+    console.error('Invalid catalog format: expected a list or object with a templates array');
+    process.exit(1);
+  }
   const errors = [];
   const warnings = [];
 
   for (const t of list) {
-    const id = t.title || t.name || t.path || 'unknown';
-    const canonical = t.canonical_path || null;
+    if (!t || typeof t !== 'object' || Array.isArray(t)) {
+      errors.push('[ERROR] Invalid template record: expected an object');
+      continue;
+    }
+    const id = [t.title, t.name, t.path].find(value => typeof value === 'string' && value) || 'unknown';
+    // An omitted optional field is different from an explicitly malformed one.
+    for (const field of ['canonical_path', 'path']) {
+      if (Object.hasOwn(t, field) && (typeof t[field] !== 'string' || !t[field])) {
+        errors.push(`[ERROR] ${id}: ${field} must be a non-empty string when present`);
+      }
+    }
+    if (Object.hasOwn(t, 'alternate_paths') && !Array.isArray(t.alternate_paths)) {
+      errors.push(`[ERROR] ${id}: alternate_paths must be an array when present`);
+    }
+    const canonical = typeof t.canonical_path === 'string' && t.canonical_path ? t.canonical_path : null;
+    const declared = typeof t.path === 'string' && t.path ? t.path : null;
     const alt = Array.isArray(t.alternate_paths) ? t.alternate_paths : [];
-    const primaryPath = canonical || t.path;
+    const primaryPath = canonical || declared;
 
     if (!primaryPath) {
       warnings.push(`[WARN] ${id}: no path nor canonical_path`);
-      continue;
     }
 
     if (canonical) {
@@ -66,15 +83,19 @@ function main() {
         errors.push(`[ERROR] ${id}: canonical_path missing or unsafe: ${canonical}`);
       }
       // If both path and canonical_path present but differ, warn
-      if (t.path && t.path !== canonical) {
-        warnings.push(`[WARN] ${id}: path differs from canonical_path (path=${t.path}, canonical=${canonical})`);
-        if (fileStatus(t.path) === 'unsafe') errors.push(`[ERROR] ${id}: declared path unsafe: ${t.path}`);
+      if (declared && declared !== canonical) {
+        warnings.push(`[WARN] ${id}: path differs from canonical_path (path=${declared}, canonical=${canonical})`);
+        if (fileStatus(declared) === 'unsafe') errors.push(`[ERROR] ${id}: declared path unsafe: ${declared}`);
       }
-    } else if (!safeFile(primaryPath)) {
+    } else if (primaryPath && !safeFile(primaryPath)) {
       errors.push(`[ERROR] ${id}: path missing or unsafe: ${primaryPath}`);
     }
 
     for (const a of alt) {
+      if (typeof a !== 'string' || !a) {
+        errors.push(`[ERROR] ${id}: alternate_paths entries must be non-empty strings`);
+        continue;
+      }
       const status = fileStatus(a);
       if (status === 'missing') warnings.push(`[WARN] ${id}: alternate path not found: ${a}`);
       else if (status !== 'safe') errors.push(`[ERROR] ${id}: alternate path unsafe: ${a}`);

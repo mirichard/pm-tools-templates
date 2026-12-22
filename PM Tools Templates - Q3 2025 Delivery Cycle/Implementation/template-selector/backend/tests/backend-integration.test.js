@@ -30,6 +30,24 @@ describe('Backend API Integration Tests', () => {
   });
 
   describe('Template Endpoints', () => {
+    it('should isolate explicit filter values from omitted filters in the shared cache', async () => {
+      const explicit = await request(app).get('/api/templates?limit=11&methodology=all')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(explicit.body.templates).toHaveLength(0);
+
+      const unfiltered = await request(app).get('/api/templates?limit=11')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(unfiltered.body.templates.length).toBeGreaterThan(0);
+
+      // Reverse the request order for a different cache entry.
+      const firstUnfiltered = await request(app).get('/api/templates?limit=7')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(firstUnfiltered.body.templates.length).toBeGreaterThan(0);
+      const explicitCategory = await request(app).get('/api/templates?limit=7&category=all')
+        .set('Host', 'localhost:3001').expect(200);
+      expect(explicitCategory.body.templates).toHaveLength(0);
+    });
+
     it('should get templates with pagination', async () => {
       const response = await request(app)
         .get('/api/templates?page=1&limit=5').set('Host', 'localhost:3001')
@@ -180,6 +198,25 @@ describe('Backend API Integration Tests', () => {
   });
 
   describe('Recommendation Endpoints', () => {
+    it('should isolate explicit filter values from omitted recommendation filters', async () => {
+      const explicit = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ methodology: 'undefined', category: 'Planning' })
+        .expect(200);
+      expect(explicit.body).toHaveLength(0);
+      const omitted = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ category: 'Planning' }).expect(200);
+      expect(omitted.body.length).toBeGreaterThan(0);
+      omitted.body.forEach(template => expect(template.category).toBe('Planning'));
+
+      const firstOmitted = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ category: 'Initiation' }).expect(200);
+      expect(firstOmitted.body.length).toBeGreaterThan(0);
+      const explicitAgain = await request(app).post('/api/templates/recommended')
+        .set('Host', 'localhost:3001').send({ methodology: 'undefined', category: 'Initiation' })
+        .expect(200);
+      expect(explicitAgain.body).toHaveLength(0);
+    });
+
     it('should get recommended templates', async () => {
       const response = await request(app)
         .post('/api/templates/recommended').set('Host', 'localhost:3001')

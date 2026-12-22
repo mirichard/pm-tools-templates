@@ -2,21 +2,6 @@ name: 🧪 Test Status Workflow
 
 on:
   workflow_dispatch:
-    inputs:
-      test_mode:
-        description: 'Run in test mode'
-        required: false
-        default: 'true'
-        type: boolean
-      report_type:
-        description: 'Type of status report'
-        required: true
-        default: 'weekly'
-        type: choice
-        options:
-          - weekly
-          - monthly
-          - sprint
 
 permissions:
   contents: read
@@ -29,11 +14,13 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
         
       - name: 🧪 Test Run
         env:
-          TEST_MODE: ${{ github.event.inputs.test_mode || 'true' }}
-          REPORT_TYPE: ${{ github.event.inputs.report_type || 'weekly' }}
+          TEST_MODE: 'true'
+          REPORT_TYPE: 'weekly'
         run: |
           echo "🧪 Running test workflow"
           echo "Test Mode: $TEST_MODE"
