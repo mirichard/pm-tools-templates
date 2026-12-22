@@ -170,3 +170,46 @@ for (const output of ['scan-stats.json', 'doc-scan.sarif']) test('scanner refuse
   assert.equal(result.status, 1);
   assert.equal(fs.readFileSync(target, 'utf8'), 'preserve');
 });
+
+test('configured allowlist has deterministic repeated-match behavior', t => {
+  const root = fixture({
+    'guide.md': '# Project management template\nConnect to 192.168.1.42.\nConnect to 192.168.1.42.\n',
+    'doc-sec-allowlist.txt': '^192\\.168\\.1\\.42$\n'
+  });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = run(root);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stats.securityIssues, 0);
+});
+
+test('expensive configured blocklist fails closed within the scanner deadline', t => {
+  const root = fixture({
+    'guide.md': '# Project management template\n' + 'a'.repeat(600) + '!\n',
+    'relevance-blocklist.txt': '(a+)+z\n'
+  });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = spawnSync(process.execPath, [scanner], { cwd: root, encoding: 'utf8', timeout: 3000 });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1, result.stderr || result.stdout);
+});
+
+test('configured blocklist continues to support case-insensitive word-boundary expressions', t => {
+  const root = fixture({
+    'guide.md': '# Project management template\nFoo42 and foo43, not xfoo42.\n',
+    'relevance-blocklist.txt': 'foo[0-9]+\n'
+  });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = run(root);
+  assert.equal(result.status, 2, result.stderr || result.stdout);
+  assert.equal(result.stats.relevanceIssues, 2);
+  assert.equal(result.sarif.runs[0].results[0].locations[0].physicalLocation.region.startColumn, 1);
+});
+
+test('malformed configured regex does not disclose its input in errors', t => {
+  const sentinel = 'synthetic-private-config';
+  const root = fixture({ 'guide.md': '# Project management template\n', 'doc-sec-allowlist.txt': '[' + sentinel });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = run(root);
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stderr + result.stdout, new RegExp(sentinel));
+});
