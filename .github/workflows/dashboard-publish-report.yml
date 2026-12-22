@@ -20,15 +20,15 @@ jobs:
       - name: Require a trusted publication context
         env:
           EVENT_NAME: ${{ github.event_name }}
-          LEGACY_DASHBOARD_TYPE: ${{ github.event.inputs.dashboard_type }}
+          DISPATCH_INPUTS: ${{ toJSON(github.event.inputs) }}
           REQUESTED_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           DASHBOARD_TYPE: ${{ inputs.dashboard_type }}
         run: |
           case "$EVENT_NAME" in schedule|issues|workflow_dispatch) ;; *) exit 2 ;; esac
           case "$DASHBOARD_TYPE" in comprehensive|executive) ;; *) exit 2 ;; esac
-          if [[ "$EVENT_NAME" == workflow_dispatch && -n "$LEGACY_DASHBOARD_TYPE" ]]; then
-            echo "Legacy dashboard_type is not accepted by this fixed publication workflow." >&2
+          if [[ "$EVENT_NAME" == workflow_dispatch ]] && ! jq -e '(. == null) or (type == "object" and length == 0)' <<< "$DISPATCH_INPUTS" >/dev/null; then
+            echo "Dispatch inputs are not accepted by this fixed publication workflow." >&2
             exit 2
           fi
           if [[ -z "$DEFAULT_BRANCH" || "$REQUESTED_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
@@ -38,7 +38,7 @@ jobs:
 
   publish-dashboard:
     needs: authorize-publication
-    if: (github.event_name == 'schedule' || github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && !github.event.inputs.dashboard_type)) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (inputs.dashboard_type == 'comprehensive' || inputs.dashboard_type == 'executive')
+    if: (github.event_name == 'schedule' || github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && (toJSON(github.event.inputs) == '{}' || toJSON(github.event.inputs) == 'null'))) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (inputs.dashboard_type == 'comprehensive' || inputs.dashboard_type == 'executive')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

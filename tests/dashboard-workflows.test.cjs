@@ -50,7 +50,7 @@ test('four manual modes are fixed; only primary schedules/issues and authorized 
     if(mode==='comprehensive'||mode==='executive'){
       assert.match(src,/publish-dashboard:\n    needs: generate-dashboard/);
       assert.match(src,/github\.ref == format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
-      assert.match(src,/!github\.event\.inputs\.dashboard_type/);
+      assert.match(src,/toJSON\(github\.event\.inputs\) == '\{\}' \|\| toJSON\(github\.event\.inputs\) == 'null'/);
       assert.match(src,/permissions:\n      contents: write\n    uses: \.\/\.github\/workflows\/dashboard-publish-report.yml/);
     } else assert.doesNotMatch(src,/contents: write|publish-dashboard/);
     if(mode==='comprehensive'){
@@ -84,7 +84,7 @@ test('publication authorization gate rejects PRs, non-default refs, legacy input
     ['workflow_dispatch','refs/heads/main','main','stakeholder','',2],
     ['workflow_dispatch','refs/heads/main','main','comprehensive','executive',2]
   ]){
-    const result=execute(script,dir,{EVENT_NAME:event,REQUESTED_REF:ref,DEFAULT_BRANCH:branch,DASHBOARD_TYPE:mode,LEGACY_DASHBOARD_TYPE:legacy});
+    const result=execute(script,dir,{EVENT_NAME:event,REQUESTED_REF:ref,DEFAULT_BRANCH:branch,DASHBOARD_TYPE:mode,DISPATCH_INPUTS:legacy ? JSON.stringify({dashboard_type:legacy}) : '{}'});
     assert.equal(result.status,expected,JSON.stringify({event,ref,branch,mode,legacy})+result.stderr);
   }
 });
