@@ -16,10 +16,10 @@ SecureBank is developing a new mobile banking application to modernize customer 
 ## Project Purpose & Justification
 
 **Business Case:**
-- Customer research shows 78% prefer mobile banking over branch visits
+- Fictional research assumption for this proposal — 78% prefer mobile banking over branch visits
 - Current mobile app has 2.3/5 star rating with frequent crashes
-- Competitor analysis reveals we're lagging 18 months behind industry standards
-- Projected ROI: 165% over 3 years with $2.8M revenue increase
+- Illustrative competitive gap — 18 months behind comparable products
+- Fictional three-year simple ROI = ($2,800,000 additional revenue − $600,000 incremental operating costs − $1,850,000 investment) ÷ $1,850,000 = 18.9% rounded. This assumes no discounting and no other incremental costs.
 
 **Strategic Alignment:**
 - Supports company's Digital Transformation Initiative 2025
@@ -31,7 +31,7 @@ SecureBank is developing a new mobile banking application to modernize customer 
 ### Primary Objectives
 1. **Deliver secure mobile banking app** with 99.9% uptime
 2. **Improve customer satisfaction** from 2.3/5 to 4.5/5 stars
-3. **Increase mobile transaction volume** by 40% within 6 months
+3. **Increase mobile transaction volume** by 40% within 90 days
 4. **Reduce support calls** by 25% through improved UX
 
 ### Success Criteria
@@ -156,7 +156,7 @@ SecureBank is developing a new mobile banking application to modernize customer 
 
 ### Long-Term Success (12 Months)
 - **Customer Satisfaction:** Net Promoter Score > 70
-- **Revenue Impact:** $2.8M additional revenue
+- **Revenue Impact:** $800,000 incremental revenue in year one. The three-year ROI scenario assumes a further $1,000,000 in each of years two and three.
 - **Market Position:** Top 3 mobile banking apps in region
 - **Operational Efficiency:** 30% reduction in branch visits
 

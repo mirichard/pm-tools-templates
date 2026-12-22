@@ -119,8 +119,8 @@ Team Satisfaction (1-5): 😞 😐 😊 😃 🎉
 - [Item 2]
 
 ### Action Items from Last Retrospective
-- [Item 1]: [Status]
-- [Item 2]: [Status]
+- **[Item 1]**: [Status]
+- **[Item 2]**: [Status]
 
 ---
 

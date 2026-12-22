@@ -8,6 +8,8 @@ Our templates are designed with progressive disclosure - start with basics and a
 
 ## Complexity Levels
 
+Times, page counts and project sizes below are illustrative planning assumptions. Actual effort depends on the decisions required and the availability of supporting evidence.
+
 ### 🆕 Level 1: Beginner ("Just Get Started")
 **Target:** New PMs, small projects, simple requirements  
 **Time to Complete:** 15-60 minutes  
@@ -166,17 +168,17 @@ Our templates are designed with progressive disclosure - start with basics and a
 
 | Template Category | Level 1 | Level 2 | Level 3 |
 |-------------------|---------|---------|----------|
-| **User Stories** | [Basic Stories](../../methodology-frameworks/agile-scrum/user-story-simple.md) | [Professional Stories](../../role-based-toolkits/product-owner/backlog-management/) | [Epic Management](../../role-based-toolkits/program-manager/) |
-| **Sprint Planning** | [Simple Planning](../../methodology-frameworks/agile-scrum/sprint-planning-simple.md) | [Full Sprint Planning](../../role-based-toolkits/scrum-master/agile-ceremonies/) | [Scaled Planning](../../methodology-frameworks/agile-scrum/scaling-frameworks/) |
-| **Retrospectives** | [Basic Retro](../../methodology-frameworks/agile-scrum/retrospective-simple.md) | [Structured Retrospectives](../../role-based-toolkits/scrum-master/team-development/) | [Organizational Retrospectives](../../organizational-frameworks/continuous-improvement/) |
+| **User Stories** | [User story worksheet](../../domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md) | [Professional Stories](../../role-based-toolkits/product-owner/backlog-management/) | [Epic Management](../../role-based-toolkits/program-manager/) |
+| **Sprint Planning** | [Sprint planning agenda](../../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md) | [Full Sprint Planning](../../role-based-toolkits/scrum-master/agile-ceremonies/) | [Scaled Planning](../../methodology-frameworks/agile-scrum/scaling-frameworks/) |
+| **Retrospectives** | [Team retrospective](../../role-based-toolkits/scrum-master/agile-ceremonies/sprint-retrospective-template.md) | [Event facilitation](../../role-based-toolkits/scrum-master/agile-ceremonies/README.md) | [LeSS retrospective](../../domains/team/methodology-frameworks/agile-scrum/scaling-frameworks/less/less_retrospective_template.md) |
 
 ### Path 3: Executive Reporting Progression
 
 | Template Category | Level 1 | Level 2 | Level 3 |
 |-------------------|---------|---------|----------|
-| **Status Updates** | [Email Updates](../../quick-start-kits/first-time-pm-starter/status-report-simple.md) | [Professional Reports](../../business-stakeholder-suite/executive-dashboards/executive-reports/) | [Automated Dashboards](../../business-stakeholder-suite/executive-dashboards/automated-dashboards/) |
-| **Budget Tracking** | [Simple Budget](../../quick-start-kits/first-time-pm-starter/budget-simple.md) | [Financial Reports](../../business-stakeholder-suite/financial-governance/budget-tracking.md) | [Portfolio Financial Management](../../business-stakeholder-suite/financial-governance/portfolio-finance.md) |
-| **Strategic Alignment** | [Basic Business Case](../../project-lifecycle/01-initiation/business-case/) | [ROI Tracking](../../business-stakeholder-suite/financial-governance/roi-tracking.md) | [Portfolio Strategy](../../business-stakeholder-suite/strategic-alignment/) |
+| **Status Updates** | [Email Updates](../../quick-start-kits/first-time-pm-starter/status-report-simple.md) | [Professional Reports](../../business-stakeholder-suite/executive-dashboards/executive-reports/) | [Automated Dashboards](../../business-stakeholder-suite/executive-dashboards/real-time-dashboards/executive-real-time-dashboard.md) |
+| **Budget Tracking** | [Simple Budget](../../quick-start-kits/first-time-pm-starter/budget-simple.md) | [Financial Reports](../../domains/stakeholder/business-stakeholder-suite/financial-governance/budget-dashboard-template.md) | [Portfolio Financial Management](../../business-stakeholder-suite/financial-governance/portfolio-financial-oversight.md) |
+| **Strategic Alignment** | [Basic Business Case](../../project-lifecycle/01-initiation/business-case/) | [ROI Tracking](../../business-stakeholder-suite/financial-governance/roi-tracking-dashboard.md) | [Portfolio Strategy](../../role-based-toolkits/program-manager/portfolio-management/README.md) |
 
 ---
 

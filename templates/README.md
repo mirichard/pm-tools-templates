@@ -267,6 +267,4 @@ Check: `test-samples/` → Real-world template applications and case studies
 *📋 Ready to accelerate your project success? Start with the template that matches your methodology and project type, then customize based on your specific needs.*
 
 **Last Updated:** August 2025  
-**Template Count:** 45+ core templates with methodology variations  
-**Community Contributors:** 150+ project management professionals  
-**Success Rate:** 95% of projects using these templates report improved outcomes
+[Check the current template inventory](../TEMPLATE_INDEX.md). For a pilot, compare completed deliverables, rework and feedback with a similar project. Record differences in scope and staffing before drawing conclusions.

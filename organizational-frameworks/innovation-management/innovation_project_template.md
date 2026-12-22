@@ -781,8 +781,8 @@ innovation_roi_framework:
 - [Project Charter Templates](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md) - Traditional PM integration
 
 ### Tool Integration Guides
-- [Innovation Management Tools](../../integration_guides/innovation_tools/) - Tool setup and workflows
-- [Collaboration Tools](../../integration_guides/collaboration_tools/) - Digital workshop setup
+- [Design thinking workshop](../../methodology-frameworks/emerging-methods/design-thinking/design_thinking_workshop_template.md) - Tool setup and workflows
+- [GitHub project collaboration](../../integration-guides/github_integration/github_project_management_integration.md) - Digital workshop setup
 
 ---
 
@@ -793,5 +793,5 @@ innovation_roi_framework:
 
 ---
 
-*This template is part of the PM Tools Templates library. For more information and additional templates, visit [repository root](../../../README.md).*
+*This template is part of the PM Tools Templates library. For more information and additional templates, visit [repository root](../../README.md).*
 

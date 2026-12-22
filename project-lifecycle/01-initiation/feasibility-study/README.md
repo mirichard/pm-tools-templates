@@ -1,9 +1,9 @@
-# Placeholder directory
+# Feasibility study
 
-This area is currently a placeholder during ongoing reorganization.
+Test the riskiest operational, technical, financial or schedule assumption before committing. Use the alternatives section of the business case to compare options against the same constraints. Document the minimum evidence needed to proceed.
 
-Go to canonical templates here:
-- templates/ (all canonical templates)
+Open the [business case and alternatives worksheet](../../../role-based-toolkits/project-manager/essential-templates/business-case.md) for more detail. For a quick working record, copy this table into an editor and add a row for each item.
 
-See NAVIGATION_GUIDE.md for up-to-date guidance on where to find content.
-
+| Constraint | Test | Result and evidence | Decision owner | Proceed, revise or stop |
+| --- | --- | --- | --- | --- |
+| [Constraint] | [Test] | [Result and evidence] | [Decision owner] | [Proceed, revise or stop] |

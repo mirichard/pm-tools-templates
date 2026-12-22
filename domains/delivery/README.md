@@ -12,4 +12,4 @@ Delivery includes methodology selection, work decomposition, iteration or phase 
 - [Agile risk board](../../domains/delivery/project-lifecycle/02-planning/risk-management/agile-risk-board-template.md)
 - [API documentation template](../../domains/delivery/industry-specializations/information-technology/software-development/api_documentation_template.md)
 
-Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](../../templates/index.html) for additional filters.
+Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](https://mirichard.github.io/pm-tools-templates/) for additional filters.

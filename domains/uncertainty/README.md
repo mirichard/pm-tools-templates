@@ -17,4 +17,4 @@ Translate assessed technical, schedule, budget, organizational and compliance ex
 - [Migration plan](../../domains/uncertainty/industry-specializations/information-technology/infrastructure/migration_plan_template.md)
 - [Backlog management](../../domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
 
-Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](../../templates/index.html) for additional filters.
+Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](https://mirichard.github.io/pm-tools-templates/) for additional filters.

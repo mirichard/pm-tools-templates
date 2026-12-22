@@ -95,7 +95,7 @@ The MVP template narrows implementation scope to learning-critical features:
 
 - >= 35% pickup preference in checkout simulation
 - >= 70% acceptance of fixed pickup window
-- >= 15 completed pilot orders with average handoff <= 20 minutes
+- Record at least 15 completed pilot orders. Verify throughput of at least 18 orders per hour and average wait through handoff of at most 20 minutes.
 
 ---
 
@@ -103,14 +103,14 @@ The MVP template narrows implementation scope to learning-critical features:
 
 The experiment template defines method and thresholds:
 
-- **Sample**: 40 target users from two apartment complexes
+- **Sample**: 40 target users from two apartment complexes who expressed initial interest. All 40 saw both choices and answered the window question, including those who ultimately chose delivery.
 - **Duration**: 2 weeks
 - **Experiment types**:
-  - Simulated checkout A/B (pickup fee vs delivery fee framing)
+  - Simulated checkout choice with fictional fees of $3 for pickup and $5 for delivery. The discount is ($5 − $3) ÷ $5 = 40%.
   - Structured interviews on pickup window tolerance
   - Operational dry-run with staff and pilot users
 - **Decision rule**:
-  - Continue if H1 and H2 pass and H3 is within 10% of target
+  - Continue only if H1 and H2 pass and both H3 thresholds are met. If either operational measure is missing, revise the pilot and retest before scaling.
   - Pivot pricing model if H1 fails
   - Pivot operating window or staffing model if H3 fails materially
 
@@ -122,12 +122,12 @@ Customer validation summary (illustrative):
 
 - **H1 result**: 16/40 users (40%) preferred pickup when shown fee comparison -> pass
 - **H2 result**: 30/40 users (75%) accepted fixed 6-8 PM pickup -> pass
-- **H3 result**: Inconclusive. The average handoff took 22 minutes, above the 20-minute target. Throughput was unmeasured. In the next cycle, count orders completed per hour against the 18 orders/hour threshold and record wait times.
+- **H3 result**: Inconclusive. The fictional trial recorded 330 minutes of combined wait through handoff across 15 orders, averaging 22 minutes per order. This exceeds the 20-minute target by 10%. The trial did not record elapsed operating hours, so throughput was unmeasured. In the next cycle, count orders completed per hour against the 18 orders/hour threshold and record wait times.
 
 ### Recommendation
 
 - **Persevere on demand hypothesis** (customer interest is above threshold).
-- **Pivot operational model** before scaling (add pre-batched orders and dedicated handoff lane).
+- **Retest the operational model** before scaling (add pre-batched orders and dedicated handoff lane).
 - Enter next [Build-Measure-Learn Cycle](../../methodology-frameworks/emerging-methods/lean-startup/build-measure-learn-cycle.md) with throughput as primary learning objective.
 
 ---

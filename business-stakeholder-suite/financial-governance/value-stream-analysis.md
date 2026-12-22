@@ -490,6 +490,8 @@ Agile Practices:
 ### 11. Success Metrics and ROI
 
 #### Success Indicators
+
+Illustrative targets only. Agree on a baseline, time window and measurement method before setting local goals.
 ```
 Operational Metrics:
 - 50% reduction in lead time

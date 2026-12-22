@@ -21,12 +21,19 @@ jobs:
       - run: python3 -m pip install --no-deps markdown-it-py==3.0.0 mdurl==0.1.2
       - run: python3 -m unittest discover -s tests -p test_public_journeys.py -v
       - run: python3 scripts/check-public-journeys.py
+      - run: python3 -m unittest discover -s tests -p test_benefit_claims.py -v
+      - run: python3 scripts/check-benefit-claims.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - run: npm ci
-      - run: node --test tests/starter-drafts.test.mjs
+      - run: node --test tests/starter-drafts.test.mjs tests/planning-artifacts.test.mjs
       - run: npm ci --prefix docs/site
       - run: node scripts/generate-changelogs.mjs
       - run: npm run build --prefix docs/site
-      - run: python3 scripts/check-public-journeys.py --built
+      - name: Include the guided editor as deployed on Pages
+        working-directory: demos/288-template-customization
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:pages -- ../../docs/site/dist/customize
+      - run: python3 scripts/check-public-journeys.py --built --revision "$GITHUB_SHA"

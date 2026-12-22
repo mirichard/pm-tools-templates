@@ -522,9 +522,9 @@ This document defines the infrastructure requirements for [Project Name]. It spe
 
 ### Reference Documents
 - [Project Charter](../../project-lifecycle/01-initiation/project-charter/)
-- [Technical Architecture Document](../../essential-templates/technical-architecture/)
-- [Security Requirements](../../essential-templates/security-requirements/)
-- [Budget and Cost Plan](../../project-lifecycle/02-planning/budget-planning/)
+- [Infrastructure requirements](infrastructure-requirements-template.md)
+- [DevSecOps planning](../../domains/measurement/methodology-frameworks/emerging-methods/devops/devsecops_template.md)
+- [Budget and Cost Plan](../../domains/planning/role-based-toolkits/project-manager/essential-templates/budget-template.md)
 
 ### Infrastructure Templates
 - [Deployment Checklist Template](./deployment-checklist-template.md)

@@ -6,7 +6,7 @@
 This framework provides a structured approach for transitioning project deliverables from implementation to operational state. It ensures a smooth handover that maintains service continuity, preserves project value, and establishes sustainable operations.
 
 ### Scope
-This framework covers the critical period from project completion through operational stabilization, typically spanning 3-6 months post-implementation. It addresses people, process, technology, and governance aspects of the transition.
+This framework covers the critical period from project completion through operational stabilization. Set the review period from service risk, support capacity and agreed exit criteria. The schedules and thresholds below are planning examples. It addresses people, process, technology, and governance aspects of the transition.
 
 ### Key Principles
 - **Continuity**: Maintain uninterrupted service during transition
@@ -319,6 +319,8 @@ Link this completed record from the [closure report](domains/delivery/templates/
 - **Governance Score**: ___/8 (____%)
 - **Overall Score**: ___/24 (____%)
 
+Count each confirmed yes once. Divide each count by its denominator and multiply by 100. Round to the nearest whole percent for the example thresholds below. Flag unanswered questions separately. Missing mandatory controls or approvals prevent a go-live decision regardless of score.
+
 **Readiness Criteria:**
 - 90-100%: Ready to proceed
 - 80-89%: Ready with minor actions
@@ -401,7 +403,7 @@ Link this completed record from the [closure report](domains/delivery/templates/
 #### Hypercare Overview
 **Purpose**: Provide intensive support during the critical initial operational period to ensure stability and rapid issue resolution.
 
-**Duration**: Typically 30-90 days post-go-live
+**Illustrative duration**: 30-90 days after launch. Confirm the actual support period with operations.
 
 **Success Criteria**:
 - System stability achieved (>99% uptime)
@@ -486,13 +488,15 @@ Hypercare will transition to standard operations when:
 
 #### Expected Benefits Summary
 
+Fictional targets for planning. Measure relative changes against the stated baseline. Verify actual performance before reporting a benefit.
+
 | Benefit Category | Target Benefit | Measurement Method | Baseline | Target | Timeline |
 |------------------|----------------|-------------------|----------|--------|----------|
 | Cost Reduction | $500K annually | Financial analysis | $2M | $1.5M | 12 months |
 | Productivity | 25% improvement | Time studies | 100% | 125% | 6 months |
 | Quality | 50% defect reduction | Quality metrics | 10% | 5% | 3 months |
 | Customer Satisfaction | 20% improvement | Survey scores | 3.5/5 | 4.2/5 | 6 months |
-| Process Efficiency | 30% faster | Process timing | 10 days | 7 days | 9 months |
+| Process Efficiency | 30% shorter elapsed time | Process timing | 10 days | 7 days | 9 months |
 
 #### Measurement Framework
 

@@ -216,7 +216,7 @@ Schedule performance will be measured using Earned Value Management metrics (SPI
 ## 4. Cost Management
 
 ### 4.1 Cost Management Approach
-Project costs will be estimated using bottom-up estimating for internal costs and vendor quotes for external costs. The budget includes a 10% management reserve for unknown risks. Cost performance will be measured using Earned Value Management metrics (CPI, CV) and reported monthly to the Steering Committee. Costs will be captured by major work packages aligned with the WBS.
+Project costs will be estimated using bottom-up estimating for internal costs and vendor quotes for external costs. The budget includes a $125,000 contingency reserve (5% of the total) for identified risks. Cost performance will be measured using Earned Value Management metrics (CPI, CV) and reported monthly to the Steering Committee. Costs will be captured by major work packages aligned with the WBS.
 
 ### 4.2 Cost Estimation Methodology
 Cost estimates were developed using:
@@ -519,7 +519,7 @@ The project will use a mixed procurement strategy:
 | Migration Tools & Software | Product/Service | $200,000 | RFP | Fixed Price + Support | Q3 2025 |
 | Migration Consulting Services | Service | $300,000 | RFP | Time & Materials with Cap | Q3-Q4 2025 |
 | Security Assessment Services | Service | $100,000 | RFP | Fixed Price | Q3 2025 - Q1 2026 |
-| Network Connectivity | Service | $150,000 | Leveraged Purchase Agreement | Multi-year contract | Q3 2025 |
+| Network Connectivity (operating expense outside this project budget) | Service | $150,000 | Leveraged Purchase Agreement | Multi-year contract | Q3 2025 |
 
 ### 9.4 Procurement Roles and Responsibilities
 #### Project Manager:
@@ -734,7 +734,7 @@ The cost baseline is documented in the Project Budget (Version 1.0, approved on 
 3. Resource costs by time period
 4. Procurement costs
 
-The cost baseline totals $2,375,000, which excludes the management reserve of $125,000. The total project budget, including management reserve, is $2,500,000. The cost baseline will be maintained in the project repository and used as the reference point for cost performance measurement and variance analysis.
+The cost baseline and project budget are $2,500,000, including $2,375,000 in planned work and a $125,000 contingency reserve. No separate management reserve is assumed. The cost baseline will be maintained in the project repository and used as the reference point for cost performance measurement and variance analysis.
 
 Key cost baseline elements include:
 - Hardware: $800,000
@@ -743,6 +743,7 @@ Key cost baseline elements include:
 - Professional services: $400,000
 - Internal resources: $150,000
 - Training: $75,000
+- Contingency reserve: $125,000
 
 ### 12.4 Performance Measurement Baseline
 The Performance Measurement Baseline (PMB) integrates the scope, schedule, and cost baselines to provide a coordinated reference for measuring project performance. Earned Value Management metrics (SPI, CPI, SV, CV, EAC, ETC, VAC) will be calculated and reported monthly based on the PMB. Performance thresholds have been established as follows:

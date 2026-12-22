@@ -45,7 +45,7 @@ You can browse by [performance domain](../../domains/), [role](../../role-based-
 ### Step 1: Understand Your Options
 **[→ Read: Methodology Selector](methodology-selector.md)**
 - Learn when to use Traditional/Waterfall vs Agile vs Hybrid approaches
-- 5-minute decision tree to guide your choice
+- Short decision tree to guide your choice
 
 <a id="step-2-get-essential-templates"></a>
 ### Step 2: Get Essential Templates

@@ -1,10 +1,11 @@
-# Placeholder directory
+# Lessons learned
 
-This area is currently a placeholder during ongoing reorganization.
+Compare expected and actual outcomes with the team. Distinguish observed evidence from possible explanations. Choose a change to test and name an owner to check its effect on subsequent work.
 
-Go to canonical templates here:
-- templates/ (all canonical templates)
+Review the proposed change with the team that will use it. Share an approved summary without personal details and record whether the new practice improved the outcome.
 
-For value findings, link the completed [Benefits Review](../../../templates/universal/benefits-review-template.md) and preserve causal evidence for future business cases and planning estimates.
+Open the [lessons learned worksheet](../../../role-based-toolkits/project-manager/essential-templates/lessons-learned.md) for more detail. For a quick working record, copy this table into an editor and add a row for each item.
 
-See NAVIGATION_GUIDE.md for up-to-date guidance on where to find content.
+| Observation | Evidence | Likely cause | Proposed change | Owner | Review date |
+| --- | --- | --- | --- | --- | --- |
+| [Observation] | [Evidence] | [Likely cause] | [Proposed change] | [Owner] | [Review date] |

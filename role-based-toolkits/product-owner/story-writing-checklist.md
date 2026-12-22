@@ -37,7 +37,7 @@
 
 #### Small
 - [ ] **Completable in Sprint**: Can be finished within one sprint
-- [ ] **2-5 Day Effort**: Typically takes 2-5 person-days
+- [ ] **Team estimate**: Check that the team can finish the story within the Sprint, including testing and review.
 - [ ] **Single Feature Focus**: Focused on one specific capability
 - [ ] **Not Epic-Sized**: Broken down from larger epics
 

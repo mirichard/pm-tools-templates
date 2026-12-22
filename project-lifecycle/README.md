@@ -167,9 +167,9 @@ Each phase builds on the previous one:
 - **[Communication Automation](../business-stakeholder-suite/communication-automation/)** - Automates lifecycle updates
 
 ### Methodology Frameworks
-- **[Traditional](../methodology-frameworks/traditional/)** - Traditional interpretation of lifecycle
+- **[Traditional](../Traditional/README.md)** - Traditional interpretation of lifecycle
 - **[Agile/Scrum](../methodology-frameworks/agile-scrum/)** - Iterative adaptation of lifecycle
-- **[Hybrid Approaches](../methodology-frameworks/hybrid-approaches/)** - Custom lifecycle combinations
+- **[Hybrid Approaches](../templates/hybrid/Hybrid/README.md)** - Custom lifecycle combinations
 
 ---
 
@@ -183,7 +183,7 @@ Each phase builds on the previous one:
 
 ### Phase Management
 1. **Don't skip initiation** - Poor starts lead to project failure
-2. **Invest in planning** - 1 hour of planning saves 10 hours of execution
+2. **Invest in planning** - Test assumptions early and compare estimated effort with actual effort and rework.
 3. **Monitor continuously** - Small course corrections prevent big problems
 4. **Close properly** - Capture lessons for future success
 

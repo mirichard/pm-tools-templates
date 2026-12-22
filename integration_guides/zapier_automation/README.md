@@ -1,39 +1,54 @@
 # Zapier Automation Templates
 
 ## Overview
-Zapier enables powerful cross-platform workflow automation for project management teams without requiring enterprise-level integrations. These templates provide ready-to-use Zaps that connect your existing PM tools, automate routine tasks, and ensure seamless data flow across platforms.
+The two linked guides explain project synchronization and time aggregation. They are instructions to adapt and test, not installable workflows. The other entries below are design ideas. Start from the linked patterns in each group. Verify available integrations, permissions and costs before deployment.
 
-## What's Included
+## Guides and design ideas
 
 ### 🔗 Cross-Platform Sync Automation
+
+[Open the workflow pattern](#cross-platform-synchronization)
+
 - [Multi-Tool Project Sync](multi-tool-project-sync.md) - Synchronize data across different PM platforms
-- [Task Status Synchronization](task-status-sync.md) - Keep task statuses updated across tools
-- [Calendar Integration Hub](calendar-integration-hub.md) - Centralize scheduling across platforms
-- [Document Sync Automation](document-sync-automation.md) - Sync files between storage systems
+- **Task Status Synchronization** - Keep task statuses updated across tools
+- **Calendar Integration Hub** - Centralize scheduling across platforms
+- **Document Sync Automation** - Sync files between storage systems
 
 ### 📊 Data Collection & Reporting
+
+[Open the workflow pattern](#data-collection--analytics)
+
 - [Time Tracking Aggregator](time-tracking-aggregator.md) - Collect time data from multiple sources
-- [Budget Monitoring System](budget-monitoring-system.md) - Track expenses and budget utilization
-- [Performance Metrics Collector](performance-metrics-collector.md) - Gather KPIs from various tools
-- [Customer Feedback Aggregator](customer-feedback-aggregator.md) - Consolidate feedback from multiple channels
+- **Budget Monitoring System** - Track expenses and budget utilization
+- **Performance Metrics Collector** - Gather KPIs from various tools
+- **Customer Feedback Aggregator** - Consolidate feedback from multiple channels
 
 ### 🔔 Smart Notifications & Alerts
-- [Intelligent Notification Router](intelligent-notification-router.md) - Smart notification management
-- [Deadline Alert System](deadline-alert-system.md) - Proactive deadline monitoring
-- [Risk Detection Alerts](risk-detection-alerts.md) - Automated risk identification
-- [Stakeholder Update Automation](stakeholder-update-automation.md) - Automated stakeholder communications
+
+[Open the workflow pattern](#communication-automation)
+
+- **Intelligent Notification Router** - Smart notification management
+- **Deadline Alert System** - Proactive deadline monitoring
+- **Risk Detection Alerts** - Automated risk identification
+- **Stakeholder Update Automation** - Automated stakeholder communications
 
 ### 📈 Budget & Time Tracking
-- [Expense Tracking Automation](expense-tracking-automation.md) - Automated expense management
-- [Timesheet Consolidation](timesheet-consolidation.md) - Aggregate time tracking data
-- [Budget Variance Alerts](budget-variance-alerts.md) - Monitor budget deviations
-- [Resource Utilization Tracking](resource-utilization-tracking.md) - Track team capacity and utilization
+
+[Open the workflow pattern](#time--budget-monitoring)
+
+- **Expense Tracking Automation** - Automated expense management
+- **Timesheet Consolidation** - Aggregate time tracking data
+- **Budget Variance Alerts** - Monitor budget deviations
+- **Resource Utilization Tracking** - Track team capacity and utilization
 
 ### 🎯 Lead Management & CRM Integration
-- [Lead-to-Project Pipeline](lead-to-project-pipeline.md) - Convert leads to projects automatically
-- [Client Onboarding Automation](client-onboarding-automation.md) - Streamline client setup
-- [Contract-to-Kickoff Flow](contract-to-kickoff-flow.md) - Automate project initiation
-- [Invoice Generation Automation](invoice-generation-automation.md) - Automated billing workflows
+
+[Open the workflow pattern](#lead-to-project-pipeline)
+
+- **Lead-to-Project Pipeline** - Convert leads to projects automatically
+- **Client Onboarding Automation** - Streamline client setup
+- **Contract-to-Kickoff Flow** - Automate project initiation
+- **Invoice Generation Automation** - Automated billing workflows
 
 ## Supported Integrations
 
@@ -223,9 +238,11 @@ Error Handling:
 
 ## Cost Optimization
 
+The following are fictional plan comparisons for budgeting. Check current vendor pricing, limits and features before deciding.
+
 ### Free Tier Maximization
 ```yaml
-Free Plan Limits:
+Assumed free plan limits:
   - 5 Zaps
   - 100 tasks/month
   - Single-step Zaps only
@@ -240,13 +257,13 @@ Optimization Strategies:
 
 ### Paid Plan Benefits
 ```yaml
-Starter Plan ($19.99/month):
+Fictional option A ($19.99/month):
   - 20 Zaps
   - 750 tasks/month
   - Multi-step Zaps
   - Premium apps
 
-Professional Plan ($49/month):
+Fictional option B ($49/month):
   - Unlimited Zaps
   - 2,000 tasks/month
   - Advanced features (paths, webhooks)
@@ -325,7 +342,7 @@ Best Practices:
 
 ### Key Metrics to Track
 ```yaml
-Operational Metrics:
+Illustrative operational targets:
   - Zap success rate: >95%
   - Average execution time: <30 seconds
   - Error rate: <5%

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "catalog_commit": "19c2a85e9cf33238842e0f2da28fd39aba44ebeb",
-  "catalog_blob": "eaf1f9c73c210e97b9ae0f20fcf3821a475db48b",
-  "catalog_sha256": "533eedb2f7980e60d41a726d455bacf450b4088d918d1e30a2e3da844b91039c",
+  "catalog_commit": "same-commit-as-manifest",
+  "catalog_blob": "9ce3f3a98d3b201de2abd60fb93d26facc5661d2",
+  "catalog_sha256": "0eb68030f5abff9ff7db20638c38efb55eed57e8dd76fc26c01f6883e0617718",
   "schema_sha256": "16c22874616d0e1c0edcf77567fd28d79898e6205329fa48eb408a3363d3c08b",
   "catalog_records": 150,
   "denominator": 150,
@@ -614,7 +614,7 @@
     },
     {
       "path": "domains/delivery/templates/agile/sprint_planning_template.md",
-      "sha256": "8e2354a883e751c6d8d767dec57a9cc9b08c11ef9a9b2f1cde03701172e41e0f",
+      "sha256": "3ab28ee05dc671f0cc805c1e8a31b0f24601d37adcf7562bb3de57fe55ad3307",
       "annotation_lines": 3,
       "primary_principles": [
         "collaborative-leadership",
@@ -1305,7 +1305,7 @@
     },
     {
       "path": "domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md",
-      "sha256": "d7ddadef0a982afe0dab80fafd97dffcd6549806ded0d44775678fb93bf6cddd",
+      "sha256": "f1e22a84d6f52ff4b7ee577f8e6fe52d4705c27004f8c3aef6b9f738edfbd150",
       "annotation_lines": 3,
       "primary_principles": [
         "stewardship",
@@ -1345,7 +1345,7 @@
     },
     {
       "path": "domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md",
-      "sha256": "bedd3a289b10ae819c4e551e2481d2cef81a99e016d9e19d006feece97071dd0",
+      "sha256": "ac834d15246d7d372491e34bdd12024fab955893ba696f6adb26f99191ffa468",
       "annotation_lines": 3,
       "primary_principles": [
         "stewardship",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md",
-      "sha256": "1514467dd6b8b5abdcdf468083a363fa95b659af51ca2cb231567a4d02b1eeb3",
+      "sha256": "e4ca8f32a158a69013554ba2a2c26737e1d756f2ca55a88f10f81a4a4fea4fe0",
       "annotation_lines": 3,
       "primary_principles": [
         "stakeholder-engagement"
@@ -1716,7 +1716,7 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
-      "sha256": "9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98",
+      "sha256": "795ca1ec6890339649cd4c1e724559ac2d3c8c351085aeb562efb9b1e627913b",
       "annotation_lines": 3,
       "primary_principles": [
         "risk-optimization"
@@ -1876,7 +1876,7 @@
     },
     {
       "path": "methodology-frameworks/emerging-methods/lean-startup/experiment-design-template.md",
-      "sha256": "df8e464f11bac95b493c7dc96be9e7eb34437b9082a3455c9157c75bbfa7c5f6",
+      "sha256": "2d4232bdb575f7a945bbcd5d51a2702d2283c51f944e975137b518f661b60710",
       "annotation_lines": 3,
       "primary_principles": [
         "evidence-based-decisions",

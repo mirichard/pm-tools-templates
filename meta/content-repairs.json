@@ -313,8 +313,8 @@
       "path": "domains/delivery/templates/agile/sprint_planning_template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "f36813b5adb50ce997ed84e1c9c0ae4558cb3f09d11a05876492383b96dc9815",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json.",
-      "current_sha256": "8e2354a883e751c6d8d767dec57a9cc9b08c11ef9a9b2f1cde03701172e41e0f"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Checked Sprint Goal, adaptable scope, 23-point forecast, 128-hour estimate, 136-hour capacity and optional governance.",
+      "current_sha256": "3ab28ee05dc671f0cc805c1e8a31b0f24601d37adcf7562bb3de57fe55ad3307"
     },
     {
       "path": "domains/delivery/templates/hybrid/Hybrid/Templates/integrated_change_strategy_template.md",
@@ -628,8 +628,8 @@
       "path": "domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "1cf4e3a648bbbe5f188a6f9c7c8141620539ab94a68951722b71b0426cc7eb24",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json.",
-      "current_sha256": "bedd3a289b10ae819c4e551e2481d2cef81a99e016d9e19d006feece97071dd0"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Checked sponsor approval, decision limits, worked ERP schedule, budget and three-year simple return.",
+      "current_sha256": "ac834d15246d7d372491e34bdd12024fab955893ba696f6adb26f99191ffa468"
     },
     {
       "path": "domains/planning/templates/traditional/Traditional/Templates/business_case_template.md",
@@ -803,8 +803,8 @@
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
       "base_commit": "dc7146cc59387421b872dffbadd86b8b6f8dd3a2",
       "original_sha256": "88bff3d126d0d911dd0af1bce7a1dbba642c8a5fc3536d18144849225731a08e",
-      "reason": "Reference and content maintenance documented in docs/vnext/post-migration-repair/resource-and-freshness-review.md and meta/template-content-reviews.json; original migration hash preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #747 risk-based scaling guidance; prior body and review date preserved. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. PMTT-USABILITY-U01-U12 U11: reviewed response fields, ordinal scoring, fictional trigger and residual evidence in tests/starter-drafts.test.mjs. Prior content SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba.",
-      "current_sha256": "9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98"
+      "reason": "Reference and content maintenance documented in docs/vnext/post-migration-repair/resource-and-freshness-review.md and meta/template-content-reviews.json; original migration hash preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #747 risk-based scaling guidance; prior body and review date preserved. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. PMTT-USABILITY-U01-U12 U11: reviewed response fields, ordinal scoring, fictional trigger and residual evidence in tests/starter-drafts.test.mjs. Prior content SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba. Checked threat and opportunity treatment, scores, triggers, residual exposure and review evidence.",
+      "current_sha256": "795ca1ec6890339649cd4c1e724559ac2d3c8c351085aeb562efb9b1e627913b"
     },
     {
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/project-dashboard-template.md",
@@ -936,8 +936,8 @@
       "path": "domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md",
       "base_commit": "11a47f0789ba120d23ee88526e5ac19340298bc9",
       "original_sha256": "64d7a7d1a8096b3d7f3410162abd61e7fc88e953c8ddae1935a47e786c7d3a57",
-      "reason": "Principles usage guidance and anti-pattern links for #743/#744; prior body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json.",
-      "current_sha256": "1514467dd6b8b5abdcdf468083a363fa95b659af51ca2cb231567a4d02b1eeb3"
+      "reason": "Principles usage guidance and anti-pattern links for #743/#744; prior body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Checked authority, escalation, accountable engagement, privacy and linked records for both stakeholder examples.",
+      "current_sha256": "e4ca8f32a158a69013554ba2a2c26737e1d756f2ca55a88f10f81a4a4fea4fe0"
     },
     {
       "path": "domains/team/templates/traditional/Traditional/Process_Groups/Executing/team_performance_assessment_template.md",
@@ -957,8 +957,8 @@
       "path": "domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md",
       "base_commit": "11a47f0789ba120d23ee88526e5ac19340298bc9",
       "original_sha256": "3b7cfab0abc66bc389bbe4c161330e19af41f1801fb6edafa06700e47acbf75f",
-      "reason": "Principles usage guidance and anti-pattern links for #743/#744; prior body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #751 product-mode applicability guidance; prior body and dates retained. PMTT-USABILITY-U01-U12 U02.A2: aligned selection metadata with reviewed catalog facets. Previous SHA-256 0adbc2de934221c36a09267c2741a9a168b926a428a5a907b4becc3cee181274.",
-      "current_sha256": "d7ddadef0a982afe0dab80fafd97dffcd6549806ded0d44775678fb93bf6cddd"
+      "reason": "Principles usage guidance and anti-pattern links for #743/#744; prior body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #751 product-mode applicability guidance; prior body and dates retained. PMTT-USABILITY-U01-U12 U02.A2: aligned selection metadata with reviewed catalog facets. Previous SHA-256 0adbc2de934221c36a09267c2741a9a168b926a428a5a907b4becc3cee181274. Checked short-form boundaries, escalation, sponsor approval and navigation to the governance example.",
+      "current_sha256": "f1e22a84d6f52ff4b7ee577f8e6fe52d4705c27004f8c3aef6b9f738edfbd150"
     }
   ]
 }

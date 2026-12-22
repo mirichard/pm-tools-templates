@@ -31,7 +31,7 @@ This guide provides product owners with proven frameworks and methodologies for 
 | [Feature 3] | Could Have | [Enhancement value] | [Dependencies] |
 
 #### Best Practices
-- Limit "Must Have" to truly essential items (typically 60% or less)
+- Limit "Must Have" to truly essential items and agree on the capacity limit with the team
 - Regularly reassess categories as understanding evolves
 - Use stakeholder workshops to align on categories
 

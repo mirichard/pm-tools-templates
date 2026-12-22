@@ -9,11 +9,11 @@ DevOps is a cultural and technical movement that bridges the gap between softwar
 <a id="what-youll-find-here"></a>
 ## 📋 What You'll Find Here
 
-- **[Culture & Collaboration](culture-collaboration/)** - Building DevOps mindset and practices
-- **[CI/CD Pipelines](cicd-pipelines/)** - Continuous integration and deployment
+- **[Team coordination](../../../project-lifecycle/03-execution/team-coordination/README.md)** - Building DevOps mindset and practices
+- **[CI/CD Pipelines](../../../domains/measurement/methodology-frameworks/emerging-methods/devops/cicd_pipeline_planning_template.md)** - Continuous integration and deployment
 - **[Infrastructure as Code](infrastructure-as-code/)** - Automated infrastructure management
-- **[Monitoring & Observability](monitoring-observability/)** - System health and performance
-- **[Security Integration](security-integration/)** - DevSecOps practices and tools
+- **[Monitoring & Observability](../../../domains/measurement/methodology-frameworks/emerging-methods/devops/monitoring_alerting_template.md)** - System health and performance
+- **[Security Integration](../../../domains/measurement/methodology-frameworks/emerging-methods/devops/devsecops_template.md)** - DevSecOps practices and tools
 
 ---
 <a id="devops-principles"></a>
@@ -308,7 +308,7 @@ DevOps is a cultural and technical movement that bridges the gap between softwar
 3. **[Analytics Platform](../../../analytics-platform/)** - Metrics and monitoring
 
 ### Organizational Support
-1. **[Change Management](../../../organizational-frameworks/change-management/)** - Transformation support
+1. **[Change Management](../../../organizational_change_management_framework.md)** - Transformation support
 2. **[Role-Based Toolkits](../../../role-based-toolkits/)** - Role-specific guidance
 3. **[Business Stakeholder Suite](../../../business-stakeholder-suite/)** - Executive communication
 

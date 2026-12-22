@@ -353,3 +353,76 @@ test('health alert HTTP records user text without copying it into operational lo
     }
   });
 });
+
+test('monitor samples CPU deltas, host memory and the storage volume', async t => {
+  const { monitor, root } = monitorFixture(t);
+  let tick = 0;
+  t.mock.method(os, 'cpus', () => [
+    { times: { user: tick, nice: 0, sys: 0, idle: 3 * tick++, irq: 0 } }
+  ]);
+  t.mock.method(os, 'totalmem', () => 100);
+  t.mock.method(os, 'freemem', () => 60);
+  t.mock.method(fs.promises, 'statfs', async () => ({ blocks: 200, bfree: 100 }));
+  assert.equal(await monitor.getCPUUsage(), 0.25);
+  assert.equal(await monitor.getMemoryUsage(), 0.4);
+  assert.equal(await monitor.getDiskUsage(), 0.5);
+  assert.equal(fs.promises.statfs.mock.calls[0].arguments[0], root);
+});
+
+test('missing or invalid telemetry remains unknown without a false critical alert', async t => {
+  const { monitor } = monitorFixture(t);
+  t.mock.method(os, 'cpus', () => []);
+  t.mock.method(os, 'totalmem', () => 0);
+  t.mock.method(fs.promises, 'statfs', async () => { throw new Error('unavailable'); });
+  assert.equal(await monitor.getCPUUsage(), null);
+  assert.equal(await monitor.getMemoryUsage(), null);
+  assert.equal(await monitor.getDiskUsage(), null);
+  monitor.config = { alertThresholds: { cpuUsage: 0.8, memoryUsage: 0.9, diskUsage: 0.85 } };
+  const system = { cpu: 0, memory: 0, disk: 0, network: { status: 'connected' } };
+  assert.equal(monitor.calculateSystemHealthScore(system), 1);
+  for (const invalid of [null, NaN, Infinity, -1, 1.1]) {
+    assert.equal(monitor.calculateSystemHealthScore({ ...system, cpu: invalid }), null);
+  }
+  monitor.healthData.system = { ...system, disk: null, score: null };
+  monitor.healthData.overall = monitor.calculateOverallHealth();
+  assert.deepEqual(monitor.healthData.overall, { score: null, status: 'unknown' });
+  assert.equal(monitor.getHealthStatus(null), 'unknown');
+  monitor.createAlert = () => assert.fail('unknown score must not trigger a threshold alert');
+  await monitor.checkAlertConditions();
+});
+
+test('monitor reports host uptime and load only for supported, valid samples', async t => {
+  const { monitor } = monitorFixture(t);
+  const platform = t.mock.method(os, 'platform', () => 'linux');
+  const uptime = t.mock.method(os, 'uptime', () => 4567);
+  const load = t.mock.method(os, 'loadavg', () => [0, 2, 4.5]);
+  assert.equal(monitor.getSystemUptime(), 4567);
+  assert.deepEqual(await monitor.getLoadAverage(), { '1min': 0, '5min': 2, '15min': 4.5 });
+  uptime.mock.mockImplementation(() => -1);
+  assert.equal(monitor.getSystemUptime(), null);
+  load.mock.mockImplementation(() => [0, NaN, 1]);
+  assert.equal(await monitor.getLoadAverage(), null);
+  platform.mock.mockImplementation(() => 'win32');
+  load.mock.mockImplementation(() => [0, 0, 0]);
+  assert.equal(await monitor.getLoadAverage(), null);
+});
+
+test('unavailable ping does not assert an outage or earn connectivity points', async t => {
+  const { monitor, root } = monitorFixture(t);
+  const saved = process.env.PATH;
+  let network;
+  try {
+    process.env.PATH = root;
+    network = await monitor.getNetworkStatus();
+  } finally {
+    if (saved === undefined) delete process.env.PATH;
+    else process.env.PATH = saved;
+  }
+  assert.equal(network.status, 'unknown');
+  monitor.config = { alertThresholds: { cpuUsage: 0.8, memoryUsage: 0.9, diskUsage: 0.85 } };
+  assert.equal(monitor.calculateSystemHealthScore({ cpu: 0, memory: 0, disk: 0, network }), 0.75);
+  assert.equal(monitor.getHealthStatus(0.8), 'healthy');
+  assert.equal(monitor.getHealthStatus(0.6), 'warning');
+  assert.equal(monitor.getHealthStatus(0.3), 'degraded');
+  assert.equal(monitor.getHealthStatus(0.299), 'critical');
+});

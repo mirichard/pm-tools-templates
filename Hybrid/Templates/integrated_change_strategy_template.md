@@ -376,6 +376,6 @@ Operational Level → Tactical Level → Strategic Level
 **Related Templates:**
 - [Change Management Plan (Traditional)](../../Traditional/Templates/change_management_plan_template.md)
 - [Change Vision Canvas (Agile)](../../Agile/Tools/change_vision_canvas.md)
-- [Progressive Change Roadmap](progressive_change_roadmap_template.md)
-- [Change Governance Framework](change_governance_framework_template.md)
+- [Agile transformation roadmap](../../quick-start-kits/agile-transformation/transformation-roadmap.md)
+- [Change control board charter](../../role-based-toolkits/program-manager/governance-framework/change-control-board-charter.md)
 

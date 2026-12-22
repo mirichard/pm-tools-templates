@@ -3,7 +3,7 @@ title: "Sprint Planning Template"
 methodology: "agile"
 complexity: "intermediate"
 owner: "mirichard"
-updated: "2026-09-19"
+updated: "2026-12-22"
 primary_principles: ["collaborative-leadership", "adaptability"]
 secondary_principles: ["value-focus"]
 principle_rationale: "Helps a Scrum team agree a Sprint Goal and feasible work using developer capacity, dependencies and acceptance expectations."
@@ -34,15 +34,31 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 
 
 ## Document Information
-**Product/Project Name:** *[Customer Portal Application]*  
-**Sprint Number:** *[Sprint 5]*  
-**Sprint Dates:** *[YYYY-MM-DD to YYYY-MM-DD]*  
-**Sprint Duration:** *[2 weeks]*  
-**Scrum Master:** *[John Doe]*  
-**Product Owner:** *[Jane Smith]*  
-**Last Updated:** *[YYYY-MM-DD]*\
 
----
+Copy this blank worksheet for each Sprint. Duplicate the capacity and selection rows as needed. Sections 2–10 illustrate the same fields with a fictional portal project. Replace the example values before use.
+
+| Field | Planning record |
+|-------|-----------------|
+| Product and Sprint | [Name, number, dates and duration] |
+| People | [Developers, Product Owner and Scrum Master] |
+| Sprint Goal | [Single outcome and evidence of success] |
+| Capacity | [Total available hours × focus factor = adjusted hours] |
+| Forecast | [Selected points, historical comparison, estimated hours and remaining capacity] |
+| Adaptation | [When to revisit scope and how to protect the goal] |
+| Local practices | [Readiness or sign-off if applicable] |
+| Last updated | [Date] |
+
+| Team Member | Role | Days Available | Hours/Day | Total Hours | Notes |
+|-------------|------|----------------|-----------|-------------|-------|
+| [Name] | [Skill] | [Days] | [Hours] | [Days × hours] | [Absences] |
+
+| ID | User Story | Acceptance Criteria | Story Points | Priority | Dependencies | Notes |
+|----|------------|---------------------|--------------|----------|--------------|-------|
+| [ID] | [Need] | [Observable result] | [Estimate] | [Order] | [Prerequisites] | [Plan] |
+
+| ID | Work including tests and review | Estimated hours |
+|----|---------------------------------|-----------------|
+| [ID] | [Approach] | [Hours] |
 
 ## Document Purpose
 *This Sprint Planning document captures the outcomes of the Sprint Planning meeting for Sprint [X]. It outlines the Sprint Goal, selected Product Backlog Items (PBIs), capacity planning, and the resulting Sprint Backlog with task breakdowns. This document serves as a reference for the Scrum Team throughout the Sprint and provides transparency to stakeholders on what the team is working on.*
@@ -68,28 +84,28 @@ These worksheets and suggested agendas are optional practices. In Scrum, the Dev
 - **Date and Time:** *[YYYY-MM-DD, HH:MM - HH:MM]*
 - **Location:** *[Meeting Room / Virtual Platform]*
 - **Participants:** *[List team members present]*
-- **Duration:** *[Maximum of 8 hours for a 4-week sprint, proportionally less for shorter sprints]*
+- **Duration:** *[At most eight hours for a one-month Sprint, usually shorter for shorter Sprints]*
 
-### 1.2 Two-Part Structure
+### 1.2 Suggested two-part agenda
 
-#### Part 1: "WHAT" (1st half)
+#### Part 1: Why and what
 Led by the Product Owner, this part focuses on selecting Product Backlog Items (PBIs) for the Sprint:
 
 1. **Review Product Backlog**: Product Owner presents the highest priority items
-2. **Discuss and Clarify**: Development Team asks questions to understand requirements
+2. **Discuss and Clarify**: Developers ask questions to understand requirements
 3. **Define Sprint Goal**: Collaborative formulation of a clear, focused goal
-4. **Select PBIs**: Team selects items that align with the goal and can be completed within the Sprint
-5. **Confirm Scope**: Team and Product Owner reach agreement on the selected items
+4. **Select PBIs**: Developers select items in discussion with the Product Owner that align with the goal and can be completed within the Sprint
+5. **Check the forecast**: Developers discuss assumptions with the Product Owner
 
-#### Part 2: "HOW" (2nd half)
-Led by the Development Team, this part focuses on how the work will be accomplished:
+#### Part 2: How
+Led by the Developers, this part focuses on how the work will be accomplished:
 
 1. **Task Breakdown**: Team breaks down PBIs into tasks
 2. **Effort Estimation**: Team estimates effort for each task
 3. **Capacity Check**: Compare effort to available capacity
 4. **Dependency Identification**: Identify dependencies and sequencing
 5. **Volunteer for Tasks**: Team members self-select initial tasks
-6. **Finalize Commitment**: Team confirms commitment to deliver the Sprint Backlog
+6. **Confirm the plan**: Developers commit to the Sprint Goal and identify the first steps
 
 ### 1.3 Meeting Facilitation Tips (For Scrum Master)
 
@@ -97,8 +113,8 @@ Led by the Development Team, this part focuses on how the work will be accomplis
 - Ensure all team members participate
 - Address impediments that arise during planning
 - Capture action items and decisions
-- Help the team make realistic commitments
-- Prevent detailed design discussions (defer to later sessions)
+- Help the team form a realistic forecast
+- Allow enough design discussion to start work
 - Keep the focus on the Sprint Goal
 - Use visual tools to maintain engagement
 
@@ -127,7 +143,7 @@ Led by the Development Team, this part focuses on how the work will be accomplis
 
 ### 2.4 Sprint Goal Example
 
-*Example: "Deliver a fully functional user authentication system that allows users to register, log in, reset passwords, and manage their profiles, enabling secure access to the customer portal."*
+*Fictional Sprint 5: Give visitors secure self-service access to the customer portal. Demonstrate registration, login, logout and password recovery in staging.*
 
 ---
 
@@ -137,17 +153,17 @@ Led by the Development Team, this part focuses on how the work will be accomplis
 
 | Team Member | Role | Days Available | Hours/Day | Total Hours | Notes |
 |-------------|------|----------------|-----------|-------------|-------|
-| *Alex Smith* | *Frontend Developer* | *8* | *6* | *48* | *PTO on [dates]* |
+| *Alex Smith* | *Frontend Developer* | *8* | *6* | *48* | *Two days of leave* |
 | *Jamie Jones* | *Backend Developer* | *10* | *6* | *60* | *Full availability* |
-| *Riley Green* | *QA Engineer* | *7* | *6* | *42* | *Training on [dates]* |
-| *Casey Brown* | *UX Designer* | *5* | *4* | *20* | *Shared resource (50%)* |
+| *Riley Green* | *QA Engineer* | *7* | *6* | *42* | *Three training days* |
+| *Casey Brown* | *UX Designer* | *5* | *4* | *20* | *Five half days* |
 | **TOTAL** | | | | **170** | |
 
 ### 3.2 Capacity Adjustments
 
-- **Standard Availability**: Full sprint is [10] working days
-- **Focus Factor**: [80%] (accounts for meetings, emails, interruptions)
-- **Adjusted Team Capacity**: [170] hours × [80%] = [136] hours
+- **Standard Availability**: The Sprint spans 10 working days. Hours per day reflect project allocation before routine interruptions
+- **Focus Factor**: 80% (accounts for meetings, emails, interruptions)
+- **Adjusted Team Capacity**: 170 hours × 80% = 136 hours
 
 ### 3.3 Historical Velocity
 
@@ -161,7 +177,7 @@ Led by the Development Team, this part focuses on how the work will be accomplis
 
 ### 3.4 Sprint Capacity Planning Notes
 
-*Example: Based on our average velocity of 25 story points and our adjusted capacity of 136 hours, we're planning to commit to 26 story points for Sprint 5. This is slightly above our average velocity but the team feels confident due to reduced dependencies and improved knowledge of the codebase.*
+Developers forecast 23 points for Sprint 5, two below the four-Sprint average of 25. Section 7 estimates 128 hours against 136 available, leaving 8 hours for integration uncertainty. Points describe relative size. Hours check feasibility independently.
 
 ---
 
@@ -174,19 +190,19 @@ When selecting PBIs for the Sprint, consider:
 - Item priority in the Product Backlog
 - Dependencies and technical constraints
 - Team capacity
-- "Definition of Ready" compliance
+- Optional readiness criteria if the team uses them
 - Balance of work types (features, bugs, technical debt)
 
 ### 4.2 Selected PBIs
 
 | ID | User Story | Acceptance Criteria | Story Points | Priority | Dependencies | Notes |
 |----|------------|---------------------|--------------|----------|--------------|-------|
-| *US-101* | *As a visitor, I want to create an account so that I can access the system* | *1. Email validation<br>2. Password requirements<br>3. Confirmation email<br>4. GDPR compliance* | *5* | *Critical* | *None* | *Frontend and backend work required* |
-| *US-102* | *As a user, I want to log in with my credentials so that I can access my account* | *1. Email/password login<br>2. Error handling<br>3. Remember me option<br>4. Logout functionality* | *3* | *Critical* | *US-101* | *Session management included* |
-| *US-103* | *As a user, I want to reset my password if I forget it so that I can regain access to my account* | *1. Email reset flow<br>2. Secure token generation<br>3. Password update form<br>4. Notification of change* | *3* | *High* | *US-101* | *Security review required* |
-| *US-104* | *As a user, I want to edit my profile information so that my account details stay up to date* | *1. Edit form with validation<br>2. Profile picture upload<br>3. Email change verification<br>4. Save confirmation* | *5* | *Medium* | *US-102* | *S3 integration for images* |
-| *TECH-015* | *Refactor authentication service to improve security* | *1. Implement password hashing<br>2. Add rate limiting<br>3. Update unit tests<br>4. Documentation* | *5* | *High* | *None* | *Technical debt item* |
-| *BUG-042* | *Password requirements not clearly displayed during registration* | *1. Requirements displayed<br>2. Real-time validation<br>3. Consistent across devices* | *2* | *Medium* | *None* | *UX improvement* |
+| *US-101* | *As a visitor, I want to create an account so that I can access the system* | *1. Email validation 2. Password requirements 3. Confirmation email 4. Approved privacy notice displayed* | *5* | *Critical* | *None* | *Frontend and backend work required* |
+| *US-102* | *As a user, I want to log in with my credentials so that I can access my account* | *1. Email/password login 2. Error handling 3. Remember me option 4. Logout functionality* | *3* | *Critical* | *US-101* | *Session management included* |
+| *US-103* | *As a user, I want to reset my password if I forget it so that I can regain access to my account* | *1. Email reset flow 2. Secure token generation 3. Password update form 4. Notification of change* | *3* | *High* | *US-101* | *Security review required* |
+| *US-104* | *As a user, I want to edit my profile information so that my account details stay up to date* | *1. Edit form with validation 2. Profile picture upload 3. Email change verification 4. Save confirmation* | *5* | *Medium* | *US-102* | *S3 integration for images* |
+| *TECH-015* | *Refactor authentication service to improve security* | *1. Implement password hashing 2. Add rate limiting 3. Update unit tests 4. Documentation* | *5* | *High* | *None* | *Technical debt item* |
+| *BUG-042* | *Password requirements not clearly displayed during registration* | *1. Requirements displayed 2. Real-time validation 3. Consistent across devices* | *2* | *Medium* | *None* | *UX improvement* |
 | **TOTAL** | | | **23** | | | |
 
 ### 4.3 PBIs Not Selected (Considered but Deferred)
@@ -202,7 +218,7 @@ When selecting PBIs for the Sprint, consider:
 
 ### 5.1 Task Breakdown Guidelines
 
-- Break down PBIs into tasks of 4-8 hours (ideally)
+- Break down PBIs into tasks of one day or less where practical
 - Include all work required to meet the Definition of Done
 - Include testing, documentation, and review tasks
 - Be specific enough to track progress daily
@@ -229,7 +245,7 @@ Description: [Detailed description of work to be done]
 Estimated Hours: [X hours]
 Assigned To: [Team Member or "Unassigned"]
 Dependencies: [List of task IDs this task depends on]
-Definition of Done: [Specific criteria to consider this task complete]
+Task completion: [Task checks supporting the product Definition of Done]
 ```
 
 ---
@@ -239,7 +255,7 @@ Definition of Done: [Specific criteria to consider this task complete]
 ### 6.1 Pre-Planning Checklist (For Scrum Master)
 
 - [ ] Product Backlog is refined and prioritized
-- [ ] PBIs at the top of the backlog meet Definition of Ready
+- [ ] If used, review local readiness criteria for the highest ordered PBIs
 - [ ] Product Owner is prepared to discuss priorities and answer questions
 - [ ] Team members are available for the entire meeting
 - [ ] Previous sprint's metrics and lessons learned are available
@@ -248,15 +264,15 @@ Definition of Done: [Specific criteria to consider this task complete]
 
 ### 6.2 During Planning Checklist
 
-- [ ] Timebox is respected (max 8 hours for 4-week sprint)
+- [ ] Timebox is respected (max 8 hours for a one-month Sprint)
 - [ ] Sprint Goal is clearly defined and agreed upon
 - [ ] Team capacity is calculated and considered
 - [ ] PBIs selected align with Sprint Goal
-- [ ] All selected PBIs meet Definition of Ready
+- [ ] If the team uses a Definition of Ready, discuss gaps and how to handle them
 - [ ] PBIs are broken down into tasks
 - [ ] Dependencies are identified and addressed
-- [ ] Team agrees the Sprint Backlog is achievable
-- [ ] Initial tasks are assigned or volunteered for
+- [ ] Developers check the forecast against capacity and commit to the Sprint Goal
+- [ ] Developers choose initial tasks
 
 ### 6.3 Post-Planning Checklist
 
@@ -272,7 +288,7 @@ Definition of Done: [Specific criteria to consider this task complete]
 
 ## 7. Example Sprint Backlog
 
-*Below is an example of how the Sprint Backlog might look after task breakdown for the first PBI. Similar breakdowns would be done for all PBIs in the Sprint.*
+The fictional plan below includes all selected items. Use the first breakdown as a model for refining later tasks as more becomes known.
 
 ### User Story: US-101 - User Registration
 
@@ -289,7 +305,7 @@ Definition of Done: [Specific criteria to consider this task complete]
 | US-101-3 | Implement front-end registration form | 8 | Alex | US-101-1 | To Do |
 | US-101-4 | Implement email validation and confirmation | 6 | Jamie | US-101-2 | To Do |
 | US-101-5 | Implement password strength requirements | 4 | Alex | US-101-3 | To Do |
-| US-101-6 | Implement GDPR compliance features | 4 | Jamie | US-101-2 | To Do |
+| US-101-6 | Display approved privacy notice | 4 | Jamie | US-101-2 | To Do |
 | US-101-7 | Write unit tests for registration API | 3 | Jamie | US-101-2, US-101-4, US-101-6 | To Do |
 | US-101-8 | Write front-end tests for registration | 3 | Alex | US-101-3, US-101-5 | To Do |
 | US-101-9 | Perform integration testing | 4 | Riley | All US-101 development tasks | To Do |
@@ -297,17 +313,17 @@ Definition of Done: [Specific criteria to consider this task complete]
 
 Total Estimated Hours: 44
 
-### User Story: US-102 - User Login
+### Forecast by selected item
 
-*Similar task breakdown would be included here*
-
-### Technical Debt: TECH-015 - Authentication Service Refactoring
-
-*Similar task breakdown would be included here*
-
-### Bug: BUG-042 - Password Requirements Display
-
-*Similar task breakdown would be included here*
+| ID | Work including tests and review | Estimated hours |
+|----|---------------------------------|-----------------|
+| US-101 | Registration tasks detailed above | 44 |
+| US-102 | Login, persistence and logout checks | 16 |
+| US-103 | Reset flow and notification verification | 16 |
+| US-104 | Profile editing and upload checks | 24 |
+| TECH-015 | Hashing, throttling and regression tests | 20 |
+| BUG-042 | Password guidance and device checks | 8 |
+| **TOTAL** | Count US-101 only once | **128** |
 
 ---
 
@@ -316,6 +332,8 @@ Total Estimated Hours: 44
 *The Definition of Done is the shared understanding of what it means for work to be complete. All items in the Sprint Backlog must meet this definition to be considered done.*
 
 ### 8.1 Global Definition of Done (All PBIs)
+
+The following fictional product checks illustrate a local standard. Retain applicable organizational minimums.
 
 - [ ] Code written and peer-reviewed (using pull request process)
 - [ ] All acceptance criteria met and verified
@@ -330,9 +348,10 @@ Total Estimated Hours: 44
 - [ ] Performance testing completed (if applicable)
 - [ ] Security requirements met and verified
 - [ ] Accessibility requirements met (WCAG 2.1 AA compliance)
-- [ ] Product Owner review and approval
 - [ ] No known defects (or all identified defects documented and prioritized)
 - [ ] Technical debt identified and documented
+
+If local policy calls for Product Owner review, capture feedback and track any separate release approval outside the Definition of Done.
 
 ### 8.2 Feature-Specific Definition of Done
 
@@ -343,7 +362,7 @@ Total Estimated Hours: 44
 - [ ] Password policies enforced
 - [ ] Session management tested
 - [ ] Rate limiting implemented and tested
-- [ ] GDPR requirements met
+- [ ] Applicable privacy controls verified against local policy
 
 ---
 
@@ -351,15 +370,17 @@ Total Estimated Hours: 44
 
 ### 9.1 Team Commitment
 
-*By agreeing to this Sprint Backlog, the Development Team commits to:*
+Developers commit to the Sprint Goal. Their Sprint Backlog is an adaptable plan. These practices support that commitment.
 
 1. Working toward the Sprint Goal with focus and dedication
 2. Adhering to the team's engineering practices and Definition of Done
 3. Collaborating daily and communicating openly about progress and impediments
 4. Being transparent about challenges that may impact the Sprint Goal
-5. Self-organizing to deliver the selected PBIs within the Sprint timebox
+5. Adapting the plan daily and renegotiating scope with the Product Owner as needed without jeopardizing the Sprint Goal or lowering quality
 
 ### 9.2 Commitment Signatures
+
+Optional local record only. Scrum requires no signatures. Where policy requires acknowledgment, record the Sprint Goal and applicable authority. Signing does not freeze the selected work. The fictional team uses no signatures.
 
 | Team Member | Role | Signature | Date |
 |-------------|------|-----------|------|
@@ -376,17 +397,27 @@ Total Estimated Hours: 44
 
 ### 10.1 Sprint Overview
 
-**Sprint Goal:** *"Deliver a fully functional user authentication system that allows users to register, log in, reset passwords, and manage their profiles, enabling secure access to the customer portal."*
+**Product and Sprint:** Customer Portal Application, Sprint 5. Updated 2026-12-07.
 
-**Sprint Duration:** *2 weeks (YYYY-MM-DD to YYYY-MM-DD)*
+**People:** Alex, Jamie, Riley and Casey are the Developers. Jane is Product Owner and John is Scrum Master.
+
+**Sprint Goal:** Give visitors secure self-service access to the customer portal. Demonstrate registration, login, logout and password recovery in staging.
+
+**Adaptation:** If email integration needs more than the reserve, Developers will renegotiate profile enhancements with Jane, protect secure access and refresh the forecast.
+
+**Local practices:** Acceptance examples guide selection. No formal readiness checklist or sign-off applies. Security review remains required before deployment.
+
+**Sprint Duration:** *2 weeks (2026-12-07 to 2026-12-20)*
 
 **Total Story Points:** *23*
 
-**Total Estimated Hours:** *136*
+**Total Estimated Hours:** *128*
+
+**Capacity:** 170 allocated hours × 80% = 136 available hours. Reserve 8 hours.
 
 **Team Focus Factor:** *80%*
 
-**Key Deliverables:**
+**Forecast deliverables:**
 - Complete user registration functionality
 - Complete login/logout functionality 
 - Password reset capability
@@ -405,16 +436,16 @@ Total Estimated Hours: 44
 
 | Dependency | Description | Owner | Due Date | Status |
 |------------|-------------|-------|----------|--------|
-| *Email Service API Keys* | *Required for password reset functionality* | *Ops Team* | *YYYY-MM-DD* | *Requested* |
-| *S3 Storage Configuration* | *Required for profile picture upload* | *DevOps* | *YYYY-MM-DD* | *In Progress* |
-| *Security Team Review* | *Required before deployment* | *Security Lead* | *YYYY-MM-DD* | *Scheduled* |
+| *Email Service API Keys* | *Required for password reset functionality* | *Ops Team* | *2026-12-08* | *Requested* |
+| *S3 Storage Configuration* | *Required for profile picture upload* | *DevOps* | *2026-12-10* | *In Progress* |
+| *Security Team Review* | *Required before deployment* | *Security Lead* | *2026-12-15* | *Scheduled* |
 
 ### 10.4 Sprint Success Metrics
 
 | Metric | Target | Measurement Method |
 |--------|--------|-------------------|
-| *Sprint Goal Achievement* | *100% completion* | *All authentication features working in staging* |
-| *Velocity* | *23 story points* | *Completed story points at sprint end* |
+| *Sprint Goal Achievement* | *Secure self-service access* | *Demonstrate registration, login, logout and recovery in staging* |
+| *Velocity* | *Observe only, initial forecast 23 points* | *Completed story points at sprint end* |
 | *Quality* | *0 critical bugs, <3 minor bugs* | *Bug count in testing* |
 | *Test Coverage* | *>85% code coverage* | *Test coverage reports* |
 | *Team Satisfaction* | *>4/5 average* | *Sprint retrospective survey* |
@@ -423,6 +454,8 @@ Total Estimated Hours: 44
 
 ## Appendix A: Sprint Planning Meeting Agenda
 
+Optional example for a one-month Sprint, 295 minutes including the break. Shorten the agenda for smaller planning needs.
+
 ```
 SPRINT PLANNING MEETING AGENDA
 
@@ -430,23 +463,23 @@ Date: [Date]
 Time: [Start Time] - [End Time]
 Location: [Location/Virtual Platform]
 
-PART 1: THE "WHAT" (First Half) - Led by Product Owner
+PART 1: WHY AND WHAT (130 min including break) - Product Owner opens
 1. Welcome and sprint planning overview (5 min)
 2. Review of sprint retrospective action items (10 min)
 3. Review of product vision and roadmap (10 min)
 4. Product backlog review and clarification (30 min)
 5. Team capacity calculation (15 min)
 6. Sprint goal definition and refinement (20 min)
-7. Sprint backlog selection and commitment (30 min)
+7. Developers select work and check assumptions (30 min)
 8. Break (10 min)
 
-PART 2: THE "HOW" (Second Half) - Led by Development Team
+PART 2: HOW (165 min) - Led by Developers
 1. Task breakdown for each backlog item (60 min)
 2. Task estimation (30 min)
 3. Dependency identification (15 min)
 4. Capacity check and adjustment (15 min)
-5. Initial task assignments (15 min)
-6. Review of sprint plan and confirmation of commitment (15 min)
+5. Developers choose initial tasks (15 min)
+6. Review of plan and commitment to the Sprint Goal (15 min)
 7. Identify and address initial impediments (10 min)
 8. Next steps and close (5 min)
 ```
@@ -502,7 +535,10 @@ Date: [YYYY-MM-DD]
 Time: [HH:MM] - [HH:MM]
 Location: [Location/Virtual Platform]
 
-Team Updates:
+Progress toward the Sprint Goal and adaptations to the plan:
+[Outcome, evidence and next step]
+
+Optional team prompts:
 
 [Team Member Name]:
 - What did I accomplish yesterday?
@@ -533,5 +569,5 @@ Focus for Today:
 
 ---
 
-*Note: This Sprint Planning template aligns with Scrum Guide best practices. Teams should adapt it to their specific context and needs while maintaining the core principles of Scrum.*
+*Adapt these prompts to the work. The Developers use the Daily Scrum to inspect progress toward the Sprint Goal and adjust their plan.*
 

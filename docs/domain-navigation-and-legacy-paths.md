@@ -13,7 +13,7 @@ The six performance domains are the maintained outcome-oriented entry points for
 | [Uncertainty](../domains/uncertainty/) | Risks, opportunities, issues, and contingencies |
 | [Measurement](../domains/measurement/) | Progress, status, health, outcomes, and maturity |
 
-The [domain taxonomy](../meta/architecture-research/772-performance-domain-taxonomy.md) defines scope boundaries and cross-domain rules. The [template index](../TEMPLATE_INDEX.md) and [interactive browser](../templates/index.html) remain supported discovery paths.
+The [domain taxonomy](../meta/architecture-research/772-performance-domain-taxonomy.md) defines scope boundaries and cross-domain rules. The [template index](../TEMPLATE_INDEX.md) and [interactive browser](https://mirichard.github.io/pm-tools-templates/) remain supported discovery paths.
 
 ## Bookmarks and external integrations
 

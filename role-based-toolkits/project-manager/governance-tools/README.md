@@ -18,35 +18,35 @@ Good governance ensures projects stay aligned with organizational objectives, fo
 ### Decision Management
 - **[Decision Log Template](../essential-templates/decision-log.md)** - Track important project decisions
 - **[Decision Making Framework](decision-framework.md)** - Structured approach to decisions
-- **[RACI Decision Matrix](raci-decisions.md)** - Decision roles and accountability
-- **[Decision Review Template](decision-review.md)** - Review and validate decisions
+- **[RACI matrix](../stakeholder-engagement/raci-matrix.md)** - Decision roles and accountability
+- **[Decision log](../essential-templates/decision-log.md)** - Review and validate decisions
 
 ### Change Control
 - **[Change Control Process](change-control-process.md)** - Manage scope, schedule, and budget changes
 - **[Change Request Template](../essential-templates/change-request.md)** - Standard change request format
-- **[Change Impact Assessment](change-impact-assessment.md)** - Analyze change implications
-- **[Change Control Board Template](change-control-board.md)** - Governance body for changes
+- **[Change Impact Assessment](../../program-manager/stakeholder-management/change-readiness-impact.md)** - Analyze change implications
+- **[Change Control Board Template](../../program-manager/governance-framework/change-control-board-charter.md)** - Governance body for changes
 
 <a id="quality-reviews"></a>
 ### Quality & Reviews
 - **[Quality Gates Template](quality-gates.md)** - Define quality checkpoints
-- **[Project Review Framework](project-review.md)** - Structured project assessments
-- **[Gate Review Checklist](gate-review-checklist.md)** - Phase gate review criteria
-- **[Quality Assurance Plan](quality-assurance.md)** - Ensure deliverable quality
+- **[Milestone review](../essential-templates/milestone-review.md)** - Structured project assessments
+- **[Quality gates](quality-gates.md)** - Phase gate review criteria
+- **[Quality Assurance Plan](../../program-manager/governance-framework/program-quality-management-plan.md)** - Ensure deliverable quality
 
 <a id="compliance-audit"></a>
 ### Compliance & Audit
-- **[Compliance Checklist](compliance-checklist.md)** - Ensure regulatory compliance
-- **[Audit Preparation Template](audit-preparation.md)** - Prepare for project audits
-- **[Document Control Framework](document-control.md)** - Manage project documentation
-- **[Approval Workflow Template](approval-workflow.md)** - Define approval processes
+- **[Quality checklist](../essential-templates/quality-checklist.md)** - Ensure regulatory compliance
+- **[Quality evidence checklist](../essential-templates/quality-checklist.md)** - Prepare for project audits
+- **[Quality management plan](../../program-manager/governance-framework/program-quality-management-plan.md)** - Manage project documentation
+- **[Decision authority](decision-authority.md)** - Define approval processes
 
 <a id="risk-issue-governance"></a>
 ### Risk & Issue Governance
-- **[Risk Governance Framework](risk-governance.md)** - Risk management oversight
+- **[Risk Governance Framework](../../program-manager/risk-management/program-risk-management-plan.md)** - Risk management oversight
 - **[Escalation Matrix](escalation-matrix.md)** - Issue escalation procedures
-- **[Issue Resolution Process](issue-resolution.md)** - Systematic issue handling
-- **[Exception Handling Template](exception-handling.md)** - Manage project exceptions
+- **[Issue Resolution Process](../../program-manager/risk-management/escalation-issue-resolution.md)** - Systematic issue handling
+- **[Escalation matrix](escalation-matrix.md)** - Manage project exceptions
 
 ---
 
@@ -93,13 +93,13 @@ Good governance ensures projects stay aligned with organizational objectives, fo
 ### Step 3: Implement Controls (Ongoing)
 1. **[Decision Log](../essential-templates/decision-log.md)** - Track all major decisions
 2. **[Change Requests](../essential-templates/change-request.md)** - Manage changes formally
-3. **[Gate Reviews](gate-review-checklist.md)** - Conduct regular reviews
+3. **[Quality gates](quality-gates.md)** - Conduct regular reviews
 
 <a id="step-4-monitor-improve-ongoing"></a>
 ### Step 4: Monitor & Improve (Ongoing)
-1. **[Project Reviews](project-review.md)** - Regular governance assessment
-2. **[Compliance Checks](compliance-checklist.md)** - Ensure ongoing compliance
-3. **[Process Improvement](decision-review.md)** - Refine governance processes
+1. **[Milestone review](../essential-templates/milestone-review.md)** - Regular governance assessment
+2. **[Quality checklist](../essential-templates/quality-checklist.md)** - Ensure ongoing compliance
+3. **[Decision log](../essential-templates/decision-log.md)** - Refine governance processes
 
 ---
 

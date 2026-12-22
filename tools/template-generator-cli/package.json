@@ -9,15 +9,14 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node src/index.js",
-    "test": "node tests/test-runner.js && node tests/security-generated-workflow.test.js && node tests/security-health-files.test.js && node tests/security-generated-files.test.js && node tests/rate-limit.test.js",
+    "test": "node tests/manifest.test.js && node tests/test-runner.js && node tests/security-generated-workflow.test.js && node tests/security-health-files.test.js && node tests/security-generated-files.test.js && node tests/rate-limit.test.js",
     "test:quick": "node tests/test-runner.js --quick",
     "validate": "npm test && echo 'CLI validation complete'",
     "prepublishOnly": "npm test",
     "postinstall": "echo 'PM Template Generator CLI installed successfully!'",
     "dashboard": "node src/dashboard-server.js",
     "ai-service": "node src/ai-service.js",
-    "monitor": "node src/health-monitor.js",
-    "analytics": "node src/analytics-engine.js"
+    "monitor": "node src/health-monitor.js"
   },
   "keywords": [
     "project-management",

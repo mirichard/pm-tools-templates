@@ -12,4 +12,4 @@ Team includes formation, roles, skills, ceremonies, collaboration, feedback, con
 - [Daily standup](../../domains/team/role-based-toolkits/scrum-master/agile-ceremonies/daily-standup-template.md)
 - [Skills matrix](../../domains/team/project-lifecycle/02-planning/resource-planning/skills-matrix-template.md)
 
-Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](../../templates/index.html) for additional filters.
+Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](https://mirichard.github.io/pm-tools-templates/) for additional filters.

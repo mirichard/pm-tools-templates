@@ -628,7 +628,7 @@ Jira provides a robust platform for implementing project management templates ac
 For additional help, consider these resources:
 
 - [Atlassian Jira Documentation](https://support.atlassian.com/jira-software-cloud/resources/)
-- [Jira Automation Rules Documentation](https://support.atlassian.com/jira-software-cloud/docs/automation-overview/)
+- [Jira Automation Rules Documentation](https://support.atlassian.com/cloud-automation/docs/create-and-edit-jira-automation-rules/)
 - [Atlassian Community](https://community.atlassian.com/)
 
 ---

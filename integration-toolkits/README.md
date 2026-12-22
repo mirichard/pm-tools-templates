@@ -344,6 +344,4 @@ integration-toolkits/
 *🔗 Ready to connect your project management ecosystem? Start with a simple integration between your two most-used tools, then expand to create a fully integrated project management platform.*
 
 **Last Updated:** August 2025  
-**Integration Patterns:** 25+ pre-built integration workflows  
-**Supported Tools:** 50+ popular project management platforms  
-**Implementation Success Rate:** 94% of integrations deployed successfully within 30 days
+Check each connector against the vendor documentation and test it with sample data. Record the number deployed by the target date divided by all integrations scheduled for that date, including failed attempts. Treat the targets above as illustrative until approved locally.

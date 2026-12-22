@@ -139,7 +139,7 @@ Project managers often report to program managers and coordinate with other proj
 ### [Scrum Master Toolkit](../scrum-master/)
 In agile environments, project managers may work closely with Scrum Masters or take on Scrum Master responsibilities.
 
-### [Executive Sponsor Toolkit](../executive-sponsor/)
+### [Investment approvals](../../business-stakeholder-suite/financial-governance/investment-approval-process.md)
 Project managers regularly report to and coordinate with executive sponsors on strategic alignment.
 
 ### [Business Stakeholder Suite](../../business-stakeholder-suite/)

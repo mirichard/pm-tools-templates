@@ -73,25 +73,25 @@ This framework provides a comprehensive approach to managing organizational chan
 ## Templates and Tools
 
 ### Traditional Templates
-- [Change Readiness Assessment](Traditional/Tools/change_readiness_assessment.md)
-- [Stakeholder Impact Analysis](Traditional/Tools/stakeholder_impact_analysis.md)
+- [Agile readiness assessment](quick-start-kits/agile-transformation/readiness-assessment.md)
+- [Change readiness and impact](role-based-toolkits/program-manager/stakeholder-management/change-readiness-impact.md)
 - [Change Management Plan](Traditional/Templates/change_management_plan_template.md)
-- [Training Plan Template](Traditional/Templates/training_plan_template.md)
-- [Change Communication Plan](Traditional/Templates/change_communication_plan_template.md)
+- [Pilot training workshop](quick-start-kits/agile-transformation/README.md#pilot-workshop)
+- [Multi-level communication plan](role-based-toolkits/program-manager/communications/multi-level-communication-plan.md)
 
 ### Agile Templates
 - [Change Vision Canvas](Agile/Tools/change_vision_canvas.md)
-- [Change Story Map](Agile/Tools/change_story_map.md)
-- [Change Sprint Planning](Agile/Templates/change_sprint_planning_template.md)
-- [Change Retrospective](Agile/Templates/change_retrospective_template.md)
-- [Adoption User Stories](Agile/Templates/adoption_user_stories_template.md)
+- [User story mapping](domains/uncertainty/industry-specializations/information-technology/software-development/user_story_mapping_template.md)
+- [Sprint planning](role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+- [Sprint retrospective](role-based-toolkits/scrum-master/agile-ceremonies/sprint-retrospective-template.md)
+- [User stories for adoption](domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md)
 
 ### Hybrid Templates
 - [Integrated Change Strategy](Hybrid/Templates/integrated_change_strategy_template.md)
-- [Change Governance Framework](Hybrid/Templates/change_governance_framework_template.md)
-- [Progressive Change Roadmap](Hybrid/Templates/progressive_change_roadmap_template.md)
-- [Multi-level Change Metrics](Hybrid/Tools/multi_level_change_metrics.md)
-- [Adaptive Change Response Plan](Hybrid/Templates/adaptive_change_response_template.md)
+- [Change control board charter](role-based-toolkits/program-manager/governance-framework/change-control-board-charter.md)
+- [Agile transformation roadmap](quick-start-kits/agile-transformation/transformation-roadmap.md)
+- [Transformation success metrics](quick-start-kits/agile-transformation/success-metrics.md)
+- [Change management plan](quick-start-kits/agile-transformation/change-management-plan.md)
 
 ## Implementation Guidelines
 

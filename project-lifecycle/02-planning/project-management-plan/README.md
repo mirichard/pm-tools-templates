@@ -21,9 +21,11 @@ The project management plan is your project's master document that defines how t
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 <a id="traditionaltraditional-project-management-plan"></a>
 ### Traditional/Traditional Project Management Plan
-**[→ Download: Traditional Project Management Plan Template](traditional-project-management-plan-template.md)**
+**[Open Traditional Project Management Plan Template](../../../domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md)**
 - Comprehensive plan following Traditional standards
 - All 10 knowledge areas integrated
 - Detailed subsidiary plans and processes
@@ -31,25 +33,22 @@ The project management plan is your project's master document that defines how t
 
 <a id="agile-project-plan-release-plan"></a>
 ### Agile Project Plan (Release Plan)
-**[→ Download: Agile Release Plan Template](agile-release-plan-template.md)**
+**[Open Agile Release Plan Template](../../../domains/delivery/project-lifecycle/02-planning/project-management-plan/agile-release-plan-template.md)**
 - Product roadmap and release planning
 - Epic and feature breakdown
 - Sprint planning framework
 - Ideal for software development and iterative projects
 
 ### Hybrid Project Management Plan
-**[→ Download: Hybrid Project Management Plan Template](hybrid-project-management-plan-template.md)**
+**[Open Hybrid Project Management Plan Template](../../../domains/delivery/project-lifecycle/02-planning/project-management-plan/hybrid-project-management-plan-template.md)**
 - Combines predictive and adaptive planning
 - Phase-gate approach with Agile execution
 - Governance framework for mixed methodologies
 - Great for digital transformation and complex initiatives
 
 ### Lightweight Project Plan
-**[→ Download: Lightweight Project Plan Template](lightweight-project-plan-template.md)**
-- Simplified plan for small to medium projects
-- Essential elements without administrative overhead
-- Streamlined for startup and SMB environments
-- Perfect for projects under 6 months
+**[Open the project schedule and planning worksheet](../../../role-based-toolkits/project-manager/essential-templates/project-schedule.md)**
+For a lightweight plan, start with the schedule summary. Add the objective, named owner, delivery constraints and approval path. Keep the sections needed for your project.
 
 ---
 

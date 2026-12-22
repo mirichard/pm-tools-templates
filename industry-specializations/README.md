@@ -276,6 +276,4 @@ Implement: Industry frameworks → Proven approaches for your sector's unique ch
 *🏢 Ready to excel in your industry? Start with your industry specialization directory, then customize templates based on your specific organizational context and regulatory environment.*
 
 **Last Updated:** August 2025  
-**Industry Coverage:** 5+ major sectors with expanding specializations  
-**Compliance Standards:** 25+ regulatory frameworks supported  
-**Expert Contributors:** 200+ industry-specific practitioners
+Treat the measures above as illustrative targets. Confirm applicable requirements, scope and evidence with qualified reviewers before use. A completed template does not establish compliance.

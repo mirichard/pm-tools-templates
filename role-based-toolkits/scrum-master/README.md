@@ -18,7 +18,7 @@ Templates and guides for facilitating effective Scrum ceremonies:
 - Backlog Refinement session guides
 <a id="agile-metricsagile-metrics"></a>
 
-### 📊 [Agile Metrics](agile-metrics/)
+### 📊 [Agile Metrics](../../domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)
 Tools for tracking and reporting team performance:
 - Sprint velocity tracking
 - Burndown and burnup charts
@@ -27,7 +27,7 @@ Tools for tracking and reporting team performance:
 <a id="impediment-removalimpediment-removal"></a>
 - Cycle time and lead time analysis
 
-### 🚧 [Impediment Removal](impediment-removal/)
+### 🚧 [Impediment log](../project-manager/essential-templates/issue-log.md)
 Resources for identifying and resolving team blockers:
 - Impediment identification techniques
 - Escalation procedures and templates
@@ -36,7 +36,7 @@ Resources for identifying and resolving team blockers:
 - Stakeholder communication for impediment resolution
 - Process improvement recommendations
 
-### 👥 [Team Facilitation](team-facilitation/)
+### 👥 [Team Facilitation](agile-ceremonies/README.md)
 Tools for building high-performing teams:
 - Team formation and norming guides
 - Conflict resolution techniques

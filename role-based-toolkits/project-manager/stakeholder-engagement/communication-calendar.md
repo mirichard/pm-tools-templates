@@ -4,18 +4,20 @@
 Scheduled communication activities and touchpoints with stakeholders.
 
 ## Usage
-This template provides a standardized approach for Communication Calendar.
+Schedule updates around decisions and milestones. Check time zones, accessibility and information restrictions with recipients. Assign the sender, agree a backup and track responses to completion.
 
 ## Template Sections
 
 ### 1. Introduction
-Brief description of the purpose and scope.
+Record the project, preparer, review date and intended audience. Restrict the working copy to authorized participants.
 
 ### 2. Key Components
-List the main elements that should be included.
+| Date, time and zone | Audience | Purpose | Channel | Sender and backup | Response due | Follow-up |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Date, time and zone] | [Audience] | [Purpose] | [Channel] | [Sender and backup] | [Response due] | [Follow-up] |
 
 ### 3. Implementation Guidelines
-Step-by-step instructions for using this template.
+Copy the table into an editor. Add a row per item, link supporting evidence and agree on the next review. Preserve earlier decisions when updating the record.
 
 ### 4. Best Practices
 - Follow established project management standards
@@ -24,9 +26,9 @@ Step-by-step instructions for using this template.
 - Regular updates and maintenance
 
 ## Related Templates
-- [Project Charter](../project-charter/)
-- [Risk Management](../risk-management/)
-- [Communication Plan](../communication-plan/)
+- [Project Charter](../../../project-lifecycle/01-initiation/project-charter/README.md)
+- [Risk Management](../../../project-lifecycle/02-planning/risk-management/README.md)
+- [Communication Plan](../essential-templates/communication-plan.md)
 
 ## Version History
 - v1.0 - Initial template creation

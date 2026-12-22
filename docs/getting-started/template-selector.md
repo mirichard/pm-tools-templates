@@ -76,7 +76,8 @@
 
 | Decision or task | Working file | When to use it |
 | --- | --- | --- |
-| Authorize work | [Project charter](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) | Agree on deliverables, constraints and decision rights. |
+| Seek sponsor approval | [Lean project charter](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) | Use for a small, bounded predictive project with clear deliverables and one budget. |
+| Define governance | [Comprehensive project charter](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md) | Adapt a worked example for a complex initiative with oversight boards and separate spending, technical and staffing decisions. |
 | Plan engagement | [Stakeholder register](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md) | Record influence, interests and how to engage each person. |
 | Control uncertainty | [Risk register](../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md) | Track exposure, responses and owners across reviews. |
 | Report progress | [Weekly status report](../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md) | Compare actual progress with plans and escalate exceptions. |
@@ -101,7 +102,7 @@
 [Compare approaches](methodology-selector.md) if the delivery method is still open.
 
 - **Agile** — prioritize the [product backlog](../../domains/delivery/templates/agile/product_backlog_template.md), then use [Sprint planning](../../domains/delivery/templates/agile/sprint_planning_template.md) to select a goal and work that fits capacity. Compare a [filled example](../../examples/agile/sprint_planning_example.md). Finish with a [review](../../domains/team/templates/agile/sprint_review_template.md) and [retrospective](../../domains/team/templates/agile/sprint_retrospective_template.md).
-- **Traditional** — start with the charter above, then [plan scope, resources and controls](../../project-lifecycle/02-planning/).
+- **Traditional** — choose a formal charter above and seek sponsor approval, then [plan scope, resources and controls](../../project-lifecycle/02-planning/).
 - **Hybrid** — use the [hybrid charter](../../domains/planning/templates/hybrid/Hybrid/Templates/hybrid_project_charter_template.md) to agree which decisions are fixed and where teams can iterate.
 
 <a id="-communication-automation"></a>
