@@ -1,10 +1,11 @@
-"""Exercise the actual audit command boundary using local package-manager fixtures."""
+"""Exercise JavaScript and migration-audit process boundaries with local tool fixtures."""
 import importlib.util
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,20 @@ class JavascriptAuditTests(unittest.TestCase):
         self.assertEqual(data['total_vulnerabilities'], 0)
         calls = (self.root / 'invocations').read_text().splitlines()
         self.assertEqual(calls, [str(self.project) + ' audit --json --audit-level=info'])
+
+    def test_relative_or_empty_path_cannot_execute_project_tool(self):
+        self.fake_manager(json.dumps(report()), 0)
+        (self.project / 'bin').mkdir()
+        for folder in (self.project, self.project / 'bin'):
+            program = folder / 'npm'
+            program.write_text('#!/bin/sh\ntouch relative-path-executed\nexit 9\n')
+            program.chmod(0o755)
+        self.env['PATH'] = os.pathsep.join(('', 'bin', self.env['PATH']))
+        result, data = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(data['total_vulnerabilities'], 0)
+        self.assertFalse((self.project / 'relative-path-executed').exists())
+        self.assertTrue((self.root / 'invocations').exists())
 
     def test_vulnerabilities_are_retained_without_retry(self):
         self.fake_manager(json.dumps(report('high')), 1)
@@ -142,6 +157,78 @@ class JavascriptAuditTests(unittest.TestCase):
         self.assertIn("raise ValueError('JavaScript audit did not complete successfully')", workflow)
         self.assertNotIn('Security scanning completed successfully!', workflow)
         self.assertIn('ANALYSIS_OUTCOME: ${{ steps.analyze.outcome }}', workflow)
+
+
+class MigrationAuditCommandTests(unittest.TestCase):
+    def test_fixed_validator_list_preserves_failure_evidence_and_rejects_relative_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / 'checkout'
+            project.mkdir()
+            out = root / 'audit.json'
+            # The audited checkout owns these data-analysis helpers. Stub only
+            # their unrelated analysis; all Git and validator calls below are
+            # made by the actual migration-audit CLI.
+            fixtures = {
+                'scripts/lint_template_metadata.py': 'def metadata(*args): return [], []\n',
+                'scripts/migration_pointer.py': 'def pointer_errors(*args): return []\n',
+                'scripts/check_migration_links.py': 'def check(*args): return 0, {}\n',
+                'meta/migration-inventory.json': '{"moves":[]}',
+                'meta/domain-mapping.json': '{"mappings":[]}',
+                'templates/templates.json': '{"templates":[]}',
+                'README.md': '# Guide\n',
+                'TEMPLATE_INDEX.md': '# Index\n',
+                'docs/domain-navigation-and-legacy-paths.md': '# Navigation\n',
+                **{f'domains/{domain}/README.md': f'# {domain}\n' for domain in
+                   ['stakeholder','team','delivery','planning','uncertainty','measurement']},
+            }
+            for path, content in fixtures.items():
+                file = project / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(content)
+            subprocess.run(['git', 'init', '-q'], cwd=project, check=True)
+            subprocess.run(['git', 'add', '.'], cwd=project, check=True)
+            subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                            'commit', '-qm', 'fixture'], cwd=project, check=True)
+            expected_sha = subprocess.check_output(['git','rev-parse','HEAD'], cwd=project, text=True).strip()
+            trusted_bin = root / 'trusted-bin'
+            trusted_bin.mkdir()
+            trusted_node = trusted_bin / 'node'
+            trusted_node.write_text(f'#!{sys.executable}\nimport sys\n'
+                                    'print("ran", *sys.argv[1:])\n'
+                                    'print("validator stderr", file=sys.stderr)\n'
+                                    'sys.exit(3 if sys.argv[1] == "scripts/validate-curated-templates.js" else 0)\n')
+            trusted_node.chmod(0o755)
+            (project / 'bin').mkdir()
+            for folder in (project, project / 'bin'):
+                for tool in ('git', 'node'):
+                    program = folder / tool
+                    program.write_text('#!/bin/sh\ntouch relative-path-executed\nexit 9\n')
+                    program.chmod(0o755)
+            env = {**os.environ, 'PATH': os.pathsep.join(('', 'bin', str(trusted_bin), os.environ['PATH']))}
+            result = subprocess.run([sys.executable, str(ROOT / 'scripts/audit-post-migration.py'),
+                                     '--as-of', '2026-09-19', '--output', str(out)], cwd=project,
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((project / 'relative-path-executed').exists())
+            evidence = json.loads(out.read_text())
+            self.assertEqual(evidence['commit'], expected_sha)
+            expected = {
+                'sprint10': 'node scripts/validate-sprint-10.mjs',
+                'catalog': 'node scripts/validate-curated-templates.js',
+                'domains': 'node scripts/sync-catalog-domains.js --check',
+                'canonical': 'node scripts/validate-canonical-paths.js',
+                'navigation': 'node scripts/validate-domain-navigation.mjs',
+                'postcheck': 'node scripts/migration-post-check.mjs',
+                'tests': 'node --test tests/catalog-domains.test.cjs tests/migration-post-check.test.mjs tests/domain-navigation.test.mjs tests/reviewed-domain-mapping.test.mjs',
+            }
+            self.assertEqual(list(evidence['checks']), list(expected))
+            for key, command in expected.items():
+                record = evidence['checks'][key]
+                self.assertEqual(record['command'], command)
+                self.assertIn('ran ' + command.removeprefix('node ') + '\n', record['output'])
+                self.assertIn('validator stderr\n', record['output'])
+                self.assertEqual(record['exit_code'], 3 if key == 'catalog' else 0)
 
 
 if __name__ == '__main__':
