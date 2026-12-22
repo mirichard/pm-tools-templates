@@ -94,7 +94,8 @@ class FeedbackLoop {
         mode: 'creative',
       });
       return result.suggestions || [];
-    } catch {
+    } catch (error) {
+      if (['LLM_CONSENT_REQUIRED', 'LLM_PROVIDER_POLICY', 'LLM_PROVIDER_REQUEST'].includes(error?.code)) throw error;
       return [];
     }
   }
@@ -113,7 +114,8 @@ class FeedbackLoop {
         mode: 'creative',
       });
       return result.suggestions || [];
-    } catch {
+    } catch (error) {
+      if (['LLM_CONSENT_REQUIRED', 'LLM_PROVIDER_POLICY', 'LLM_PROVIDER_REQUEST'].includes(error?.code)) throw error;
       return [];
     }
   }
@@ -132,7 +134,8 @@ class FeedbackLoop {
         mode: 'creative',
       });
       return result.suggestions || [];
-    } catch {
+    } catch (error) {
+      if (['LLM_CONSENT_REQUIRED', 'LLM_PROVIDER_POLICY', 'LLM_PROVIDER_REQUEST'].includes(error?.code)) throw error;
       return [];
     }
   }
@@ -161,8 +164,9 @@ class FeedbackLoop {
         userPrompt: userContent,
         mode: 'structure',
       });
-    } catch {
-      // If refinement fails, return original
+    } catch (error) {
+      if (['LLM_CONSENT_REQUIRED', 'LLM_PROVIDER_POLICY', 'LLM_PROVIDER_REQUEST'].includes(error?.code)) throw error;
+      // Retain the original if other refinement processing fails.
       return ucsTemplate;
     }
   }

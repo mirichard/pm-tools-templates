@@ -19,7 +19,7 @@ async function withFixture(callback) {
   try {
     fs.mkdirSync(prompts);
     fs.mkdirSync(path.join(root,'src'));
-    for (const file of ['llm-client.js','security.js','nfr-data-input.js']) {
+    for (const file of ['llm-client.js','security.js','nfr-data-input.js','provider-policy.js','provider-consent.js']) {
       fs.copyFileSync(path.join(__dirname,'../src',file),path.join(root,'src',file));
     }
     const dependencies = path.join(__dirname,'../node_modules');

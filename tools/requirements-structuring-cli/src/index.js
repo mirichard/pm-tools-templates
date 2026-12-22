@@ -8,6 +8,9 @@
  * and Process-State Consistency Validation"
  */
 
+// Capture operator invocation consent before loading package configuration.
+// The package .env may configure a provider, but cannot authorize its send.
+const { setProviderConsentInteraction } = require('./provider-consent');
 require('dotenv').config({ quiet: true, path: require('path').resolve(__dirname, '..', '.env') });
 
 const { program } = require('commander');
@@ -51,9 +54,22 @@ function terminalError(message) {
   process.stderr.write(`${safeMessage}\n`);
 }
 
+let activeSpinner;
+setProviderConsentInteraction(async action => {
+  // Ora can consume stdin and redraw over a readline question. Stop it for
+  // authorization; restart only after consent has actually succeeded.
+  const spinner = activeSpinner;
+  const wasSpinning = spinner?.isSpinning === true;
+  if (wasSpinning) spinner.stop();
+  const approved = await action();
+  if (approved === true && wasSpinning) spinner.start();
+  return approved;
+});
+
 async function startSpinner(message) {
   const { default: ora } = await import('ora');
-  return ora(message).start();
+  activeSpinner = ora({ text: message, discardStdin: false }).start();
+  return activeSpinner;
 }
 
 function spinnerFail(spinner, message) {
@@ -612,6 +628,7 @@ addNFROptions(program.command('pipeline <input-file>'))
       terminalLog(chalk.cyan('\n  BDD/Gherkin:'));
       terminalLog(chalk.cyan(`    • ${baseName}.feature`));
     } catch (err) {
+      if (activeSpinner?.isSpinning) activeSpinner.stop();
       const diagnostic = sanitizeErrorPayload(err && err.message ? err.message : String(err));
       terminalError(chalk.red(`Pipeline error: ${diagnostic.message || 'Unknown error'}`));
       process.exitCode = 1;

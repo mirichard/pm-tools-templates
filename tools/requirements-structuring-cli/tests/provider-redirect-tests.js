@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const LLMClient = require('../src/llm-client');
+const { withProviderEnv } = require('./provider-boundary-tests');
 
 async function startServer(handler) {
   const server = http.createServer(handler);
@@ -16,18 +16,17 @@ async function stopServer(server) {
   await new Promise(resolve => server.close(resolve));
 }
 
-function clientAt(provider, url) {
-  const client = Object.create(LLMClient.prototype);
-  Object.assign(client, {
-    provider, baseUrl: url, apiKey: 'test-only-fixture-key', model: 'fixture-model',
-    maxTokens: 100, temperatureStructure: 0.2, timeout: 5000, saveTraces: false,
-  });
-  return client;
+function withClientAt(provider, url, run) {
+  return withProviderEnv({
+    LLM_PROVIDER: provider, LLM_BASE_URL: url, LLM_API_KEY: 'test-only-fixture-key',
+    LLM_MODEL: 'fixture-model', LLM_MAX_TOKENS: '100', LLM_TIMEOUT: '5000',
+    LLM_ALLOW_PROVIDER_DATA: 'true',
+  }, Client => run(new Client()));
 }
 
 const messages = { systemPrompt: 'first line\nsecond line', userPrompt: 'fixture request' };
 
-async function rejectsRedirect(provider) {
+async function rejectsRedirect(provider, status) {
   let reached = 0;
   let redirectDestination;
   let endpoint;
@@ -40,11 +39,12 @@ async function rejectsRedirect(provider) {
     });
     endpoint = await startServer((req, res) => {
       req.resume();
-      res.writeHead(307, { location: redirectDestination.url + '/unexpected' });
+      res.writeHead(status, { location: redirectDestination.url + '/unexpected' });
       res.end();
     });
-    const client = clientAt(provider, endpoint.url + '/completion');
-    await assert.rejects(() => client.chat(messages), /API error \(307\)/);
+    await withClientAt(provider, endpoint.url + '/completion', async client => {
+      await assert.rejects(() => client.chat(messages), error => error.message.includes('(' + status + ')'));
+    });
     assert.equal(reached, 0, 'credentialed prompt request must not reach redirected endpoint');
   } finally {
     await Promise.all([stopServer(endpoint?.server), stopServer(redirectDestination?.server)]);
@@ -62,11 +62,12 @@ async function directEndpointWorks(provider) {
       req.on('end', () => {
         request = { headers: req.headers, body: JSON.parse(body) };
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ content: [{ text: 'ok' }], choices: [{ message: { content: 'ok' } }] }));
+        res.end(JSON.stringify({ content: [{ type: 'text', text: 'ok' }], choices: [{ message: { content: 'ok' } }] }));
       });
     });
-    const client = clientAt(provider, endpoint.url + '/completion');
-    assert.equal(await client.chat(messages), 'ok');
+    await withClientAt(provider, endpoint.url + '/completion', async client => {
+      assert.equal(await client.chat(messages), 'ok');
+    });
     assert.equal(request.body.messages.at(-1).content, messages.userPrompt);
     if (provider === 'anthropic') {
       assert.equal(request.headers['x-api-key'], 'test-only-fixture-key');
@@ -81,8 +82,12 @@ async function directEndpointWorks(provider) {
 }
 
 module.exports = [
-  ['Anthropic credentialed prompts reject redirects without contacting the destination', () => rejectsRedirect('anthropic')],
-  ['OpenAI-compatible credentialed prompts reject redirects without contacting the destination', () => rejectsRedirect('openai')],
+  ...['anthropic', 'openai'].flatMap(provider =>
+    [301, 302, 303, 307, 308].map(status => [
+      provider + ' credentialed prompts reject HTTP ' + status + ' without contacting the destination',
+      () => rejectsRedirect(provider, status),
+    ])),
+
   ['Anthropic direct provider endpoint preserves credentials and legitimate text', () => directEndpointWorks('anthropic')],
   ['OpenAI-compatible direct loopback endpoint preserves credentials and legitimate text', () => directEndpointWorks('openai')],
 ];
