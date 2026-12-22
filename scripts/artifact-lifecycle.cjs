@@ -1,8 +1,13 @@
 'use strict';
 
+const {isDeepStrictEqual} = require('node:util');
+
 const DAY = 86400000;
 const MIB = 1048576;
 const MAX_DELETIONS = 20;
+const MAX_INVENTORY_ATTEMPTS = 3;
+// Leave headroom beneath the shared GITHUB_TOKEN REST limit of 1,000/hour.
+const MAX_INVENTORY_REQUESTS = 450;
 const RETENTION_DAYS = Object.freeze({protected: 0, security: 90, release: 90, performance: 30, quality: 30, build: 14, cache: 14, test: 7, other: 1});
 
 function normalizeRequest(inputs = {}) {
@@ -77,6 +82,73 @@ function getRecord(artifact, now) {
     created_at: artifact.created_at, size_mb: artifact.size_in_bytes / MIB,
     category: categoryFor(artifact.name), age_days: age
   };
+}
+
+// The REST artifact list uses offset pagination, not an atomic snapshot.
+// A concurrent upload/expiry can shift pages. Never merge partial attempts
+// or silently count a duplicate once: retry from page 1 on observed churn.
+// The final first-page fence detects changes near the newest entries but
+// cannot prove the entire remote inventory was immutable during the crawl.
+async function reconcileInventory(fetchPage, {perPage = 100, maxAttempts = MAX_INVENTORY_ATTEMPTS,
+  maxRequests = MAX_INVENTORY_REQUESTS, now = Date.now} = {}) {
+  if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100 ||
+      !Number.isSafeInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > MAX_INVENTORY_ATTEMPTS ||
+      !Number.isSafeInteger(maxRequests) || maxRequests < 2 || maxRequests > MAX_INVENTORY_REQUESTS) {
+    throw new Error('Invalid artifact inventory request bounds');
+  }
+  let requests = 0;
+  async function readPage(page, records) {
+    if (requests >= maxRequests) throw new Error('Artifact inventory request budget exhausted');
+    requests++;
+    const response = await fetchPage({page, per_page: perPage});
+    const data = response?.data;
+    if (!data || !Number.isSafeInteger(data.total_count) || data.total_count < 0 ||
+        !Array.isArray(data.artifacts) || data.artifacts.length > perPage) {
+      throw new Error('Malformed artifact inventory response');
+    }
+    let duplicate = false;
+    for (const artifact of data.artifacts) {
+      const {id} = getRecord(artifact, now());
+      if (records.has(id)) {
+        if (!isDeepStrictEqual(records.get(id), artifact)) {
+          throw new Error('Conflicting duplicate artifact inventory metadata');
+        }
+        duplicate = true;
+      } else {
+        records.set(id, artifact);
+      }
+    }
+    return {total: data.total_count, artifacts: data.artifacts, duplicate};
+  }
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const records = new Map();
+    const first = await readPage(1, records);
+    const pages = Math.max(1, Math.ceil(first.total / perPage));
+    const expectedLength = page => Math.max(0, Math.min(perPage, first.total - (page - 1) * perPage));
+    if (first.duplicate || first.artifacts.length !== expectedLength(1)) continue;
+    // Remaining pages plus one first-page fence must fit before starting.
+    if (pages > maxRequests - requests) throw new Error('Artifact inventory request budget exhausted');
+
+    let unstable = false;
+    for (let page = 2; page <= pages; page++) {
+      const next = await readPage(page, records);
+      if (next.duplicate || next.total !== first.total || next.artifacts.length !== expectedLength(page)) {
+        unstable = true;
+        break;
+      }
+    }
+    if (unstable || records.size !== first.total) continue;
+
+    // Every artifact in this re-read is also validated against its earlier
+    // metadata. Identical IDs here are expected; order/content/total must
+    // agree with the initial first page, and no additional ID is accepted.
+    const fence = await readPage(1, records);
+    if (fence.total !== first.total || records.size !== first.total ||
+        !isDeepStrictEqual(fence.artifacts, first.artifacts)) continue;
+    return [...records.values()];
+  }
+  throw new Error('Artifact inventory remained incomplete or changing after bounded retries');
 }
 
 function candidateFor(record, request) {
@@ -224,7 +296,7 @@ function renderLifecycleSummary(input) {
     '| Storage budget (GB) | ' + metric('critical') + ' |', '',
     '| Component | Result |', '|---|---|',
     ...Object.entries(assessment.jobStates).map(([key, state]) => '| ' + key + ' | ' + icon[state] + ' |'), '',
-    'The metrics describe the inventory before any deletion. Inspect the retained cleanup report for actual deletions or failures.', '',
+    'The metrics describe a boundary-checked inventory before any deletion, not an atomic snapshot. Observed pagination overlap or drift is retried within a fixed request budget; incomplete inventory fails closed. Inspect the retained cleanup report for actual deletions or failures.', '',
     'Named incident/remediation evidence is excluded from janitorial deletion. Security and release evidence has at least a 90-day janitorial retention floor; platform expiry remains governed by the artifact origin.', '',
     'High-storage notifications are report-only. No GitHub issue is published by this workflow.', '',
     assessment.status === 'incomplete' ? 'Review the failed or missing component; do not infer success or authorize further deletion from an incomplete report.' :
@@ -235,4 +307,4 @@ function renderLifecycleSummary(input) {
   return {status:assessment.status, report};
 }
 
-module.exports = {normalizeRequest, canDelete, buildPlan, executeCleanup, decimal, assessLifecycle, renderLifecycleSummary, MAX_DELETIONS};
+module.exports = {normalizeRequest, canDelete, reconcileInventory, buildPlan, executeCleanup, decimal, assessLifecycle, renderLifecycleSummary, MAX_DELETIONS};
