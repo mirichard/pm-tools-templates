@@ -42,9 +42,11 @@ function replaceGeneratedFile(directory, filename, content) {
   const temporary = path.join(directory, '.docs-' + randomBytes(16).toString('hex') + '.tmp');
   let fd;
   let created = false;
+  let staged;
   try {
     fd = fs.openSync(temporary, 'wx', previous ? previous.mode & 0o777 : 0o644);
     created = true;
+    staged = fs.fstatSync(fd);
     fs.writeFileSync(fd, content, 'utf8');
     fs.closeSync(fd);
     fd = undefined;
@@ -54,11 +56,27 @@ function replaceGeneratedFile(directory, filename, content) {
         || (previous && (previous.dev !== current.dev || previous.ino !== current.ino))) {
       throw new Error('Generated documentation target changed before replacement');
     }
+    const candidate = inspectOutput(temporary);
+    if (!candidate || !staged.isFile() || staged.nlink !== 1 ||
+        candidate.dev !== staged.dev || candidate.ino !== staged.ino) {
+      throw new Error('Generated documentation staged file changed before replacement');
+    }
     fs.renameSync(temporary, target);
     created = false;
   } finally {
     if (fd !== undefined) fs.closeSync(fd);
-    if (created) fs.unlinkSync(temporary);
+    if (created && staged) {
+      // Never remove a different entry installed under the staging name.
+      // As with publication, the last identity check cannot make portable
+      // pathname-based operations atomic against all concurrent writers.
+      try {
+        const remaining = inspectOutput(temporary);
+        if (remaining && remaining.dev === staged.dev && remaining.ino === staged.ino &&
+            fs.realpathSync(directory) === directory) fs.unlinkSync(temporary);
+      } catch (error) {
+        if (error.code !== 'ENOENT') console.error('Unable to clean up generated documentation staging file');
+      }
+    }
   }
 }
 
