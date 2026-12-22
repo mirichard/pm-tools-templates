@@ -292,8 +292,13 @@ test('health alert HTTP handler rejects malformed, oversized and foreign-origin 
       assert.equal(monitor.healthData.alerts.length, 0);
     }
     assert.equal((await request({ ...valid, message: 'x'.repeat(20000) })).status, 413);
-    assert.equal((await request(valid, { Origin: 'https://example.invalid' })).status, 403);
-    assert.equal(monitor.healthData.alerts.length, 0);
+    for (const headers of [
+      {Origin:'https://example.invalid'}, {Origin:'null'},
+      {'Sec-Fetch-Site':'cross-site'}, {'Sec-Fetch-Site':'same-site'}
+    ]) {
+      assert.equal((await request(valid, headers)).status, 403);
+      assert.equal(monitor.healthData.alerts.length, 0);
+    }
     const internal = await monitor.createAlert('service', 'Internal monitor alert', 'critical', { sample: 1 });
     assert.equal(internal.status, 'active');
     assert.equal(monitor.healthData.alerts.length, 1);
