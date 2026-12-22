@@ -217,3 +217,86 @@ test('required file structure counts actual canonical directories, not files or 
     structure: 'incomplete'
   });
 });
+
+const http = require('node:http');
+const express = require('express');
+const { LOOPBACK_HOST } = require('../src/local-request-guard');
+
+async function withHealthAlertRoute(t, run) {
+  const { monitor } = monitorFixture(t);
+  monitor.healthData.alerts = [];
+  monitor.app = express();
+  monitor.setupRoutes();
+  const server = http.createServer(monitor.app);
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, LOOPBACK_HOST, resolve);
+  });
+  try {
+    const request = (body, headers = {}, method = 'POST', route = '/api/health/alert') =>
+      new Promise((resolve, reject) => {
+        const req = http.request({
+          hostname: LOOPBACK_HOST, port: server.address().port, path: route, method,
+          headers: { 'Content-Type': 'application/json', ...headers }
+        }, res => {
+          let text = '';
+          res.setEncoding('utf8');
+          res.on('data', chunk => { text += chunk; });
+          res.on('end', () => {
+            let data;
+            try { data = JSON.parse(text); } catch { data = null; }
+            resolve({ status: res.statusCode, data });
+          });
+        });
+        req.once('error', reject);
+        req.end(body === undefined ? undefined : JSON.stringify(body));
+      });
+    await run(monitor, request);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+test('health alert HTTP handler creates a plain serializable alert and responds', async t => {
+  await withHealthAlertRoute(t, async (monitor, request) => {
+    const response = await request({ type: 'system', message: 'Synthetic health alert', severity: 'warning',
+      metadata: { sample: 1 } });
+    assert.equal(response.status, 201);
+    assert.equal(response.data.success, true);
+    assert.equal(monitor.healthData.alerts.length, 1);
+    const alert = monitor.healthData.alerts[0];
+    assert.equal(alert.id, response.data.alertId);
+    assert.equal(alert.type, 'system');
+    assert.equal(alert.message, 'Synthetic health alert');
+    assert.equal(alert.severity, 'warning');
+    assert.deepEqual(alert.metadata, { sample: 1 });
+    assert.doesNotThrow(() => JSON.stringify(monitor.healthData));
+    const listed = await request(undefined, {}, 'GET', '/api/health/alerts');
+    assert.deepEqual(listed.data, [alert]);
+    const dismissed = await request(undefined, {}, 'DELETE', '/api/health/alert/' + alert.id);
+    assert.equal(dismissed.status, 200);
+    assert.equal(monitor.healthData.alerts[0].status, 'dismissed');
+  });
+});
+
+test('health alert HTTP handler rejects malformed, oversized and foreign-origin requests before mutation', async t => {
+  await withHealthAlertRoute(t, async (monitor, request) => {
+    const valid = { type: 'system', message: 'Synthetic alert', severity: 'critical' };
+    for (const bad of [
+      {}, [], { ...valid, type: [] }, { ...valid, message: '' }, { ...valid, message: 'line\\nnext'.replace('\\n', '\n') },
+      { ...valid, severity: 'unsupported' }, { ...valid, message: 'x'.repeat(1025) },
+      { ...valid, type: 'x'.repeat(65) }, { ...valid, metadata: [] },
+      { ...valid, metadata: { sample: 'x'.repeat(5000) } }
+    ]) {
+      assert.equal((await request(bad)).status, 400);
+      assert.equal(monitor.healthData.alerts.length, 0);
+    }
+    assert.equal((await request({ ...valid, message: 'x'.repeat(20000) })).status, 413);
+    assert.equal((await request(valid, { Origin: 'https://example.invalid' })).status, 403);
+    assert.equal(monitor.healthData.alerts.length, 0);
+    const internal = await monitor.createAlert('service', 'Internal monitor alert', 'critical', { sample: 1 });
+    assert.equal(internal.status, 'active');
+    assert.equal(monitor.healthData.alerts.length, 1);
+    assert.doesNotThrow(() => JSON.stringify(monitor.healthData));
+  });
+});
