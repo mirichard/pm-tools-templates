@@ -8,6 +8,8 @@ updated: "2026-12-22"
 
 # Sprint Planning Template
 
+For the [canonical Sprint Planning Template](../../../domains/delivery/templates/agile/sprint_planning_template.md), open the editable worksheet with a complete worked example. Use this shorter agenda to facilitate the meeting.
+
 ## Executive Summary
 The Scrum Team defines a Sprint Goal during planning. Developers commit to that goal and own the Sprint Backlog. Selected work is a forecast. Developers adapt the plan daily and negotiate scope with the Product Owner as needed while protecting the goal and quality.
 
@@ -80,6 +82,8 @@ Total capacity is 51.2 + 64 + 28.8 = 144 hours. Compare the sum of task estimate
 
 The illustrative agenda takes 195–285 minutes before breaks. Shorten it as needed. Scrum allows at most eight hours for a one-month Sprint. Shorter Sprints usually need less time.
 
+<a id="part-1-what-to-build-1-2-hours"></a>
+
 ### Part 1: What to Build (90–120 minutes)
 **Agenda Items:**
 1. **Review Sprint Goal** (15 minutes)
@@ -104,6 +108,8 @@ The illustrative agenda takes 195–285 minutes before breaks. Shorten it as nee
 - [ ] Initial list of sprint backlog items
 - [ ] Clarified requirements and acceptance criteria
 - [ ] Identified risks and dependencies
+
+<a id="part-2-how-to-build-1-2-hours"></a>
 
 ### Part 2: How to Build (105–165 minutes)
 **Agenda Items:**

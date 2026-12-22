@@ -317,7 +317,7 @@ Variant (B): [New version being tested]
 Traffic Split: [50/50 or specify percentages]
 Primary Metric: [Conversion rate, click-through rate, etc.]
 Minimum Sample Size: [Based on power analysis]
-Test Duration: [Time needed for statistical significance]
+Test Duration: [Predefined window based on sample size, recruitment rate and stopping rule]
 ```
 
 ### 2. Landing Page Experiments

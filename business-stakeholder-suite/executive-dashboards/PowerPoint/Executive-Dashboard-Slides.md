@@ -20,7 +20,7 @@
 
 📈 THIS WEEK'S HIGHLIGHTS:
 ✅ Security audit completed (zero critical findings)
-⚠️ Vendor costs 15% over budget
+⚠️ Vendor costs $150K above the $1M vendor allocation (15%)
 🎯 MVP delivery on schedule for [Date]
 
 📞 ESCALATION: [PM Name] - [Phone] - [Email]
@@ -41,7 +41,7 @@
 • Labor:         +$50K  (Additional testing resources)
 • Vendor:        +$150K (Scope additions, rate increases)
 • Infrastructure: -$25K  (Cloud cost savings)
-• Contingency:   -$25K  (75% utilized)
+• Contingency:   -$25K  (75% of $100K used)
 
 🚨 CFO ACTION REQUIRED:
 Approve $150K budget increase OR scope reduction
@@ -113,8 +113,8 @@ Q1: $146K | Q2: $301K | Q3: $469K | Q4: $644K
 ⚡ EXECUTIVE DECISIONS REQUIRED
 
 🔥 IMMEDIATE (Next 7 Days):
-1. Budget Approval: $150K contingency release
-   Deadline: [Date + 3]
+1. Budget decision: approve the $150K increase or reduce scope to stay within budget
+   Deadline: [Date + 5 days]
    Decision Maker: CFO + Executive Sponsor
    Impact: Project delay, vendor penalties
 
