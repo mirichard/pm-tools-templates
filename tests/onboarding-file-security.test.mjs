@@ -82,3 +82,53 @@ test('onboarding generated-file API rejects arbitrary paths and drive-relative c
     writeProjectFile(project, ['templates', 'valid.md'], '# Valid');
     assert.equal(fs.readFileSync(path.join(project, 'templates', 'valid.md'), 'utf8'), '# Valid');
 });
+
+test('directory creation shares the generated-file safe-component boundary', t => {
+    const { project, external } = fixture(t);
+    const files = createRequire(import.meta.url)(path.join(sources, 'safe-project-files.js'));
+    assert.equal(files.ensureDirectory, undefined, 'absolute-path walker is internal');
+    for (const components of [
+        path.join(project, 'wrong'), [], ['../external'], ['plans', '..'],
+        ['C:wrong'], ['plans', 'a/b'], ['plans', 'a\\b'], [''],
+    ]) {
+        assert.throws(() => files.createProjectDirectory(project, components));
+    }
+    assert.deepEqual(fs.readdirSync(project), []);
+    assert.deepEqual(fs.readdirSync(external), ['secret.md']);
+    const expected = path.join(project, 'planning', 'nested');
+    assert.equal(files.createProjectDirectory(project, ['planning', 'nested']), expected);
+    assert.equal(files.createProjectDirectory(project, ['planning', 'nested']), expected);
+    assert.equal(fs.lstatSync(expected).isDirectory(), true);
+});
+
+test('onboarding creates the six expected project folders without redirecting', async t => {
+    const { app, project } = fixture(t);
+    await app.createProjectStructure(project);
+    await app.createProjectStructure(project);
+    assert.deepEqual(fs.readdirSync(project).sort(),
+        ['closure', 'documents', 'execution', 'monitoring', 'planning', 'templates']);
+    for (const entry of fs.readdirSync(project)) {
+        assert.equal(fs.lstatSync(path.join(project, entry)).isDirectory(), true);
+    }
+});
+
+test('onboarding project structure refuses a linked directory without touching its target', async t => {
+    const { app, project, external } = fixture(t);
+    fs.symlinkSync(external, path.join(project, 'templates'), 'dir');
+    await assert.rejects(app.createProjectStructure(project), /Unsafe project directory/);
+    assert.deepEqual(fs.readdirSync(external), ['secret.md']);
+    assert.equal(fs.readFileSync(path.join(external, 'secret.md'), 'utf8'), '# Synthetic private marker');
+});
+
+test('initial project setup uses the validated nested project directory', async t => {
+    const { app, project } = fixture(t);
+    t.mock.method(process, 'cwd', () => project);
+    app.askInput = async () => 'Fixture Project';
+    app.userProfile.selectedTemplates = [template('Valid template', 'valid.md')];
+    await app.setupProject();
+    const generated = path.join(project, 'my-projects', 'fixture-project');
+    assert.equal(fs.readFileSync(path.join(generated, 'templates', 'Valid template'), 'utf8'), '# Valid template');
+    assert.match(fs.readFileSync(path.join(generated, 'README.md'), 'utf8'), /^# Fixture Project/);
+    assert.deepEqual(fs.readdirSync(generated).sort(),
+        ['README.md', 'closure', 'documents', 'execution', 'monitoring', 'planning', 'templates']);
+});
