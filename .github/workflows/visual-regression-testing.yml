@@ -71,9 +71,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  checks: write
-  issues: write
 
 jobs:
   # Visual Test Discovery and Setup
@@ -91,6 +88,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: 🔍 Discover Visual Test Targets
@@ -458,6 +456,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: ${{ matrix.side == 'base' && github.event.pull_request.base.sha || github.sha }}
 
       - name: 📥 Download Discovery Results
@@ -774,6 +773,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 🟢 Setup Node.js (npm 11 matches site/package-lock.json)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -959,6 +960,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Download PR Screenshots
@@ -1247,12 +1249,17 @@ jobs:
   visual-report:
     name: 📊 Visual Regression Report
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     needs: [visual-discovery, template-rendering, visual-capture, visual-comparison]
     if: always() && needs.visual-discovery.outputs.total_tests > 0
     
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 📥 Download Comparison Results
         continue-on-error: true
