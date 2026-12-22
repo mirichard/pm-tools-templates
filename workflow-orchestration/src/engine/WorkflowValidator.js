@@ -3,6 +3,8 @@
  * Validates workflow definitions for correctness and completeness
  */
 
+import { stepReferences } from './TemplateReferences.js';
+
 export class WorkflowValidator {
   constructor() {
     this.requiredFields = {
@@ -426,20 +428,8 @@ export class WorkflowValidator {
    * Extract dependencies from condition
    */
   extractConditionDependencies(condition) {
-    const dependencies = new Set();
-    
-    if (typeof condition === 'string') {
-      // Extract variable references like {{stepName.result}}
-      const matches = condition.match(/\{\{([^.}]+)\./g);
-      if (matches) {
-        for (const match of matches) {
-          const stepName = match.replace(/\{\{([^.]+)\..*/, '$1');
-          dependencies.add(stepName);
-        }
-      }
-    }
-    
-    return Array.from(dependencies);
+    // Extract variable references like {{stepName.result}}.
+    return typeof condition === 'string' ? Array.from(new Set(stepReferences(condition))) : [];
   }
 
   /**
@@ -454,14 +444,9 @@ export class WorkflowValidator {
       // Check dependencies in parameters
       if (step.parameters) {
         const paramStr = JSON.stringify(step.parameters);
-        const matches = paramStr.match(/\{\{([^.}]+)\./g);
-        
-        if (matches) {
-          for (const match of matches) {
-            const depName = match.replace(/\{\{([^.]+)\..*/, '$1');
-            if (!stepNames.has(depName)) {
-              errors.push(`Step "${step.name}" depends on non-existent step: ${depName}`);
-            }
+        for (const depName of stepReferences(paramStr)) {
+          if (!stepNames.has(depName)) {
+            errors.push(`Step "${step.name}" depends on non-existent step: ${depName}`);
           }
         }
       }
