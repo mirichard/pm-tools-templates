@@ -194,7 +194,7 @@ async function safeWriteText(filePath, content, encoding = 'utf8', options = {})
   const resolvedPath = resolveWritePath(filePath, options.rootDir);
   const validatedContent = validateDocumentContent(content);
   const directory = await prepareOutputDirectory(resolvedPath, options.rootDir);
-  await writeValidatedBytes(resolvedPath, Buffer.from(validatedContent, encoding), directory);
+  await writeValidatedBytes(resolvedPath, Buffer.from(validatedContent, encoding), directory, options);
   return resolvedPath;
 }
 
@@ -235,18 +235,28 @@ async function prepareOutputDirectory(filePath, generatedRoot) {
   return { parent, stat };
 }
 
-async function writeValidatedBytes(filePath, bytes, directory) {
+// Validate the generated output root before starting provider work. The
+// existing boundary prepares only the directory, never a placeholder file.
+async function prepareGeneratedOutputRoot(rootDir) {
+  const target = buildContainedChildPath(rootDir, '.requirements-output-boundary');
+  await prepareOutputDirectory(target, rootDir);
+}
+
+async function writeValidatedBytes(filePath, bytes, directory, { exclusive = false, expectedIdentity = null } = {}) {
   const io = nativeFs.promises;
-  const { O_WRONLY, O_CREAT, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = nativeFs.constants;
+  const { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = nativeFs.constants;
   // No truncate flag: verify the actual opened inode first. Both new and
   // existing regular outputs are supported by this API.
-  const handle = await io.open(filePath, O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o666);
+  if (exclusive && expectedIdentity) throw new Error('Conflicting output creation options.');
+  const creation = exclusive ? O_CREAT | O_EXCL : (expectedIdentity ? 0 : O_CREAT);
+  const handle = await io.open(filePath, O_WRONLY | creation | O_NOFOLLOW | O_NONBLOCK, 0o666);
   try {
     const opened = await handle.stat();
     const current = await io.lstat(filePath);
     const safe = (stat) => stat.isFile() && stat.nlink === 1;
     const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
-    if (!safe(opened) || !safe(current) || !same(opened, current)) {
+    if (!safe(opened) || !safe(current) || !same(opened, current) ||
+        (expectedIdentity && !same(opened, expectedIdentity))) {
       throw new Error('Output changed while being opened or is not a regular single-link file.');
     }
     if (directory) {
@@ -305,6 +315,7 @@ module.exports = {
   sanitizeErrorPayload,
   safeWriteText,
   safeWriteJSON,
+  prepareGeneratedOutputRoot,
   validateDocumentContent,
   validateAndSerializeJSON,
 };
