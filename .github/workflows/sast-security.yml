@@ -16,10 +16,10 @@ jobs:
         include:
           - variant: candidate
             language: javascript
-            source: 3099be7923d7dbf50f063a872cf13d23bd68a724
+            source: 604895876b4631a92e422170f9b6a46418644dff
           - variant: candidate
             language: python
-            source: 3099be7923d7dbf50f063a872cf13d23bd68a724
+            source: 604895876b4631a92e422170f9b6a46418644dff
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
