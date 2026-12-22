@@ -79,3 +79,32 @@ test('a replacement after open is rejected before the descriptor is read', () =>
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('ordinary UTF-8 templates remain usable but oversized reads and writes fail closed', () => {
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-size-'));
+  try {
+    const exact = 'é'.repeat(1_000_000);
+    writeNewTemplate(tmp, 'exact', exact);
+    assert.equal(readTemplateFile(tmp, 'exact.json'), exact);
+    assert.throws(() => writeNewTemplate(tmp, 'oversize', exact + 'x'), /supported size/);
+    assert.equal(fs.existsSync(path.join(tmp,'oversize.json')), false);
+    fs.writeFileSync(path.join(tmp,'large.json'), exact + 'x');
+    assert.throws(() => readTemplateFile(tmp, 'large.json'), /supported size/);
+  } finally { fs.rmSync(tmp, {recursive:true,force:true}); }
+});
+
+test('file growth after the opened descriptor check cannot exceed template read limit', () => {
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'asana-grow-'));
+  const original = fs.readSync;
+  try {
+    const file = path.join(tmp,'growing.json');
+    fs.writeFileSync(file, 'initial');
+    let grown = false;
+    fs.readSync = ((...args: Parameters<typeof fs.readSync>) => {
+      if (!grown) { grown = true; fs.appendFileSync(file, Buffer.alloc(2_000_000, 65)); }
+      return (original as any)(...args);
+    }) as typeof fs.readSync;
+    assert.throws(() => readTemplateFile(tmp,'growing.json'), /supported size/);
+    assert.equal(grown,true);
+  } finally { fs.readSync = original; fs.rmSync(tmp,{recursive:true,force:true}); }
+});
