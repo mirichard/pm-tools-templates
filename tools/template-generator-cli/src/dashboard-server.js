@@ -10,6 +10,18 @@ const cron = require('node-cron');
 require('dotenv').config({ quiet: true });
 const { LOOPBACK_HOST, localRequestGuard, allowLocalRequest } = require('./local-request-guard');
 
+// Alert fields are textual dashboard data, not arbitrary JSON structures.
+// Limit UTF-8 bytes before serialization and fan-out to every connected peer.
+function isAlertText(value, maxBytes) {
+  return typeof value === 'string' && value.trim().length > 0 && Buffer.byteLength(value, 'utf8') <= maxBytes;
+}
+
+function isAlertProjectId(value) {
+  // Portfolio-wide alerts may omit an ID or use null. Existing scalar
+  // numeric IDs remain valid without converting them to strings.
+  return value === undefined || value === null || Number.isSafeInteger(value) || isAlertText(value, 256);
+}
+
 /**
  * Advanced Executive Dashboard Server
  * 
@@ -79,6 +91,18 @@ class DashboardServer {
     });
 
     this.app.use(express.json());
+    // Restrict generic parser errors to this alert endpoint. Express's
+    // default handler may expose a parser stack and log the raw request body.
+    this.app.use((error, req, res, next) => {
+      const alertPath = req.path.toLowerCase();
+      if (req.method !== 'POST' || (alertPath !== '/api/dashboard/alerts' && alertPath !== '/api/dashboard/alerts/')) {
+        return next(error);
+      }
+      if (error.status === 413) return res.status(413).json({ error: 'Alert request body too large' });
+      if (error.status === 415) return res.status(415).json({ error: 'Unsupported alert request encoding' });
+      if (error.status === 400) return res.status(400).json({ error: 'Invalid alert request' });
+      return res.status(500).json({ error: 'Unable to parse alert request' });
+    });
     // express.static serves index.html at '/', so a second per-request
     // sendFile route is unnecessary. Keep all file reads behind the limiter.
     this.app.use(express.static(staticRoot));
@@ -420,8 +444,15 @@ class DashboardServer {
   }
 
   async createAlert(req, res) {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ error: 'Invalid alert request' });
+    }
     const { type, message, severity, projectId } = req.body;
-    
+    if (!isAlertText(type, 128) || !isAlertText(message, 4096) || !isAlertText(severity, 128) ||
+        !isAlertProjectId(projectId)) {
+      return res.status(400).json({ error: 'Invalid alert request' });
+    }
+
     const alert = {
       id: `alert-${Date.now()}`,
       type,
