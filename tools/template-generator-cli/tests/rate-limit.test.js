@@ -132,7 +132,8 @@ test('dashboard alert route rejects missing bodies and unsupported shapes withou
   await withDashboard(t, async ({dashboard,request}) => {
     const messages = recordAlertBroadcasts(dashboard);
     for(const [headers,body] of [
-      [{},undefined], [{'Content-Type':'text/plain'},'invalid'],
+      [{},undefined], [{'Content-Type':'text/plain'},JSON.stringify(validAlert)],
+      [{'Content-Type':'application/x-www-form-urlencoded'},'type=project-risk&message=Review&severity=warning'],
       [jsonHeaders,'null'], [jsonHeaders,'[]'], [jsonHeaders,'{}'],
       [jsonHeaders,JSON.stringify({type:'project-risk',severity:'warning'})]
     ]) {

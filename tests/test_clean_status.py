@@ -145,6 +145,77 @@ class CleanStatusTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(trace.exists(), 'invalid artifact must stop before any git/gh call')
 
+    def test_metric_step_uses_complete_paginated_inventory_and_fails_closed(self):
+        metric_script = next(s['run'] for s in self.steps if s.get('id') == 'metrics')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            stub = root / 'gh'
+            # Old gh issue list defaults to 30; emulate this to catch the
+            # former self-consistent-but-false denominator with real shell.
+            stub.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+with open(os.environ['TRACE'], 'a') as trace:
+    trace.write(json.dumps(args) + '\\n')
+if os.environ.get('GH_FAIL') == 'true':
+    sys.exit(1)
+pages = json.loads(Path(os.environ['PAGES']).read_text())
+if args[:3] == ['api', '--paginate', '--slurp']:
+    print(json.dumps(pages))
+elif args[:2] == ['issue', 'list']:
+    issues = [i for page in pages for i in page if 'pull_request' not in i]
+    state = args[args.index('--state') + 1]
+    if state != 'all': issues = [i for i in issues if i['state'] == state]
+    if '--label' in args:
+        label = args[args.index('--label') + 1]
+        issues = [i for i in issues if label in {x['name'] for x in i['labels']}]
+    if '--jq' in args:
+        print(len(issues[:30]))
+    else:
+        print(json.dumps(issues[:30]))
+else:
+    sys.exit(2)
+""")
+            stub.chmod(0o755)
+            pages = root / 'pages.json'
+            output = root / 'metrics'
+            trace = root / 'trace'
+            issues = [{'number': n, 'state': 'closed' if n <= 70 else 'open',
+                       'closed_at': '2020-01-01T00:00:00Z' if n <= 70 else None,
+                       'labels': [{'name': label} for label in (
+                           ['strategic'] if n in (1, 71) else
+                           ['priority-high', 'high-priority'] if n == 72 else
+                           ['critical', 'blocked'] if n == 103 else [])]}
+                      for n in range(1, 106)]
+            pr = dict(issues[-1], number=106, pull_request={})
+            normal = [issues[:100], issues[100:] + [pr]]
+            env = dict(PATH=str(root) + os.pathsep + os.environ['PATH'],
+                       GITHUB_WORKSPACE=str(ROOT), GITHUB_REPOSITORY='fixture/repository',
+                       GITHUB_OUTPUT=str(output), PAGES=str(pages), TRACE=str(trace))
+            pages.write_text(json.dumps(normal))
+            subprocess.run(['bash', '-euo', 'pipefail', '-c', metric_script],
+                           cwd=root, env=env, check=True)
+            actual = dict(line.split('=', 1) for line in output.read_text().splitlines())
+            self.assertEqual({k: int(actual[k]) for k in ('total_issues', 'open_issues', 'closed_issues',
+                                                                  'completion_rate', 'strategic_progress',
+                                                                  'high_priority', 'critical_risks', 'blockers')},
+                             dict(total_issues=105, open_issues=35, closed_issues=70,
+                                  completion_rate=66, strategic_progress=50, high_priority=1,
+                                  critical_risks=1, blockers=1))
+            calls = [json.loads(line) for line in trace.read_text().splitlines()]
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][:3], ['api', '--paginate', '--slurp'])
+            for data, extra in ((normal, {'GH_FAIL': 'true'}),
+                                ([issues[:100], issues[99:105]], {}),
+                                ({'invalid': 'snapshot'}, {})):
+                output.unlink(missing_ok=True)
+                pages.write_text(json.dumps(data))
+                result = subprocess.run(['bash', '-euo', 'pipefail', '-c', metric_script],
+                                        cwd=root, env=env | extra, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(output.exists())
+
     def test_interpolated_scalars_stay_well_below_expression_limit(self):
         def visit(value):
             if isinstance(value, dict):
@@ -181,6 +252,15 @@ class CleanStatusTests(unittest.TestCase):
                 email = (Path(tmp) / 'email/status-email.html').read_text()
                 self.assertIn('fixture/repository/issues', email)
                 self.assertIn('80%', email)
+                report = (Path(tmp) / 'reports/status/weekly-status-2026-01-02.md').read_text()
+                self.assertIn('Issue Closure', report)
+                self.assertIn('not project delivery', report)
+                self.assertIn('Historical Q3 2025 Planned Timeline', email)
+                self.assertIn('Not assessed', email)
+                self.assertIn('do not measure delivery', email)
+                self.assertNotIn('65%', email)
+                self.assertNotIn('Program completion', email)
+                self.assertNotIn('No critical actions', email)
 
     def test_missing_output_fails(self):
         with self.assertRaises(ValueError): status.validate('', '')

@@ -237,7 +237,7 @@ async function withHealthAlertRoute(t, run) {
       new Promise((resolve, reject) => {
         const req = http.request({
           hostname: LOOPBACK_HOST, port: server.address().port, path: route, method,
-          headers: { 'Content-Type': 'application/json', ...headers }
+          headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers }
         }, res => {
           let text = '';
           res.setEncoding('utf8');
@@ -256,6 +256,34 @@ async function withHealthAlertRoute(t, run) {
     await new Promise(resolve => server.close(resolve));
   }
 }
+
+test('bodyless health-check control requires non-simple request intent before work', async t => {
+  await withHealthAlertRoute(t, async (monitor, request) => {
+    const check = '/api/health/check';
+    let calls = 0;
+    monitor.performComprehensiveHealthCheck = async () => { calls++; };
+    for (const headers of [{}, {'Content-Type':'text/plain'}, {'Content-Type':'application/x-www-form-urlencoded'}]) {
+      assert.equal((await request(undefined, headers, 'POST', check)).status, 403);
+    }
+    assert.equal(calls, 0);
+    assert.equal((await request({}, {}, 'POST', check)).status, 200);
+    assert.equal((await request(undefined, {'X-PM-Tools-Request':'1'}, 'POST', check)).status, 200);
+    assert.equal((await request(undefined, {'Content-Type':'application/json; charset=utf-8'}, 'POST', check)).status, 200);
+    assert.equal((await request(undefined, {'X-PM-Tools-Request':'1',Origin:'https://example.invalid'}, 'POST', check)).status, 403);
+    assert.equal((await request(undefined, {'X-PM-Tools-Request':'1','Sec-Fetch-Site':'same-site'}, 'POST', check)).status, 403);
+    assert.equal(calls, 3);
+  });
+});
+
+test('legacy browser-simple forms cannot create health alerts', async t => {
+  await withHealthAlertRoute(t, async (monitor, request) => {
+    const valid = { type: 'system', message: 'Synthetic alert', severity: 'warning' };
+    for (const media of ['text/plain','application/x-www-form-urlencoded']) {
+      assert.equal((await request(valid, {'Content-Type':media})).status, 400);
+    }
+    assert.equal(monitor.healthData.alerts.length, 0);
+  });
+});
 
 test('health alert HTTP handler creates a plain serializable alert and responds', async t => {
   await withHealthAlertRoute(t, async (monitor, request) => {

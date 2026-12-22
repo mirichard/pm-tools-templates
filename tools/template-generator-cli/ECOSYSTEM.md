@@ -80,6 +80,11 @@ npm test
 - **Endpoints**:
   - `GET /health` - Overall system health
   - `GET /api/health/*` - Detailed health metrics
+  - `POST /api/health/check` - Explicit on-demand health check. Direct clients
+    must send `Content-Type: application/json` or `X-PM-Tools-Request: 1`
+    (no body is required). For example:
+    `curl -X POST -H 'X-PM-Tools-Request: 1' http://127.0.0.1:3002/api/health/check`.
+    This loopback-only command rejects browser-simple requests without explicit intent.
 
 ### Supporting Components
 
