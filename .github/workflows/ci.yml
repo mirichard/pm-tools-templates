@@ -148,6 +148,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Version History exercises real commits. A depth-one PR checkout only has the merge.
+          fetch-depth: ${{ matrix.app == 'docs-site' && '0' || '1' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: "24" }
       - name: Resolve app directory

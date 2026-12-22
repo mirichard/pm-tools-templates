@@ -43,6 +43,7 @@ export default function SafePreview(props: Props) {
   const metadata = end > 0 ? lines.splice(0, end + 1).slice(1, -1) : [];
   let heading = 1;
   let section = 'Template';
+  let tableNumber = 0;
   function render(tokens: Token[]): React.ReactNode {
     return tokens.map((token, i) => {
       const t = token as MarkedToken;
@@ -58,13 +59,16 @@ export default function SafePreview(props: Props) {
         case 'list': return t.ordered ? <ol key={i} start={t.start || 1}>{render(t.items)}</ol> : <ul key={i}>{render(t.items)}</ul>;
         case 'list_item': return <li key={i}>{render(t.tokens)}</li>;
         case 'checkbox': return <span key={i}>{t.checked ? '☑ ' : '☐ '}</span>;
-        case 'table': return <div key={i} role="region" aria-label={section + ' table'} tabIndex={0}>
-          <table aria-label={section}>
+        case 'table': {
+          const label = section + ' — table ' + (++tableNumber);
+          return <div key={i} role="region" aria-label={label} tabIndex={0}>
+          <table aria-label={label}>
             <thead><tr>{t.header.map((cell, col) => <th scope="col" key={col}>{render(cell.tokens)}</th>)}</tr></thead>
             <tbody>{t.rows.map((row, r) => <tr key={r}>{row.map((cell, col) =>
               <td key={col}>{render(cell.tokens)}</td>)}</tr>)}</tbody>
           </table>
         </div>;
+        }
         case 'code': return <pre key={i}><code>{t.text}</code></pre>;
         case 'codespan': return <code key={i}>{t.text}</code>;
         case 'strong': return <strong key={i}>{render(t.tokens)}</strong>;

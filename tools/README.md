@@ -58,19 +58,13 @@ tools/
 ## 🔧 **Featured Tools**
 
 ### **Template Generator CLI**
-**Purpose:** Automated generation of project templates based on parameters  
-**Technology:** Node.js CLI application  
-**Features:**
-- Interactive project setup wizard
-- Customizable template parameters
-- Multiple methodology support (Agile, Traditional, Hybrid)
-- Integration with popular PM tools
-- Bulk template generation capabilities
+Use the [local generator](template-generator-cli/README.md) to review a rule-based recommendation and create editable project files. Run from the repository root using Node.js 22.13+ within 22, or Node.js 24. The interactive workflow needs no provider key.
 
-**Quick Usage:**
 ```bash
-npm install -g pm-template-generator
-pm-generate --methodology=agile --project-type=software --team-size=8
+cd tools/template-generator-cli
+npm ci --engine-strict
+node src/index.js list
+node src/index.js generate
 ```
 
 ### **Project Estimation Calculator Suite**
@@ -247,12 +241,8 @@ pm-generate --methodology=agile --project-type=software --team-size=8
 ## 📊 **Tool Effectiveness Metrics**
 
 ### **📈 Usage Analytics**
-| Tool Category | Adoption Rate | Time Savings | User Rating |
-|---------------|---------------|--------------|-------------|
-| Calculators | 85% | 40% reduction | 4.3/5.0 |
-| Automation Scripts | 72% | 60% reduction | 4.1/5.0 |
-| Reporting Tools | 90% | 50% reduction | 4.5/5.0 |
-| Template Generators | 78% | 70% reduction | 4.2/5.0 |
+
+Measure elapsed time, corrections and adoption on comparable projects before claiming a benefit. This collection has no verified adoption or savings benchmarks.
 
 ### **🎯 Success Indicators**
 - **Process Efficiency** - Reduction in manual task completion time

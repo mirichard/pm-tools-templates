@@ -1,6 +1,6 @@
 ---
 title: "Traditional Project Charter Template"
-methodology: "universal"
+methodology: "traditional"
 complexity: "advanced"
 owner: "mirichard"
 updated: "2025-08-05"
@@ -27,7 +27,7 @@ principle_rationale: "Secures sponsor agreement on predictive project objectives
 - [Business Case Template](../../../../../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md).
 - [Traditional Project Management Plan Template](../../../../../domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md).
 
-Selection context: Planning domain; universal methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Planning domain; traditional methodology; advanced complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Product-mode applicability
 

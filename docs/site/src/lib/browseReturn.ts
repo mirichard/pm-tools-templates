@@ -80,15 +80,41 @@ export function useBrowseReturn<T extends Fields>(fields: T, restore: (value: T)
   useEffect(() => {
     const saved = pending.current;
     if (!ready || !saved || !Object.keys(fields).every(k => fields[k] === saved.fields[k])) return;
-    const frame = requestAnimationFrame(() => {
+    // Excerpts replace short placeholders. Wait for their final layout before
+    // restoring the saved pixel position, unless the visitor acts first.
+    let frame = 0;
+    const results = document.getElementById('search-results');
+    const observer = new MutationObserver(() => {
+      if (!results?.querySelector('[data-snippet-pending]')) schedule();
+    });
+    // Keep navigation usable if a request hangs. Recheck after late excerpts.
+    const deadline = window.setTimeout(() => apply(false), 3000);
+    const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
+    const cancel = () => { pending.current = null; dispose(); };
+    function dispose() {
+      observer.disconnect();
+      window.clearTimeout(deadline);
+      cancelAnimationFrame(frame);
+      events.forEach(type => window.removeEventListener(type, cancel, true));
+    }
+    function schedule() {
+      observer.disconnect();
+      window.clearTimeout(deadline);
+      frame = requestAnimationFrame(() => apply(true));
+    }
+    const apply = (final: boolean) => {
       const link = Array.from(document.links).find(a => a.href === saved.href);
       const target = link ?? document.getElementById('search-input');
       target?.focus({ preventScroll: true });
       window.scrollTo(0, saved.y);
       const bounds = target?.getBoundingClientRect();
       if (bounds && (bounds.top < 0 || bounds.bottom > innerHeight)) target?.scrollIntoView({ block: 'center' });
-      pending.current = null;
-    });
-    return () => cancelAnimationFrame(frame);
+      if (final) { pending.current = null; dispose(); }
+    };
+    events.forEach(type => window.addEventListener(type, cancel, { capture: true, passive: true }));
+    if (results?.querySelector('[data-snippet-pending]')) {
+      observer.observe(results, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-snippet-pending'] });
+    } else schedule();
+    return dispose;
   }, [fields, ready]);
 }

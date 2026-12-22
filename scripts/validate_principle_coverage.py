@@ -19,6 +19,7 @@ except ModuleNotFoundError:
 CATALOG = 'templates/templates.json'
 MANIFEST = 'meta/principle-coverage.json'
 SCHEMA = 'schemas/principle-annotation.schema.json'
+SAME_COMMIT = 'same-commit-as-manifest'
 FIELDS = ('primary_principles', 'secondary_principles', 'principle_rationale')
 
 
@@ -46,6 +47,35 @@ def digest(path):
 def git_value(root, *args):
     result = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def last_change(root, path):
+    return git_value(root, 'log', '-1', '--format=%H', '--', path)
+
+
+def provenance(root, writing=False):
+    """Derive the origin without embedding a commit ID inside that same commit."""
+    blob = git_value(root, 'hash-object', '--no-filters', '--', CATALOG)
+    if not blob:
+        raise ValueError('cannot read catalog Git blob')
+    catalog_commit = last_change(root, CATALOG)
+    manifest_commit = last_change(root, MANIFEST)
+    if git_value(root, 'rev-parse', '--is-inside-work-tree') != 'true':
+        # Offline fixture trees have no Git provenance and cannot match a
+        # committed manifest with either a literal origin or a joint commit.
+        return None, blob
+    if git_value(root, 'rev-parse', '--is-shallow-repository') != 'false':
+        raise ValueError('full Git history is required for catalog provenance')
+    committed = git_value(root, 'rev-parse', '--verify', f'HEAD:{CATALOG}')
+    if writing and committed != blob:
+        return SAME_COMMIT, blob
+    if not catalog_commit or not manifest_commit or committed != blob:
+        raise ValueError('missing history or uncommitted catalog content')
+    if git_value(root, 'rev-parse', '--verify', f'{catalog_commit}:{CATALOG}') != blob:
+        raise ValueError('catalog origin blob differs from the checkout')
+    if catalog_commit == manifest_commit:
+        return SAME_COMMIT, blob
+    return catalog_commit, blob
 
 
 def annotation(text, schema):
@@ -86,7 +116,7 @@ def annotation(text, schema):
     return result, len(lines)
 
 
-def inspect(root):
+def inspect(root, *, writing=False):
     root = Path(root).resolve()
     errors, entries, seen = [], [], set()
     catalog = json.loads((root / CATALOG).read_text())
@@ -132,9 +162,15 @@ def inspect(root):
         if f'`{principle}`' not in text:
             errors.append(f'taxonomy: missing schema identifier {principle}')
     counts = Counter(p for entry in entries for key in FIELDS[:2] for p in entry[key])
+    try:
+        origin, blob = provenance(root, writing)
+    except ValueError as exc:
+        errors.append(str(exc))
+        origin, blob = None, None
     manifest = {
         'version': 1,
-        'catalog_commit': git_value(root, 'log', '-1', '--format=%H', '--', CATALOG),
+        'catalog_commit': origin,
+        'catalog_blob': blob,
         'catalog_sha256': digest(root / CATALOG),
         'schema_sha256': digest(root / SCHEMA),
         'catalog_records': len(records),
@@ -150,7 +186,15 @@ def inspect(root):
 
 def validate(root, check_manifest=True):
     root = Path(root)
-    manifest, errors = inspect(root)
+    manifest, errors = inspect(root, writing=not check_manifest)
+    if not check_manifest and manifest['catalog_commit'] == SAME_COMMIT:
+        # An edit to a template alone creates a later manifest-only commit.
+        # Keep no-op regeneration byte stable and record the prior catalog
+        # commit explicitly when the manifest actually needs to change.
+        if git_value(root, 'rev-parse', '--verify', f'HEAD:{CATALOG}') == manifest['catalog_blob']:
+            previous = git_value(root, 'show', f'HEAD:{MANIFEST}')
+            if previous != json.dumps(manifest, indent=2):
+                manifest['catalog_commit'] = last_change(root, CATALOG)
     if check_manifest:
         try:
             recorded = json.loads((root / MANIFEST).read_text())
@@ -174,7 +218,8 @@ def main():
         if args.write_manifest and not errors:
             (args.root / MANIFEST).write_text(json.dumps(manifest, indent=2) + '\n')
         report = {key: value for key, value in manifest.items() if key != 'templates'}
-        report.update(tested_commit=git_value(args.root, 'rev-parse', 'HEAD'),
+        report.update(resolved_catalog_commit=last_change(args.root, CATALOG),
+                      tested_commit=git_value(args.root, 'rev-parse', 'HEAD'),
                       working_tree_dirty=bool(git_value(args.root, 'status', '--porcelain', '--untracked-files=no')),
                       errors=errors)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:

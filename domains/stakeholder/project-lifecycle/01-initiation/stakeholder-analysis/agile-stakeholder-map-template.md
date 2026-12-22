@@ -1,6 +1,6 @@
 ---
 title: "Agile Stakeholder Map Template"
-methodology: "universal"
+methodology: "agile"
 complexity: "intermediate"
 owner: "mirichard"
 updated: "2026-09-19"
@@ -27,7 +27,7 @@ principle_rationale: "Maps stakeholder relationships so engagement adapts to inf
 - [Stakeholder Register Template](../../../../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/stakeholder-register-template.md).
 - [Sprint Review Template](../../../../../domains/team/templates/agile/sprint_review_template.md).
 
-Selection context: Stakeholder domain; universal methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
+Selection context: Stakeholder domain; agile methodology; intermediate complexity. Match the situations above to project phase, risk, team size, and industry using the [decision-engine context model](../../../../../meta/architecture-research/800-801-context-assessment-model.md).
 
 ## Scrum tailoring
 

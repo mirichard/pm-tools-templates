@@ -12,6 +12,7 @@
 <a id="-quick-access-patterns"></a>
 <a id="-red---avoid-for-now-placeholder-structure"></a>
 <a id="-repository-navigation-guide"></a>
+<a id="️-repository-navigation-guide"></a>
 <a id="-search-patterns"></a>
 <a id="-traffic-light-system"></a>
 <a id="-yellow---under-development-structure-complete-content-migrating"></a>

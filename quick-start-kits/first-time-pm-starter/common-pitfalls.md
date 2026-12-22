@@ -25,7 +25,7 @@
 **Fictional example**: *"I told the executive team we could launch in 3 months because that's what they wanted to hear. We ended up taking 5 months and lost credibility."*
 
 **How to Avoid It**:
-- Add buffer time to estimates (25-50% is common)
+- Size the buffer from project uncertainty and review it with the team.
 - Present ranges instead of exact dates ("Q3" vs. "September 15")
 - Break the project into phases with individual deadlines
 - Explain the rationale behind your timeline estimates

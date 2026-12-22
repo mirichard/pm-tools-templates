@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Serialize production Pages deployments; validate each PR independently.
 concurrency:
@@ -17,12 +15,15 @@ concurrency:
 
 jobs:
   changes:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     outputs:
       site: ${{ steps.filter.outputs.site }}
     steps:
       - uses: actions/checkout@v7
-        with: { fetch-depth: 1 }
+        with: { fetch-depth: 1, persist-credentials: false }
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -86,6 +87,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0  # Need full history for changelog generation
 
       - name: Setup Node.js
@@ -145,6 +147,10 @@ jobs:
           retention-days: 7
 
   deploy:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages

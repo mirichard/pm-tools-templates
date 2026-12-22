@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Curated records are authoritative. Everything else (IDs, totals, statistics,
+// Curated template records are authoritative. Everything else (IDs, totals, statistics,
 // rendered index and README counts) is reproducible without a network or clock.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -103,8 +103,9 @@ function generate(root, check) {
   return cards.length;
 }
 
-if (require.main === module) {
+function main() {
   if (process.argv.slice(2).some(arg => arg !== '--check')) throw Error('Expected --check or no arguments');
   console.log(generate(process.cwd(), process.argv.includes('--check')) + ' canonical templates');
 }
-module.exports = { generate, derive, indexText, readmeText };
+if (require.main === module) main();
+module.exports = { generate, derive, indexText, readmeText, main };

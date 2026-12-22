@@ -29,6 +29,8 @@ python scripts/validate_principle_coverage.py
 python -m unittest tests.test_principle_coverage tests.test_principles_guidance tests.test_template_metadata tests.test_template_reviews tests.test_migrated_freshness
 ```
 
+Commit the catalog and its refreshed manifest together when catalog bytes change. A commit cannot contain its own hash. The validator records `same-commit-as-manifest` only for a joint update and resolves the actual last-changing commit of each path from full Git history at verification. A manifest-only update requires the literal catalog commit. The Git blob ID, raw catalog SHA-256, every template digest and schema checks still apply. Run validation again after committing, including after a squash merge. The report records the resolved source commit separately. Historical source records remain available in Git, including the [pre-remediation manifest](https://github.com/mirichard/pm-tools-templates/blob/c96bceb5b7d6dad6f81ae90fa5cf4e16dd33fcd5/meta/principle-coverage.json) and the [initial catalog revision](https://github.com/mirichard/pm-tools-templates/blob/fa4558199aec8d23dc92a50daa7b930f6457d62d/templates/templates.json).
+
 After reviewing a new or edited template, regenerate the manifest and include it in the same PR:
 
 ```sh

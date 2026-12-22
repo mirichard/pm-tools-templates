@@ -31,11 +31,11 @@ type SnippetProps = {
 };
 
 const Snippet: React.FC<SnippetProps> = ({ hit, snippetFor, onStale, onRefresh }) => {
-  const [segments, setSegments] = useState<SnippetSegment[] | 'error' | 'stale'>([]);
+  const [segments, setSegments] = useState<SnippetSegment[] | 'error' | 'stale' | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setSegments([]);
+    setSegments(null);
     snippetFor(hit, retry > 0).then(value => { if (active) setSegments(value); }, error => {
       if (!active) return;
       if (!(error instanceof StaleSearchIndexError)) setSegments('error');
@@ -59,7 +59,7 @@ const Snippet: React.FC<SnippetProps> = ({ hit, snippetFor, onStale, onRefresh }
         onClick={() => setRetry(n => n + 1)}>Retry excerpt</button>
     </div>
   );
-  if (!segments.length) return <p className="template-description">{hit.doc.description}</p>;
+  if (!segments?.length) return <p data-snippet-pending={segments === null ? "true" : undefined} className="template-description">{hit.doc.description}</p>;
   return (
     <p className="template-description search-snippet">
       {segments.map((segment, i) => (segment.match ? <mark key={i}>{segment.text}</mark> : <React.Fragment key={i}>{segment.text}</React.Fragment>))}
@@ -101,11 +101,30 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
   const [limit, setLimit] = useState(RESULT_LIMIT);
   const focusNext = useRef<number | null>(null);
   const resultsList = useRef<HTMLOListElement>(null);
+  const templateGrid = useRef<HTMLDivElement>(null);
+  const favoritesFilter = useRef<HTMLButtonElement>(null);
+  const removedCard = useRef<number | null>(null);
+
+  function toggleCardFavorite(id: string, index: number) {
+    if (toggleFavorite(id) && showFavorites && favorites.includes(id)) removedCard.current = index;
+  }
+
+  useLayoutEffect(() => {
+    const index = removedCard.current;
+    if (index === null) return;
+    removedCard.current = null;
+    const list = resultsList.current ?? templateGrid.current;
+    const buttons = list?.querySelectorAll<HTMLButtonElement>('button.favorite-btn');
+    const next = buttons?.[Math.min(index, buttons.length - 1)];
+    (next ?? favoritesFilter.current)?.focus();
+  }, [favorites]);
   const lastRetry = useRef(retry);
   const query = searchTerm.trim();
 
   const searchInput = useRef<HTMLInputElement>(null);
   const methodologySelect = useRef<HTMLSelectElement>(null);
+  const facetControls = useRef<HTMLDivElement>(null);
+  const universalInput = useRef<HTMLInputElement>(null);
   // Hydration keeps the server-rendered DOM, so text typed or a filter chosen before this
   // island became interactive is only in the DOM; adopt it instead of discarding it.
   useLayoutEffect(() => {
@@ -113,6 +132,11 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
     if (typed) setSearchTerm(typed);
     const chosen = methodologySelect.current?.value;
     if (chosen && chosen !== 'all') setMethodologyFilter(chosen);
+    for (const [key, set] of [['domain', setDomain], ['task', setTask], ['complexity', setComplexity]] as const) {
+      const selected = facetControls.current?.querySelector<HTMLSelectElement>('#' + key + '-filter')?.value;
+      if (selected && selected !== 'all') set(selected);
+    }
+    if (universalInput.current?.checked) setIncludeUniversal(true);
   }, []);
 
   useBrowseReturn(
@@ -250,7 +274,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             {' '}New to project management? <a href="https://github.com/mirichard/pm-tools-templates/tree/main/quick-start-kits/first-time-pm-starter">Open the beginner kit</a>.
             {' '}Search also includes guides and simple drafts. Domain, task and complexity narrow results to catalog templates.
           </p>
-          <div className="search-controls">
+          <div className="search-controls" ref={facetControls}>
             {([
               ['Domain', 'domain', domain, setDomain],
               ['Task', 'task', task, setTask],
@@ -271,7 +295,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
           </div>
           <div className="search-controls">
             <label>
-              <input type="checkbox" checked={includeUniversal}
+              <input type="checkbox" ref={universalInput} checked={includeUniversal}
                 onChange={event => { setIncludeUniversal(event.target.checked); setLimit(RESULT_LIMIT); }} />
               {' '}Include Universal with Agile, Hybrid or Traditional
             </label>
@@ -317,6 +341,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             <div className="form-group">
               <span className="form-label">Favorites</span>
               <button
+                ref={favoritesFilter}
                 aria-pressed={showFavorites}
                 className={`btn ${showFavorites ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => { setLimit(RESULT_LIMIT); setShowFavorites(!showFavorites); }}
@@ -344,7 +369,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
           ) : (
             <>
             <ol id="search-results" ref={resultsList} className="search-results" aria-label="Search results">
-              {visibleHits.slice(0, limit).map(hit => (
+              {visibleHits.slice(0, limit).map((hit, index) => (
                 <li key={hit.doc.id} className="template-card search-result">
                   <div className="template-card-header">
                     <h2 className="template-title">
@@ -355,7 +380,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                     {hit.doc.kind === 'template' && (
                       <button
                         className="favorite-btn"
-                        onClick={() => toggleFavorite(hit.doc.id)}
+                        onClick={() => toggleCardFavorite(hit.doc.id, index)}
                         aria-pressed={favorites.includes(hit.doc.id)}
                         aria-label={`${favorites.includes(hit.doc.id) ? 'Remove' : 'Add'} ${hit.doc.title} ${favorites.includes(hit.doc.id) ? 'from' : 'to'} favorites`}
                       >
@@ -409,8 +434,8 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
             )}
           </div>
         ) : (
-          <div className="template-grid">
-            {filteredTemplates.map(template => (
+          <div ref={templateGrid} className="template-grid">
+            {filteredTemplates.map((template, index) => (
               <div key={template.id} className="template-card" data-id={template.id} data-path={template.path}>
                 <div className="template-card-header">
                   <h2 className="template-title">
@@ -420,7 +445,7 @@ const TemplateBrowser: React.FC<Props> = ({ templates }) => {
                   </h2>
                   <button
                     className="favorite-btn"
-                    onClick={() => toggleFavorite(template.id)}
+                    onClick={() => toggleCardFavorite(template.id, index)}
                     aria-pressed={favorites.includes(template.id)}
                     aria-label={`${favorites.includes(template.id) ? 'Remove' : 'Add'} ${template.title} ${favorites.includes(template.id) ? 'from' : 'to'} favorites`}
                     title={favorites.includes(template.id) ? 'Remove from favorites' : 'Add to favorites'}

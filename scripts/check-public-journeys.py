@@ -10,6 +10,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 renderer = runpy.run_path(str(ROOT / 'scripts/check-anchor-destinations.py'))
+# Freeze the project management entry guides here. The complete starter and
+# example collections also include any new Markdown artifacts added to them.
 cohort = (
     'README.md', 'docs/getting-started/README.md', 'docs/getting-started/template-selector.md',
     'docs/getting-started/methodology-selector.md', 'docs/USE_CASE_PATHWAYS.md',

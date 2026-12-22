@@ -5,7 +5,7 @@
 
 # Project Management Tools & Templates
 
-Templates, examples, and guides for project and program managers working with traditional, Agile, and hybrid approaches — 148 templates across six work domains. Use them to plan work, coordinate people, manage risks, and communicate progress.
+Templates, examples, and guides for project and program managers working with traditional, Agile, and hybrid approaches — 150 templates across six work domains. Use them to plan work, coordinate people, manage risks, and communicate progress.
 
 <!-- Compatibility anchors for existing README bookmarks. -->
 <a id="need-templates-now"></a>
@@ -32,7 +32,7 @@ Templates, examples, and guides for project and program managers working with tr
 ## Start here
 
 - **New to project management, or running your first project?** Read the [getting-started guide](docs/getting-started/README.md) for orientation, then open the [first-time PM starter kit](quick-start-kits/first-time-pm-starter/README.md) — a small collection of simplified templates and instructions.
-- **Know what you need?** Search and filter all 148 templates in the [template browser](https://mirichard.github.io/pm-tools-templates/), or scan the plain-text [template catalog](TEMPLATE_INDEX.md) if you'd rather browse file paths directly.
+- **Know what you need?** Search and filter all 150 templates in the [template browser](https://mirichard.github.io/pm-tools-templates/), or scan the plain-text [template catalog](TEMPLATE_INDEX.md) if you'd rather browse file paths directly.
 - **Not sure which template fits your situation?** Read the [template selection guide](docs/getting-started/template-selector.md) for suggestions based on your experience and responsibilities.
 
 <!-- Compatibility anchors for existing README bookmarks. -->

@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - run: node --test tests/starter-drafts.test.mjs
       - run: npm ci --prefix docs/site
       - run: node scripts/generate-changelogs.mjs
       - run: npm run build --prefix docs/site

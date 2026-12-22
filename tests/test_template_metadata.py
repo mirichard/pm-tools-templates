@@ -180,5 +180,42 @@ class MetadataTests(unittest.TestCase):
             self.assertEqual(lint.pointer_errors(ROOT, path, (ROOT / path).read_text()), [])
 
 
+class CatalogSelectionTests(unittest.TestCase):
+    """Keep template cards, source metadata and visible selection notes aligned."""
+
+    def check_selection(self, card, source):
+        _, header, body = source.split('---', 2)
+        fields = lint.yaml.load(header, Loader=lint.MetadataLoader)
+        for facet in ('methodology', 'complexity'):
+            self.assertEqual(fields[facet], card[facet])
+        for line in body.splitlines():
+            if line.startswith('Selection context:'):
+                self.assertTrue(line.startswith(
+                    f"Selection context: {card['domain'].capitalize()} domain; "
+                    f"{card['methodology']} methodology; {card['complexity']} complexity."), line)
+
+    def test_catalog_sources(self):
+        records = json.loads((ROOT / 'templates/templates.json').read_text())['templates']
+        self.assertTrue(records)
+        for card in records:
+            path = card.get('canonical_path') or card['path']
+            with self.subTest(path=path):
+                file = ROOT / path
+                self.assertTrue(file.resolve().is_relative_to(ROOT))
+                self.check_selection(card, lint.read_regular_bytes(file).decode('utf-8'))
+
+    def test_stale_card_or_context_fails(self):
+        card = dict(domain='delivery', methodology='universal', complexity='starter')
+        example = VALID + 'Selection context: Delivery domain; universal methodology; starter complexity.\n'
+        self.check_selection(card, example)
+        for old, new in [('methodology: universal', 'methodology: traditional'),
+                         ('complexity: starter', 'complexity: advanced'),
+                         ('Delivery domain', 'Team domain'),
+                         ('universal methodology', 'agile methodology'),
+                         ('starter complexity', 'advanced complexity')]:
+            with self.subTest(old=old), self.assertRaises(AssertionError):
+                self.check_selection(card, example.replace(old, new))
+
+
 if __name__ == '__main__':
     unittest.main()

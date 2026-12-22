@@ -11,7 +11,7 @@ const file = 'domains/uncertainty/project-lifecycle/02-planning/risk-management/
 
 async function accessible(page: Page) {
   const result = await new AxeBuilder({ page }).analyze();
-  expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+  expect(result.violations.filter(v => v.id === 'landmark-unique' || ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const small = await page.locator('button:visible, a.btn:visible, select:visible, input[type=search]:visible')
     .evaluateAll(nodes => nodes.filter(n => n.clientHeight < 42 || n.clientWidth < 42).map(n => n.outerHTML));

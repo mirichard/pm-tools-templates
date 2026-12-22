@@ -605,7 +605,7 @@ Portfolio ROI Trend (12 Months)
 ### External Resources
 - **SAFe Framework:** [www.scaledagileframework.com](https://www.scaledagileframework.com/)
 - **SAFe Metrics Guidance:** [www.scaledagileframework.com/metrics](https://www.scaledagileframework.com/metrics/)
-- **Flow Metrics:** [www.scaledagileframework.com/flow-metrics](https://www.scaledagileframework.com/flow-metrics/)
+- **Flow Metrics:** [Measure and Grow — flow metrics](https://framework.scaledagile.com/measure-and-grow/)
 
 ---
 

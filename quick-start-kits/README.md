@@ -14,6 +14,7 @@ Choose the situation that fits your project. **Open kit** takes you to a guide. 
 <a id="-directory-structure"></a>
 <a id="-executive-reporting-kit"></a>
 <a id="-first-time-pm-starter-kit"></a>
+<a id="‍-first-time-pm-starter-kit"></a>
 <a id="-how-quick-start-kits-work"></a>
 <a id="-kit-contents"></a>
 <a id="-kit-contents-1"></a>
@@ -79,6 +80,7 @@ Choose the situation that fits your project. **Open kit** takes you to a guide. 
 
 <a id="-15-minute-setup"></a>
 <a id="-customization--integration"></a>
+<a id="️-customization--integration"></a>
 <a id="-integration-checklists"></a>
 <a id="-kit-customization-process"></a>
 <a id="-kit-effectiveness-metrics"></a>

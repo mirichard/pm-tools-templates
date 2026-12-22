@@ -122,7 +122,7 @@ Customer validation summary (illustrative):
 
 - **H1 result**: 16/40 users (40%) preferred pickup when shown fee comparison -> pass
 - **H2 result**: 30/40 users (75%) accepted fixed 6-8 PM pickup -> pass
-- **H3 result**: Pilot averaged 22 minutes handoff -> near miss
+- **H3 result**: Inconclusive. The average handoff took 22 minutes, above the 20-minute target. Throughput was unmeasured. In the next cycle, count orders completed per hour against the 18 orders/hour threshold and record wait times.
 
 ### Recommendation
 

@@ -70,3 +70,22 @@ test('all five golden searches return the intended artifact among the first thre
     }
   }
 });
+
+test('early facet choices survive React hydration', async ({page})=>{
+  let allow!:()=>void;
+  const ready = new Promise<void>(resolve=>{allow=resolve;});
+  await page.route('**/assets/*.js',async route=>{await ready;await route.continue();});
+  await page.goto('/pm-tools-templates/',{waitUntil:'domcontentloaded'});
+  await page.locator('#task-filter').selectOption('Manage risk');
+  await page.locator('#domain-filter').selectOption('Uncertainty');
+  await page.locator('#complexity-filter').selectOption('advanced');
+  await page.getByRole('checkbox').check();
+  await page.locator('#methodology-filter').selectOption('agile');
+  allow();
+  await expect(page.locator('.template-grid .template-card[data-id="sprint_planning_template"]')).toHaveCount(0);
+  await expect(page.locator('.template-grid .template-card[data-id="risk-register-template"]')).toBeVisible();
+  await expect(page.locator('#complexity-filter')).toHaveValue('advanced');
+  await expect(page.locator('#domain-filter')).toHaveValue('Uncertainty');
+  await expect(page.getByRole('checkbox')).toBeChecked();
+  await expect(page.locator('#task-filter')).toHaveValue('Manage risk');
+});

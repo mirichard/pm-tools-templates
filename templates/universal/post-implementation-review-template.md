@@ -1,12 +1,35 @@
 ---
+domain: "Measurement"
 title: "Post-Implementation Review (PIR)"
 methodology: universal
 complexity: intermediate
 owner: mirichard
-updated: "2026-09-14"
+updated: "2026-12-22"
+tags: ["benefits", "review", "assess", "measurement"]
+primary_principles: ["value-focus", "evidence-based-decisions"]
+secondary_principles: ["continuous-learning"]
+principle_rationale: "Compares realized outcomes with commitments and records lessons for future delivery decisions."
 ---
 
 # Post-Implementation Review (PIR)
+
+## When to Use
+
+- Review sustained outcomes after users have had time to adopt a delivered change.
+- Compare observed benefits with the business case before funding a follow-on project.
+
+## When NOT to Use
+
+- At handover, use a closure checklist until operational evidence is available.
+- For a single missed target, use a variance analysis before convening a full review. Avoid [equating output with value](../../docs/principles/anti-patterns.md#value-output).
+
+## Pairs Well With
+
+- [Benefits review](benefits-review-template.md) for decisions and escalation.
+- [Benefits variance analysis](benefits-variance-analysis-template.md) for deviations from target.
+
+Selection context: Measurement domain; universal methodology; intermediate complexity. Use the [decision-engine context model](../../meta/architecture-research/800-801-context-assessment-model.md) to assess fit for the project phase and available evidence.
+
 
 > Assess whether a completed project delivered its intended business value. Conduct 3-6 months after project closure to allow time for benefits to materialize.
 

@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node src/index.js",
-    "test": "node tests/test-runner.js && node --test tests/security-generated-workflow.test.js tests/security-health-files.test.js tests/security-generated-files.test.js tests/rate-limit.test.js",
+    "test": "node tests/test-runner.js && node tests/security-generated-workflow.test.js && node tests/security-health-files.test.js && node tests/security-generated-files.test.js && node tests/rate-limit.test.js",
     "test:quick": "node tests/test-runner.js --quick",
     "validate": "npm test && echo 'CLI validation complete'",
     "prepublishOnly": "npm test",

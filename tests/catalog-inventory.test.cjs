@@ -15,7 +15,7 @@ test('browser, source and index identities match exactly', () => {
   assert.deepEqual(loadSiteTemplates(root).map(t => [t.id, t.path]), expected);
   const index = fs.readFileSync(path.join(root, 'TEMPLATE_INDEX.md'), 'utf8');
   assert.deepEqual([...index.matchAll(/^\| \[.+?\]\(([^)]+)\).*\| `([\w-]+)` \|$/gm)].map(m => [m[2],m[1]]), expected);
-  for (const id of ['benefits-review-template', 'benefits-variance-analysis-template']) {
+  for (const id of ['benefits-review-template', 'benefits-variance-analysis-template', 'benefits-register-lightweight', 'post-implementation-review-template']) {
     assert.ok(list.some(t => t.id === id));
   }
 });

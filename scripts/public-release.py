@@ -1,10 +1,10 @@
 """Generate supported release notices from the validated repository manifest."""
 import sys
 from pathlib import Path
-from release_management import validate
+from release_management import approved_manifest, check_support_claims
 
 root = Path(__file__).resolve().parents[1]
-config = validate(root)
+config = approved_manifest(root)
 release = config['current']
 tag = release['tag']
 repo = 'https://github.com/mirichard/pm-tools-templates'
@@ -24,6 +24,7 @@ for name in ['README.md', 'ROADMAP.md', 'CHANGELOG.md', 'docs/release-versioning
         raise ValueError(f'{name}: missing or duplicate release notice')
     before, rest = content.split(start)
     _, after = rest.split(end)
+    check_support_claims(before + after)
     updated = before + start + '\n' + notice + '\n' + end + after
     if sys.argv[1:] == ['--write']:
         path.write_text(updated, encoding='utf-8')

@@ -15,7 +15,7 @@
       "expected_actual_achievement_percent": 75,
       "expected_variance_points": -20,
       "expected_status": "RED",
-      "source": "Anonymized service operations extract SR-60"
+      "source": "Synthetic example — service operations extract SR-60"
     },
     {
       "id": "BEN-002",
@@ -28,7 +28,7 @@
       "expected_actual_achievement_percent": 75,
       "expected_variance_points": -5,
       "expected_status": "GREEN",
-      "source": "Anonymized finance model FM-60"
+      "source": "Synthetic example — finance model FM-60"
     }
   ]
 }

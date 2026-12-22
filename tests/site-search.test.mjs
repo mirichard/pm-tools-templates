@@ -23,11 +23,11 @@ const lookup = key => {
 };
 const top = (query, limit = 5) => rankDocuments(parseQuery(query), lookup, meta.docs).slice(0, limit).map(hit => hit.doc.id);
 
-test('index covers exactly the approved 188-source manifest (148 catalog + 40 guides)', () => {
+test('index covers exactly the approved 190-source manifest (150 catalog + 40 guides)', () => {
   const actual = meta.docs.map(doc => [doc.id, doc.path]);
   const expected = frozen.sources.map(source => [source.id, source.path]);
   assert.deepEqual(actual, expected, 'Search scope changed; update the frozen manifest only with an approved scope decision (#1559)');
-  assert.equal(meta.docs.filter(doc => doc.kind === 'template').length, 148);
+  assert.equal(meta.docs.filter(doc => doc.kind === 'template').length, 150);
   assert.equal(meta.docs.filter(doc => doc.kind === 'guide').length, 40);
 });
 

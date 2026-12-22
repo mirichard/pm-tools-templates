@@ -1,6 +1,6 @@
 # Template Index
 
-Browse 148 canonical templates. [Beginner drafts](quick-start-kits/first-time-pm-starter/README.md) and [selection guides](docs/getting-started/README.md) are separate resources.
+Browse 150 canonical templates. [Beginner drafts](quick-start-kits/first-time-pm-starter/README.md) and [selection guides](docs/getting-started/README.md) are separate resources.
 
 | Template | Purpose | Domain | Task | Methodology | Complexity | ID |
 |---|---|---|---|---|---|---|
@@ -114,7 +114,7 @@ Browse 148 canonical templates. [Beginner drafts](quick-start-kits/first-time-pm
 | [Risk Assessment Template](domains/measurement/industry-specializations/information-technology/cybersecurity/risk_assessment_template.md) | Identify assets, threats and vulnerabilities to support a security treatment decision. | Measurement | Manage risk | universal | advanced | `risk_assessment_template` |
 | [Risk Management Assessment Template](domains/measurement/project-assessment-suite/risk-management-assessment-template.md) | Evaluate whether project risk practices are effective across teams. | Measurement | Assess | universal | starter | `risk-management-assessment-template` |
 | [Risk Management Plan Template](domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md) | Agree on risk appetite, scoring rules, ownership and escalation procedures. | Measurement | Manage risk | universal | advanced | `risk-management-plan-template` |
-| [Risk Register Template](domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md) | Record threats and opportunities, rate exposure and assign response owners. | Uncertainty | Manage risk | universal | advanced | `risk-register-template` |
+| [Risk Register Template](domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md) | Record threats and opportunities, assign owners and track triggers, contingencies and residual exposure. | Uncertainty | Manage risk | universal | advanced | `risk-register-template` |
 | [Roi Tracking Template](domains/delivery/templates/traditional/Traditional/Knowledge_Areas/Project_Cost_Management/roi_tracking_template.md) | Track investment costs and realized benefits during and after delivery. | Delivery | Report | traditional | advanced | `roi_tracking_template` |
 | [Safe Art Coordination Template](domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_art_coordination_template.md) | Manage detailed synchronization and dependencies between established SAFe trains. | Delivery | Coordinate | agile | advanced | `safe_art_coordination_template` |
 | [Safe Metrics Dashboard Template](domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/safe_metrics_dashboard_template.md) | Build a SAFe dashboard spanning team, train and portfolio indicators. | Delivery | Report | agile | advanced | `safe_metrics_dashboard_template` |
@@ -152,3 +152,5 @@ Browse 148 canonical templates. [Beginner drafts](quick-start-kits/first-time-pm
 | [Lean Canvas Template](methodology-frameworks/emerging-methods/lean-startup/lean-canvas-template.md) | Summarize a business model on one page and flag assumptions to test. | Planning | Define | universal | advanced | `lean-canvas-template` |
 | [MVP Planning Template](methodology-frameworks/emerging-methods/lean-startup/mvp-planning-template.md) | Select the minimum product scope needed to test a value hypothesis with users. | Planning | Plan | universal | advanced | `mvp-planning-template` |
 | [Pivot Decision Framework](methodology-frameworks/emerging-methods/lean-startup/pivot-decision-framework.md) | Use learning from repeated experiments to decide whether to pivot or persevere. | Uncertainty | Decide | universal | advanced | `pivot-decision-framework` |
+| [Benefits Register (Lightweight)](templates/universal/benefits-register-lightweight.md) | Record benefit owners, baselines, targets and actual results in a lightweight register. | Measurement | Document | universal | starter | `benefits-register-lightweight` |
+| [Post-Implementation Review (PIR)](templates/universal/post-implementation-review-template.md) | Assess delivered business value and identify lessons three to six months after closure. | Measurement | Assess | universal | intermediate | `post-implementation-review-template` |

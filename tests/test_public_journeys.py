@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import runpy
 import tempfile
 import unittest
@@ -31,3 +32,19 @@ class PublicJourneys(unittest.TestCase):
         for href in ('readme.md', '#First-steps'):
             with self.assertRaises(ValueError):
                 resolve(self.root, self.source, href)
+
+    def test_historic_github_unicode_bookmarks(self):
+        # Template guide emoji headings retained a selector or joiner in GitHub's
+        # original URL. An ASCII-only replacement silently breaks bookmarks.
+        root = Path(__file__).resolve().parents[1]
+        replacements = json.loads((root / 'tests/public-route-map.json').read_text())
+        for href in (
+            'NAVIGATION_GUIDE.md#%EF%B8%8F-repository-navigation-guide',
+            'examples/README.md#%EF%B8%8F-template-implementation-examples',
+            'quick-start-kits/README.md#%E2%80%8D-first-time-pm-starter-kit',
+            'quick-start-kits/README.md#%EF%B8%8F-customization--integration',
+        ):
+            with self.subTest(href=href):
+                self.assertEqual(replacements[href], href)
+                self.assertEqual(resolve(root, root / 'README.md', href),
+                                 root / href.partition('#')[0])

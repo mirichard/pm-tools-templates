@@ -49,8 +49,8 @@ def check(output, release, sha, event_sha):
 
 
 if __name__ == '__main__':
-    from release_management import validate
+    from release_management import approved_manifest
     root = Path(__file__).resolve().parents[1]
     head = subprocess.check_output(['git', 'rev-parse', '--verify', 'HEAD'], cwd=root, text=True).strip()
-    total = check(root / 'docs/site/dist', validate(root), head, os.environ.get('GITHUB_SHA'))
+    total = check(root / 'docs/site/dist', approved_manifest(root), head, os.environ.get('GITHUB_SHA'))
     print(f'Verified {total} Pages footers and search source at {head}')

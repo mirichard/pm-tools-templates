@@ -7,7 +7,7 @@ const MethodologyRecommender = require('./src/recommender');
 console.log(chalk.blue.bold(`
 ┌─────────────────────────────────────────────────────────────┐
 │         Project Intelligence CLI Gateway - DEMO            │
-│      AI-Powered Project Management Ecosystem               │
+│      Rule-based assessment and planning suggestions               │
 └─────────────────────────────────────────────────────────────┘
 `));
 
@@ -16,7 +16,7 @@ async function runEcosystemDemo() {
   
   // Mock assessment data
   const assessment = {
-    projectName: 'AI-Powered E-commerce Platform',
+    projectName: 'Fictional E-commerce Platform',
     industry: 'software_development',
     teamSize: 'medium',
     duration: 'medium',
@@ -37,9 +37,9 @@ async function runEcosystemDemo() {
   const recommender = new MethodologyRecommender();
   const recommendation = recommender.recommend(assessment);
   
-  console.log(chalk.green('\n🎯 AI Methodology Recommendation:'));
+  console.log(chalk.green('\n🎯 Weighted methodology recommendation:'));
   console.log(chalk.bold.green(`  ${recommendation.methodology.toUpperCase()}`));
-  console.log(chalk.white(`  Confidence: ${recommendation.confidence}%`));
+  console.log(chalk.white(`  Heuristic score: ${recommendation.confidence}%`));
   console.log(chalk.white(`  Reasoning: ${recommendation.reasoning}`));
   
   // Initialize Ecosystem Gateway
@@ -55,22 +55,22 @@ async function runEcosystemDemo() {
     console.log(chalk.green('  ✅ AI Project Intelligence'));
     console.log(chalk.dim(`     Features: ${capabilities.aiInsights.features.join(', ')}`));
   } else {
-    console.log(chalk.dim('  ⏳ AI Project Intelligence (mock mode)'));
+    console.log(chalk.dim('  ⏳ AI insights withdrawn pending validation'));
   }
   
   if (capabilities.businessDashboards.available) {
     console.log(chalk.green('  ✅ Executive Business Dashboards'));
     console.log(chalk.dim(`     Components: ${Object.keys(capabilities.businessDashboards.features).length} available`));
   } else {
-    console.log(chalk.dim('  ⏳ Executive Business Dashboards (coming soon)'));
+    console.log(chalk.dim('  ⏳ Dashboards require separate setup'));
   }
   
-  console.log(chalk.green(`  ✅ Methodology Frameworks (${capabilities.methodologySupport.count} available)`));
+  console.log(chalk.green(`  Available assessment methods: Agile, Traditional and Hybrid`));
   if (capabilities.methodologySupport.available) {
     console.log(chalk.dim(`     Frameworks: ${capabilities.methodologySupport.frameworks.slice(0, 3).join(', ')}...`));
   }
   
-  console.log(chalk.green(`  ✅ Tool Integrations (${capabilities.toolIntegrations.count} available)`));
+  console.log(chalk.green(`  Optional setup guides: GitHub Projects, Jira Software and Azure DevOps`));
   if (capabilities.toolIntegrations.available) {
     console.log(chalk.dim(`     Integrations: ${capabilities.toolIntegrations.integrations.slice(0, 3).join(', ')}...`));
   }
@@ -80,14 +80,14 @@ async function runEcosystemDemo() {
   const ecosystem = await ecosystemGateway.createProjectEcosystem(assessment, recommendation);
   
   // Display comprehensive ecosystem summary
-  console.log(chalk.green('\n✨ Your Intelligent Project Ecosystem:'));
+  console.log(chalk.green('\n✨ Project setup suggestions:'));
   
   // AI Insights Summary
-  if (ecosystem.projectIntelligence) {
+  if (capabilities.aiInsights.available && ecosystem.projectIntelligence) {
     console.log(chalk.cyan('\n🧠 AI Project Intelligence:'));
     console.log(chalk.white(`  Project: ${ecosystem.projectIntelligence.overview.projectName}`));
     console.log(chalk.white(`  Methodology: ${ecosystem.projectIntelligence.overview.methodology}`));
-    console.log(chalk.white(`  AI Confidence: ${Math.round(ecosystem.projectIntelligence.overview.aiConfidence * 100)}%`));
+    console.log(chalk.white(`  Provider assessment: ${Math.round(ecosystem.projectIntelligence.overview.aiConfidence * 100)}%`));
     
     // Risk Analysis
     if (ecosystem.projectIntelligence.predictions.risks.length > 0) {
@@ -128,9 +128,9 @@ async function runEcosystemDemo() {
   
   // Business Dashboards Summary
   if (ecosystem.businessDashboards) {
-    console.log(chalk.cyan('\n📊 Business Intelligence Dashboards:'));
+    console.log(chalk.cyan('\n📊 Illustrative dashboard designs (manual setup):'));
     Object.entries(ecosystem.businessDashboards).forEach(([dashboardType, dashboard]) => {
-      console.log(chalk.green(`  ✅ ${dashboardType.charAt(0).toUpperCase() + dashboardType.slice(1)} Dashboard`));
+      console.log(chalk.green(`  ✅ ${dashboardType.charAt(0).toUpperCase() + dashboardType.slice(1)} dashboard design`));
       console.log(chalk.dim(`     Audience: ${dashboard.audience}`));
       console.log(chalk.dim(`     Update: ${dashboard.updateFrequency}`));
       console.log(chalk.dim(`     Components: ${dashboard.components.slice(0, 3).join(', ')}...`));
@@ -141,7 +141,7 @@ async function runEcosystemDemo() {
   if (ecosystem.methodologyFramework) {
     console.log(chalk.cyan(`\n🎯 ${ecosystem.methodologyFramework.methodology.toUpperCase()} Framework Integration:`));
     console.log(chalk.green(`  ✅ Framework: ${ecosystem.methodologyFramework.methodology}`));
-    console.log(chalk.white(`  Templates Available: ${ecosystem.methodologyFramework.templates.length}`));
+    console.log(chalk.white(`  Recommended drafts: ${recommendation.templates.length}`));
     console.log(chalk.white(`  Practices: ${ecosystem.methodologyFramework.practices.join(', ')}`));
   }
   
@@ -149,15 +149,14 @@ async function runEcosystemDemo() {
   if (ecosystem.toolIntegrations) {
     console.log(chalk.cyan('\n🔗 Tool Integration Ecosystem:'));
     console.log(chalk.white(`  Recommended Tools: ${ecosystem.toolIntegrations.recommended.join(', ')}`));
-    console.log(chalk.white(`  Available Integrations: ${ecosystem.toolIntegrations.available.length}`));
-    console.log(chalk.dim(`     Examples: ${ecosystem.toolIntegrations.available.slice(0, 3).join(', ')}...`));
+    console.log(chalk.dim('  The setup wizard writes local guides for selected integrations.'));
   }
   
   // Community Connections
   if (ecosystem.communityConnections) {
     console.log(chalk.cyan('\n👥 Community & Learning Ecosystem:'));
-    console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.learningPaths.length} personalized learning paths`));
-    console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.communityResources.length} community resources`));
+    console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.learningPaths.length} suggested learning topics`));
+    console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.communityResources.length} community resource categories`));
     console.log(chalk.green(`  ✅ ${ecosystem.communityConnections.contributionOpportunities.length} contribution opportunities`));
     
     console.log(chalk.white(`\n  Learning Paths:`));
@@ -166,34 +165,14 @@ async function runEcosystemDemo() {
     });
   }
   
-  // Final ecosystem summary
-  console.log(chalk.green.bold('\n🎉 Project Intelligence Ecosystem Created!'));
-  console.log(chalk.white('\nYour project ecosystem now includes:'));
-  console.log(chalk.white('  🧠 AI-powered project insights and risk predictions'));
-  console.log(chalk.white('  📊 Executive, financial, and operational dashboards'));
-  console.log(chalk.white('  🎯 Methodology-specific templates and practices'));
-  console.log(chalk.white('  🔗 Tool integration recommendations and guides'));
-  console.log(chalk.white('  👥 Community resources and personalized learning paths'));
-  console.log(chalk.white('  📈 Predictive analytics and optimization recommendations'));
-  
-  console.log(chalk.cyan('\n📈 Ecosystem Value Delivered:'));
-  console.log(chalk.white('  • 70% reduction in project setup time'));
-  console.log(chalk.white('  • AI-driven risk mitigation strategies'));
-  console.log(chalk.white('  • Predictive schedule forecasting'));
-  console.log(chalk.white('  • Executive-ready business intelligence'));
-  console.log(chalk.white('  • Methodology-optimized workflows'));
-  console.log(chalk.white('  • Community-driven continuous improvement'));
-  
-  console.log(chalk.cyan('\n🚀 Next Steps in the Ecosystem:'));
-  console.log(chalk.white('1. 📊 Configure executive dashboards for stakeholders'));
-  console.log(chalk.white('2. 🔗 Set up recommended tool integrations'));
-  console.log(chalk.white('3. 🧠 Monitor AI insights for continuous optimization'));
-  console.log(chalk.white('4. 👥 Engage with community for best practices'));
-  console.log(chalk.white('5. 📈 Track predictive metrics and adjust strategies'));
-  
-  console.log(chalk.blue('\n' + '='.repeat(60)));
-  console.log(chalk.blue.bold('🌟 Welcome to the Future of Project Management! 🌟'));
-  console.log(chalk.blue('='.repeat(60)));
+  const TemplateGenerator = require('./src/generator');
+  const drafts = new TemplateGenerator().prepareTemplates(assessment, recommendation);
+  console.log('Available project drafts for this example:');
+  for (const draft of drafts) console.log('  ' + draft.name);
+  console.log('Run node src/index.js generate to create editable files. Dashboard suggestions require manual setup.');
 }
 
-runEcosystemDemo().catch(console.error);
+runEcosystemDemo().catch(error => {
+  console.error('Demo failed:', error.message);
+  process.exitCode = 1;
+});

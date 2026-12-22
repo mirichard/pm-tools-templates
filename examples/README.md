@@ -10,6 +10,7 @@ These are fictional worked examples. Names, dates, costs, outcomes and threshold
 <a id="-quick-start-guide"></a>
 <a id="-related-resources"></a>
 <a id="-template-implementation-examples"></a>
+<a id="️-template-implementation-examples"></a>
 <a id="-using-examples-effectively"></a>
 <a id="-what-each-example-includes"></a>
 <a id="common-success-factors-across-examples"></a>

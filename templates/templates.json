@@ -1,6 +1,6 @@
 {
-  "generated": "2026-10-08T00:00:00.000Z",
-  "totalTemplates": 148,
+  "generated": "2026-12-22T00:00:00.000Z",
+  "totalTemplates": 150,
   "templates": [
     {
       "path": "templates/universal/benefits-review-template.md",
@@ -9627,7 +9627,7 @@
       "complexity": "advanced",
       "owner": "mirichard",
       "updated": "2025-08-05",
-      "description": "Record threats and opportunities, rate exposure and assign response owners.",
+      "description": "Record threats and opportunities, assign owners and track triggers, contingencies and residual exposure.",
       "tags": [
         "risk",
         "register",
@@ -12932,25 +12932,63 @@
       "domain": "Uncertainty",
       "task": "Decide",
       "id": "pivot-decision-framework"
+    },
+    {
+      "path": "templates/universal/benefits-register-lightweight.md",
+      "title": "Benefits Register (Lightweight)",
+      "methodology": "universal",
+      "complexity": "starter",
+      "owner": "benefits-owner",
+      "updated": "2026-12-22",
+      "description": "Record benefit owners, baselines, targets and actual results in a lightweight register.",
+      "tags": [
+        "benefits",
+        "register",
+        "document",
+        "measurement"
+      ],
+      "relatedTemplates": [],
+      "domain": "Measurement",
+      "task": "Document",
+      "id": "benefits-register-lightweight"
+    },
+    {
+      "path": "templates/universal/post-implementation-review-template.md",
+      "title": "Post-Implementation Review (PIR)",
+      "methodology": "universal",
+      "complexity": "intermediate",
+      "owner": "mirichard",
+      "updated": "2026-12-22",
+      "description": "Assess delivered business value and identify lessons three to six months after closure.",
+      "tags": [
+        "benefits",
+        "review",
+        "assess",
+        "measurement"
+      ],
+      "relatedTemplates": [],
+      "domain": "Measurement",
+      "task": "Assess",
+      "id": "post-implementation-review-template"
     }
   ],
   "statistics": {
     "byMethodology": {
-      "universal": 90,
+      "universal": 92,
       "agile": 24,
       "traditional": 25,
       "hybrid": 9
     },
     "byComplexity": {
-      "intermediate": 16,
+      "intermediate": 17,
       "advanced": 118,
-      "starter": 14
+      "starter": 15
     },
     "byTags": {
-      "benefits": 2,
-      "review": 3,
+      "benefits": 4,
+      "review": 4,
       "report": 16,
-      "measurement": 30,
+      "measurement": 32,
       "variance": 1,
       "analysis": 4,
       "analyze": 5,
@@ -12962,7 +13000,7 @@
       "agile": 5,
       "project": 16,
       "assessment": 16,
-      "assess": 14,
+      "assess": 15,
       "delivery": 69,
       "release": 3,
       "plan": 39,
@@ -12984,7 +13022,7 @@
       "refinement": 1,
       "batch": 2,
       "record": 2,
-      "document": 7,
+      "document": 8,
       "budget": 2,
       "dashboard": 6,
       "planning": 17,
@@ -13092,7 +13130,7 @@
       "specification": 2,
       "traceability": 1,
       "resource": 2,
-      "register": 2,
+      "register": 3,
       "roi": 1,
       "tracking": 2,
       "safe": 5,
@@ -13130,6 +13168,6 @@
       "pivot": 1,
       "decision": 1
     },
-    "recentlyUpdated": 9
+    "recentlyUpdated": 2
   }
 }
