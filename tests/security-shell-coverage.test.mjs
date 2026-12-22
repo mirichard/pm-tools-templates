@@ -97,3 +97,141 @@ test('workflow analyzer treats unusual filenames as Python data and renders inva
   assert.match(log, /yaml\.(parser|scanner)\./);
   assert.doesNotMatch(log, /### linked\.yml/);
 });
+
+import { createRequire } from 'node:module';
+const lifecycle = createRequire(import.meta.url)('../scripts/artifact-lifecycle.cjs');
+const ARTIFACT_NOW = Date.parse('2026-12-22T12:00:00Z');
+function artifact(id, name, ageDays, sizeMb = 10, now = ARTIFACT_NOW) {
+  return {id, name, created_at: new Date(now - ageDays * 86400000).toISOString(), size_in_bytes: sizeMb * 1048576};
+}
+function artifactRequest(input = {}) {
+  return lifecycle.normalizeRequest({action: 'cleanup', force_cleanup: true, ...input});
+}
+function authorization(request, plan, getArtifact, deleteArtifact, options = {}) {
+  return {request, plan, getArtifact, deleteArtifact, eventName: 'workflow_dispatch',
+    ref: 'refs/heads/main', defaultBranch: 'main', now: ARTIFACT_NOW, ...options};
+}
+
+test('artifact lifecycle keeps young artifacts and critical evidence through every requested scope', () => {
+  const inventory = [
+    artifact(1, 'young-large', 1, 200), artifact(2, 'young-test-results', 4, 1),
+    artifact(3, 'security-sast-large-tests', 80, 200), artifact(4, 'release-production', 80),
+    artifact(5, 'old-large', 40, 200), artifact(6, 'old-test-results', 40, 1),
+    artifact(7, 'old-security-sast', 100), artifact(8, 'ordinary', 40)
+  ];
+  for (const [scope, ids] of [
+    ['all', [7,5,6,8]], ['expired', [7,5,6,8]], ['large', [5]], ['test', [6]]
+  ]) {
+    const plan = lifecycle.buildPlan(inventory, artifactRequest({cleanup_type: scope}), ARTIFACT_NOW);
+    assert.deepEqual(plan.cleanup_candidates.map(item => item.id), ids);
+    assert.equal(plan.summary_stats.total_artifacts, inventory.length);
+  }
+  const plan = lifecycle.buildPlan(inventory, artifactRequest({retention_days:90}), ARTIFACT_NOW);
+  assert.deepEqual(plan.cleanup_candidates.map(item => item.id), [7]);
+  assert.equal(lifecycle.buildPlan([], artifactRequest(), ARTIFACT_NOW).summary_stats.total_size_gb, 0);
+  for (const input of [{retention_days:0}, {retention_days:'bad'}, {storage_limit_gb:-1}, {force_cleanup:'yes'}, {cleanup_type:'unknown'}]) {
+    assert.throws(() => artifactRequest(input));
+  }
+});
+
+test('artifact lifecycle requires explicit force/default-branch authorization and matching plan', async () => {
+  const inventory = [artifact(1,'old ordinary',60)];
+  const request = artifactRequest();
+  const plan = lifecycle.buildPlan(inventory, request, ARTIFACT_NOW);
+  let calls = 0;
+  const lookup = async () => {calls++; return inventory[0];};
+  const deletion = async () => {throw new Error('unexpected destructive call');};
+  for (const options of [
+    {request: artifactRequest({force_cleanup:false})},
+    {request: artifactRequest({action:'analyze'})},
+    {eventName: 'schedule'},
+    {ref: 'refs/heads/feature'},
+    {plan: {...plan, request: artifactRequest({retention_days:90})}},
+    {plan: {...plan, cleanup_candidates: [...plan.cleanup_candidates,...plan.cleanup_candidates]}}
+  ]) {
+    await assert.rejects(lifecycle.executeCleanup(authorization(request, plan, lookup, deletion, options)));
+  }
+  assert.equal(calls, 0);
+});
+
+test('artifact lifecycle revalidates immutable metadata, caps deletions and reports partial failure', async () => {
+  const inventory = Array.from({length:25}, (_,i)=>artifact(i+1,'ordinary-' + i, 60, 1));
+  const request = artifactRequest();
+  const plan = lifecycle.buildPlan(inventory, request, ARTIFACT_NOW);
+  const deleted = [];
+  const result = await lifecycle.executeCleanup(authorization(request, plan, async id => {
+    if (id === 1) return artifact(id,'newly-created',1);
+    if (id === 2) throw Object.assign(new Error('already gone'),{status:404});
+    if (id === 3) throw Object.assign(new Error('metadata failed'),{status:403});
+    return inventory[id-1];
+  }, async id => {
+    if (id === 4) throw Object.assign(new Error('deletion failed'),{status:503});
+    deleted.push(id);
+  }));
+  assert.equal(result.attempted,20);
+  assert.equal(result.successful,16);
+  assert.equal(result.failed,2);
+  assert.equal(result.skipped,2);
+  assert.equal(result.deferred,5);
+  assert.deepEqual(deleted,Array.from({length:16},(_,i)=>i+5));
+  assert.equal(result.total_size_cleaned_mb,16);
+});
+
+test('artifact lifecycle workflow uses read-only planning, guards the sole write job, and executes only mocked APIs', async () => {
+  const workflow = path.join(source,'.github','workflows','artifact-lifecycle-manager.yml');
+  const yaml = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',workflow],{encoding:'utf8'});
+  assert.equal(yaml.status,0,yaml.stderr);
+  const data = JSON.parse(yaml.stdout);
+  const jobs = data.jobs;
+  assert.equal(data.permissions.actions,'read');
+  assert.deepEqual(Object.entries(jobs).filter(([,job])=>job.permissions?.actions==='write').map(([key])=>key),['automated-cleanup']);
+  assert.match(jobs['automated-cleanup'].if,/inputs\.force_cleanup == true/);
+  assert.match(jobs['automated-cleanup'].if,/repository\.default_branch/);
+  assert.deepEqual(jobs['automated-cleanup'].needs,['manage-artifacts','storage-analysis']);
+  assert.match(fs.readFileSync(workflow,'utf8'),/force_cleanup:[\s\S]*?default: false/);
+  for (const job of Object.values(jobs)) {
+    for (const step of job.steps) {
+      if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.['persist-credentials'],false);
+      if (step.uses?.startsWith('actions/github-script@') && step.with?.script.includes('deleteArtifact(')) {
+        assert.equal(job,jobs['automated-cleanup']);
+      }
+    }
+  }
+  const planSource = jobs['manage-artifacts'].steps.find(step=>step.id==='analyze').with.script;
+  const liveSource = jobs['automated-cleanup'].steps.find(step=>step.with?.script?.includes('executeCleanup')).with.script;
+  const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+  const files = new Map();
+  const fakeRequire = name => {
+    if (name === 'node:fs') return {writeFileSync:(file,data)=>files.set(file,data),readFileSync:file=>files.get(file)};
+    if (name === './scripts/artifact-lifecycle.cjs') return lifecycle;
+    throw new Error('Unexpected workflow require');
+  };
+  const now = Date.now();
+  const inv = [artifact(1,'ordinary-old',100,10,now),artifact(2,'sast-security-recent',20,200,now)];
+  const calls=[];
+  const github = {
+    paginate: async () => inv,
+    rest: {actions: {
+      listArtifactsForRepo: async () => {throw new Error('Unexpected direct enumeration');},
+      getArtifact: async ({artifact_id}) => {calls.push(['get',artifact_id]);return {data: inv.find(x=>x.id===artifact_id)};},
+      deleteArtifact: async ({artifact_id}) => {calls.push(['delete',artifact_id]);}
+    }}
+  };
+  const summary = {addRaw:()=>summary,write:async()=>{}};
+  const core = {summary,setOutput:()=>{},setFailed:message=>{throw new Error(message);}};
+  const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
+    payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
+  await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
+  assert.deepEqual(calls,[]);
+  const preview = JSON.parse(files.get('artifact_analysis.json'));
+  assert.deepEqual(preview.cleanup_candidates.map(x=>x.id),[1]);
+  files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
+  await assert.rejects(new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core));
+  assert.deepEqual(calls,[]);
+  context.payload.inputs.force_cleanup = 'true';
+  await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
+  files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
+  await new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core);
+  assert.deepEqual(calls,[['get',1],['delete',1]]);
+  assert.deepEqual(JSON.parse(files.get('cleanup_results.json')).deleted_ids,[1]);
+});
