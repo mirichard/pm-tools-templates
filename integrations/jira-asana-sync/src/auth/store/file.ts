@@ -1,4 +1,4 @@
-import { promises as fs } from 'fs';
+import { promises as fs, constants, type Stats } from 'fs';
 import { dirname, join, resolve, sep } from 'path';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import type { Token, TokenStore } from '../types';
@@ -75,33 +75,122 @@ export class FileTokenStore implements TokenStore {
     return file;
   }
 
-  async save(key: string, token: Token): Promise<void> {
-    const file = this.fileFor(key);
-    await fs.mkdir(dirname(file), { recursive: true });
-    await fs.writeFile(file, JSON.stringify(this.encrypt(token)), {
-      encoding: 'utf8',
-      flag: 'w',
-      mode: 0o600
-    });
+  // The configured store may be nested, but must not redirect through a link.
+  // On POSIX, a shared-writable or differently owned store is not a safe boundary.
+  private async checkedRoot(create: boolean): Promise<Stats | null> {
+    const root = resolve(this.baseDir);
+    let ancestor = root;
+    for (;;) {
+      try {
+        const st = await fs.lstat(ancestor);
+        if (!st.isDirectory() || st.isSymbolicLink() || resolve(await fs.realpath(ancestor)) !== ancestor) {
+          throw new Error('Unsafe token-store directory');
+        }
+        if (ancestor === root) {
+          if ((process.getuid && st.uid !== process.getuid()) ||
+              (process.platform !== 'win32' && (st.mode & 0o022) !== 0)) {
+            throw new Error('Unsafe token-store directory permissions');
+          }
+          return st;
+        }
+        if (!create) return null;
+        await fs.mkdir(root, { recursive: true, mode: 0o700 });
+        return this.checkedRoot(false);
+      } catch (e: any) {
+        if (e?.code !== 'ENOENT') throw e;
+        const parent = dirname(ancestor);
+        if (parent === ancestor) throw e;
+        ancestor = parent;
+      }
+    }
   }
 
-  async load(key: string): Promise<Token | null> {
+  private async checkFile(file: string): Promise<Stats | null> {
     try {
-      const file = this.fileFor(key);
-      const data = await fs.readFile(file, 'utf8');
-      return this.decrypt(JSON.parse(data) as EncryptedToken);
+      const st = await fs.lstat(file);
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 ||
+          (process.getuid && st.uid !== process.getuid()) ||
+          (process.platform !== 'win32' && (st.mode & 0o077) !== 0)) {
+        throw new Error('Unsafe token-store file');
+      }
+      return st;
     } catch (e: any) {
-      if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) return null;
+      if (e?.code === 'ENOENT') return null;
       throw e;
     }
   }
 
-  async delete(key: string): Promise<void> {
+  private async verifyRoot(previous: Stats): Promise<void> {
+    const current = await this.checkedRoot(false);
+    if (!current || current.dev !== previous.dev || current.ino !== previous.ino) {
+      throw new Error('Token-store directory changed');
+    }
+  }
+
+  async save(key: string, token: Token): Promise<void> {
+    const file = this.fileFor(key);
+    const encoded = JSON.stringify(this.encrypt(token));
+    const root = await this.checkedRoot(true);
+    if (!root) throw new Error('Token-store directory unavailable');
+    await this.checkFile(file);
+    const temporary = this.fileFor(randomBytes(16).toString('hex')) + '.tmp';
+    const handle = await fs.open(temporary, 'wx', 0o600);
     try {
-      await fs.unlink(this.fileFor(key));
+      try {
+        await handle.writeFile(encoded, 'utf8');
+        await handle.sync();
+        const st = await handle.stat();
+        const entry = await this.checkFile(temporary);
+        if (!entry || st.dev !== entry.dev || st.ino !== entry.ino) {
+          throw new Error('Token-store temporary file changed');
+        }
+        await this.verifyRoot(root);
+      } finally {
+        await handle.close();
+      }
+      // Rename replaces the directory entry, never truncates a linked target.
+      await this.checkFile(file);
+      await this.verifyRoot(root);
+      await fs.rename(temporary, file);
+    } finally {
+      // Do not perform cleanup through a changed directory.
+      await this.verifyRoot(root);
+      await fs.unlink(temporary).catch(e => { if (e?.code !== 'ENOENT') throw e; });
+    }
+  }
+
+  async load(key: string): Promise<Token | null> {
+    const file = this.fileFor(key);
+    const root = await this.checkedRoot(false);
+    if (!root) return null;
+    const entry = await this.checkFile(file);
+    if (!entry) return null;
+    const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
+    try {
+      const st = await handle.stat();
+      const current = await this.checkFile(file);
+      if (!st.isFile() || st.nlink !== 1 || !current ||
+          entry.dev !== st.dev || entry.ino !== st.ino ||
+          current.dev !== st.dev || current.ino !== st.ino) {
+        throw new Error('Token-store file changed');
+      }
+      await this.verifyRoot(root);
+      const data = await handle.readFile('utf8');
+      return this.decrypt(JSON.parse(data) as EncryptedToken);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  async delete(key: string): Promise<void> {
+    const file = this.fileFor(key);
+    const root = await this.checkedRoot(false);
+    if (!root || !(await this.checkFile(file))) return;
+    await this.verifyRoot(root);
+    try {
+      await fs.unlink(file);
     } catch (e: any) {
-      if (e && e.code === 'ENOENT') return;
-      throw e;
+      if (e?.code !== 'ENOENT') throw e;
     }
   }
 }

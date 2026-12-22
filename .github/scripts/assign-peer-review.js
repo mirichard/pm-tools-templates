@@ -15,7 +15,6 @@ async function run() {
 
     const context = github.context;
     const issueNumber = context.payload.issue.number;
-    const issueBody = context.payload.issue.body || '';
 
     // Define peer reviewers
     const peerReviewers = [
@@ -43,7 +42,7 @@ async function run() {
     **Review Format:**
     Use the following template in your review comment:
 
-    ```
+    \`\`\`
     ## Peer Review: [Reviewer Name]
     
     **Quality and Completeness:** [Comments]
@@ -51,7 +50,7 @@ async function run() {
     **Suggestions for Improvement:** [Comments]
     
     **Final Recommendation:** [Approve/Needs Work]
-    ```
+    \`\`\`
     
     ---
     *Peer review requested on ${new Date().toDateString()}*

@@ -599,6 +599,10 @@ class TestRunner {
       try { buildContainedChildPath(root, 'link/file.json'); return false; } catch { return true; }
     });
 
+    for (const [name, test] of require('./security-output-tests')) {
+      await this.test(name, async () => { await test(); return true; });
+    }
+
     await this.test('Remote content cannot select a destination path', async () => {
       const candidate = { outputPath: '../escape.json', content: 'remote' };
       await safeWriteJSON(path.join(tempRoot, 'fixed.json'), candidate, { rootDir: tempRoot });

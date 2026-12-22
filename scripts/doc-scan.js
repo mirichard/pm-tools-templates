@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { glob } = require('glob');
+const { readRepositoryFile } = require('./lib/site-template-catalog.mjs');
 
 const EXIT_CODES = Object.freeze({
   clean: 0,
@@ -94,8 +95,31 @@ const TEST_IP_RANGES = [
   /\b203\.0\.113\.\d{1,3}\b/g
 ];
 
+// Reports have fixed names and must not overwrite a linked file.
+function writeScanReport(reportType, report) {
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT |
+    (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
+  // Only these two fixed report names are supported; never accept an output pathname.
+  const sarif = reportType === 'sarif';
+  const fd = sarif ? fs.openSync('doc-scan.sarif', flags, 0o600)
+    : fs.openSync('scan-stats.json', flags, 0o600);
+  try {
+    const opened = fs.fstatSync(fd);
+    const current = sarif ? fs.lstatSync('doc-scan.sarif') : fs.lstatSync('scan-stats.json');
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 ||
+        opened.dev !== current.dev || opened.ino !== current.ino) {
+      throw new Error('Unsafe opened scanner output');
+    }
+    fs.ftruncateSync(fd, 0);
+    fs.writeFileSync(fd, report);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 class DocumentScanner {
   constructor() {
+    this.root = fs.realpathSync('.');
     this.issues = [];
     this.stats = {
       filesScanned: 0,
@@ -109,7 +133,7 @@ class DocumentScanner {
 
   loadAllowlist() {
     try {
-      const content = fs.readFileSync('doc-sec-allowlist.txt', 'utf8');
+      const content = readRepositoryFile(this.root, 'doc-sec-allowlist.txt');
       return content.split('\n')
         .map(line => line.trim())
         .filter(line => line && !line.startsWith('#'))
@@ -125,7 +149,7 @@ class DocumentScanner {
 
   loadBlocklist() {
     try {
-      const content = fs.readFileSync('relevance-blocklist.txt', 'utf8');
+      const content = readRepositoryFile(this.root, 'relevance-blocklist.txt');
       return content.split('\n')
         .map(line => line.trim())
         .filter(line => line && !line.startsWith('#'));
@@ -220,7 +244,7 @@ class DocumentScanner {
           file: filePath,
           line: lineNumber,
           column: matchIndex - beforeMatch.lastIndexOf('\n'),
-          message: `${pattern.description}: ${matchText}`,
+          message: `${pattern.description} (matched value redacted)`,
           severity: severity,
           ruleId: `doc-sec-${key}`
         });
@@ -265,7 +289,7 @@ class DocumentScanner {
           file: filePath,
           line: lineNumber,
           column: matchIndex - beforeMatch.lastIndexOf('\n'),
-          message: `Unauthorized reference detected: ${match[0]}`,
+          message: 'Unauthorized reference detected (matched value redacted)',
           severity: 'high',
           ruleId: 'doc-relevance-blocklist'
         });
@@ -301,45 +325,33 @@ class DocumentScanner {
   }
 
   async scanFile(filePath) {
-    let fd;
+    let content;
     try {
-      fd = fs.openSync(filePath, 'r');
+      content = readRepositoryFile(this.root, filePath);
     } catch (error) {
-      if (error.code === 'ENOENT') {
-        return;
-      }
+      if (error.code === 'ENOENT') return;
       throw error;
     }
 
-    try {
-      const fileStats = fs.fstatSync(fd);
-      if (!fileStats.isFile()) {
-        return;
+    const ext = path.extname(filePath);
+
+    let scanContent = content;
+
+    // For code files, extract comments only
+    if (!['.md', '.txt', '.adoc', '.rst'].includes(ext)) {
+      scanContent = this.extractCodeComments(content, filePath);
+      if (!scanContent.trim()) {
+        return; // No comments to scan
       }
-
-      const content = fs.readFileSync(fd, 'utf8');
-      const ext = path.extname(filePath);
-
-      let scanContent = content;
-
-      // For code files, extract comments only
-      if (!['.md', '.txt', '.adoc', '.rst'].includes(ext)) {
-        scanContent = this.extractCodeComments(content, filePath);
-        if (!scanContent.trim()) {
-          return; // No comments to scan
-        }
-      }
-
-      const securityIssues = this.scanSecurity(filePath, scanContent);
-      const relevanceIssues = this.scanRelevance(filePath, scanContent);
-
-      this.issues.push(...securityIssues, ...relevanceIssues);
-      this.stats.securityIssues += securityIssues.length;
-      this.stats.relevanceIssues += relevanceIssues.length;
-      this.stats.filesScanned++;
-    } finally {
-      fs.closeSync(fd);
     }
+
+    const securityIssues = this.scanSecurity(filePath, scanContent);
+    const relevanceIssues = this.scanRelevance(filePath, scanContent);
+
+    this.issues.push(...securityIssues, ...relevanceIssues);
+    this.stats.securityIssues += securityIssues.length;
+    this.stats.relevanceIssues += relevanceIssues.length;
+    this.stats.filesScanned++;
   }
 
   generateSARIF() {
@@ -409,7 +421,7 @@ class DocumentScanner {
       }]
     };
     
-    fs.writeFileSync('doc-scan.sarif', JSON.stringify(sarif, null, 2));
+    writeScanReport('sarif', JSON.stringify(sarif, null, 2));
   }
 
   async scan() {
@@ -446,7 +458,7 @@ class DocumentScanner {
     }
     
     // Write stats
-    fs.writeFileSync('scan-stats.json', JSON.stringify(this.stats, null, 2));
+    writeScanReport('stats', JSON.stringify(this.stats, null, 2));
     
     // Generate SARIF
     this.generateSARIF();

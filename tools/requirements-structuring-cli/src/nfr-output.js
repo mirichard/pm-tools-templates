@@ -32,7 +32,7 @@ function translateOpenError(file, error) {
 // path an attacker (or a stray backup/dedup tool) linked to the same inode. nlink === 1 means
 // this path is the only name for this inode.
 function assertSingleHardLink(file, stat) {
-  if (stat.nlink > 1) throw new Error(`Unsafe NFR output: ${file}`);
+  if (stat.nlink !== 1) throw new Error(`Unsafe NFR output: ${file}`);
 }
 
 function assertGenerationOutputAvailable(file, force = false) {
@@ -122,7 +122,7 @@ async function writeSafe(file, text, force = false) {
     try {
       const preWriteStat = await handle.stat();
       if (!preWriteStat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
-      if (!selfCleanAllowed) assertSingleHardLink(file, preWriteStat);
+      assertSingleHardLink(file, preWriteStat);
       if (needsExplicitTruncate) await handle.truncate(0);
       await handle.writeFile(validated, 'utf8');
       const written = await handle.stat();
@@ -292,6 +292,7 @@ async function readSafeIfExists(file) {
   try {
     const stat = await handle.stat();
     if (!stat.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
+    assertSingleHardLink(file, stat);
     return await handle.readFile('utf8');
   } finally {
     await handle.close();

@@ -4,8 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
-function readRepositoryFile(root, filePath) {
-  if (typeof filePath !== 'string' || path.isAbsolute(filePath) || path.win32.isAbsolute(filePath)) {
+// Both the site and repository catalog tools must enforce the same
+// lexical and physical repository boundary before using a file.
+export function repositoryFilePath(root, filePath) {
+  if (typeof filePath !== 'string' || !filePath || filePath.includes('\0') ||
+      filePath.includes('\\') || path.isAbsolute(filePath) || path.win32.isAbsolute(filePath) ||
+      /^[A-Za-z]:/.test(filePath) || filePath.split('/').includes('..')) {
     throw new Error('Template path escapes repository');
   }
   const absolute = path.resolve(root, filePath);
@@ -13,18 +17,61 @@ function readRepositoryFile(root, filePath) {
   if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
     throw new Error('Template path escapes repository');
   }
+  return absolute;
+}
+
+export function inspectRepositoryFile(root, filePath) {
+  const absolute = repositoryFilePath(root, filePath);
+  const current = fs.lstatSync(absolute);
+  if (!current.isFile() || current.nlink !== 1 || fs.realpathSync(absolute) !== absolute) {
+    throw new Error('Unsafe repository file');
+  }
+  return { absolute, stat: current };
+}
+
+export function readRepositoryFileSnapshot(root, filePath, { maxBytes = Infinity } = {}) {
+  const absolute = repositoryFilePath(root, filePath);
   const fd = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const opened = fs.fstatSync(fd);
-    const current = fs.lstatSync(absolute);
-    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1
-        || opened.dev !== current.dev || opened.ino !== current.ino || fs.realpathSync(absolute) !== absolute) {
+    const { stat: current } = inspectRepositoryFile(root, filePath);
+    if (!opened.isFile() || opened.nlink !== 1 ||
+        opened.dev !== current.dev || opened.ino !== current.ino) {
       throw new Error('Unsafe opened repository file');
     }
-    return fs.readFileSync(fd, 'utf8');
+    let text;
+    if (maxBytes !== Infinity) {
+      if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || opened.size > maxBytes) {
+        throw new Error('Repository resource exceeds size limit');
+      }
+      // Bound local HTTP reads, even if an opened file grows during the read.
+      const bytes = Buffer.alloc(opened.size + 1);
+      let length = 0;
+      while (length < bytes.length) {
+        const count = fs.readSync(fd, bytes, length, bytes.length - length, null);
+        if (!count) break;
+        length += count;
+      }
+      if (length !== opened.size) throw new Error('Repository file changed during read');
+      text = bytes.subarray(0, length).toString('utf8');
+    } else {
+      text = fs.readFileSync(fd, 'utf8');
+    }
+    const after = fs.fstatSync(fd);
+    const { stat: final } = inspectRepositoryFile(root, filePath);
+    if (after.nlink !== 1 || after.dev !== final.dev || after.ino !== final.ino ||
+        after.size !== opened.size || after.mtimeMs !== opened.mtimeMs ||
+        after.dev !== opened.dev || after.ino !== opened.ino) {
+      throw new Error('Repository file changed during read');
+    }
+    return { file: absolute, text, stat: after };
   } finally {
     fs.closeSync(fd);
   }
+}
+
+export function readRepositoryFile(root, filePath) {
+  return readRepositoryFileSnapshot(root, filePath).text;
 }
 
 

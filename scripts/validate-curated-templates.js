@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const { domainResolver } = require('./sync-catalog-domains.js');
+const { repositoryFilePath: catalogPath, inspectRepositoryFile, readRepositoryFileSnapshot: readCatalogFile } = require('./lib/site-template-catalog.mjs');
 
 function fail(msg) {
   console.error(`❌ templates.json validation failed: ${msg}`);
@@ -23,15 +24,11 @@ function warn(msg) {
 }
 
 (function main() {
-  const root = process.cwd();
-  const jsonPath = path.join(root, 'templates', 'templates.json');
-  if (!fs.existsSync(jsonPath)) {
-    fail('templates/templates.json not found');
-  }
+  const root = fs.realpathSync(process.cwd());
 
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+    data = JSON.parse(readCatalogFile(root, 'templates/templates.json').text);
   } catch (e) {
     fail(`templates/templates.json is not valid JSON: ${e.message}`);
   }
@@ -58,7 +55,7 @@ function warn(msg) {
     'business-stakeholder-suite',
     'project-assessment-suite',
   ]);
-  const rootDir = process.cwd();
+  const rootDir = root;
   let resolveDomain;
   try {
     resolveDomain = domainResolver(rootDir);
@@ -79,29 +76,14 @@ function warn(msg) {
       console.error(`- ${where} missing required field: path or canonical_path (string)`);
       errors++;
     } else {
-      const abs = path.resolve(rootDir, pathField);
-      // Ensure no path traversal outside repo
-      if (!abs.startsWith(rootDir)) {
-        console.error(`- ${where} path escapes repository root: ${pathField}`);
+      try {
+        const abs = catalogPath(rootDir, pathField);
+        inspectRepositoryFile(rootDir, pathField);
+        const top = path.relative(rootDir, abs).split(path.sep)[0];
+        if (!allowedRoots.has(top)) throw new Error(`top-level folder "${top}" is not in allowed roots: ${Array.from(allowedRoots).join(', ')}`);
+      } catch (error) {
+        console.error(`- ${where} invalid or unsafe path: ${error.message}`);
         errors++;
-      } else {
-        if (!fs.existsSync(abs)) {
-          console.error(`- ${where} path does not exist on disk: ${pathField}`);
-          errors++;
-        } else {
-          const stat = fs.statSync(abs);
-          if (!stat.isFile()) {
-            console.error(`- ${where} path is not a file: ${pathField}`);
-            errors++;
-          }
-        }
-        // Check allowed roots
-        const rel = path.relative(rootDir, abs).replace(/\\/g, '/');
-        const top = rel.split('/')[0] || '';
-        if (!allowedRoots.has(top)) {
-          console.error(`- ${where} top-level folder "${top}" is not in allowed roots: ${Array.from(allowedRoots).join(', ')}`);
-          errors++;
-        }
       }
     }
 

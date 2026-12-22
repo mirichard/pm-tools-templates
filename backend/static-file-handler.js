@@ -1,160 +1,67 @@
 const fs = require('fs');
-const path = require('path');
+const { readRepositoryFileSnapshot } = require('../scripts/lib/site-template-catalog.mjs');
 
-const SAFE_SEGMENT_REGEX = /^[A-Za-z0-9._-]+$/;
+// Only resources consumed by the dashboard are HTTP-addressable.
+// Request text is a route key, not a filesystem path.
+const index = ['curation-dashboard/index.html', '.html'];
+const script = ['curation-dashboard/dashboard.js', '.js'];
+const metrics = ['public/metrics/curation-metrics.json', '.json'];
+const resources = new Map([
+    ['/', index],
+    ['/index.html', index],
+    ['/curation-dashboard/index.html', index],
+    ['/dashboard.js', script],
+    ['/curation-dashboard/dashboard.js', script],
+    ['/public/metrics/curation-metrics.json', metrics]
+]);
 
-function isContained(parentPath, childPath) {
-    const relativePath = path.relative(parentPath, childPath);
-    return relativePath && !relativePath.startsWith('..') && !path.isAbsolute(relativePath) || relativePath === '';
+function respond(res, status, message) {
+    res.writeHead(status, { 'Content-Type': 'text/plain' });
+    res.end(message);
 }
 
-function validateSegments(relativePath) {
-    const rawSegments = relativePath.split('/');
-    const validatedSegments = [];
-
-    for (const segment of rawSegments) {
-        if (segment === '' || segment === '.' || segment === '..') {
-            return null;
-        }
-
-        if (segment.includes('\0')) {
-            return null;
-        }
-
-        if (segment.includes('/') || segment.includes('\\')) {
-            return null;
-        }
-
-        if (path.basename(segment) !== segment) {
-            return null;
-        }
-
-        if (!SAFE_SEGMENT_REGEX.test(segment)) {
-            return null;
-        }
-
-        validatedSegments.push(segment);
-    }
-
-    return validatedSegments;
-}
-
-function resolveRequestTarget(repoRoot, normalizedPathname) {
-    const curationRoot = path.resolve(repoRoot, 'curation-dashboard');
-    const publicRoot = path.resolve(repoRoot, 'public');
-
-    if (normalizedPathname === '/') {
-        return {
-            staticRoot: curationRoot,
-            relativePath: 'index.html'
-        };
-    }
-
-    if (normalizedPathname.startsWith('/public/')) {
-        return {
-            staticRoot: publicRoot,
-            relativePath: normalizedPathname.slice('/public/'.length)
-        };
-    }
-
-    if (normalizedPathname.startsWith('/curation-dashboard/')) {
-        return {
-            staticRoot: curationRoot,
-            relativePath: normalizedPathname.slice('/curation-dashboard/'.length)
-        };
-    }
-
-    return {
-        staticRoot: curationRoot,
-        relativePath: normalizedPathname.replace(/^\/+/, '')
-    };
-}
-
-function createStaticRequestHandler(options) {
-    const { repoRoot, mimeTypes } = options;
-
+function createStaticRequestHandler({ repoRoot, mimeTypes }) {
+    const root = fs.realpathSync(repoRoot);
     return (req, res) => {
-        let decodedPathname;
-
+        let pathname;
         try {
-            const rawUrl = typeof req.url === 'string' ? req.url : '/';
-            const pathOnly = rawUrl.split('?')[0].split('#')[0] || '/';
-            const pathname = pathOnly.startsWith('/') ? pathOnly : `/${pathOnly}`;
-            decodedPathname = decodeURIComponent(pathname);
-        } catch (error) {
-            res.writeHead(400, { 'Content-Type': 'text/plain' });
-            res.end('Bad request');
-            return;
+            const raw = typeof req.url === 'string' ? req.url : '/';
+            const pathOnly = raw.split('?')[0].split('#')[0] || '/';
+            pathname = decodeURIComponent(pathOnly.startsWith('/') ? pathOnly : '/' + pathOnly);
+        } catch {
+            return respond(res, 400, 'Bad request');
         }
-
-        const normalizedPathname = decodedPathname.replace(/\\/g, '/');
-        const { staticRoot, relativePath } = resolveRequestTarget(repoRoot, normalizedPathname);
-        const validatedSegments = validateSegments(relativePath);
-
-        if (!validatedSegments) {
-            res.writeHead(403, { 'Content-Type': 'text/plain' });
-            res.end('Forbidden');
-            return;
+        if (pathname.includes('\\') || pathname.includes('\0') ||
+            pathname.split('/').some(segment => segment === '.' || segment === '..')) {
+            return respond(res, 403, 'Forbidden');
         }
-
-        const resolvedFilePath = path.resolve(staticRoot, ...validatedSegments);
-
-        if (!isContained(staticRoot, resolvedFilePath)) {
-            res.writeHead(403, { 'Content-Type': 'text/plain' });
-            res.end('Forbidden');
-            return;
-        }
-
-        const extName = path.extname(resolvedFilePath).toLowerCase();
-        const contentType = mimeTypes[extName] || 'application/octet-stream';
-
-        fs.realpath(staticRoot, (rootError, realStaticRoot) => {
-            if (rootError) {
-                res.writeHead(404, { 'Content-Type': 'text/plain' });
-                res.end('File not found');
-                return;
+        const resource = resources.get(pathname);
+        if (!resource) {
+            // The only public directory contract is the metrics endpoint.
+            if (pathname.startsWith('/public/') && !pathname.startsWith('/public/metrics/')) {
+                return respond(res, 403, 'Forbidden');
             }
+            return respond(res, 404, 'File not found');
+        }
 
-            fs.realpath(resolvedFilePath, (fileError, realFilePath) => {
-                if (fileError) {
-                    if (fileError.code === 'ENOENT') {
-                        res.writeHead(404, { 'Content-Type': 'text/plain' });
-                        res.end('File not found');
-                        return;
-                    }
-
-                    res.writeHead(500, { 'Content-Type': 'text/plain' });
-                    res.end('Internal server error');
-                    return;
-                }
-
-                if (!isContained(realStaticRoot, realFilePath)) {
-                    res.writeHead(403, { 'Content-Type': 'text/plain' });
-                    res.end('Forbidden');
-                    return;
-                }
-
-                fs.readFile(realFilePath, (readError, content) => {
-                    if (readError) {
-                        if (readError.code === 'ENOENT') {
-                            res.writeHead(404, { 'Content-Type': 'text/plain' });
-                            res.end('File not found');
-                            return;
-                        }
-
-                        res.writeHead(500, { 'Content-Type': 'text/plain' });
-                        res.end('Internal server error');
-                        return;
-                    }
-
-                    res.writeHead(200, { 'Content-Type': contentType });
-                    res.end(content, 'utf-8');
-                });
-            });
-        });
+        const [relative, type] = resource;
+        try {
+            // These fixed local dashboard assets use the same verified file boundary
+            // as the catalog. Limit each read to 8 MiB, including concurrent growth.
+            const { text } = readRepositoryFileSnapshot(root, relative, { maxBytes: 8 * 1024 * 1024 });
+            res.writeHead(200, { 'Content-Type': mimeTypes[type] || 'application/octet-stream' });
+            res.end(text);
+        } catch (error) {
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+                return respond(res, 404, 'File not found');
+            }
+            if (error.code === 'ELOOP' || error.code === 'EACCES' || error.code === 'EPERM' ||
+                /^Unsafe repository file|^Unsafe opened repository file|^Repository (?:file changed|resource exceeds)/.test(error.message)) {
+                return respond(res, 403, 'Forbidden');
+            }
+            return respond(res, 500, 'Internal server error');
+        }
     };
 }
 
-module.exports = {
-    createStaticRequestHandler
-};
+module.exports = { createStaticRequestHandler };

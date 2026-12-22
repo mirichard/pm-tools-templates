@@ -105,6 +105,12 @@ for (const entryPoint of ENTRY_POINTS) {
             const metricsResponse = await requestPath(port, '/public/metrics/curation-metrics.json');
             assert.equal(metricsResponse.statusCode, 200);
             assert.match(String(metricsResponse.headers['content-type'] || ''), /application\/json/i);
+            for (const route of ['/index.html', '/curation-dashboard/index.html', '/dashboard.js', '/curation-dashboard/dashboard.js']) {
+                assert.equal((await requestPath(port, route)).statusCode, 200);
+            }
+            for (const route of ['/backend/server.js', '/curation-dashboard/backend/server.js', '/README.md']) {
+                assert.equal((await requestPath(port, route)).statusCode, 404);
+            }
         });
     });
 
@@ -191,5 +197,65 @@ test('symlink escape from allowed static root is blocked', async () => {
     } finally {
         fs.rmSync(tempRoot, { recursive: true, force: true });
         fs.rmSync(externalRoot, { recursive: true, force: true });
+    }
+});
+
+
+test('an allowlisted top-level static directory may not redirect outside the repository', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-root-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-root-'));
+    const marker = 'private-root-fixture';
+    fs.mkdirSync(path.join(outside, 'metrics'));
+    fs.writeFileSync(path.join(outside, 'metrics', 'curation-metrics.json'), marker);
+    fs.symlinkSync(outside, path.join(root, 'public'), 'dir');
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.txt': 'text/plain' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/metrics/curation-metrics.json');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body.includes(marker), false);
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test('static server refuses files with additional hard links and directory targets', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-hardlink-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-hardlink-'));
+    const publicDir = path.join(root, 'public');
+    fs.mkdirSync(path.join(publicDir, 'metrics'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'curation-dashboard'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'curation-dashboard', 'index.html'));
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'private-link-fixture');
+    fs.linkSync(path.join(outside, 'secret.txt'), path.join(publicDir, 'metrics', 'curation-metrics.json'));
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.txt': 'text/plain' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/metrics/curation-metrics.json');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body.includes('private-link-fixture'), false);
+        assert.equal((await requestPath(server.address().port, '/index.html')).statusCode, 403);
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
+});
+
+test('dashboard refuses an oversized local resource rather than reading it into a response', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'static-size-'));
+    fs.mkdirSync(path.join(root, 'public', 'metrics'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'public', 'metrics', 'curation-metrics.json'), Buffer.alloc(8 * 1024 * 1024 + 1));
+    const server = http.createServer(createStaticRequestHandler({ repoRoot: root, mimeTypes: { '.json': 'application/json' } }));
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const response = await requestPath(server.address().port, '/public/metrics/curation-metrics.json');
+        assert.equal(response.statusCode, 403);
+        assert.equal(response.body, 'Forbidden');
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+        fs.rmSync(root, { recursive: true, force: true });
     }
 });

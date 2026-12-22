@@ -21,6 +21,8 @@ function fixture(t, entries, mappings = [], decisions = []) {
 test('reviewed domains override old directory and mapping classifications; paths remain intact', t => {
   const entry = { path: 'domains/delivery/problem.md', canonical_path: 'legacy/problem.md', title: 'Problem', domain: 'Delivery' };
   const f = fixture(t, [entry], [{ path: entry.path, domain: { primary: 'Delivery' } }], [{ path: entry.path, primary: 'Uncertainty' }]);
+  // A valid mapped entry must identify an existing, regular repository file.
+  f.write(entry.canonical_path, '# Problem');
   assert.throws(() => sync(f.root, true), /missing or stale/);
   assert.equal(sync(f.root).changed, 1);
   assert.deepEqual(f.read(), { generated: 'preserve', templates: [{ ...entry, domain: 'Uncertainty' }] });
