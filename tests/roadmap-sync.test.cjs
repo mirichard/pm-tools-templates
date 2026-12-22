@@ -6,27 +6,84 @@ const workflow = require('node:fs').readFileSync(
   require('node:path').join(__dirname, '../.github/workflows/roadmap-sync.yml'), 'utf8'
 );
 
-test('all main pushes trigger reconciliation and pull requests only run validation', () => {
+const fs = require('node:fs');
+const path = require('node:path');
+const livePath = path.join(__dirname, '../.github/workflows/roadmap-sync-live.yml');
+const live = fs.existsSync(livePath) ? fs.readFileSync(livePath, 'utf8') : '';
+function job(source, name) {
+  const block = source.split(new RegExp('^  ' + name + ':\\n', 'm'))[1];
+  assert.ok(block, 'missing workflow job ' + name);
+  return block.split(/^  [a-z-]+:$/m)[0].trimEnd();
+}
+
+test('main pushes and automatic events reconcile, pull requests only run validation', () => {
   assert.doesNotMatch(workflow, /^  pull_request_target:/m);
   const push = workflow.match(/^  push:\n((?:    [^\n]*\n)+)/m);
   assert.ok(push, 'expected a push trigger');
   assert.equal(push[1].trim(), 'branches: [main]');
+  assert.match(workflow, /^  issues:\n    types: \[opened, edited, closed, reopened, labeled, unlabeled, transferred, deleted\]/m);
+  assert.match(workflow, /^  schedule:\n    - cron: '41 \*\/6 \* \* \*'/m);
+  assert.match(workflow, /^  repository_dispatch:\n    types: \[roadmap-project-changed\]/m);
   assert.match(workflow, /^  pull_request:\n    paths:\n/m);
-  assert.match(workflow, /^  reconcile:\n    if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'\n    needs: test\n    environment: roadmap-sync-writer$/m);
+  assert.match(workflow, /- '\.github\/workflows\/roadmap-sync-live\.yml'/);
+  assert.match(job(workflow, 'authorize'), /if: github\.event_name != 'pull_request'/);
+  assert.match(job(workflow, 'reconcile'), /if: github\.event_name != 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
 });
 
-test('roadmap credentials and write permissions stay in the trusted reconcile job', () => {
-  const [validation, reconcile] = workflow.split(/^  reconcile:$/m);
-  assert.match(validation, /^permissions:\n  contents: read\n\n/m);
-  assert.doesNotMatch(validation, /secrets\.|: write\b|write-all/);
-  assert.match(reconcile, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
-  assert.match(reconcile, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
-  assert.match(reconcile, /private-key: \$\{\{ secrets\.ROADMAP_APP_PRIVATE_KEY \}\}/);
-  assert.match(reconcile, /permission-contents: write\n          permission-pull-requests: write/);
-  assert.match(reconcile, /github-token: \$\{\{ github\.token \}\}/);
-  assert.match(reconcile, /getOctokit\(process\.env\.ROADMAP_WRITE_TOKEN\)/);
-  assert.doesNotMatch(reconcile, /ROADMAP_PR_TOKEN|permission-issues: write/);
-  assert.match(reconcile, /uses: actions\/checkout@[a-f0-9]{40}[^\n]*\n        with:\n(?:          #[^\n]*\n)*          ref: \$\{\{ github\.event\.repository\.default_branch \}\}\n          persist-credentials: false/);
+test('manual preview and publication are distinct fixed operations', () => {
+  for (const source of [workflow, live]) {
+    assert.match(source, /  workflow_dispatch:\n\npermissions:\n  contents: read/);
+    assert.doesNotMatch(source, /workflow_call:|inputs\./);
+  }
+  assert.match(live, /on:\n  workflow_dispatch:\n\npermissions:/);
+  const preview = job(workflow, 'preview');
+  assert.match(preview, /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
+  assert.match(preview, /preview: true/);
+  assert.match(preview, /PROJECT_TOKEN: \$\{\{ secrets\.ROADMAP_PROJECT_TOKEN \}\}/);
+  assert.doesNotMatch(preview, /create-github-app-token|ROADMAP_APP_PRIVATE_KEY|ROADMAP_WRITE_TOKEN|getOctokit|: write\b|write-all/);
+  assert.match(job(live, 'reconcile'), /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
+});
+
+test('authorization precedes use of credentials and requires the exact default branch and repository', () => {
+  for (const source of [workflow, live]) {
+    const validation = job(source, 'test');
+    const authorize = job(source, 'authorize');
+    assert.doesNotMatch(validation + authorize, /secrets\.|: write\b|write-all/);
+    assert.equal(job(workflow, 'test'), validation);
+    assert.match(authorize, /needs: test/);
+    assert.match(authorize, /context\.repo\.owner !== 'mirichard' \|\| context\.repo\.repo !== 'pm-tools-templates'/);
+    assert.match(authorize, /context\.ref !== 'refs\/heads\/main'/);
+    assert.match(authorize, /await github\.rest\.repos\.get\(context\.repo\)/);
+    assert.match(authorize, /data\.full_name !== 'mirichard\/pm-tools-templates' \|\| data\.default_branch !== 'main'/);
+    assert.match(authorize, /core\.setOutput\('authorized', 'true'\)/);
+    assert.match(job(source, 'reconcile'), /needs: \[test, authorize\]/);
+  }
+  assert.match(job(live, 'authorize'), /context\.eventName !== 'workflow_dispatch'/);
+  assert.match(job(workflow, 'preview'), /needs: \[test, authorize\]/);
+});
+
+test('protected environments, concurrency, artifact retention and writer credentials are constrained', () => {
+  const auto = job(workflow, 'reconcile');
+  const manual = job(live, 'reconcile');
+  const preview = job(workflow, 'preview');
+  assert.deepEqual(auto.replace("event_name !=", "event_name =="), manual);
+  for (const block of [auto, manual, preview]) {
+    assert.match(block, /environment: roadmap-sync-writer/);
+    assert.match(block, /group: roadmap-sync-\$\{\{ github\.repository \}\}\n      cancel-in-progress: false/);
+    assert.match(block, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
+    assert.match(block, /uses: actions\/checkout@[a-f0-9]{40}[^\n]*\n        with:\n(?:          #[^\n]*\n)*          ref: refs\/heads\/main\n          persist-credentials: false/);
+    assert.match(block, /name: roadmap-sync-preview\n          path: roadmap-sync-preview\/\n          if-no-files-found: ignore\n          retention-days: 14/);
+    assert.match(block, /github-token: \$\{\{ github\.token \}\}/);
+  }
+  for (const block of [auto, manual]) {
+    assert.match(block, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
+    assert.ok(block.indexOf('Require Projects read credential') < block.indexOf('Create repository-scoped roadmap writer token'));
+    assert.match(block, /private-key: \$\{\{ secrets\.ROADMAP_APP_PRIVATE_KEY \}\}/);
+    assert.match(block, /permission-contents: write\n          permission-pull-requests: write/);
+    assert.match(block, /getOctokit\(process\.env\.ROADMAP_WRITE_TOKEN\)/);
+    assert.match(block, /preview: false/);
+    assert.doesNotMatch(block, /ROADMAP_PR_TOKEN|permission-issues: write/);
+  }
 });
 
 const fixture = () => ({issues: [

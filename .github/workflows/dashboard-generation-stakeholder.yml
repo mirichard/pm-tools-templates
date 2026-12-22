@@ -1,0 +1,13 @@
+name: Stakeholder Dashboard Metrics (artifact only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate-dashboard:
+    permissions:
+      contents: read
+      issues: read
+    uses: ./.github/workflows/dashboard-generate-report.yml
+    with:
+      dashboard_type: stakeholder

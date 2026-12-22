@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/weekly-triage-automation.yml'
+      - '.github/workflows/sprint-management.yml'
+      - '.github/workflows/verify-completion-claims.yml'
+      - '.github/workflows/planning-*.yml'
       - '.github/workflows/weekly-triage-tests.yml'
       - 'tests/weekly-triage.test.cjs'
   workflow_dispatch:
@@ -15,7 +18,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
