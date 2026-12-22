@@ -381,33 +381,48 @@ test('artifact lifecycle uses exact plain decimals and never calls incomplete wo
 
 test('artifact lifecycle workflow uses read-only planning, guards the sole write job, and executes only mocked APIs', async () => {
   const workflow = path.join(source,'.github','workflows','artifact-lifecycle-manager.yml');
-  const yaml = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',workflow],{encoding:'utf8'});
-  assert.equal(yaml.status,0,yaml.stderr);
-  const data = JSON.parse(yaml.stdout);
+  const liveWorkflow = path.join(source,'.github','workflows','artifact-lifecycle-manager-live.yml');
+  function loadWorkflow(file) {
+    const yaml = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',file],{encoding:'utf8'});
+    assert.equal(yaml.status,0,yaml.stderr);
+    return JSON.parse(yaml.stdout);
+  }
+  const data = loadWorkflow(workflow);
+  const liveData = loadWorkflow(liveWorkflow);
   const jobs = data.jobs;
+  const liveJobs = liveData.jobs;
   assert.equal(data.permissions.actions,'read');
-  assert.deepEqual(Object.entries(jobs).filter(([,job])=>job.permissions?.actions==='write').map(([key])=>key),['automated-cleanup']);
-  assert.match(jobs['automated-cleanup'].if,/inputs\.force_cleanup == true/);
-  assert.match(jobs['automated-cleanup'].if,/repository\.default_branch/);
-  assert.deepEqual(jobs['automated-cleanup'].needs,['manage-artifacts','storage-analysis']);
-  const workflowSource = fs.readFileSync(workflow,'utf8');
-  assert.match(workflowSource,/force_cleanup:[\s\S]*?default: false/);
-  assert.doesNotMatch(workflowSource,/gh issue create|issues: write/);
-  for (const job of Object.values(jobs)) {
-    for (const step of job.steps) {
+  assert.equal(liveData.permissions.actions,'read');
+  assert.equal(data.true.workflow_dispatch,null);
+  assert.equal(liveData.true.workflow_dispatch,null);
+  assert.equal(data.true.workflow_call.inputs.live_requested.default,false);
+  assert.deepEqual(Object.entries(jobs).filter(([,job])=>job.permissions?.actions==='write'),[]);
+  assert.deepEqual(Object.entries(liveJobs).filter(([,job])=>job.permissions?.actions==='write').map(([key])=>key),['automated-cleanup']);
+  assert.match(liveJobs['automated-cleanup'].if,/needs\.plan\.result == 'success'/);
+  assert.equal(liveJobs['automated-cleanup'].needs,'plan');
+  for (const key of ['live_authorized','discovery_result','storage_result','policy_result']) {
+    assert.match(liveJobs['automated-cleanup'].if,new RegExp('needs\\.plan\\.outputs\\.'+key));
+  }
+  assert.deepEqual(liveJobs.plan.permissions,{contents:'read',actions:'read'});
+  assert.equal(liveJobs.plan.uses,'./.github/workflows/artifact-lifecycle-manager.yml');
+  assert.equal(liveJobs.plan.with.live_requested,true);
+  assert.doesNotMatch(fs.readFileSync(workflow,'utf8') + fs.readFileSync(liveWorkflow,'utf8'),/gh issue create|issues: write|context.payload.inputs/);
+  for (const job of [...Object.values(jobs),...Object.values(liveJobs)]) {
+    for (const step of (job.steps || [])) {
       if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.['persist-credentials'],false);
       if (step.uses?.startsWith('actions/github-script@') && step.with?.script.includes('deleteArtifact(')) {
-        assert.equal(job,jobs['automated-cleanup']);
+        assert.equal(job,liveJobs['automated-cleanup']);
       }
     }
   }
   const planSource = jobs['manage-artifacts'].steps.find(step=>step.id==='analyze').with.script;
-  const liveSource = jobs['automated-cleanup'].steps.find(step=>step.with?.script?.includes('executeCleanup')).with.script;
+  const liveSource = liveJobs['automated-cleanup'].steps.find(step=>step.with?.script?.includes('executeCleanup')).with.script;
   const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
   const files = new Map();
   const fakeRequire = name => {
     if (name === 'node:fs') return {writeFileSync:(file,data)=>files.set(file,data),readFileSync:file=>files.get(file)};
     if (name === './scripts/artifact-lifecycle.cjs') return lifecycle;
+    if (name === './.github/artifact-lifecycle-policy.json') return JSON.parse(fs.readFileSync(path.join(source,'.github/artifact-lifecycle-policy.json'),'utf8'));
     throw new Error('Unexpected workflow require');
   };
   const now = Date.now();
@@ -415,7 +430,7 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   const calls=[];
   const listCalls=[];
   const github = {
-    rest: {actions: {
+    rest: {repos:{get:async()=>({data:{default_branch:'main'}})},actions: {
       listArtifactsForRepo: async ({page,per_page,owner,repo}) => {
         assert.equal(owner,'fixture'); assert.equal(repo,'test'); assert.equal(per_page,100);
         listCalls.push(page);
@@ -434,20 +449,29 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
     warning:value=>auditLogs.push(value),
     setFailed:message=>{throw new Error(message);}};
   const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
-    payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
-  await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
+    payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'true',retention_days:'1'}}};
+  const runPlan = new AsyncFunction('require','github','context','core','process',planSource);
+  const runLive = new AsyncFunction('require','github','context','core',liveSource);
+  await runPlan(fakeRequire,github,context,core,{env:{LIVE_REQUESTED:'false'}});
   assert.deepEqual(calls,[]);
   assert.match(outputs.get('total_size_gb'),/^[0-9]+(?:\.[0-9]+)?$/);
   assert.deepEqual(listCalls,[1,1]);
   const preview = JSON.parse(files.get('artifact_analysis.json'));
+  assert.equal(preview.request.force,false);
+  assert.equal(outputs.get('live_authorized'),'false');
+  assert.equal(preview.request.retention,30);
   assert.deepEqual(preview.cleanup_candidates.map(x=>x.id),[1]);
   files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
-  await assert.rejects(new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core));
+  await assert.rejects(runLive(fakeRequire,github,context,core),/does not match/);
   assert.deepEqual(calls,[]);
-  context.payload.inputs.force_cleanup = 'true';
-  await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
+  await assert.rejects(runPlan(fakeRequire,github,{...context,ref:'refs/heads/feature'},core,{env:{LIVE_REQUESTED:'true'}}),/default branch/);
+  assert.deepEqual(listCalls,[1,1]);
+  await runPlan(fakeRequire,github,context,core,{env:{LIVE_REQUESTED:'true'}});
+  assert.equal(outputs.get('live_authorized'),'true');
   files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
-  await new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core);
+  await assert.rejects(runLive(fakeRequire,github,{...context,ref:'refs/heads/MAIN'},core),/default branch/);
+  assert.deepEqual(calls,[]);
+  await runLive(fakeRequire,github,context,core);
   assert.deepEqual(calls,[['get',1],['delete',1]]);
   assert.deepEqual(auditLogs,['Attempting verified artifact deletion ID 1','Deleted artifact ID 1']);
   assert.ok(auditLogs.every(line=>!line.includes('ordinary-old')&&!line.includes('sast-security-recent')));
@@ -462,7 +486,7 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
     badReads++;
     return inventoryPage(2,[inv[0],inv[0]]);
   };
-  await assert.rejects(new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core),
+  await assert.rejects(runPlan(fakeRequire,github,context,core,{env:{LIVE_REQUESTED:'true'}}),
     /bounded retries/);
   assert.equal(badReads,3);
   const diagnosticEvents = inventoryLogs.map(line=>JSON.parse(line.slice('Artifact inventory: '.length)));
@@ -475,12 +499,12 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   github.rest.actions.deleteArtifact = async ({artifact_id}) => {
     calls.push(['delete-failed', artifact_id]); throw new Error('sensitive-response-body');
   };
-  await assert.rejects(new AsyncFunction('require','github','context','core',liveSource)(fakeRequire,github,context,core));
+  await assert.rejects(runLive(fakeRequire,github,context,core));
   assert.deepEqual(auditLogs.slice(-2),['Attempting verified artifact deletion ID 1','Deletion request failed for artifact ID 1']);
   assert.ok(auditLogs.every(line=>!line.includes('sensitive-response-body')));
   assert.equal(JSON.parse(files.get('cleanup_results.json')).failed,1);
 
-  const summarySource = jobs['lifecycle-summary'].steps.find(step=>step.with?.script?.includes('renderLifecycleSummary')).with.script;
+  const summarySource = liveJobs['lifecycle-summary'].steps.find(step=>step.with?.script?.includes('renderLifecycleSummary')).with.script;
   const runSummary = new AsyncFunction('require','core','process','context',summarySource);
   const complete = {DISCOVERY_RESULT:'success',STORAGE_RESULT:'success',CLEANUP_RESULT:'success',
     POLICY_RESULT:'success',LIVE_REQUESTED:'true',TOTAL_ARTIFACTS:'2',TOTAL_SIZE_GB:'0.0000000009313225746154785',
