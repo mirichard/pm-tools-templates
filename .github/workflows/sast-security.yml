@@ -16,7 +16,7 @@ jobs:
         include:
           - variant: candidate
             language: javascript
-            source: 562c110fbb7407058c69e996faaa904ae3f96473
+            source: 5dcaa32abfbe196bec13ad9a027971a388a0d366
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v7
