@@ -43,6 +43,7 @@ on:
       - '.github/workflows/lint-templates.yml'
       - '.github/workflows/clean-status-workflow.yml'
       - '.github/workflows/enhanced-clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-preview.yml'
       - '.github/workflows/risk-management.yml'
       - '.github/workflows/status-reporting.yml'
       - '.github/workflows/weekly-status-email.yml'
@@ -89,6 +90,7 @@ on:
       - '.github/workflows/lint-templates.yml'
       - '.github/workflows/clean-status-workflow.yml'
       - '.github/workflows/enhanced-clean-status-workflow.yml'
+      - '.github/workflows/enhanced-clean-status-preview.yml'
       - '.github/workflows/risk-management.yml'
       - '.github/workflows/status-reporting.yml'
       - '.github/workflows/weekly-status-email.yml'
@@ -157,3 +159,4 @@ jobs:
             principle-coverage-validation.json
           if-no-files-found: error
           retention-days: 7
+
