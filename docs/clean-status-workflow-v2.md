@@ -65,6 +65,20 @@ gh workflow run clean-status-workflow.yml \
   -f methodology=agile
 ```
 
+### Separate Issue #314 status-email workflow
+
+The separately named **Enhanced Clean Status Workflow - Issue** (`enhanced-clean-status-workflow.yml`) retains its original default live dispatch, generating the status email and attempting delivery only when manually dispatched on the current default branch and all three SMTP secrets are configured. The sender uses the explicit `EMAIL_USERNAME` address, and `EMAIL_RECIPIENTS` must contain one or more bare email addresses separated by commas; `EMAIL_PASSWORD` must be present. There is no fallback recipient or sender, and missing or invalid configuration or a non-default-branch request produces an explicit no-delivery message. For a no-delivery diagnostic, run **Enhanced Clean Status Workflow - Issue #314 (Preview)** instead. It runs the same project-metrics collection and HTML generation but contains no SMTP action or email-secret reference.
+
+```bash
+# Preview only; no email
+gh workflow run enhanced-clean-status-preview.yml
+
+# Live delivery on the default branch when configured (former default test_mode=false)
+gh workflow run enhanced-clean-status-workflow.yml
+```
+
+Neither of these two workflows accepts dispatch inputs. Existing automation using `enhanced-clean-status-workflow.yml -f test_mode=true` must switch to `enhanced-clean-status-preview.yml`, and callers explicitly passing `test_mode=false` must omit that input. GitHub rejects unknown dispatch inputs rather than treating an old test-mode request as a live run. The distinct `clean-status-workflow.yml` examples above are unaffected.
+
 ## 📋 Template Selection Matrix
 
 | Report Type | Methodology | Selected Template | Target Audience |
@@ -327,3 +341,4 @@ gh workflow run clean-status-workflow.yml \
 **Last Updated**: August 19, 2025  
 **Maintainer**: PM Tools Templates Team  
 **License**: MIT License
+

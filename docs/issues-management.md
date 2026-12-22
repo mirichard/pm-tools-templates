@@ -101,6 +101,21 @@ label descriptions or colors. Template labels must already exist to be applied
 at issue creation. The approved type labels were established during backlog
 cleanup; bootstrap also supports recovery if any are removed.
 
+Template rating analytics has two explicit manual entry points:
+
+- **Template Analytics & Usage Tracking** (existing workflow): generates preview
+  artifacts only on a manual run, with a read-only issue token. Daily scheduled
+  report publication and issue-triggered tracking continue automatically.
+- **Publish Template Analytics Reports**: explicitly publishes the two issue
+  reports after tests on the default branch. Non-default branch publication
+  fails before a write-permission job can start.
+
+Both retain report evidence in the `template-analytics-reports` artifact.
+The former `preview` dispatch input is retired; replace invocations using
+`preview: true` with a no-input run of the existing analytics workflow, and
+`preview: false` with a no-input run of the named publication workflow.
+A former input value cannot authorize publication from the preview workflow.
+
 Workflow changes are tested on pull requests without issue-write permissions.
 The mutation workflow checks out the event commit, accepts issue content as data,
 and serializes reconciliation per issue. Sweep and event jobs share that lock;
