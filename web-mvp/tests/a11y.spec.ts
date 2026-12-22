@@ -18,3 +18,69 @@ test.describe('Accessibility', () => {
     expect(results.violations.length, 'No accessibility violations expected').toBe(0);
   });
 });
+
+import assert from 'node:assert/strict';
+import {copyBoundedDraft} from '../src/utils/draft-boundary';
+const schema={type:'object',properties:{name:{type:'string'}, items:{type:'array',items:{type:'object',properties:{label:{type:'string'},score:{type:'number'}}}}}};
+test('normal and incomplete drafts are copied without inherited properties',()=>{
+  const value={name:'Example',items:[{label:'A',score:1},{label:'B',score:undefined}]};
+  const result=copyBoundedDraft(schema,value);
+  assert.equal(JSON.stringify(result),JSON.stringify(value));
+  assert.equal(Object.getPrototypeOf(result),null);
+  assert.notEqual(result.items,value.items);
+  assert.equal(JSON.stringify(copyBoundedDraft(schema,{})),'{}');
+  assert.equal(JSON.stringify(copyBoundedDraft(schema,{items:[{score:''}]})),JSON.stringify({items:[{score:''}]}));
+});
+test('unknown and prototype-shaped fields are rejected, including nested fields',()=>{
+  for(const bad of [JSON.parse('{"__proto__":{"marker":true}}'),{constructor:'x'},{extra:'x'}, {items:[JSON.parse('{"prototype":true}')]}]) {
+    assert.throws(()=>copyBoundedDraft(schema,bad),/unexpected/);
+  }
+});
+test('oversized, malformed, and accessor-backed data are rejected without executing getters',()=>{
+  for(const bad of [{name:'x'.repeat(25001)}, {items:Array.from({length:201},()=>({label:'x'}))},{items:[{score:Infinity}]},{items:[null]},{name:{}}]) assert.throws(()=>copyBoundedDraft(schema,bad));
+  let invoked=0;const getter={get name(){invoked++;return 'x'}};
+  assert.throws(()=>copyBoundedDraft(schema,getter),/accessor/);assert.equal(invoked,0);
+  const huge={items:Array.from({length:6},()=>({label:'x'.repeat(25000)}))};
+  assert.throws(()=>copyBoundedDraft(schema,huge),/oversized/);
+});
+import {parseVersions} from '../src/utils/version-storage';
+test('saved versions validate metadata before rendering and preserve normal records',()=>{
+  const versions=[{name:'v1',data:{name:'Example'},createdAt:42}];
+  assert.deepEqual(parseVersions(JSON.stringify(versions)),versions);
+  assert.deepEqual(parseVersions(null),[]);
+  for(const bad of ['{}','[null]','[{"name":"x","createdAt":0,"data":[]}]','[{"name":{},"createdAt":0,"data":{}}]','[{"name":"x","createdAt":"0","data":{}}]','[{"name":"x","createdAt":-1,"data":{}}]',JSON.stringify(Array.from({length:251},()=>versions[0])),' '.repeat(4_000_001),'not json']) assert.throws(()=>parseVersions(bad));
+});
+
+test('saved draft load, diff and rejection preserve ordinary editing', async ({page}) => {
+  await page.goto('/');
+  await page.getByLabel('Project Name').fill('First project');
+  await page.getByLabel('Version name').fill('First version');
+  await page.getByRole('button',{name:'Save Version'}).click();
+  await page.getByLabel('Project Name').fill('Second project');
+  await page.getByLabel('Version name').fill('Second version');
+  await page.getByRole('button',{name:'Save Version'}).click();
+  await page.getByLabel('Load version').selectOption({label:'First version'});
+  await expect(page.getByLabel('Project Name')).toHaveValue('First project');
+  await page.getByLabel('Diff A').selectOption({label:'First version'});
+  await page.getByLabel('Diff B').selectOption({label:'Second version'});
+  await page.getByRole('button',{name:'Show Diff'}).click();
+  await expect(page.getByRole('heading',{name:'Diff: First version vs Second version'})).toBeVisible();
+
+  await page.evaluate(() => localStorage.setItem('pmtools:versions:charter', JSON.stringify([
+    {name:'Invalid draft', createdAt:42, data:{projectName:'x'.repeat(25001)}}
+  ])));
+  await page.getByLabel('Version name').fill('Trigger render');
+  await page.getByLabel('Load version').selectOption({label:'Invalid draft'});
+  await expect(page.getByText('Saved version rejected: unsupported draft data.')).toBeVisible();
+  await expect(page.getByLabel('Project Name')).toHaveValue('First project');
+});
+
+test('corrupt stored metadata cannot crash editor or overwrite existing versions', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('pmtools:versions:charter','{"invalid":true}'));
+  await page.goto('/');
+  await expect(page.getByText('Saved versions cannot be read safely. Existing data has not been changed.')).toBeVisible();
+  await page.getByLabel('Project Name').fill('Editable project');
+  await page.getByLabel('Version name').fill('New version');
+  await expect(page.getByRole('button',{name:'Save Version'})).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('pmtools:versions:charter'))).toBe('{"invalid":true}');
+});

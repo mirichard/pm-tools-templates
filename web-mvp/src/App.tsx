@@ -15,6 +15,7 @@ import { TemplatePicker } from './components/TemplatePicker';
 import { Toolbar, Version } from './components/Toolbar';
 import { DiffView } from './components/DiffView';
 import { useCharterCollab } from './collab/useCharterCollab';
+import { copyBoundedDraft } from './utils/draft-boundary';
 
 export default function App() {
   const [template, setTemplate] = useState<'charter'|'risk'|'stakeholder'|'sprint'|'executive'>('charter');
@@ -28,9 +29,15 @@ export default function App() {
   React.useEffect(() => {
     if (!ymap) return;
     const updateFromY = () => {
-      const obj: any = {};
-      ymap.forEach((v,k) => obj[k]=v);
-      setData((prev) => ({ ...prev, ...obj }));
+      try {
+        if (ymap.size > Object.keys(charterSchema.properties).length) throw new Error('Unexpected collaboration fields.');
+        const entries: [string, unknown][] = [];
+        ymap.forEach((v,k) => entries.push([k,v]));
+        const obj = copyBoundedDraft(charterSchema, Object.fromEntries(entries));
+        setData(prev => ({...prev,...obj}));
+      } catch {
+        setValidation({valid:false,errors:['Collaboration update rejected: unsupported draft data.'],byField:{}});
+      }
     };
     updateFromY();
     const observer = (e: any) => updateFromY();
@@ -89,8 +96,14 @@ export default function App() {
           markdown={md}
           templateKey={template}
           data={data}
-          onLoadVersion={(v)=> setData(v.data)}
-          onDiffRequest={(a,b)=> setShowDiff({ a, b })}
+          onLoadVersion={(v)=> {
+            try { setData(copyBoundedDraft(activeSchema,v.data)); }
+            catch { setValidation({valid:false,errors:['Saved version rejected: unsupported draft data.'],byField:{}}); }
+          }}
+          onDiffRequest={(a,b)=> {
+            try { setShowDiff({a:{...a,data:copyBoundedDraft(activeSchema,a.data)},b:{...b,data:copyBoundedDraft(activeSchema,b.data)}}); }
+            catch { setValidation({valid:false,errors:['Version comparison rejected: unsupported draft data.'],byField:{}}); }
+          }}
         />
         <SchemaForm
           schema={activeSchema}

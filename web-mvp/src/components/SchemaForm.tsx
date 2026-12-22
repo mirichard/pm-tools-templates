@@ -1,5 +1,6 @@
 import React from 'react';
 import Ajv, { ErrorObject, JSONSchemaType } from 'ajv';
+import {copyBoundedDraft} from '../utils/draft-boundary';
 
 export type ValidationResult = { valid: boolean; errors: string[]; byField: Record<string, string[]> };
 
@@ -14,17 +15,32 @@ type Props = {
 export function SchemaForm({ schema, value, onChange }: Props) {
   const validate = React.useMemo(() => ajv.compile(schema), [schema]);
 
+  const currentErrors = React.useMemo(() => {
+    try {
+      validate(copyBoundedDraft(schema, value));
+      return groupErrorsByField(validate.errors || []);
+    } catch {
+      return Object.create(null) as Record<string, string[]>;
+    }
+  }, [validate, schema, value]);
+
   const updateValue = (path: string[], next: any) => {
     const updated = setAtPath(value, path, next);
     runValidate(updated);
   };
 
   const runValidate = (updated: Record<string, unknown>) => {
-    const valid = validate(updated);
+    let bounded: Record<string, unknown>;
+    try { bounded = copyBoundedDraft(schema, updated); }
+    catch {
+      onChange(value, {valid:false, errors:['Input exceeds supported draft limits or has an invalid structure.'], byField:{}});
+      return;
+    }
+    const valid = validate(bounded);
     const ajvErrors = validate.errors || [];
     const errors = ajvErrors.map(formatAjvError);
     const byField = groupErrorsByField(ajvErrors);
-    onChange(updated, { valid: !!valid, errors, byField });
+    onChange(bounded, { valid: !!valid, errors, byField });
   };
 
   const renderField = (path: string[], key: string, def: any) => {
@@ -77,7 +93,13 @@ export function SchemaForm({ schema, value, onChange }: Props) {
             <label htmlFor={id}>{label}{isRequired ? ' *' : ''}</label>
             <textarea id={id} rows={4} aria-required={isRequired} aria-invalid={hasFieldError(fieldKey)} aria-describedby={describedBy}
               value={Array.isArray(val) ? (val as string[]).join('\n') : ''}
-              onChange={(e) => updateValue(fullPath, e.target.value.split(/\r?\n/).filter(Boolean))} />
+              onChange={(e) => {
+                if (e.target.value.length > 125_200) {
+                  onChange(value, {valid:false, errors:['Input exceeds supported draft limits.'], byField:{}});
+                  return;
+                }
+                updateValue(fullPath, e.target.value.split(/\r?\n/).filter(Boolean));
+              }} />
             {renderErrors(fieldKey, errId)}
           </div>
         );
@@ -162,9 +184,7 @@ export function SchemaForm({ schema, value, onChange }: Props) {
     );
   }
   function byFieldRef(): Record<string, string[]> {
-    const ok = validate(value);
-    const grouped = groupErrorsByField(validate.errors || []);
-    return grouped;
+    return currentErrors;
   }
 }
 
@@ -175,7 +195,7 @@ function formatAjvError(e: ErrorObject): string {
 }
 
 function groupErrorsByField(errors: ErrorObject[]): Record<string, string[]> {
-  const map: Record<string, string[]> = {};
+  const map: Record<string, string[]> = Object.create(null);
   for (const e of errors) {
     const path = e.instancePath ? e.instancePath.replace(/^\//, '') : '';
     const key = path.split('/')[0] || (e.params as any)?.missingProperty || '';
