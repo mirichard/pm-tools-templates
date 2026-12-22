@@ -87,3 +87,80 @@ fs.readSync = function (...args) {
     } finally { fs.rmSync(temp, { recursive: true, force: true }); }
   });
 }
+
+test('generator refuses a staged file substituted after writing and preserves previous output', async () => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-integrity-')));
+  const output = path.join(temp, 'index.md');
+  const attackerStage = path.join(temp, 'substitute.md');
+  const original = fs.closeSync;
+  let replaced = false;
+  let replacement;
+  try {
+    fs.writeFileSync(output, 'prior good index');
+    fs.writeFileSync(attackerStage, 'substituted content');
+    const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
+    fs.closeSync = function (fd) {
+      const result = original.call(this, fd);
+      const item = fs.readdirSync(temp).find(name => name.startsWith('.docs-') && name.endsWith('.tmp'));
+      if (item && !replaced) {
+        replaced = true;
+        replacement = path.join(temp, item);
+        fs.unlinkSync(replacement);
+        fs.renameSync(attackerStage, replacement);
+      }
+      return result;
+    };
+    assert.throws(() => replaceGeneratedFile(temp, 'index.md', 'trusted new index'), /staged|stage|changed/i);
+    assert.equal(replaced, true);
+    assert.equal(fs.readFileSync(output, 'utf8'), 'prior good index');
+    assert.equal(fs.readFileSync(replacement, 'utf8'), 'substituted content');
+  } finally {
+    fs.closeSync = original;
+    fs.rmSync(temp, {recursive:true,force:true});
+  }
+});
+
+test('failed generated documentation write cleans up only its own stage', async () => {
+  const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-stage-cleanup-')));
+  const output = path.join(temp, 'index.md');
+  const write = fs.writeFileSync;
+  try {
+    fs.writeFileSync(output, 'prior good index');
+    const { replaceGeneratedFile } = await import('../scripts/generate-docs.js');
+    fs.writeFileSync = function (target, ...args) {
+      if (typeof target === 'number') throw new Error('synthetic write error');
+      return write.call(this, target, ...args);
+    };
+    assert.throws(() => replaceGeneratedFile(temp, 'index.md', 'trusted new index'), /synthetic write error/);
+    assert.equal(fs.readFileSync(output,'utf8'), 'prior good index');
+    assert.deepEqual(fs.readdirSync(temp), ['index.md']);
+  } finally {
+    fs.writeFileSync = write;
+    fs.rmSync(temp, {recursive:true,force:true});
+  }
+});
+
+for (const invalid of ['invalid-tags', 'outside-path', 'absolute-path']) {
+  test('invalid catalog entry is rejected before changing existing documentation: ' + invalid, () => {
+    const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'docs-preflight-')));
+    try {
+      fs.mkdirSync(path.join(temp,'templates'));
+      fs.mkdirSync(path.join(temp,'docs/templates'), {recursive:true});
+      const oldIndex = path.join(temp,'docs/index.md');
+      const oldTemplate = path.join(temp,'docs/templates/example.md');
+      fs.writeFileSync(oldIndex, 'previous index');
+      fs.writeFileSync(oldTemplate, 'previous template');
+      const item = {title:'Example', path:'templates/example.md', methodology:'agile', complexity:'low', tags:['one'],description:'Example description',size:42};
+      const second = {...item, path:'templates/second.md'};
+      if (invalid === 'invalid-tags') second.tags = null;
+      if (invalid === 'outside-path') second.path = '../outside/second.md';
+      if (invalid === 'absolute-path') second.path = '/outside/second.md';
+      fs.writeFileSync(path.join(temp,'templates/templates.json'), JSON.stringify({totalTemplates:2,statistics:{recentlyUpdated:1,byTags:{one:2},byMethodology:{agile:2},byComplexity:{low:2}},templates:[item,second]}));
+      const result = spawnSync(process.execPath,[cli],{cwd:temp,encoding:'utf8'});
+      assert.notEqual(result.status,0);
+      assert.equal(fs.readFileSync(oldIndex,'utf8'),'previous index');
+      assert.equal(fs.readFileSync(oldTemplate,'utf8'),'previous template');
+      assert.equal(fs.existsSync(path.join(temp,'docs/templates/second.md')),false);
+    } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+  });
+}

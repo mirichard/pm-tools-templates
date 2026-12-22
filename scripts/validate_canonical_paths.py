@@ -14,11 +14,17 @@ def load_templates() -> List[Dict[str, Any]]:
     if not path_exists("templates/templates.json"):
         raise SystemExit("Unsafe or missing templates/templates.json")
     fd = os.open(TEMPLATES_JSON, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    with os.fdopen(fd, "r", encoding="utf-8") as f:
+    with os.fdopen(fd, "rb") as f:
         opened, current = os.fstat(f.fileno()), os.lstat(TEMPLATES_JSON)
         if not path_exists("templates/templates.json") or (opened.st_dev, opened.st_ino) != (current.st_dev, current.st_ino) or not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
             raise SystemExit("Unsafe opened templates/templates.json")
-        data = json.load(f)
+        max_bytes = 8 * 1024 * 1024
+        if opened.st_size > max_bytes:
+            raise SystemExit("Documentation catalog exceeds 8 MiB")
+        content = f.read(max_bytes + 1)
+        if len(content) > max_bytes:
+            raise SystemExit("Documentation catalog exceeds 8 MiB")
+        data = json.loads(content.decode("utf-8"))
         if isinstance(data, dict) and "templates" in data:
             return data["templates"]
         if isinstance(data, list):
