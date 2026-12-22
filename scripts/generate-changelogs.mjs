@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'child_process';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { loadSiteTemplates } from './lib/site-template-catalog.mjs';
+import fs from 'node:fs';
+import { replaceGeneratedFile } from './generate-docs.js';
 
 const CHANGELOG_DIR = process.env.CHANGELOG_OUTPUT_DIR || './docs/site/public/changelog';
 
@@ -33,7 +34,7 @@ function getTemplateChangelog(filePath) {
     
     return changes;
   } catch (error) {
-    console.warn(`Could not get changelog for ${filePath}:`, error.message);
+    console.warn('Could not get changelog for %s: %s', filePath, error.message);
     return [];
   }
 }
@@ -43,16 +44,34 @@ function getTemplateId(filePath) {
 }
 
 export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, history = getTemplateChangelog } = {}) {
+  outputDirectory = path.resolve(outputDirectory);
+  // Detect redirected existing ancestors before creating new folders.
+  let ancestor = outputDirectory;
+  for (;;) {
+    try {
+      if (fs.realpathSync(ancestor) !== ancestor) throw new Error('Unsafe changelog directory');
+      break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const parent = path.dirname(ancestor);
+      if (parent === ancestor) throw error;
+      ancestor = parent;
+    }
+  }
   fs.mkdirSync(outputDirectory, { recursive: true });
+  if (fs.realpathSync(outputDirectory) !== outputDirectory) throw new Error('Unsafe changelog directory');
   console.log('🔍 Finding template files...');
   const templateFiles = loadSiteTemplates().map(template => template.path);
   console.log(`📄 Found ${templateFiles.length} template files`);
 
+  const templateIds = templateFiles.map(getTemplateId);
+  if (new Set(templateIds.map(id => id.toLowerCase())).size !== templateIds.length) {
+    throw new Error('Duplicate template changelog filename');
+  }
   let generated = 0;
   
   for (const filePath of templateFiles) {
     const templateId = getTemplateId(filePath);
-    const changelogPath = path.join(outputDirectory, `${templateId}.json`);
     
     console.log(`📝 Generating changelog for: ${templateId}`);
     
@@ -66,7 +85,7 @@ export async function generateChangelogs({ outputDirectory = CHANGELOG_DIR, hist
       changes
     };
     
-    fs.writeFileSync(changelogPath, JSON.stringify(changelog, null, 2));
+    replaceGeneratedFile(outputDirectory, `${templateId}.json`, JSON.stringify(changelog, null, 2));
     generated++;
   }
   

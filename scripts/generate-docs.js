@@ -32,6 +32,10 @@ function inspectOutput(file) {
 }
 
 function replaceGeneratedFile(directory, filename, content) {
+  if (typeof filename !== 'string' || filename === '.' || filename === '..' || !filename ||
+      path.basename(filename) !== filename || /[\\\u0000-\u001f]/.test(filename)) {
+    throw new Error('Invalid generated output filename');
+  }
   if (fs.realpathSync(directory) !== directory) throw new Error('Unsafe generated documentation directory');
   const target = path.join(directory, filename);
   const previous = inspectOutput(target);
@@ -165,4 +169,6 @@ ${template.description}
   console.log('🎉 Documentation generation complete!');
 }
 
-generateDocs();
+// Also used by changelog generation to protect generated output files.
+if (require.main === module) generateDocs();
+module.exports = { replaceGeneratedFile };

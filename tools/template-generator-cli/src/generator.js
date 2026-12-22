@@ -5,6 +5,8 @@ const oraImport = require('ora');
 const ora = oraImport.default || oraImport;
 const inquirer = require('inquirer');
 const IntegrationManager = require('./integrations');
+const nativeFs = require('node:fs');
+const { initializeProjectRoot, ensureDirectory, simpleName, readTemplate, writeProjectFile } = require('./safe-project-files');
 
 class TemplateGenerator {
   constructor() {
@@ -26,7 +28,7 @@ class TemplateGenerator {
       }
     ]);
 
-    const projectPath = path.resolve(this.outputPath, outputDir);
+    const projectPath = initializeProjectRoot(path.resolve(this.outputPath, outputDir));
     
     // Create project directory structure
     await this.createProjectStructure(projectPath, assessment, recommendation);
@@ -51,6 +53,7 @@ class TemplateGenerator {
   }
 
   async createProjectStructure(projectPath, assessment, recommendation) {
+    projectPath = initializeProjectRoot(projectPath);
     const spinner = ora('Creating project structure...').start();
     
     const directories = [
@@ -80,13 +83,15 @@ class TemplateGenerator {
     }
 
     for (const dir of directories) {
-      await fs.ensureDir(path.join(projectPath, dir));
+      ensureDirectory(projectPath, path.join(projectPath, dir), true);
     }
     
     spinner.succeed('Project structure created');
   }
 
   async copyTemplates(projectPath, assessment, recommendation) {
+    projectPath = initializeProjectRoot(projectPath);
+    const root = nativeFs.realpathSync(this.rootPath);
     const spinner = ora('Copying and customizing templates...').start();
     
     const templateMap = this.getTemplateSourceMap(recommendation.methodology);
@@ -95,16 +100,18 @@ class TemplateGenerator {
     for (const template of recommendation.templates) {
       const sourcePath = this.findTemplateSource(template, templateMap);
       if (sourcePath && await fs.pathExists(sourcePath)) {
-        const targetPath = path.join(projectPath, 'templates', template);
+        const targetPath = path.join(projectPath, 'templates', simpleName(template));
         
         // Read template content
-        let content = await fs.readFile(sourcePath, 'utf8');
+        const source = readTemplate(root, path.relative(root, sourcePath));
+        if (source === null) continue;
+        let content = source.toString('utf8');
         
         // Customize template content
         content = this.customizeTemplate(content, assessment, recommendation);
         
         // Write customized template
-        await fs.writeFile(targetPath, content);
+        writeProjectFile(projectPath, targetPath, content);
         copiedCount++;
       }
     }
@@ -121,6 +128,7 @@ class TemplateGenerator {
   }
 
   findTemplateSource(templateName, templateMap) {
+    simpleName(templateName);
     // Try multiple possible locations
     const possiblePaths = [
       path.join(this.rootPath, templateMap, templateName),
@@ -155,7 +163,7 @@ class TemplateGenerator {
 
     let customizedContent = content;
     for (const [placeholder, value] of Object.entries(replacements)) {
-      customizedContent = customizedContent.replace(new RegExp(placeholder, 'g'), value);
+      customizedContent = customizedContent.replaceAll(placeholder, () => String(value));
     }
 
     // Add methodology-specific customizations
@@ -245,7 +253,8 @@ ${this.getNextSteps(recommendation.methodology, assessment)}
 *Recommendation confidence: ${recommendation.confidence}%*
 `;
 
-    await fs.writeFile(path.join(projectPath, 'README.md'), readmeContent);
+    projectPath = initializeProjectRoot(projectPath);
+    writeProjectFile(projectPath, path.join(projectPath, 'README.md'), readmeContent);
   }
 
   getNextSteps(methodology, assessment) {
@@ -303,7 +312,8 @@ ${this.getTeamRoles(recommendation.methodology, assessment.teamSize)}
 *For questions about templates or methodology, refer to the main repository documentation.*
 `;
 
-    await fs.writeFile(path.join(projectPath, 'docs', 'SETUP_INSTRUCTIONS.md'), instructions);
+    projectPath = initializeProjectRoot(projectPath);
+    writeProjectFile(projectPath, path.join(projectPath, 'docs', 'SETUP_INSTRUCTIONS.md'), instructions);
   }
 
   getMethodologyInstructions(methodology) {
@@ -373,3 +383,4 @@ ${teamSize === 'large' || teamSize === 'enterprise' ? '\\n**Additional Roles:**\
 }
 
 module.exports = TemplateGenerator;
+

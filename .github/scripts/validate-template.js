@@ -8,6 +8,40 @@
 const fs = require('fs');
 const path = require('path');
 
+// A validation input is explicitly selected, not limited to the repository.
+// Verify the actual opened regular file and bound the bytes analyzed, rather
+// than following a substituted or linked path or blocking on a special file.
+function readTemplateForValidation(filePath) {
+  const absolute = path.resolve(filePath);
+  const fd = fs.openSync(absolute, fs.constants.O_RDONLY |
+    (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    const opened = fs.fstatSync(fd);
+    const sameEntry = () => {
+      const current = fs.lstatSync(absolute);
+      return current.isFile() && current.nlink === 1 &&
+        current.dev === opened.dev && current.ino === opened.ino;
+    };
+    if (!opened.isFile() || opened.nlink !== 1 || !sameEntry() ||
+        fs.realpathSync(absolute) !== absolute) {
+      throw new Error('Unsafe validation input');
+    }
+    if (opened.size > 4 * 1024 * 1024) throw new Error('Validation input exceeds 4 MiB');
+    const bytes = Buffer.alloc(opened.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const count = fs.readSync(fd, bytes, offset, bytes.length - offset, offset);
+      if (count <= 0) throw new Error('Validation input changed');
+      offset += count;
+    }
+    const final = fs.fstatSync(fd);
+    if (!sameEntry() || final.nlink !== 1 || final.size !== opened.size || final.mtimeMs !== opened.mtimeMs) {
+      throw new Error('Validation input changed');
+    }
+    return { content: bytes.toString('utf8'), size: opened.size };
+  } finally { fs.closeSync(fd); }
+}
+
 class TemplateValidator {
   constructor() {
     this.errors = [];
@@ -36,17 +70,11 @@ class TemplateValidator {
     this.passed = [];
 
     try {
-      // Check if file exists
-      if (!fs.existsSync(filePath)) {
-        this.errors.push(`File does not exist: ${filePath}`);
-        return this.getResults();
-      }
-
-      const content = fs.readFileSync(filePath, 'utf8');
+      const { content, size } = readTemplateForValidation(filePath);
       const fileName = path.basename(filePath, path.extname(filePath));
       
       // Run all validation checks
-      await this.validateFileStructure(filePath, content);
+      await this.validateFileStructure(filePath, content, size);
       await this.validateContent(content, fileName);
       await this.validateMarkdownFormat(content);
       await this.validateTemplateSpecific(content, fileName);
@@ -64,7 +92,7 @@ class TemplateValidator {
   /**
    * Validate file structure and naming conventions
    */
-  async validateFileStructure(filePath, content) {
+  async validateFileStructure(filePath, content, size = Buffer.byteLength(content, 'utf8')) {
     const fileName = path.basename(filePath);
     const fileExtension = path.extname(filePath);
     
@@ -84,8 +112,7 @@ class TemplateValidator {
     }
 
     // Check file size (reasonable limits)
-    const stats = fs.statSync(filePath);
-    const fileSizeKB = stats.size / 1024;
+    const fileSizeKB = size / 1024;
     
     if (fileSizeKB > 500) {
       this.warnings.push(`File size (${fileSizeKB.toFixed(1)}KB) is quite large. Consider breaking into smaller templates.`);
@@ -467,3 +494,4 @@ if (require.main === module) {
 }
 
 module.exports = TemplateValidator;
+

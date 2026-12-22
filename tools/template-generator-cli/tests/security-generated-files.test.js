@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const TemplateGenerator = require('../src/generator');
+const IntegrationManager = require('../src/integrations');
+
+function fixture(t) {
+  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'template-generator-security-')));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const source = path.join(tmp, 'source');
+  const project = path.join(tmp, 'project');
+  const outside = path.join(tmp, 'outside');
+  for (const directory of [path.join(source, 'Traditional', 'Templates'), path.join(project, 'templates'), outside]) fs.mkdirSync(directory, { recursive: true });
+  const generator = new TemplateGenerator();
+  generator.rootPath = source;
+  const templateDir = path.join(source, 'Traditional', 'Templates');
+  fs.writeFileSync(path.join(templateDir, 'valid.md'), '# {{PROJECT_NAME}}');
+  fs.writeFileSync(path.join(outside, 'protected.md'), 'preserve');
+  const assessment = { projectName: 'Ordinary $& project', industry: 'software_development', teamSize: 'small', complexity: 'simple', changeFrequency: 'low', duration: 'short' };
+  const recommendation = { methodology: 'traditional', templates: ['valid.md'], confidence: 90, reasoning: 'Fixture' };
+  return { generator, project, outside, templateDir, assessment, recommendation };
+}
+
+test('ordinary template generation preserves literal replacement text', async t => {
+  const { generator, project, assessment, recommendation } = fixture(t);
+  await generator.copyTemplates(project, assessment, recommendation);
+  assert.equal(fs.readFileSync(path.join(project, 'templates', 'valid.md'), 'utf8'), '# Ordinary $& project');
+});
+test('generator rejects a template name that traverses the source root', t => {
+  const { generator } = fixture(t);
+  assert.throws(() => generator.findTemplateSource('../../../outside/protected.md', 'Traditional/Templates'), /simple nonempty/);
+});
+test('generator refuses to read a linked template file', async t => {
+  const { generator, project, outside, templateDir, assessment, recommendation } = fixture(t);
+  fs.symlinkSync(path.join(outside, 'protected.md'), path.join(templateDir, 'linked.md'));
+  recommendation.templates = ['linked.md'];
+  await assert.rejects(generator.copyTemplates(project, assessment, recommendation));
+  assert.equal(fs.existsSync(path.join(project, 'templates', 'linked.md')), false);
+});
+for (const type of ['symlink', 'hardlink']) test('generator protects a linked output: ' + type, async t => {
+  const { generator, project, outside, assessment, recommendation } = fixture(t);
+  const link = type === 'symlink' ? fs.symlinkSync : fs.linkSync;
+  const target = path.join(outside, 'protected.md');
+  link(target, path.join(project, 'templates', 'valid.md'));
+  await assert.rejects(generator.copyTemplates(project, assessment, recommendation));
+  assert.equal(fs.readFileSync(target, 'utf8'), 'preserve');
+});
+test('generated integration workflows cannot be redirected out of the project', async t => {
+  const { project, outside, assessment, recommendation } = fixture(t);
+  fs.symlinkSync(outside, path.join(project, '.github'), 'dir');
+  await assert.rejects(new IntegrationManager().setupGitHubIntegration(project, assessment, recommendation));
+  assert.deepEqual(fs.readdirSync(outside), ['protected.md']);
+});
+
+test('generator refuses to write through an opened descriptor whose directory entry changed', t => {
+  const { project, outside } = fixture(t);
+  const { writeProjectFile } = require('../src/safe-project-files');
+  const target = path.join(project, 'templates', 'existing.md');
+  const moved = path.join(outside, 'moved.md');
+  fs.writeFileSync(target, 'original bytes');
+  const open = fs.openSync;
+  fs.openSync = function (file, flags, mode) {
+    const descriptor = open.call(fs, file, flags, mode);
+    if (file === target && typeof flags === 'number' && (flags & fs.constants.O_WRONLY)) {
+      fs.renameSync(target, moved);
+      fs.writeFileSync(target, 'replacement bytes');
+    }
+    return descriptor;
+  };
+  try {
+    assert.throws(() => writeProjectFile(project, target, 'generated content'), /Unsafe opened project file/);
+  } finally {
+    fs.openSync = open;
+  }
+  assert.equal(fs.readFileSync(moved, 'utf8'), 'original bytes');
+  assert.equal(fs.readFileSync(target, 'utf8'), 'replacement bytes');
+});
+
+
+test('root creation refuses a redirected ancestor without creating outside directories', t => {
+  const { project, outside } = fixture(t);
+  const { initializeProjectRoot } = require('../src/safe-project-files');
+  fs.symlinkSync(outside, path.join(project, 'redirect'), 'dir');
+  assert.throws(() => initializeProjectRoot(path.join(project, 'redirect', 'nested', 'project')));
+  assert.deepEqual(fs.readdirSync(outside), ['protected.md']);
+});
+test('short UTF-8 writes are completed and preserve ordinary replacements', t => {
+  const { project } = fixture(t);
+  const { writeProjectFile } = require('../src/safe-project-files');
+  const target = path.join(project, 'templates', 'existing.md');
+  fs.writeFileSync(target, 'old value');
+  const write = fs.writeSync;
+  fs.writeSync = function(fd, buffer, offset, length, position) {
+    return write.call(fs, fd, buffer, offset, Math.min(2, length), position);
+  };
+  try {
+    writeProjectFile(project, target, 'Résumé ®');
+  } finally { fs.writeSync = write; }
+  assert.equal(fs.readFileSync(target,'utf8'), 'Résumé ®');
+});
+test('read refuses oversized project template data before allocating', t => {
+  const { generator, templateDir } = fixture(t);
+  const { readTemplate } = require('../src/safe-project-files');
+  fs.truncateSync(path.join(templateDir,'valid.md'), 4 * 1024 * 1024 + 1);
+  assert.throws(() => readTemplate(generator.rootPath,'Traditional/Templates/valid.md'), /4 MiB/);
+});
