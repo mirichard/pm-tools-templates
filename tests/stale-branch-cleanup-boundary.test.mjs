@@ -5,10 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 const workflow = fileURLToPath(new URL('../.github/workflows/stale_branch_cleanup.yml',import.meta.url));
-const parsed = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',workflow],
-  {encoding:'utf8'});
-assert.equal(parsed.status,0,parsed.stderr);
-const definition = JSON.parse(parsed.stdout);
+const liveWorkflow = fileURLToPath(new URL('../.github/workflows/stale-branch-cleanup-live.yml',import.meta.url));
+function parseWorkflow(path) {
+  const parsed = spawnSync('python3',['-c','import yaml,json,sys; print(json.dumps(yaml.safe_load(open(sys.argv[1]))))',path],
+    {encoding:'utf8'});
+  assert.equal(parsed.status,0,parsed.stderr);
+  return JSON.parse(parsed.stdout);
+}
+const definition = parseWorkflow(workflow);
+const liveDefinition = parseWorkflow(liveWorkflow);
 const {jobs} = definition;
 const actionStep = job=>job.steps.find(step=>step.uses?.startsWith('actions/github-script@'));
 const source = actionStep(jobs.cleanup).with.script;
@@ -54,7 +59,18 @@ test('dry-run preview never needs a write-scoped token and shares the tested scr
   assert.equal(definition.permissions.contents,'read');
   assert.deepEqual(jobs.preview.permissions,{'contents':'read','pull-requests':'read'});
   assert.deepEqual(jobs.cleanup.permissions,{'contents':'write','pull-requests':'read'});
-  assert.deepEqual(jobs.preview.steps,jobs.cleanup.steps);
+  assert.deepEqual(jobs.preview.steps.map(step=>step.with),jobs.cleanup.steps.map(step=>step.with));
+  assert.deepEqual(liveDefinition.jobs.cleanup,jobs.cleanup);
+  assert.equal(actionStep(jobs.preview).env.DRY_RUN,'true');
+  assert.equal(actionStep(jobs.cleanup).env.DRY_RUN,'false');
+  assert.equal(actionStep(jobs.preview).env.MAX_DELETIONS,undefined);
+  assert.equal(actionStep(jobs.cleanup).env.MAX_DELETIONS,undefined);
+  assert.equal(require('../.github/stale-branch-cleanup-policy.json').maxDeletions,100);
+  assert.equal(definition.true.workflow_dispatch,null);
+  assert.equal(liveDefinition.true.workflow_dispatch,null);
+  assert.equal(liveDefinition.true.schedule,undefined);
+  assert.equal(liveDefinition.jobs.preview,undefined);
+  assert.deepEqual(liveDefinition.jobs.authorize.permissions,{'contents':'read'});
   for(const job of [jobs.preview,jobs.cleanup]){
     const checkout=job.steps.find(step=>step.uses?.startsWith('actions/checkout@'));
     assert.equal(checkout.with['persist-credentials'],false);
@@ -75,9 +91,9 @@ function evaluateExpression(value, context) {
 }
 function evaluateGate(job,context){return evaluateExpression(job.if,context)}
 
-async function authorizeLive({ref,eventName,defaultBranch}) {
+async function authorizeLive({ref,eventName,defaultBranch,manual=false}) {
   const outputs = {};
-  const source = jobs.authorize.steps[0].with.script;
+  const source = (manual ? liveDefinition.jobs : jobs).authorize.steps[0].with.script;
   await vm.runInNewContext('(async()=>{'+source+'})()',{
     github:{rest:{repos:{get:async()=>({data:{default_branch:defaultBranch}})}}},
     core:{setOutput:(key,value)=>{outputs[key]=value}},
@@ -86,26 +102,21 @@ async function authorizeLive({ref,eventName,defaultBranch}) {
   return outputs;
 }
 
-test('read-only preflight gates explicit live and enforces exact current default branch before write job',async()=>{
-  for(const [event,ref,dryRun,liveVar,explicitLive,allowLive,defaultBranch='main'] of [
-    ['workflow_dispatch','refs/heads/main',true,'true',false,false],
-    ['workflow_dispatch','refs/heads/main',false,'false',true,true],
-    ['workflow_dispatch','refs/heads/feature',false,'true',true,false],
-    ['workflow_dispatch','refs/heads/MAIN',false,'true',true,false],
-    ['workflow_dispatch','refs/tags/main',false,'true',true,false],
-    ['workflow_dispatch','refs/heads/feature',true,'false',false,false],
-    ['workflow_dispatch','refs/heads/main',undefined,'true',false,false],
-    ['schedule','refs/heads/main',undefined,'',false,false],
-    ['schedule','refs/heads/main',undefined,'true',true,true],
-    ['schedule','refs/heads/feature',undefined,'true',true,false],
-    ['workflow_dispatch','refs/heads/trunk',false,'false',true,true,'trunk'],
-    ['workflow_dispatch','refs/heads/main',false,'true',true,false,'trunk']
+test('fixed preview entry cannot become destructive, scheduled opt-in retains exact-branch preflight',async()=>{
+  for(const [event,ref,liveVar,explicitLive,allowLive,defaultBranch='main'] of [
+    ['workflow_dispatch','refs/heads/main','true',false,false],
+    ['workflow_dispatch','refs/heads/main','false',false,false],
+    ['workflow_dispatch','refs/heads/feature','true',false,false],
+    ['schedule','refs/heads/main','',false,false],
+    ['schedule','refs/heads/main','true',true,true],
+    ['schedule','refs/heads/feature','true',true,false],
+    ['schedule','refs/heads/MAIN','true',true,false],
+    ['schedule','refs/tags/main','true',true,false],
+    ['schedule','refs/heads/trunk','true',true,true,'trunk'],
   ]) {
-    const context={github:{event_name:event,ref,event:{repository:{default_branch:defaultBranch}}},
-      inputs:{dry_run:dryRun},vars:{STALE_BRANCH_CLEANUP_LIVE:liveVar}};
-    assert.equal(evaluateGate(jobs.authorize,context),explicitLive,[event,ref,dryRun,liveVar].join());
-    assert.equal(evaluateGate(jobs.preview,context),!explicitLive,[event,ref,dryRun,liveVar].join());
-    assert.equal(evaluateExpression(actionStep(jobs.preview).env.DRY_RUN,context),String(!explicitLive));
+    const context={github:{event_name:event,ref}, vars:{STALE_BRANCH_CLEANUP_LIVE:liveVar}};
+    assert.equal(evaluateGate(jobs.authorize,context),explicitLive,[event,ref,liveVar].join());
+    assert.equal(evaluateGate(jobs.preview,context),!explicitLive,[event,ref,liveVar].join());
     let result='skipped', outputs={};
     if(explicitLive) {
       if(allowLive) {
@@ -119,9 +130,25 @@ test('read-only preflight gates explicit live and enforces exact current default
     }
     assert.equal(evaluateGate(jobs.cleanup,{needs:{authorize:{result,outputs}}}),allowLive);
   }
-  await assert.rejects(authorizeLive({eventName:'push',ref:'refs/heads/main',defaultBranch:'main'}),/not authorized/);
+  for (const eventName of ['push','workflow_dispatch']) {
+    await assert.rejects(authorizeLive({eventName,ref:'refs/heads/main',defaultBranch:'main'}),/not authorized/);
+  }
   assert.equal(evaluateGate(jobs.cleanup,{needs:{authorize:{result:'failure',outputs:{live_authorized:'true'}}}}),false);
   assert.equal(evaluateGate(jobs.cleanup,{needs:{authorize:{result:'success',outputs:{}}}}),false);
+});
+
+test('manual apply entry authorizes only a default-branch dispatch',async()=>{
+  const manual=true;
+  const eventName='workflow_dispatch', defaultBranch='main';
+  const outputs=await authorizeLive({ref:'refs/heads/main',eventName,defaultBranch,manual});
+  assert.deepEqual(outputs,{live_authorized:'true'});
+  assert.equal(evaluateGate(liveDefinition.jobs.cleanup,{needs:{authorize:{result:'success',outputs}}}),true);
+  for(const ref of ['refs/heads/feature','refs/tags/main','refs/heads/MAIN']) {
+    await assert.rejects(authorizeLive({ref,eventName,defaultBranch,manual}),/current default branch/);
+  }
+  for(const eventName of ['schedule','push']) {
+    await assert.rejects(authorizeLive({ref:'refs/heads/main',eventName,defaultBranch,manual}),/not authorized/);
+  }
 });
 
 test('live script refuses arbitrary ref, missing job authorization and unrelated events before any deletion',async()=>{

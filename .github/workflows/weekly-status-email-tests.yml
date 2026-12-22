@@ -1,0 +1,27 @@
+name: Weekly status email regression tests
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/weekly-status-email.yml'
+      - '.github/workflows/status-reporting.yml'
+      - '.github/workflows/weekly-status-email-tests.yml'
+      - 'scripts/status_report.py'
+      - 'tests/test_status_report.py'
+      - 'tests/test_status_report_smtp_config.py'
+      - 'tests/test_weekly_status_email_workflow.py'
+      - 'docs/weekly-status-email-security.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest discover -s tests -p test_status_report.py
+          python3 -m unittest discover -s tests -p test_status_report_smtp_config.py
+          python3 -m unittest discover -s tests -p test_weekly_status_email_workflow.py

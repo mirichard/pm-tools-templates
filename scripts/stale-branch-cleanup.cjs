@@ -8,7 +8,7 @@ async function cleanupStaleBranches({ github, core, context, env = process.env }
       !['workflow_dispatch', 'schedule'].includes(context.eventName))) {
     throw new Error('Live branch cleanup is not authorized for this job or event.');
   }
-  const requestedMax = env.MAX_DELETIONS ?? '100';
+  const requestedMax = env.MAX_DELETIONS ?? String(require('../.github/stale-branch-cleanup-policy.json').maxDeletions);
   if (!/^(?:0|[1-9][0-9]{0,3})$/.test(requestedMax) || Number(requestedMax) > 1000) {
     throw new Error('Maximum deletions must be an integer from 0 through 1000.');
   }

@@ -1,0 +1,70 @@
+name: Stale Branch Cleanup (Apply changes)
+
+# Explicit manual destructive entry point. No dispatch arguments. The read-only
+# preflight checks the exact current default branch before scoped cleanup.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stale-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  # Only explicit live requests enter this read-only authorization job.
+  # Compare refs in JavaScript, not GitHub expression string equality
+  # (which ignores case), before any job receives a write-scoped token.
+  authorize:
+    name: Verify live cleanup authorization (read only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      live_authorized: ${{ steps.authorize.outputs.live_authorized }}
+    steps:
+      - name: Verify current default branch
+        id: authorize
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            if (context.eventName !== 'workflow_dispatch') {
+              throw new Error('Live branch cleanup is not authorized for this event.');
+            }
+            const { data } = await github.rest.repos.get(context.repo);
+            const defaultBranch = data.default_branch;
+            if (typeof defaultBranch !== 'string' || !defaultBranch ||
+                context.ref !== `refs/heads/${defaultBranch}`) {
+              throw new Error('Live branch cleanup must run on the current default branch.');
+            }
+            core.setOutput('live_authorized', 'true');
+
+  # Preserve explicit live modes selected by fixed entry points. The sole write-scoped job requires
+  # an exact default-branch check from the read-only authorization job.
+  cleanup:
+    name: cleanup
+    needs: authorize
+    if: ${{ needs.authorize.result == 'success' && needs.authorize.outputs.live_authorized == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # only authorized live ref deletion
+      pull-requests: read # skip branches with open PRs
+    env:
+      LIVE_CLEANUP_AUTHORIZED: 'true'
+    steps:
+      - name: Checkout exact workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Find stale branches (delete only if authorized)
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          DRY_RUN: 'false'
+        with:
+          script: |
+            const { cleanupStaleBranches } = require('./scripts/stale-branch-cleanup.cjs');
+            await cleanupStaleBranches({ github, core, context, env: process.env });
