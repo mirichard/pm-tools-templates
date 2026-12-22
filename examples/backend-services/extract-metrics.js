@@ -2,15 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 // The legacy and canonical entrypoints select their own existing scan roots.
-async function runMetrics(baseDirectory = path.join(__dirname, '..')) {
+function runMetrics(baseDirectory = path.join(__dirname, '..')) {
     const rootDir = fs.realpathSync(baseDirectory);
-    // Fail without replacing existing metrics when the input exceeds the supported budget.
-    const maxTemplateBytes = 2 * 1024 * 1024;
-    const maxEntries = 20000;
-    const maxDepth = 64;
-    let visitedEntries = 0;
-    let totalBytes = 0;
-    const maxTotalBytes = 128 * 1024 * 1024;
     const outputFilePath = path.join(rootDir, 'public', 'metrics', 'curation-metrics.json');
 
     // Reject redirected directory components, including the top-level scan roots.
@@ -36,49 +29,26 @@ async function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         return true;
     }
 
-    // The content reader accepts no filename: revalidate the already-open
-    // inode, then enforce the byte budget even if the file grows.
-    async function readVerifiedTemplate(handle, expected) {
-        const stats = await handle.stat();
-        if (!stats.isFile() || stats.nlink !== 1 ||
-            stats.dev !== expected.dev || stats.ino !== expected.ino) return null;
-        if (stats.size > maxTemplateBytes) throw new Error('Metrics template exceeds byte limit');
-        const buffer = Buffer.alloc(Math.min(maxTemplateBytes + 1, Math.max(stats.size + 1, 4096)));
-        const chunks = [];
-        let bytes = 0;
-        for (;;) {
-            const { bytesRead: count } = await handle.read(buffer, 0, Math.min(buffer.length, maxTemplateBytes + 1 - bytes), null);
-            if (!count) break;
-            bytes += count;
-            totalBytes += count;
-            if (bytes > maxTemplateBytes || totalBytes > maxTotalBytes) {
-                throw new Error('Metrics input exceeds byte limit');
-            }
-            chunks.push(Buffer.from(buffer.subarray(0, count)));
-        }
-        return { content: Buffer.concat(chunks).toString('utf8'), stats };
-    }
-
-    async function readTemplate(filePath) {
+    function readTemplate(filePath) {
         if (!safeDirectory(path.dirname(filePath))) return null;
         // Open without following leaf links or waiting on special files, then validate
         // the opened object and the current path. No earlier file-type check is trusted.
-        let handle;
+        let fd;
         try {
-            handle = await fs.promises.open(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+            fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
         } catch (error) {
             if (error.code === 'ELOOP' || error.code === 'ENOENT' || error.code === 'ENXIO') return null;
             throw error;
         }
         try {
-            const stats = await handle.stat();
+            const stats = fs.fstatSync(fd);
             const current = fs.lstatSync(filePath);
             if (!stats.isFile() || stats.nlink !== 1 || !current.isFile() || current.nlink !== 1
                 || stats.dev !== current.dev || stats.ino !== current.ino
                 || !safeDirectory(path.dirname(filePath)) || fs.realpathSync(filePath) !== filePath) return null;
-            return await readVerifiedTemplate(handle, stats);
+            return { content: fs.readFileSync(fd, 'utf8'), stats };
         } finally {
-            await handle.close();
+            fs.closeSync(fd);
         }
     }
 
@@ -115,8 +85,8 @@ async function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         'industry-specializations'
     ];
 
-    async function extractMetadata(filePath, relativePath) {
-        const opened = await readTemplate(filePath);
+    function extractMetadata(filePath, relativePath) {
+        const opened = readTemplate(filePath);
         if (!opened) return null;
         const { content, stats } = opened;
         const lines = content.split('\n');
@@ -164,49 +134,50 @@ async function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         return metadata;
     }
 
-    async function findMarkdownFiles(dir, baseDir = dir, depth = 0) {
-        if (depth > maxDepth) throw new Error('Metrics directory depth limit exceeded');
-        const results = [];
+    function findMarkdownFiles(dir, baseDir = dir) {
+        let results = [];
         if (!safeDirectory(dir)) return results;
-        // Stream entries rather than allocating the entire directory listing.
-        // The async directory iterator closes its handle on exit and errors.
-        const directory = await fs.promises.opendir(dir);
-        for await (const entry of directory) {
-            if (++visitedEntries > maxEntries) throw new Error('Metrics directory entry limit exceeded');
+        const list = fs.readdirSync(dir, { withFileTypes: true });
+        
+        list.forEach(entry => {
             const file = entry.name;
             const filePath = path.join(dir, file);
-            if (entry.isSymbolicLink()) continue;
+            if (entry.isSymbolicLink()) return;
+            
             if (entry.isDirectory()) {
-                results.push(...await findMarkdownFiles(filePath, baseDir, depth + 1));
+                results = results.concat(findMarkdownFiles(filePath, baseDir));
             } else if (entry.isFile() && file.endsWith('.md') && !file.startsWith('README')) {
-                results.push({ filePath, relativePath: path.relative(baseDir, filePath) });
+                const relativePath = path.relative(baseDir, filePath);
+                results.push({ filePath, relativePath });
             }
-        }
+        });
+        
         return results;
     }
 
-    async function gatherTemplateData() {
-        const allTemplates = [];
-        for (const dir of templateDirs) {
+    function gatherTemplateData() {
+        let allTemplates = [];
+        
+        templateDirs.forEach(dir => {
             const fullPath = path.join(rootDir, dir);
             if (safeDirectory(fullPath)) {
                 console.log(`Scanning directory: ${dir}`);
-                const files = await findMarkdownFiles(fullPath, rootDir);
-                let count = 0;
-                for (const { filePath, relativePath } of files) {
-                    const template = await extractMetadata(filePath, relativePath);
-                    if (template) { allTemplates.push(template); count++; }
-                }
-                console.log(`Found ${count} templates in ${dir}`);
+                const files = findMarkdownFiles(fullPath, rootDir);
+                const templates = files.map(({ filePath, relativePath }) => 
+                    extractMetadata(filePath, relativePath)
+                ).filter(Boolean);
+                allTemplates = allTemplates.concat(templates);
+                console.log(`Found ${templates.length} templates in ${dir}`);
             } else {
                 console.log(`Directory not found: ${dir}`);
             }
-        }
+        });
+        
         return allTemplates;
     }
 
-    async function generateMetricsJson() {
-        const templates = await gatherTemplateData();
+    function generateMetricsJson() {
+        const templates = gatherTemplateData();
 
         const scoreBuckets = Array.from({ length: 10 }, (_, i) => ({ range: `${i*10}-${i*10+9}`, count: 0 }));
         templates.forEach(template => {
@@ -233,10 +204,8 @@ async function runMetrics(baseDirectory = path.join(__dirname, '..')) {
         console.log('Curation metrics generated:', outputFilePath);
     }
 
-    await generateMetricsJson();
+    generateMetricsJson();
 }
 
-if (require.main === module) {
-    runMetrics().catch(error => { console.error(error.message); process.exitCode = 1; });
-}
+if (require.main === module) runMetrics();
 module.exports = { runMetrics };
