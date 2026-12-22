@@ -90,7 +90,7 @@ function getRecord(artifact, now) {
 // The final first-page fence detects changes near the newest entries but
 // cannot prove the entire remote inventory was immutable during the crawl.
 async function reconcileInventory(fetchPage, {perPage = 100, maxAttempts = MAX_INVENTORY_ATTEMPTS,
-  maxRequests = MAX_INVENTORY_REQUESTS, now = Date.now} = {}) {
+  maxRequests = MAX_INVENTORY_REQUESTS, now = Date.now, onDiagnostic = () => {}} = {}) {
   if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100 ||
       !Number.isSafeInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > MAX_INVENTORY_ATTEMPTS ||
       !Number.isSafeInteger(maxRequests) || maxRequests < 2 || maxRequests > MAX_INVENTORY_REQUESTS) {
@@ -126,26 +126,50 @@ async function reconcileInventory(fetchPage, {perPage = 100, maxAttempts = MAX_I
     const first = await readPage(1, records);
     const pages = Math.max(1, Math.ceil(first.total / perPage));
     const expectedLength = page => Math.max(0, Math.min(perPage, first.total - (page - 1) * perPage));
-    if (first.duplicate || first.artifacts.length !== expectedLength(1)) continue;
+    // Diagnostics deliberately contain only fixed reasons and numeric counts,
+    // not artifact names, IDs, metadata, URLs, or response bodies.
+    function report(reason, page, result) {
+      onDiagnostic({reason,attempt:attempt + 1,page,requests,
+        expectedTotal:first.total,observedTotal:result.total,
+        expectedLength:expectedLength(page),observedLength:result.artifacts.length,
+        uniqueCount:records.size});
+    }
+    if (first.duplicate || first.artifacts.length !== expectedLength(1)) {
+      report(first.duplicate ? 'duplicate-overlap' : 'page-length-mismatch',1,first);
+      continue;
+    }
     // Remaining pages plus one first-page fence must fit before starting.
-    if (pages > maxRequests - requests) throw new Error('Artifact inventory request budget exhausted');
+    if (pages > maxRequests - requests) {
+      report('request-budget-exhausted',1,first);
+      throw new Error('Artifact inventory request budget exhausted');
+    }
 
     let unstable = false;
     for (let page = 2; page <= pages; page++) {
       const next = await readPage(page, records);
       if (next.duplicate || next.total !== first.total || next.artifacts.length !== expectedLength(page)) {
+        report(next.duplicate ? 'duplicate-overlap' :
+          next.total !== first.total ? 'total-count-mismatch' : 'page-length-mismatch',page,next);
         unstable = true;
         break;
       }
     }
-    if (unstable || records.size !== first.total) continue;
+    if (unstable) continue;
+    if (records.size !== first.total) {
+      report('unique-count-mismatch',1,first);
+      continue;
+    }
 
     // Every artifact in this re-read is also validated against its earlier
     // metadata. Identical IDs here are expected; order/content/total must
     // agree with the initial first page, and no additional ID is accepted.
     const fence = await readPage(1, records);
     if (fence.total !== first.total || records.size !== first.total ||
-        !isDeepStrictEqual(fence.artifacts, first.artifacts)) continue;
+        !isDeepStrictEqual(fence.artifacts, first.artifacts)) {
+      report(fence.total !== first.total ? 'fence-total-mismatch' : 'fence-content-mismatch',1,fence);
+      continue;
+    }
+    report('complete',1,fence);
     return [...records.values()];
   }
   throw new Error('Artifact inventory remained incomplete or changing after bounded retries');

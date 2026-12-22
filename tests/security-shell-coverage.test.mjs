@@ -218,6 +218,40 @@ test('artifact reconciliation discards overlap, changing totals, and shifted fir
   assert.deepEqual(mock.calls,[1,2,1,1]);
 });
 
+test('artifact reconciliation diagnostics identify drift and completion using only counts and fixed reasons', async () => {
+  const a = artifact(1,'private-fixture-a',60), b = artifact(2,'private-fixture-b',61);
+  const c = artifact(3,'private-fixture-c',62);
+  const scenarios = [
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[b])]],reason:'duplicate-overlap',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(4,[c])]],reason:'total-count-mismatch',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[])]],reason:'page-length-mismatch',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(4,[a,b])]],reason:'fence-total-mismatch',page:1},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[b,a])]],reason:'fence-content-mismatch',page:1}
+  ];
+  const clean = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[a,b])]];
+  const fields = ['reason','attempt','page','requests','expectedTotal','observedTotal',
+    'expectedLength','observedLength','uniqueCount'];
+  for (const scenario of scenarios) {
+    const mock = mockInventoryPages([...scenario.pages,...clean]);
+    const events = [];
+    const inventory = await lifecycle.reconcileInventory(mock.fetchPage,
+      {...inventoryOptions,onDiagnostic:event=>events.push(event)});
+    assert.deepEqual(inventory,[a,b,c]);
+    assert.equal(events.length,2);
+    assert.equal(events[0].reason,scenario.reason);
+    assert.equal(events[0].attempt,1);
+    assert.equal(events[0].page,scenario.page);
+    assert.equal(events[0].requests,scenario.pages.length);
+    assert.deepEqual(events[1],{reason:'complete',attempt:2,page:1,requests:scenario.pages.length+3,
+      expectedTotal:3,observedTotal:3,expectedLength:2,observedLength:2,uniqueCount:3});
+    for(const event of events){
+      assert.deepEqual(Object.keys(event),fields);
+      assert.ok(fields.slice(1).every(key=>Number.isSafeInteger(event[key])));
+      assert.doesNotMatch(JSON.stringify(event),/private-fixture|created_at|size_in_bytes|artifact_id/);
+    }
+  }
+});
+
 test('artifact reconciliation rejects malformed pages and conflicting duplicate metadata without retry', async () => {
   const a = artifact(1,'ordinary-a',60), b = artifact(2,'ordinary-b',61);
   const first = [1,inventoryPage(3,[a,b])];
@@ -394,8 +428,10 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   const summary = {addRaw:()=>summary,write:async()=>{}};
   const outputs = new Map();
   const auditLogs = [];
+  const inventoryLogs = [];
   const core = {summary,setOutput:(key,value)=>outputs.set(key,value),
-    info:value=>auditLogs.push(value),warning:value=>auditLogs.push(value),
+    info:value=>(value.startsWith('Artifact inventory: ') ? inventoryLogs : auditLogs).push(value),
+    warning:value=>auditLogs.push(value),
     setFailed:message=>{throw new Error(message);}};
   const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
     payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
@@ -429,6 +465,10 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   await assert.rejects(new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core),
     /bounded retries/);
   assert.equal(badReads,3);
+  const diagnosticEvents = inventoryLogs.map(line=>JSON.parse(line.slice('Artifact inventory: '.length)));
+  assert.deepEqual(diagnosticEvents.map(e=>e.reason),
+    ['complete','complete','duplicate-overlap','duplicate-overlap','duplicate-overlap']);
+  assert.ok(inventoryLogs.every(line=>!line.includes('ordinary-old')&&!line.includes('sast-security-recent')));
   assert.equal(files.get('artifact_analysis.json'),previousPlan);
   assert.deepEqual(outputs,previousOutputs);
   assert.deepEqual(calls,[['get',1],['delete',1]]);
