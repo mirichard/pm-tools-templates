@@ -68,7 +68,8 @@ function sampleMarkdown(selectedRoot, limit) {
   return { templatesAccessed, filesWithLinks };
 }
 
-function inspectAnalytics(selectedRoot) {
+function inspectAnalytics(selectedRoot, { limit = Infinity, failOnInvalid = false } = {}) {
+  if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('Invalid analytics sample limit');
   const root = fs.realpathSync(selectedRoot);
   const directory = path.join(root, 'analytics');
   try {
@@ -78,18 +79,21 @@ function inspectAnalytics(selectedRoot) {
     throw error;
   }
   const files = fs.readdirSync(directory, { withFileTypes: true }).filter(entry => entry.name.endsWith('.json'));
+  // Stable sample selection for the performance measurement.
+  if (limit !== Infinity) files.sort((a, b) => a.name.localeCompare(b.name));
   let validFiles = 0;
   let corruptFiles = 0;
-  for (const entry of files) {
+  for (const entry of files.slice(0, limit)) {
     try {
       if (!entry.isFile() || entry.isSymbolicLink()) throw new Error('Unsafe analytics file');
       JSON.parse(readContainedText(root, path.join(directory, entry.name)).replace(/^\uFEFF/, ''));
       validFiles++;
-    } catch {
+    } catch (error) {
+      if (failOnInvalid) throw error;
       corruptFiles++;
     }
   }
-  return { totalFiles: files.length, validFiles, corruptFiles, integrity: corruptFiles === 0 ? 'good' : 'degraded' };
+  return { totalFiles: Math.min(files.length, limit), validFiles, corruptFiles, integrity: corruptFiles === 0 ? 'good' : 'degraded' };
 }
 
 module.exports = { sampleMarkdown, inspectAnalytics };
