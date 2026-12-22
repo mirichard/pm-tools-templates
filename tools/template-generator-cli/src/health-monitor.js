@@ -334,32 +334,32 @@ class HealthMonitor {
 
   async getNetworkStatus() {
     try {
-      const { stdout } = await execAsync("ping -c 1 google.com");
-      return { status: 'connected', details: 'Internet connectivity confirmed' };
-    } catch (error) {
-      return { status: 'disconnected', details: 'No internet connectivity' };
+      await execAsync('ping -c 1 google.com', { timeout: 5000 });
+      return { status: 'connected', details: 'Ping to google.com succeeded' };
+    } catch {
+      // A missing ping utility or blocked ICMP cannot establish an outage.
+      return { status: 'unknown', details: 'Ping unavailable or unsuccessful' };
     }
   }
 
   getSystemUptime() {
     try {
-      return process.uptime();
-    } catch (error) {
-      return 0;
+      const seconds = os.uptime();
+      return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+    } catch {
+      return null;
     }
   }
 
   async getLoadAverage() {
     try {
-      const { stdout } = await execAsync("uptime | awk -F'load averages: ' '{print $2}'");
-      const loads = stdout.trim().split(' ').map(parseFloat);
-      return {
-        '1min': loads[0] || 0,
-        '5min': loads[1] || 0,
-        '15min': loads[2] || 0
-      };
-    } catch (error) {
-      return { '1min': 0, '5min': 0, '15min': 0 };
+      // Windows reports three placeholder zeroes for this Unix metric.
+      if (os.platform() === 'win32') return null;
+      const loads = os.loadavg();
+      if (loads.length !== 3 || !loads.every(value => Number.isFinite(value) && value >= 0)) return null;
+      return { '1min': loads[0], '5min': loads[1], '15min': loads[2] };
+    } catch {
+      return null;
     }
   }
 

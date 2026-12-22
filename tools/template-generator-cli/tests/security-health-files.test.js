@@ -390,3 +390,39 @@ test('missing or invalid telemetry remains unknown without a false critical aler
   monitor.createAlert = () => assert.fail('unknown score must not trigger a threshold alert');
   await monitor.checkAlertConditions();
 });
+
+test('monitor reports host uptime and load only for supported, valid samples', async t => {
+  const { monitor } = monitorFixture(t);
+  const platform = t.mock.method(os, 'platform', () => 'linux');
+  const uptime = t.mock.method(os, 'uptime', () => 4567);
+  const load = t.mock.method(os, 'loadavg', () => [0, 2, 4.5]);
+  assert.equal(monitor.getSystemUptime(), 4567);
+  assert.deepEqual(await monitor.getLoadAverage(), { '1min': 0, '5min': 2, '15min': 4.5 });
+  uptime.mock.mockImplementation(() => -1);
+  assert.equal(monitor.getSystemUptime(), null);
+  load.mock.mockImplementation(() => [0, NaN, 1]);
+  assert.equal(await monitor.getLoadAverage(), null);
+  platform.mock.mockImplementation(() => 'win32');
+  load.mock.mockImplementation(() => [0, 0, 0]);
+  assert.equal(await monitor.getLoadAverage(), null);
+});
+
+test('unavailable ping does not assert an outage or earn connectivity points', async t => {
+  const { monitor, root } = monitorFixture(t);
+  const saved = process.env.PATH;
+  let network;
+  try {
+    process.env.PATH = root;
+    network = await monitor.getNetworkStatus();
+  } finally {
+    if (saved === undefined) delete process.env.PATH;
+    else process.env.PATH = saved;
+  }
+  assert.equal(network.status, 'unknown');
+  monitor.config = { alertThresholds: { cpuUsage: 0.8, memoryUsage: 0.9, diskUsage: 0.85 } };
+  assert.equal(monitor.calculateSystemHealthScore({ cpu: 0, memory: 0, disk: 0, network }), 0.75);
+  assert.equal(monitor.getHealthStatus(0.8), 'healthy');
+  assert.equal(monitor.getHealthStatus(0.6), 'warning');
+  assert.equal(monitor.getHealthStatus(0.3), 'degraded');
+  assert.equal(monitor.getHealthStatus(0.299), 'critical');
+});

@@ -283,7 +283,7 @@ Located in: `MPP-Jira-Integration/`
 ### **External Standards & Frameworks:**
 - [SAFe (Scaled Agile Framework)](https://scaledagileframework.com/) - Enterprise agile scaling
 - [Industry Standard Agile Practice Guide](https://pmi.org/learning/library/agile-practice-guide-better-results-6063) - Industry Standard's hybrid guidance
-- [PRINCE2 Agile](https://prince2.com/prince2-agile) - Structured hybrid approach
+- [PRINCE2 Agile certification overview](https://www.peoplecert.org/browse-certifications/project-programme-and-portfolio-management/PRINCE2-Agile-28) - Structured hybrid approach
 - [Disciplined Agile (DA)](https://disciplinedagiledelivery.com/) - Context-driven methodology selection
 
 ---
