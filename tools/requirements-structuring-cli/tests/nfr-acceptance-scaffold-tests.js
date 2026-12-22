@@ -369,20 +369,14 @@ module.exports = async function testNFRAcceptanceScaffold(runner) {
       const originalOpen = nativeFs.promises.open;
       nativeFs.promises.open = async (...args) => {
         const handle = await originalOpen(...args);
-        const originalReadFile = handle.readFile.bind(handle);
-        // Land the "concurrent edit" for real strictly *after* this call's own internal read
-        // resolves -- so `current` inside appendSectionIfMissing is deliberately stale relative
-        // to what's actually on disk by the time the write executes -- and return that stale
-        // content as the read result. If the edit landed before the read instead, it would just
-        // be part of the one snapshot any implementation (including the old
-        // read-modify-O_TRUNC-write-back one this replaced) reads, proving nothing about the
-        // read-then-write gap this fix closes. What actually closes that gap is that the write
-        // is O_APPEND: it depends on the file's true end-of-file at write time, never on
-        // `current`, so it must land after this edit regardless of `current` being stale.
-        handle.readFile = async (...readArgs) => {
-          const content = await originalReadFile(...readArgs);
+        const originalWriteFile = handle.writeFile.bind(handle);
+        // Land the actual concurrent edit immediately before the real descriptor write.
+        // This is after appendSectionIfMissing's read and its marker check, regardless of
+        // whether its bounded reader uses readFile() or positional reads. The O_APPEND
+        // guarantee must preserve both the concurrent edit and the new section.
+        handle.writeFile = async (...writeArgs) => {
           await fs.appendFile(file, 'Scenario: concurrently added by another process\n');
-          return content;
+          return originalWriteFile(...writeArgs);
         };
         return handle;
       };

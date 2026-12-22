@@ -194,7 +194,7 @@ async function writeSafe(file, text, force = false) {
  * nfr-generator.js, doesn't roll this back either, since it modifies a pre-existing file rather
  * than creating one -- recovery has to happen here).
  *
- * Residual, not closed by this recovery: `stat.size` is a snapshot taken before the read and
+ * Residual, not closed by this recovery: `beforeWrite.size` is a snapshot taken immediately before the
  * write. If another process also appends to this exact file in the narrow window between that
  * snapshot and this call's own write failing, the truncate-back uses the stale, smaller size and
  * discards that other process's bytes too, not just this call's own partial write. Closing this
@@ -214,11 +214,14 @@ async function appendSectionIfMissing(file, marker, section) {
     assertSingleHardLink(file, stat);
     const current = await readBoundedOutput(handle, file, stat);
     if (current.includes(marker)) return false;
-    assertOutputSize(stat.size + Buffer.byteLength(validated, 'utf8'));
+    const beforeWrite = await handle.stat();
+    if (!beforeWrite.isFile()) throw new Error(`Unsafe NFR output: ${file}`);
+    assertSingleHardLink(file, beforeWrite);
+    assertOutputSize(beforeWrite.size + Buffer.byteLength(validated, 'utf8'));
     try {
       await handle.writeFile(validated, 'utf8');
     } catch (writeError) {
-      try { await handle.truncate(stat.size); } catch (_) { /* best-effort recovery */ }
+      try { await handle.truncate(beforeWrite.size); } catch (_) { /* best-effort recovery */ }
       throw writeError;
     }
     return true;

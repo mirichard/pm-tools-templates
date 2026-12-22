@@ -254,3 +254,30 @@ module.exports.push(
     assert.equal(Buffer.byteLength(await readSafeIfExists(dest), 'utf8'), NFR_LIMIT);
   })]
 );
+module.exports.push(
+  ['NFR output refuses an append if concurrent growth reaches the limit before the write check', fixture(async root => {
+    const dest = path.join(root, 'late-growth.feature');
+    await fs.writeFile(dest, 'initial');
+    const open = nativeFs.promises.open;
+    nativeFs.promises.open = async (name, ...args) => {
+      const handle = await open.call(nativeFs.promises, name, ...args);
+      if (name !== dest) return handle;
+      const stat = handle.stat.bind(handle);
+      let calls = 0;
+      handle.stat = async () => {
+        const result = await stat();
+        if (++calls === 2) {
+          // The read has finished and its final stat obtained. Grow before append's
+          // next size check, without changing the descriptor identity.
+          await fs.truncate(dest, NFR_LIMIT);
+        }
+        return result;
+      };
+      return handle;
+    };
+    try {
+      await assert.rejects(appendSectionIfMissing(dest, 'missing', 'section'), /maximum supported size/);
+      assert.equal((await fs.stat(dest)).size, NFR_LIMIT);
+    } finally { nativeFs.promises.open = open; }
+  })]
+);

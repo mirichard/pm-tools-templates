@@ -222,11 +222,35 @@ class LegacyReportingSafetyTests(unittest.TestCase):
                 if outcome == 'skipped':
                     self.assertNotIn('successfully', result.stdout)
 
+    def test_enhanced_status_explicit_test_mode_cannot_send_email(self):
+        workflow = yaml.safe_load((WORKFLOW.parent / 'enhanced-clean-status-workflow.yml').read_text())
+        steps = workflow['jobs']['enhanced-clean-status']['steps']
+        sender = next(step for step in steps if step['name'] == '📧 Send Enhanced Status Email')
+        self.assertEqual(sender['if'], '${{ env.EMAIL_CONFIGURED == \'true\' && inputs.test_mode == false }}')
+        self.assertEqual(sender['id'], 'send-email')
+        summary = next(step for step in steps if step['name'] == '✅ Completion Summary')
+        self.assertEqual(summary['env']['TEST_MODE'], '${{ inputs.test_mode }}')
+        self.assertEqual(summary['env']['SEND_OUTCOME'], '${{ steps.send-email.outcome }}')
+        self.assertNotIn('secrets.', summary['run'])
+        for mode, outcome, message in [
+            ('true', 'skipped', 'Test mode: email not sent'),
+            ('false', 'success', 'email sent successfully'),
+            ('false', 'skipped', 'Email not sent'),
+        ]:
+            env = dict(PATH=os.environ['PATH'], TEST_MODE=mode, SEND_OUTCOME=outcome,
+                       COMPLETION_RATE='50', HIGH_PRIORITY='1', CRITICAL_RISKS='0',
+                       STRATEGIC_PROGRESS='20')
+            result = subprocess.run(['bash', '-euo', 'pipefail', '-c', summary['run']],
+                                    env=env, text=True, capture_output=True, check=True)
+            self.assertIn(message, result.stdout)
+            if outcome == 'skipped':
+                self.assertNotIn('email sent successfully', result.stdout)
+
     def test_ci_runs_safety_checks_for_both_workflow_changes(self):
         workflow = yaml.safe_load((WORKFLOW.parent / 'lint-templates.yml').read_text())
         trigger = workflow.get('on', workflow.get(True))
         for event in ('pull_request', 'push'):
-            for filename in ('status-reporting.yml', 'weekly-status-email.yml'):
+            for filename in ('status-reporting.yml', 'weekly-status-email.yml', 'enhanced-clean-status-workflow.yml'):
                 self.assertIn('.github/workflows/' + filename, trigger[event]['paths'])
             self.assertIn('.github/workflows/risk-management.yml', trigger[event]['paths'])
         commands = '\n'.join(s.get('run', '') for j in workflow['jobs'].values() for s in j['steps'])

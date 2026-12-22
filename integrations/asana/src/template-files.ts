@@ -1,8 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 
-const MAX_TEMPLATE_BYTES = 2_000_000;
-
 /** Template display names never determine a directory or absolute pathname. */
 export function templateIdFromName(name: string): string {
   const id = name.trim().toLowerCase().replace(/\s+/g, '-');
@@ -47,25 +45,12 @@ export function readTemplateFile(directory: string, name: string): string {
     const opened = fs.fstatSync(fd);
     const current = fs.lstatSync(file);
     const currentRoot = fs.statSync(checkedDirectory(directory));
-    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.nlink !== 1 || current.isSymbolicLink() ||
+    if (!opened.isFile() || opened.nlink !== 1 || !current.isFile() || current.isSymbolicLink() ||
         current.dev !== opened.dev || current.ino !== opened.ino ||
         currentRoot.dev !== rootStat.dev || currentRoot.ino !== rootStat.ino) {
       throw new Error('Template file changed');
     }
-    const verified = fs.fstatSync(fd);
-    if (!verified.isFile() || verified.nlink !== 1 || verified.dev !== opened.dev || verified.ino !== opened.ino) {
-      throw new Error('Template file changed');
-    }
-    if (verified.size > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
-    const buffer = Buffer.alloc(MAX_TEMPLATE_BYTES + 1);
-    let offset = 0;
-    while (offset < buffer.length) {
-      const count = fs.readSync(fd, buffer, offset, buffer.length - offset, null);
-      if (!count) break;
-      offset += count;
-    }
-    if (offset > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
-    return buffer.toString('utf8', 0, offset);
+    return fs.readFileSync(fd, 'utf8');
   } finally {
     fs.closeSync(fd);
   }
@@ -73,7 +58,6 @@ export function readTemplateFile(directory: string, name: string): string {
 
 export function writeNewTemplate(directory: string, id: string, json: string): string {
   if (templateIdFromName(id) !== id) throw new Error('Invalid template ID');
-  if (Buffer.byteLength(json, 'utf8') > MAX_TEMPLATE_BYTES) throw new Error('Template exceeds supported size');
   // The CLI uses its fixed examples/templates directory; create only that
   // final directory when its real parent is available.
   const root = path.resolve(directory);
