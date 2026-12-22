@@ -709,6 +709,15 @@ class HealthMonitor {
   }
 
   async performHealthCheck(req, res) {
+    // Unlike alert creation, this expensive command requires no body. A legacy
+    // browser could submit a simple form without Origin or Fetch Metadata.
+    // Require non-simple request intent: JSON media type or an explicit header.
+    const mediaType = req.get('Content-Type');
+    const explicitJson = typeof mediaType === 'string' &&
+      mediaType.split(';', 1)[0].trim().toLowerCase() === 'application/json';
+    if (!explicitJson && req.get('X-PM-Tools-Request') !== '1') {
+      return res.status(403).json({ error: 'Explicit health-check request required' });
+    }
     await this.performComprehensiveHealthCheck();
     res.json({ success: true, timestamp: this.healthData.lastCheck });
   }

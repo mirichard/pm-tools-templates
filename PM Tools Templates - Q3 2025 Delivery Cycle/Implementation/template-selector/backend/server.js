@@ -1,11 +1,3 @@
-// Sanitize function for log injection prevention
-function sanitizeForLogging(input) {
-  if (typeof input !== "string") {
-    input = String(input);
-  }
-  return input.replace(/[\n\r\t]/g, " ").replace(/[^\x20-\x7E]/g, "?").substring(0, 256);
-}
-
 const express = require('express');
 const cors = require('cors');
 const app = express();
@@ -19,8 +11,14 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: boundary.allowedOrigins }));
+// These API routes are documented as JSON. Reject browser-simple content
+// types before parsing, including legacy requests with neither provenance
+// header; cross-origin JSON requests require a CORS preflight.
+app.post(['/api/templates/search', '/api/templates/recommended', '/api/templates/:id/rate'], (req, res, next) => {
+  if (!req.is('application/json')) return res.status(415).json({ error: 'Expected application/json' });
+  next();
+});
 app.use(express.json({ limit: '16kb' }));
-app.use(express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 32 }));
 
 // Import template data and services
 const { getTemplateData, searchTemplates, getTemplateMetadata } = require('./services/templateDataService');
@@ -210,18 +208,17 @@ app.post('/api/templates/:id/rate', async (req, res) => {
   
   try {
     const { rating, feedback } = req.body;
-    const templateId = req.params.id;
-    
-    if (!rating || rating < 1 || rating > 5) {
+
+    if (typeof rating !== 'number' || !Number.isFinite(rating) || rating < 1 || rating > 5) {
       return res.status(400).json({ error: 'Rating must be between 1 and 5' });
     }
     
-    // In a real implementation, this would save to a database
-    // For now, we'll just return success
-    console.log(`Rating submitted for template ${sanitizeForLogging(templateId)}: ${rating}/5`);
-    if (feedback) {
-      console.log(`Feedback: ${sanitizeForLogging(feedback)}`);
+    if (feedback !== undefined && typeof feedback !== 'string') {
+      return res.status(400).json({ error: 'Feedback must be text' });
     }
+    // The mock endpoint acknowledges valid submissions without storing them.
+    // Never emit user-controlled ratings, template IDs or feedback in console logs.
+    console.log('Rating submitted successfully');
     
     res.json({ message: 'Rating submitted successfully' });
   } catch (error) {
