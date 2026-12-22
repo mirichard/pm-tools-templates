@@ -474,7 +474,9 @@ origin (scheme, host and port). Review the full endpoint in your trusted configu
 An invocation can send raw requirements, prompts, feedback and earlier model output
 for subsequent phases. Approve only data you can share with that provider. A model's
 response is untrusted input, even when it passes JSON and source checks. Review it
-before relying on it. The CLI cannot enforce a remote service's storage or retention policy.
+before relying on it. The correction and use-case steps forward only formal schema
+fields and source data. Text inside those fields can still influence a model.
+The CLI cannot enforce a remote service's storage or retention policy.
 
 Type `y` or `yes` to approve. The default is **no**. Approval applies within that process
 to the selected provider, full endpoint and model, including subsequent calls in a pipeline.
@@ -512,6 +514,8 @@ Remote servers require HTTPS. Plain HTTP is limited to `localhost`, `127.0.0.1` 
 `[::1]`. Keep credentials out of the URL and model name. User information, fragments
 and query parameters are rejected except for a validated Azure OpenAI `api-version`.
 Provider requests go directly to the selected destination without following redirects.
+IPv6 transition addresses are rejected both in the URL and during DNS resolution.
+Use a direct address for the intended service.
 If your network requires a proxy or redirect, configure an approved final endpoint
 before using the CLI.
 

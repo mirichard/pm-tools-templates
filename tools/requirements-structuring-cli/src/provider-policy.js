@@ -3,6 +3,7 @@
  * Resolve once per client and keep credential-bearing configuration internal.
  */
 const dns = require('node:dns');
+const { BlockList, isIP } = require('node:net');
 
 const PROVIDERS = Object.freeze({
   gemini: Object.freeze({ model: 'gemini-2.5-flash', keyEnv: 'GEMINI_API_KEY', origin: 'https://generativelanguage.googleapis.com' }),
@@ -36,19 +37,58 @@ function captureProviderSettings(env) {
   return Object.freeze({ explicit, provider, model, baseUrl, credentials, genericCredential, configuredProviders });
 }
 
-function isLoopbackHost(host) { return loopbackHosts.has(host); }
+// Ordinary IPv6 and intentionally selected private HTTPS hosts are supported.
+// Reject transition addresses at the literal URL and actual socket lookup.
+// BlockList compares the parsed address so compressed and dotted spellings
+// cannot change its classification.
+const transitionNetworks = new BlockList();
+for (const [network, prefix] of [
+  ['::', 96],             // unspecified and IPv4-compatible (except ::1 below)
+  ['::ffff:0:0', 96],     // IPv4-mapped
+  ['::ffff:0:0:0', 96],   // IPv4-translated
+  ['64:ff9b::', 96], ['64:ff9b:1::', 48], // NAT64
+  ['2002::', 16],         // 6to4
+  ['2001::', 32],         // Teredo
+]) transitionNetworks.addSubnet(network, prefix, 'ipv6');
 
-// localhost is a useful operator spelling, but it must never resolve to a
-// non-loopback address (including when the machine hosts file is misconfigured).
-// Forward the real resolver result only after checking every returned address.
-function loopbackLookup(hostname, options, callback) {
-  dns.lookup(hostname, options, (error, address, family) => {
+function transitionAddress(ip) {
+  if (isIP(ip) !== 6) return false;
+  // Normalize resolver output too, including IPv4 dotted suffixes.
+  const canonical = new URL('http://[' + ip + ']/').hostname.slice(1, -1);
+  if (canonical === '::1') return false;
+  if (transitionNetworks.check(canonical, 'ipv6')) return true;
+  const [left, right] = canonical.split('::');
+  const before = left ? left.split(':') : [];
+  const after = right ? right.split(':') : [];
+  const words = [...before, ...Array(8 - before.length - after.length).fill('0'), ...after];
+  return ['0', '200'].includes(words[4]) && words[5] === '5efe'; // ISATAP
+}
+
+function classifyHost(host) {
+  if (host.startsWith('[') && transitionAddress(host.slice(1, -1))) {
+    fail('LLM_BASE_URL must not use an IPv6 transition address. Configure the intended direct endpoint.');
+  }
+  return loopbackHosts.has(host);
+}
+
+// This callback supplies the checked result directly to the socket, avoiding
+// a separate DNS check followed by an unchecked second lookup.
+function providerLookup(hostname, options, callback) {
+  const lookupOptions = typeof options === 'number' ? { family: options } : options;
+  dns.lookup(hostname, { ...lookupOptions, all: true }, (error, records) => {
     if (error) return callback(error);
-    const addresses = Array.isArray(address) ? address.map(result => result.address) : [address];
-    if (addresses.length === 0 || addresses.some(ip => ip !== '127.0.0.1' && ip !== '::1')) {
-      return callback(new Error('Local provider did not resolve exclusively to loopback.'));
+
+    let valid = false;
+    try {
+      valid = Array.isArray(records) && records.length > 0 && records.every(({ address: ip, family }) =>
+        (family === 4 || family === 6) && isIP(ip) === family && !transitionAddress(ip) &&
+        (hostname !== 'localhost' || ip === '127.0.0.1' || ip === '::1'));
+    } catch {
+      // Malformed resolver output is not a usable destination.
     }
-    callback(null, address, family);
+    if (!valid) return callback(new Error('Provider address resolution failed the destination policy.'));
+    if (lookupOptions?.all) return callback(null, records);
+    callback(null, records[0].address, records[0].family);
   });
 }
 
@@ -71,7 +111,8 @@ function parseEndpoint(raw) {
   if (!hostMatch || hostMatch[1].toLowerCase() !== url.hostname || url.hostname.endsWith('.')) {
     fail('LLM_BASE_URL must use a canonical host or IP address.');
   }
-  if (url.protocol === 'http:' && !isLoopbackHost(url.hostname)) {
+  const local = classifyHost(url.hostname);
+  if (url.protocol === 'http:' && !local) {
     fail('Remote LLM endpoints require HTTPS; HTTP is permitted only for explicit loopback.');
   }
   // Azure legacy completion endpoints require an API version. Permit only
@@ -140,7 +181,7 @@ function resolveProviderPolicy(settings) {
   const redactions = Object.freeze([...new Set(knownKeys)].sort((a, b) => b.length - a.length));
   // Only the documented public Ollama placeholder can also be ordinary
   // response text. Even short private local credentials remain protected.
-  const localPlaceholder = isLoopbackHost(endpoint.hostname) && !official
+  const localPlaceholder = classifyHost(endpoint.hostname) && !official
     && apiKey === genericCredential && apiKey === 'ollama';
   const protectedKeys = Object.freeze(redactions.filter(key => !localPlaceholder || key !== apiKey));
   // A private key, however short, must not occur in model metadata or a URL
@@ -160,7 +201,7 @@ function resolveProviderPolicy(settings) {
   return Object.freeze({
     provider, model, destination: endpoint.href, apiKey, redactions,
     echoChecks: protectedKeys,
-    ...(endpoint.hostname === 'localhost' ? { lookup: loopbackLookup } : {}),
+    lookup: providerLookup,
   });
 }
 

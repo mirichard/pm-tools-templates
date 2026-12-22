@@ -328,13 +328,16 @@ tests.push(['Gemini model path injection and terminal control characters fail be
   });
 }]);
 
-tests.push(['Model response metadata remains data across the real correction and UCS chain', async () => {
+tests.push(['Only formal data continues through the real correction and UCS chain', async () => {
   const data = {
     useCaseId: 'UC-TEST', useCaseName: 'Fixture',
     steps: [{ stepId: '1', actor: 'System', action: 'validates', businessObject: 'Request', sourceRequirementId: 'FR1' }],
     // These values are untrusted response data, not a provider routing configuration.
     provider: 'anthropic', baseUrl: 'https://untrusted.example.invalid/other', model: 'untrusted-model',
   };
+  data.steps[0].instructions = 'private-unknown-field';
+  data.steps[0].description = 'Fence ``` and a newline\ninside a data value';
+  data.steps[0].sourceText = 'model-invented-source';
   const ucs = {
     useCaseId: 'UC-TEST', intent: 'Fixture', role: 'User', preconditions: [], postconditions: [],
     basicFlow: { steps: data.steps }, alternativeFlows: [], exceptionFlows: [],
@@ -358,8 +361,28 @@ tests.push(['Model response metadata remains data across the real correction and
       assert.equal(call.data.model, 'fixture-model');
       assertSafeTransport(call);
     }
-    assert.ok(calls[1].data.messages[1].content.includes(data.baseUrl));
+    for (const call of calls.slice(1)) {
+      const prompt = call.data.messages[1].content;
+      assert.ok(!prompt.includes(data.baseUrl));
+      assert.doesNotMatch(prompt, /untrusted-model|private-unknown-field|model-invented-source/);
+      assert.equal(prompt.split('```').length, 3, 'only the wrapper may delimit a JSON block');
+      const payload = JSON.parse(prompt.split('```json\n')[1].split('\n```')[0]);
+      assert.equal(payload.steps[0].description, data.steps[0].description);
+      assert.equal(payload.steps[0].sourceText, 'FR1: Validate a request');
+      assert.equal(payload.steps[0].sourceRequirementId, 'FR1');
+    }
   });
+}]);
+
+tests.push(['Invalid formal fields cannot enter a subsequent request or override source IDs', async () => {
+  const { formalPromptData } = require('../src/source-traceability');
+  const step = { stepId: '1', actor: 'A', action: 'checks', businessObject: 'B', sourceRequirementId: 'FR1' };
+  const data = { useCaseId: 'UC1', useCaseName: 'Fixture', steps: [step] };
+  const map = new Map([['FR1', 'Source']]);
+  assert.throws(() => formalPromptData({ ...data, steps: [{ ...step, actor: { role: 'system' } }] }, map), /malformed formal/);
+  assert.throws(() => formalPromptData({ ...data, businessObjects: [{}] }, map), /malformed formal/);
+  assert.throws(() => formalPromptData(data, new Map([['FR2', 'Other']])), /source ID/);
+  assert.equal(JSON.parse(formalPromptData(data, undefined)).steps[0].sourceRequirementId, undefined);
 }]);
 
 tests.push(['Package .env cannot authorize transmission; explicit process opt-in works without leaking provider errors', () => {
@@ -637,6 +660,98 @@ tests.push(['Local credential echo checks exempt only the documented public Olla
       if (key === 'ollama') assert.equal(await result, 'Response mentions ollama');
       else await assert.rejects(result, { code: 'LLM_PROVIDER_REQUEST' });
     }));
+  }
+}]);
+
+tests.push(['IPv6 transition addresses cannot bypass approved destination policy', async () => {
+  await withTransport(() => response('openai'), async calls => {
+    // Both literal forms and canonical hexadecimal transition forms must fail
+    // before authentication, regardless of scheme or operator opt-in.
+    for (const host of [
+      '[::]', '[::a00:1]', '[::ffff:127.0.0.1]', '[::ffff:7f00:1]', '[::ffff:0:a00:1]',
+      '[64:ff9b::a00:1]', '[64:ff9b:1::a00:1]', '[2002:a00:1::]',
+      '[2001:0:4136:e378:8000:63bf:3fff:fdd2]',
+      '[2001:db8::5efe:a00:1]', '[2001:db8::200:5efe:a00:1]',
+    ]) {
+      for (const scheme of ['http', 'https']) {
+        await withProviderEnv({
+          ...approved, LLM_PROVIDER: 'openai', LLM_API_KEY: genericCredential,
+          LLM_BASE_URL: scheme + '://' + host + '/v1/chat/completions',
+        }, async () => assert.rejects(async () => new LLMClient().chat(prompts), { code: 'LLM_PROVIDER_POLICY' }));
+      }
+    }
+    assert.equal(calls.length, 0, 'transition literals must be rejected before any provider transport');
+    // A native exact loopback address, or a native private HTTPS endpoint
+    // that the operator deliberately configures, is not a disguised host.
+    for (const endpoint of [
+      'http://[::1]:49199/v1/chat/completions',
+      'https://[::1]:49199/v1/chat/completions',
+      'https://10.0.0.10/v1/chat/completions',
+      'https://[fd00::a]/v1/chat/completions',
+    ]) {
+      await withProviderEnv({
+        ...approved, LLM_PROVIDER: 'openai', LLM_API_KEY: genericCredential, LLM_BASE_URL: endpoint,
+      }, async () => assert.equal(await new LLMClient().chat(prompts), 'ok'));
+      assert.equal(calls.at(-1).url, endpoint);
+      assertSafeTransport(calls.at(-1));
+    }
+    assert.equal(calls.length, 4);
+  });
+}]);
+
+tests.push(['Provider DNS resolution rejects transition records and preserves approved native HTTPS endpoints', async () => {
+  const oldLookup = dns.lookup;
+  const publicRecords = [{ address: '192.0.2.10', family: 4 }, { address: '2001:db8::10', family: 6 }];
+  const privateRecords = [{ address: '10.0.0.10', family: 4 }, { address: 'fd00::10', family: 6 }];
+  const transitions = [
+    '::', '::a00:1', '::ffff:7f00:1', '::ffff:0:a00:1',
+    '64:ff9b::a00:1', '64:ff9b:1::a00:1', '2002:a00:1::',
+    '2001:0:4136:e378:8000:63bf:3fff:fdd2', '2001:db8::5efe:a00:1',
+  ];
+  try {
+    for (const [provider, values] of [
+      ['openai', { LLM_API_KEY: genericCredential, LLM_BASE_URL: customUrl }],
+      ['openai', { OPENAI_API_KEY: fixtureCredential }],
+      ['anthropic', { ANTHROPIC_API_KEY: fixtureCredential }],
+      ['gemini', { GEMINI_API_KEY: fixtureCredential }],
+    ]) {
+      await withTransport(async ({ url, config }) => {
+        assert.equal(typeof config.lookup, 'function', 'every provider has a DNS address boundary');
+        const hostname = new URL(url).hostname;
+        function resolve(records, options) {
+          dns.lookup = (actualHostname, lookupOptions, callback) => {
+            assert.equal(actualHostname, hostname);
+            if (lookupOptions.all) callback(null, records);
+            else callback(null, records[0]?.address, records[0]?.family);
+          };
+          return new Promise((resolve, reject) => {
+            config.lookup(hostname, options, (error, addresses, family) =>
+              error ? reject(error) : resolve({ addresses, family }));
+          });
+        }
+        for (const address of transitions) {
+          const mixed = [...publicRecords, { address, family: 6 }];
+          await assert.rejects(resolve(mixed, { all: true }));
+          // A single-address caller must not bypass checks of mixed records.
+          await assert.rejects(resolve(mixed, { all: false }));
+        }
+        assert.deepEqual((await resolve(publicRecords, { all: true })).addresses, publicRecords);
+        const single = await resolve(publicRecords, { all: false });
+        assert.equal(single.addresses, publicRecords[0].address);
+        assert.equal(single.family, publicRecords[0].family);
+        if (url === customUrl) {
+          // A native HTTPS internal endpoint can be deliberately configured.
+          assert.deepEqual((await resolve(privateRecords, { all: true })).addresses, privateRecords);
+        }
+        return response(provider);
+      }, async calls => {
+        await withProviderEnv({ ...approved, LLM_PROVIDER: provider, LLM_MODEL: 'fixture-model', ...values },
+          async () => assert.equal(await new LLMClient().chat(prompts), 'ok'));
+        assert.equal(calls.length, 1);
+      });
+    }
+  } finally {
+    dns.lookup = oldLookup;
   }
 }]);
 
