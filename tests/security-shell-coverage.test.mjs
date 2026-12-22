@@ -163,6 +163,152 @@ test('artifact lifecycle rejects malformed creation timestamps in inventory, pla
   }
 });
 
+function inventoryPage(total_count, artifacts) {
+  return {data:{total_count,artifacts}};
+}
+
+function mockInventoryPages(sequence) {
+  const calls = [];
+  const fetchPage = async ({page,per_page}) => {
+    assert.equal(per_page,2);
+    const next = sequence[calls.length];
+    calls.push(page);
+    assert.ok(next,'Unexpected inventory page request');
+    assert.equal(page,next[0]);
+    return next[1];
+  };
+  return {calls,fetchPage};
+}
+
+const inventoryOptions = {perPage:2,now:()=>ARTIFACT_NOW};
+
+test('artifact reconciliation confirms complete normal and empty inventories with a first-page fence', async () => {
+  const a = artifact(1,'ordinary-a',60), b = artifact(2,'ordinary-b',61), c = artifact(3,'ordinary-c',62);
+  const sequence = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[a,b])]];
+  const mock = mockInventoryPages(sequence);
+  assert.deepEqual(await lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),[a,b,c]);
+  assert.deepEqual(mock.calls,[1,2,1]);
+  const empty = mockInventoryPages([[1,inventoryPage(0,[])],[1,inventoryPage(0,[])]]);
+  assert.deepEqual(await lifecycle.reconcileInventory(empty.fetchPage,inventoryOptions),[]);
+  assert.deepEqual(empty.calls,[1,1]);
+});
+
+test('artifact reconciliation discards overlap, changing totals, and shifted first-page fences', async () => {
+  const a = artifact(1,'ordinary-a',60), b = artifact(2,'ordinary-b',61), c = artifact(3,'ordinary-c',62);
+  const d = artifact(4,'ordinary-d',63);
+  const clean = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[a,b])]];
+  for (const bad of [
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[{...b}])]], // overlap
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(4,[c,d])]], // total drift
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[])]], // truncated final page
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[d,a])]], // same-count replacement
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[b,a])]], // order drift
+    [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(4,[a,b])]], // total changes at fence
+    [[1,inventoryPage(3,[a,a])]] // intra-page overlap
+  ]) {
+    const mock = mockInventoryPages([...bad,...clean]);
+    assert.deepEqual(await lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),[a,b,c]);
+    assert.deepEqual(mock.calls,[...bad,...clean].map(item=>item[0]));
+  }
+  // Never combine a partial attempt with a later snapshot.
+  const changed = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[b])],
+    [1,inventoryPage(2,[c,d])],[1,inventoryPage(2,[c,d])]];
+  const mock = mockInventoryPages(changed);
+  assert.deepEqual(await lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),[c,d]);
+  assert.deepEqual(mock.calls,[1,2,1,1]);
+});
+
+test('artifact reconciliation diagnostics identify drift and completion using only counts and fixed reasons', async () => {
+  const a = artifact(1,'private-fixture-a',60), b = artifact(2,'private-fixture-b',61);
+  const c = artifact(3,'private-fixture-c',62);
+  const scenarios = [
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[b])]],reason:'duplicate-overlap',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(4,[c])]],reason:'total-count-mismatch',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[])]],reason:'page-length-mismatch',page:2},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(4,[a,b])]],reason:'fence-total-mismatch',page:1},
+    {pages:[[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[b,a])]],reason:'fence-content-mismatch',page:1}
+  ];
+  const clean = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[c])],[1,inventoryPage(3,[a,b])]];
+  const fields = ['reason','attempt','page','requests','expectedTotal','observedTotal',
+    'expectedLength','observedLength','uniqueCount'];
+  for (const scenario of scenarios) {
+    const mock = mockInventoryPages([...scenario.pages,...clean]);
+    const events = [];
+    const inventory = await lifecycle.reconcileInventory(mock.fetchPage,
+      {...inventoryOptions,onDiagnostic:event=>events.push(event)});
+    assert.deepEqual(inventory,[a,b,c]);
+    assert.equal(events.length,2);
+    assert.equal(events[0].reason,scenario.reason);
+    assert.equal(events[0].attempt,1);
+    assert.equal(events[0].page,scenario.page);
+    assert.equal(events[0].requests,scenario.pages.length);
+    assert.deepEqual(events[1],{reason:'complete',attempt:2,page:1,requests:scenario.pages.length+3,
+      expectedTotal:3,observedTotal:3,expectedLength:2,observedLength:2,uniqueCount:3});
+    for(const event of events){
+      assert.deepEqual(Object.keys(event),fields);
+      assert.ok(fields.slice(1).every(key=>Number.isSafeInteger(event[key])));
+      assert.doesNotMatch(JSON.stringify(event),/private-fixture|created_at|size_in_bytes|artifact_id/);
+    }
+  }
+});
+
+test('artifact reconciliation rejects malformed pages and conflicting duplicate metadata without retry', async () => {
+  const a = artifact(1,'ordinary-a',60), b = artifact(2,'ordinary-b',61);
+  const first = [1,inventoryPage(3,[a,b])];
+  for (const bad of [
+    null, {data:{}}, inventoryPage(-1,[]), inventoryPage(3.5,[]), inventoryPage('3',[]),
+    inventoryPage(3,null), inventoryPage(3,[a,b,a]), inventoryPage(1,[{...a,id:0}]),
+    inventoryPage(1,[{...a,created_at:'2026-02-31T00:00:00Z'}]),
+    inventoryPage(1,[{...a,size_in_bytes:-1}])
+  ]) {
+    const mock = mockInventoryPages([[1,bad]]);
+    await assert.rejects(lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),/Malformed|Invalid/);
+    assert.deepEqual(mock.calls,[1]);
+  }
+  for (const duplicate of [
+    {...a,name:'conflicting'}, {...a,size_in_bytes:a.size_in_bytes+1},
+    {...a,created_at:b.created_at}, {...a,digest:'different'},
+    {...a,created_at:'not-a-timestamp'}
+  ]) {
+    const mock = mockInventoryPages([first,[2,inventoryPage(3,[duplicate])]]);
+    await assert.rejects(lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),/Conflicting|Invalid/);
+    assert.deepEqual(mock.calls,[1,2]);
+  }
+  const conflictingFence = mockInventoryPages([
+    first,[2,inventoryPage(3,[artifact(3,'ordinary-c',62)])],
+    [1,inventoryPage(3,[{...a,size_in_bytes:a.size_in_bytes+1},b])]
+  ]);
+  await assert.rejects(lifecycle.reconcileInventory(conflictingFence.fetchPage,inventoryOptions),/Conflicting/);
+  assert.deepEqual(conflictingFence.calls,[1,2,1]);
+});
+
+test('artifact reconciliation honors attempt and request budgets and never accepts partial inventory', async () => {
+  const a = artifact(1,'ordinary-a',60), b = artifact(2,'ordinary-b',61);
+  const bad = [[1,inventoryPage(3,[a,b])],[2,inventoryPage(3,[b])]];
+  const mock = mockInventoryPages([...bad,...bad,...bad]);
+  await assert.rejects(lifecycle.reconcileInventory(mock.fetchPage,inventoryOptions),/bounded retries/);
+  assert.deepEqual(mock.calls,[1,2,1,2,1,2]);
+  const short = mockInventoryPages([...bad,[1,inventoryPage(3,[a,b])]]);
+  await assert.rejects(lifecycle.reconcileInventory(short.fetchPage,{...inventoryOptions,maxRequests:4}),/budget exhausted/);
+  assert.deepEqual(short.calls,[1,2,1]);
+  const oversized = mockInventoryPages([[1,inventoryPage(100000,[a,b])]]);
+  await assert.rejects(lifecycle.reconcileInventory(oversized.fetchPage,inventoryOptions),/budget exhausted/);
+  assert.deepEqual(oversized.calls,[1]);
+  for(const invalid of [{perPage:101},{maxAttempts:4},{maxRequests:451},{maxRequests:1}]){
+    await assert.rejects(lifecycle.reconcileInventory(async()=>{assert.fail('Unexpected request');},
+      {...inventoryOptions,...invalid}),/Invalid artifact inventory request bounds/);
+  }
+  let requests=0;
+  const currentInventory = Array.from({length:13369},(_,i)=>artifact(i+1,'ordinary',60));
+  const result = await lifecycle.reconcileInventory(async ({page,per_page}) => {
+    requests++;
+    const start=(page-1)*per_page;
+    return inventoryPage(currentInventory.length,currentInventory.slice(start,start+per_page));
+  },{now:()=>ARTIFACT_NOW});
+  assert.equal(result.length,13369);
+  assert.equal(requests,135);
+});
+
 test('artifact lifecycle requires explicit force/default-branch authorization and matching plan', async () => {
   const inventory = [artifact(1,'old ordinary',60)];
   const request = artifactRequest();
@@ -267,10 +413,14 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   const now = Date.now();
   const inv = [artifact(1,'ordinary-old',100,10,now),artifact(2,'sast-security-recent',20,200,now)];
   const calls=[];
+  const listCalls=[];
   const github = {
-    paginate: async () => inv,
     rest: {actions: {
-      listArtifactsForRepo: async () => {throw new Error('Unexpected direct enumeration');},
+      listArtifactsForRepo: async ({page,per_page,owner,repo}) => {
+        assert.equal(owner,'fixture'); assert.equal(repo,'test'); assert.equal(per_page,100);
+        listCalls.push(page);
+        return inventoryPage(inv.length,inv.slice((page-1)*per_page,page*per_page));
+      },
       getArtifact: async ({artifact_id}) => {calls.push(['get',artifact_id]);return {data: inv.find(x=>x.id===artifact_id)};},
       deleteArtifact: async ({artifact_id}) => {calls.push(['delete',artifact_id]);}
     }}
@@ -278,14 +428,17 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   const summary = {addRaw:()=>summary,write:async()=>{}};
   const outputs = new Map();
   const auditLogs = [];
+  const inventoryLogs = [];
   const core = {summary,setOutput:(key,value)=>outputs.set(key,value),
-    info:value=>auditLogs.push(value),warning:value=>auditLogs.push(value),
+    info:value=>(value.startsWith('Artifact inventory: ') ? inventoryLogs : auditLogs).push(value),
+    warning:value=>auditLogs.push(value),
     setFailed:message=>{throw new Error(message);}};
   const context = {repo:{owner:'fixture',repo:'test'},eventName:'workflow_dispatch',ref:'refs/heads/main',
     payload:{repository:{default_branch:'main'}, inputs:{action:'cleanup',force_cleanup:'false',retention_days:'30'}}};
   await new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core);
   assert.deepEqual(calls,[]);
   assert.match(outputs.get('total_size_gb'),/^[0-9]+(?:\.[0-9]+)?$/);
+  assert.deepEqual(listCalls,[1,1]);
   const preview = JSON.parse(files.get('artifact_analysis.json'));
   assert.deepEqual(preview.cleanup_candidates.map(x=>x.id),[1]);
   files.set('artifact-plan/artifact_analysis.json', files.get('artifact_analysis.json'));
@@ -299,6 +452,26 @@ test('artifact lifecycle workflow uses read-only planning, guards the sole write
   assert.deepEqual(auditLogs,['Attempting verified artifact deletion ID 1','Deleted artifact ID 1']);
   assert.ok(auditLogs.every(line=>!line.includes('ordinary-old')&&!line.includes('sast-security-recent')));
   assert.deepEqual(JSON.parse(files.get('cleanup_results.json')).deleted_ids,[1]);
+  assert.deepEqual(listCalls,[1,1,1,1]);
+  // An unstable inventory cannot publish a new plan or outputs, even on a
+  // force-authorized request; the dependent cleanup job cannot start.
+  const previousPlan = files.get('artifact_analysis.json');
+  const previousOutputs = new Map(outputs);
+  let badReads = 0;
+  github.rest.actions.listArtifactsForRepo = async () => {
+    badReads++;
+    return inventoryPage(2,[inv[0],inv[0]]);
+  };
+  await assert.rejects(new AsyncFunction('require','github','context','core',planSource)(fakeRequire,github,context,core),
+    /bounded retries/);
+  assert.equal(badReads,3);
+  const diagnosticEvents = inventoryLogs.map(line=>JSON.parse(line.slice('Artifact inventory: '.length)));
+  assert.deepEqual(diagnosticEvents.map(e=>e.reason),
+    ['complete','complete','duplicate-overlap','duplicate-overlap','duplicate-overlap']);
+  assert.ok(inventoryLogs.every(line=>!line.includes('ordinary-old')&&!line.includes('sast-security-recent')));
+  assert.equal(files.get('artifact_analysis.json'),previousPlan);
+  assert.deepEqual(outputs,previousOutputs);
+  assert.deepEqual(calls,[['get',1],['delete',1]]);
   github.rest.actions.deleteArtifact = async ({artifact_id}) => {
     calls.push(['delete-failed', artifact_id]); throw new Error('sensitive-response-body');
   };
