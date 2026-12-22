@@ -268,7 +268,7 @@ Tasks:
 
 ---
 Related Resources:
-- [Product Backlog Management](../planning/product_backlog_template.md)
-- [Sprint Zero Template](../sprint-zero/sprint_zero_template.md)
-- [Sprint Review Template](../ceremonies/sprint_review_template.md)
-- [Sprint Retrospective Template](../ceremonies/sprint_retrospective_template.md)
+- [Product Backlog Management](../../../domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
+- [Sprint planning agenda](../../../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+- [Sprint Review Template](../../../role-based-toolkits/scrum-master/agile-ceremonies/sprint-review-template.md)
+- [Sprint Retrospective Template](../../../role-based-toolkits/scrum-master/agile-ceremonies/sprint-retrospective-template.md)

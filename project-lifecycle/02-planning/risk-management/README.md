@@ -21,29 +21,31 @@ Effective risk management is the difference between projects that succeed despit
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 ### Comprehensive Risk Register
-**[→ Download: Risk Register Template](risk-register-template.md)**
+**[Open Risk Register Template](../../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md)**
 - Complete risk tracking from identification to closure
 - Probability/impact matrix with scoring
 - Response plans and ownership assignment
 - Perfect for all project types and methodologies
 
 ### Agile Risk Board
-**[→ Download: Agile Risk Board Template](agile-risk-board-template.md)**
+**[Open Agile Risk Board Template](../../../domains/delivery/project-lifecycle/02-planning/risk-management/agile-risk-board-template.md)**
 - Visual risk management for Agile teams
 - Integration with sprint planning and retrospectives
 - Risk burndown and velocity tracking
 - Ideal for software development and iterative projects
 
 ### Enterprise Risk Assessment
-**[→ Download: Enterprise Risk Assessment Template](enterprise-risk-assessment-template.md)**
+**[Open Enterprise Risk Assessment Template](../../../domains/uncertainty/project-lifecycle/02-planning/risk-management/enterprise-risk-assessment-template.md)**
 - Comprehensive risk analysis for large projects
 - Multi-level risk categorization and reporting
 - Quantitative risk analysis and Monte Carlo simulation
 - Perfect for complex programs and portfolios
 
 ### Risk Management Plan Template
-**[→ Download: Risk Management Plan Template](risk-management-plan-template.md)**
+**[Open Risk Management Plan Template](../../../domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md)**
 - Complete framework for organizing risk activities
 - Roles, responsibilities, and processes
 - Risk categories and scoring methodology

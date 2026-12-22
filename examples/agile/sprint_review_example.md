@@ -12,7 +12,7 @@
 
 > **Goal**: Establish the foundation for the customer portal by implementing a secure authentication and user management system that allows administrators to create and manage users with appropriate access levels.
 
-**Achievement Status**: Partially Achieved (85%)
+**Achievement Status**: Partially achieved. The role checks remain incomplete, even though 42 of 47 planned points were completed.
 
 **Summary**:
 - Completed core user management and authentication functionality
@@ -115,7 +115,7 @@ The following observations assume a fictional burndown pattern for this exercise
 - **Actual Velocity**: 42 points/sprint
 - **Planned Capacity**: 280 hours
 - **Actual Hours Worked**: 302 hours
-- **Capacity Utilization**: 108%
+- **Capacity Utilization**: 302 ÷ 280 = 108% rounded. The 22 extra hours are a planning concern.
 
 ### Quality Metrics
 - **Unit Test Coverage**: 94% (Target: 90%)

@@ -363,6 +363,6 @@ Forms     Data Entry   Validation  Routing    Approval  Notification
 
 ---
 Related Resources:
-- [Digital Transformation Strategy](./digital_transformation_strategy.md)
+- [Digital Transformation Strategy](../../../domains/measurement/industry-specializations/information-technology/digital-transformation/digital_transformation_strategy_template.md)
 - [Technology Adoption Roadmap](./technology_adoption_roadmap.md)
-- [Change Management Plan](../../../essential-templates/change-management/)
+- [Change Management Plan](../../../quick-start-kits/agile-transformation/change-management-plan.md)

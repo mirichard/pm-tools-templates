@@ -55,7 +55,7 @@
 - Actual capacity: 280 hours
 - Estimated hours needed (based on 47 story points with average 6 hours/point): 282 hours
 
-**Conclusion**: The sprint plan is at capacity with little buffer for unexpected issues.
+**Conclusion**: The 282-hour estimate exceeds the 280-hour capacity by two hours. Developers will review the role-management scope with the Product Owner and adapt the plan to protect secure access. Do not assume overtime.
 
 ## Sprint Backlog: Task Breakdown
 

@@ -35,7 +35,7 @@ Guide to help project managers select the most appropriate methodology for their
 - Experienced traditional teams
 
 **Templates:**
-- [Traditional Framework](../methodology-frameworks/traditional/)
+- [Traditional Framework](../Traditional/README.md)
 - [Project Charter](../project-lifecycle/01-initiation/project-charter/)
 - [Work Breakdown Structure](../project-lifecycle/02-planning/scope-management/)
 
@@ -49,8 +49,8 @@ Guide to help project managers select the most appropriate methodology for their
 
 **Templates:**
 - [Agile Framework](../methodology-frameworks/agile-scrum/)
-- [Product Backlog](../methodology-frameworks/agile-scrum/planning/)
-- [Sprint Planning](../methodology-frameworks/agile-scrum/sprint-zero/)
+- [Product backlog management](../domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
+- [Sprint Planning](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
 
 ### Hybrid Approach
 **Best For:**
@@ -62,7 +62,7 @@ Guide to help project managers select the most appropriate methodology for their
 **Templates:**
 - [Hybrid Framework](../methodology-frameworks/hybrid/)
 - [Hybrid Infrastructure](../methodology-frameworks/hybrid/infrastructure/)
-- [Integration Strategies](../methodology-frameworks/hybrid/integration-strategies/)
+- [Integration Strategies](../domains/delivery/project-lifecycle/02-planning/project-management-plan/hybrid-project-management-plan-template.md)
 
 ## Selection Decision Matrix
 
@@ -85,9 +85,9 @@ Guide to help project managers select the most appropriate methodology for their
 4. Implement formal change control
 
 **Agile Approach:**
-1. Begin with [Product Vision](../methodology-frameworks/agile-scrum/planning/)
+1. Begin with [Product backlog management](../domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
 2. Form cross-functional team
-3. Start with [Sprint Zero](../methodology-frameworks/agile-scrum/sprint-zero/)
+3. Start with [Sprint Zero](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
 4. Implement iterative delivery
 
 **Hybrid Approach:**
@@ -97,9 +97,9 @@ Guide to help project managers select the most appropriate methodology for their
 4. Plan governance structure
 
 ### Methodology Transition Support
-- [Training Resources](../docs/training/)
-- [Change Management](../essential-templates/change-management/)
-- [Team Formation Guidance](../role-based-toolkits/project-manager/team-management/)
+- [Training Resources](agile-transformation/pilot-workshop.md)
+- [Change Management](agile-transformation/change-management-plan.md)
+- [Team Formation Guidance](../domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md)
 
 ## Common Selection Mistakes to Avoid
 1. **Methodology bias** - Choosing based on personal preference rather than project needs

@@ -19,7 +19,7 @@ SecureBank is developing a new mobile banking application to modernize customer 
 - Customer research shows 78% prefer mobile banking over branch visits
 - Current mobile app has 2.3/5 star rating with frequent crashes
 - Competitor analysis reveals we're lagging 18 months behind industry standards
-- Projected ROI: 165% over 3 years with $2.8M revenue increase
+- Fictional three-year simple ROI = ($2,800,000 additional revenue − $600,000 incremental operating costs − $1,850,000 investment) ÷ $1,850,000 = 18.9% rounded. This assumes no discounting and no other incremental costs.
 
 **Strategic Alignment:**
 - Supports company's Digital Transformation Initiative 2025

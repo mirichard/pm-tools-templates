@@ -9,11 +9,11 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 <a id="what-youll-find-here"></a>
 ## 📋 What You'll Find Here
 
-- **[Core Framework](core-framework/)** - Essential Scrum components and practices
+- **[Core Framework](#scrum-components)** - Essential Scrum components and practices
 - **[Scaling Frameworks](scaling-frameworks/)** - SAFe, LeSS, and enterprise approaches
-- **[Team Practices](team-practices/)** - Development and collaboration techniques
-- **[Metrics & Measurement](metrics-measurement/)** - Agile performance indicators
-- **[Transition Support](transition-support/)** - Moving from traditional to Agile
+- **[Team Practices](../../role-based-toolkits/scrum-master/agile-ceremonies/README.md)** - Development and collaboration techniques
+- **[Metrics & Measurement](#key-performance-indicators)** - Agile performance indicators
+- **[Transition Support](../../quick-start-kits/agile-transformation/README.md)** - Moving from traditional to Agile
 
 ---
 <a id="framework-overview"></a>
@@ -244,7 +244,7 @@ The Agile-Scrum framework provides a structured yet flexible approach to project
 ### Advanced Topics
 1. **[Scaling Frameworks](scaling-frameworks/)** - Enterprise Agile approaches
 2. **[DevOps Integration](../emerging-methods/devops/)** - Technical excellence practices
-3. **[Hybrid Approaches](../hybrid-approaches/)** - Combining Agile with traditional methods
+3. **[Hybrid Approaches](../../templates/hybrid/Hybrid/README.md)** - Combining Agile with traditional methods
 
 <a id="measurement-improvement"></a>
 ### Measurement & Improvement

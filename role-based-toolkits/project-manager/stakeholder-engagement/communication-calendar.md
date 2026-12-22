@@ -24,9 +24,9 @@ Step-by-step instructions for using this template.
 - Regular updates and maintenance
 
 ## Related Templates
-- [Project Charter](../project-charter/)
-- [Risk Management](../risk-management/)
-- [Communication Plan](../communication-plan/)
+- [Project Charter](../../../project-lifecycle/01-initiation/project-charter/README.md)
+- [Risk Management](../../../project-lifecycle/02-planning/risk-management/README.md)
+- [Communication Plan](../essential-templates/communication-plan.md)
 
 ## Version History
 - v1.0 - Initial template creation

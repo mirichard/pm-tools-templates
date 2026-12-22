@@ -192,12 +192,12 @@ This comprehensive project initiation checklist ensures all critical activities 
 
 ### Advanced Planning Resources:
 - [Project Management Plan Template](../project-lifecycle/02-planning/project-management-plan/)
-- [Requirements Management](../project-lifecycle/02-planning/requirements-management/)
+- [Business requirements](../domains/measurement/project-lifecycle/02-planning/business-requirements/business_requirements_document_template.md)
 - [Resource Planning](../project-lifecycle/02-planning/resource-planning/)
 
 ### Methodology-Specific Initiation:
-- [Agile Project Initiation](../methodology-frameworks/agile-scrum/sprint-zero/)
-- [Waterfall Project Initiation](../methodology-frameworks/traditional/project-charter/)
+- [Agile Project Initiation](../role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+- [Traditional project charter](../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)
 - [Hybrid Approach Initiation](../methodology-frameworks/hybrid/)
 
 ---

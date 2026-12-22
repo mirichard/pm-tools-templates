@@ -3,11 +3,9 @@
 ## Overview
 Quick start kit for establishing and managing remote project teams.
 
-## Templates Included
-- Remote Team Charter Template
-- Virtual Collaboration Guidelines
-- Remote Communication Plan
-- Distributed Team Management Tools
+## Working agreements and communication
+
+Adapt the [team charter](../../domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md) to identify shared hours, decisions that can be made asynchronously and escalation contacts. Use the [communication plan](../first-time-pm-starter/communication-plan-simple.md) to record which channel to use, who needs updates and when to expect a response. Copy the Raw Markdown into an editor for a working draft.
 
 ## Getting Started
 1. Assess your remote team needs
@@ -18,4 +16,4 @@ Quick start kit for establishing and managing remote project teams.
 ---
 Related Resources:
 - [Communication Planning](../../project-lifecycle/02-planning/communication-planning/)
-- [Team Management](../../role-based-toolkits/project-manager/team-management/)
+- [Team management and working agreements](../../domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md)

@@ -15,7 +15,7 @@
 - [ ] **Experienced PM** → Go to [Role-Based Toolkits](role-based-toolkits/)
 - [ ] **Executive/Sponsor** → Use [Business Stakeholder Suite](business-stakeholder-suite/)
 - [ ] **Team Lead/Scrum Master** → Check [Agile Templates](methodology-frameworks/agile-scrum/)
-- [ ] **Traditional/Waterfall** → Explore [Traditional Templates](methodology-frameworks/traditional-waterfall/)
+- [ ] **Traditional/Waterfall** → Explore [Traditional Templates](Traditional/README.md)
 
 ### Step 2: Project Phase
 **Where are you in the project lifecycle?**
@@ -58,13 +58,13 @@
 - [ ] **IT/Software** → [IT Specialization](industry-specializations/information-technology/)
 - [ ] **Healthcare** → [Healthcare Templates](industry-specializations/healthcare-pharmaceutical/)
 - [ ] **Finance** → [Financial Services](industry-specializations/financial-services/)
-- [ ] **Construction** → [Construction & Engineering](industry-specializations/construction-engineering/)
+- [ ] **Construction** → [Construction & Engineering](industry_templates/construction/README.md)
 - [ ] **General/Universal** → Use standard templates
 
 #### Methodology Preference
 - [ ] **Pure Agile** → [Agile Framework](methodology-frameworks/agile-scrum/)
-- [ ] **Traditional/Waterfall** → [Traditional Framework](methodology-frameworks/traditional-waterfall/)
-- [ ] **Hybrid Approach** → [Hybrid Methods](methodology-frameworks/hybrid-approaches/)
+- [ ] **Traditional/Waterfall** → [Traditional Framework](Traditional/README.md)
+- [ ] **Hybrid Approach** → [Hybrid Methods](templates/hybrid/Hybrid/README.md)
 - [ ] **Not Sure** → [Methodology Selector](./docs/getting-started/methodology-selector.md)
 
 ---
@@ -78,14 +78,14 @@
 2. [Communication Plan](project-lifecycle/02-planning/communication-planning/)
 3. [Status Report Template](role-based-toolkits/project-manager/reporting-dashboards/)
 4. [Risk Register](project-lifecycle/02-planning/risk-management/)
-5. [Team Meeting Template](role-based-toolkits/project-manager/team-collaboration/)
+5. [Team Meeting Template](domains/uncertainty/role-based-toolkits/project-manager/essential-templates/meeting-templates.md)
 
 ### Professional Pack (Experienced PM)
 **Comprehensive suite for seasoned professionals:**
 
 1. [Full Project Management Plan](project-lifecycle/02-planning/project-management-plan/)
-2. [Stakeholder Management](project-lifecycle/02-planning/stakeholder-management/)
-3. [Change Management Plan](project-lifecycle/02-planning/change-management/)
+2. [Stakeholder Management](role-based-toolkits/project-manager/stakeholder-engagement/engagement-plan.md)
+3. [Change Management Plan](quick-start-kits/agile-transformation/change-management-plan.md)
 4. [Executive Dashboard](business-stakeholder-suite/executive-dashboards/)
 5. [Project Closure Kit](project-lifecycle/05-closure/)
 
@@ -93,9 +93,9 @@
 **High-level oversight and governance:**
 
 1. [Executive Dashboard](business-stakeholder-suite/executive-dashboards/)
-2. [Strategic Alignment Tools](business-stakeholder-suite/strategic-alignment/)
+2. [Strategic Alignment Tools](role-based-toolkits/program-manager/portfolio-management/README.md)
 3. [Financial Governance](business-stakeholder-suite/financial-governance/)
-4. [Portfolio Overview](role-based-toolkits/executive-sponsor/)
+4. [Portfolio Overview](business-stakeholder-suite/financial-governance/portfolio-financial-oversight.md)
 5. [Communication Automation](business-stakeholder-suite/communication-automation/)
 
 ---
@@ -154,11 +154,11 @@
 ### Agile Pack (Scrum Teams)
 **Templates adapted for agile methodology:**
 
-1. [Sprint Planning Templates](methodology-frameworks/agile-scrum/sprint-management/)
-2. [User Story Management](methodology-frameworks/agile-scrum/backlog-management/)
-3. [Retrospective Tools](methodology-frameworks/agile-scrum/team-ceremonies/)
-4. [Release Planning](methodology-frameworks/agile-scrum/release-management/)
-5. [Agile Metrics Dashboard](role-based-toolkits/scrum-master/agile-metrics/)
+1. [Sprint Planning Templates](role-based-toolkits/scrum-master/agile-ceremonies/sprint-planning-template.md)
+2. [User Story Management](domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md)
+3. [Retrospective Tools](role-based-toolkits/scrum-master/agile-ceremonies/sprint-retrospective-template.md)
+4. [Release Planning](domains/delivery/project-lifecycle/02-planning/project-management-plan/agile-release-plan-template.md)
+5. [SAFe metrics dashboard](domains/delivery/methodology-frameworks/agile-scrum/scaling-frameworks/safe/metrics_dashboard_template.md)
 
 ### "I have a full day to set up properly"
 
@@ -201,7 +201,7 @@
 ### Get Help
 
 1. **Take the Assessment**: [Methodology Selector](./docs/getting-started/methodology-selector.md)
-2. **Browse Examples**: [Case Studies](examples-case-studies/)
+2. **Browse Examples**: [Worked examples](examples/README.md)
 3. **Ask the Community**: [GitHub Discussions](https://github.com/mirichard/pm-tools-templates/discussions)
 4. **Start Simple**: Pick 3 templates, try them, iterate
 

@@ -198,6 +198,12 @@ branch or treat a draft pull request as approved.
 - ✅ Complete and actionable content
 - ✅ Appropriate for target audience
 
+**Quantitative statements**
+
+Review every added or revised result in its surrounding text, including charts, headlines and implied comparisons. For a measured result, check the dated source, population, method, comparison period, definition and limitations. Label fictional figures, planning assumptions and targets beside the example. Recalculate totals and rates from the named inputs and units. Ask a second reviewer to check the interpretation and record corrections in the pull request.
+
+Run `python3 scripts/check-benefit-claims.py` after installing the Markdown dependencies used by the public journey checks. It checks known misleading phrases and the examples in the methodology selector. Passing these checks cannot establish that a claim is true.
+
 **Technical Quality:**
 - ✅ Proper file structure and naming
 - ✅ Working links and references

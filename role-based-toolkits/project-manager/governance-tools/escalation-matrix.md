@@ -355,8 +355,8 @@ LESSONS LEARNED:
 ## Related Documents
 
 - [Decision Authority Matrix](decision-authority.md)
-- [Issue Resolution Process](issue-resolution.md)
-- [Risk Governance Framework](risk-governance.md)
+- [Issue Resolution Process](../../program-manager/risk-management/escalation-issue-resolution.md)
+- [Risk Governance Framework](../../program-manager/risk-management/program-risk-management-plan.md)
 - [Governance Charter](governance-charter.md)
 - [Project Communication Plan](../essential-templates/communication-plan.md)
 

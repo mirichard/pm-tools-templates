@@ -236,8 +236,8 @@ For ongoing products/services, close the bounded project while preserving accept
 3. **[Change Control](../04-monitoring-control/change-control/)** - Final scope and change documentation
 
 ### Organizational Integration
-1. **[Portfolio Management](../../business-stakeholder-suite/portfolio-oversight/)** - Project value realization reporting
-2. **[Change Management](../../organizational-frameworks/change-management/)** - Organizational change completion
+1. **[Portfolio Management](../../role-based-toolkits/program-manager/portfolio-management/README.md)** - Project value realization reporting
+2. **[Change Management](../../organizational_change_management_framework.md)** - Organizational change completion
 3. **[Continuous Improvement](../../methodology-frameworks/emerging-methods/lean-startup/)** - Learning integration and application
 
 ---

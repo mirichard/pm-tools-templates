@@ -26,9 +26,9 @@ The current data center is approaching end-of-life with equipment that is 80% de
 ### 1.2 Business Case
 - Initial investment: $2.5M
 - Projected annual savings: $750K (reduced power, cooling, maintenance)
-- Expected ROI: 30% over 3 years
+- Fictional three-year simple ROI = (3 × $750,000 − $2,500,000) ÷ $2,500,000 = −10%. This assumes three full years of net savings after launch without discounting. Savings alone do not cover the investment in this period.
 - Additional benefits:
-  - 99.99% improved uptime (versus current 99.9%)
+  - 99.99% target uptime (versus current 99.9%)
   - 40% reduction in disaster recovery time
   - 50% faster provisioning of new resources
   - Enhanced security compliance
@@ -140,7 +140,7 @@ The project excludes application modernization/refactoring, end-user desktop sys
 | Professional services | $400,000 | 16% |
 | Internal resources | $150,000 | 6% |
 | Training | $75,000 | 3% |
-| Contingency (10%) | $125,000 | 5% |
+| Contingency reserve | $125,000 | 5% |
 | **Total** | **$2,500,000** | **100%** |
 
 ---

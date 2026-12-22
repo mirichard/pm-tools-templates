@@ -3,7 +3,7 @@ title: "Risk Register Template"
 methodology: "universal"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2026-09-19"
+updated: "2026-12-22"
 primary_principles: ["risk-optimization"]
 secondary_principles: ["evidence-based-decisions", "stewardship"]
 principle_rationale: "Records threats and opportunities with assessed exposure, triggers and accountable responses for continued risk review."
@@ -14,7 +14,7 @@ principle_rationale: "Records threats and opportunities with assessed exposure, 
 ## When to Use
 
 - When uncertain threats or opportunities need assessment and an accountable response.
-- When risk owners must track triggers, mitigation, contingency, and residual exposure.
+- When risk owners must track triggers, response actions, contingency, and residual exposure.
 
 ## When NOT to Use
 
@@ -51,48 +51,52 @@ Use the highest exposure, retaining higher context, size, team and policy floors
 
 
 ## Purpose/Overview
-This risk register template provides a systematic approach to identifying, assessing, and managing project risks throughout the project lifecycle. It serves as a central repository for all project risks, enabling proactive risk management and supporting informed decision-making. The template follows traditional project management best practices for comprehensive risk management.
+Track uncertain events that could harm or benefit an objective. Keep the baseline assessment alongside the latest evidence so a reviewer can see what changed.
 
 ## Usage Instructions
-1. **Risk Identification**: Regularly brainstorm and identify potential risks with the team
-2. **Assessment**: Evaluate each risk using the probability and impact scales provided
-3. **Risk Scoring**: Calculate risk scores to prioritize management attention
-4. **Mitigation Planning**: Develop appropriate response strategies for each significant risk
-5. **Ownership Assignment**: Assign specific individuals to monitor and manage each risk
-6. **Regular Reviews**: Update the register weekly during project meetings
-7. **Status Tracking**: Monitor risk status and effectiveness of mitigation strategies
-8. **Communication**: Share key risks with stakeholders through status reports
+
+1. Set a review horizon and objective. Give each event a unique ID and use it in both tables. Record the condition, potential consequence and category.
+2. Select **Threat** for harm or **Opportunity** for benefit. Use separate linked rows if an event could do both. Rank initial probability and impact using the scales below.
+3. Select a response strategy. For threats, avoid the cause, mitigate likelihood or harm, transfer agreed exposure to another party, or accept and monitor. For opportunities, exploit by securing the benefit, enhance its likelihood or size, share with a partner, or accept and monitor.
+4. Name one accountable risk owner. Enter their planned action and deadline, then define a measurable trigger and the immediate response, responsible person and time limit.
+5. Review with the team at least weekly and after a trigger. Record dated evidence, assumptions, residual ranks, next review date and next action. Report material changes through approved channels.
 
 ## Project Information
 - **Project Name**: [Project Name]
 - **Date**: [Date]
 - **Risk Manager**: [Name]
+- **Objective and horizon**: [Outcome and end date]
 
 ## Risk Register
 
-| ID | Risk Description | Category | Probability | Impact | Risk Score | Mitigation Strategy | Owner | Status |
-|----|------------------|----------|-------------|--------|------------|-------------------|-------|--------|
-| R001 | [Risk description] | [Technical/Business/External] | [H/M/L] | [H/M/L] | [1–9; P × I] | [Strategy] | [Owner] | [Open/Closed] |
+| ID | Type | Risk Description | Category | Probability | Impact | Risk Score | Response Strategy | Owner | Action and deadline | Status |
+|----|------|------------------|----------|-------------|--------|------------|-------------------|-------|---------------------|--------|
+| [ID] | [Threat or Opportunity] | [Event and consequence] | [Category] | [H/M/L] | [H/M/L] | [P × I] | [Strategy] | [Accountable person] | [Task and due date] | [Open/Closed] |
 
 ### Response and residual exposure
 
-Use the same ID as the register above. Record the observable trigger, who acts and when, and the remaining probability × impact after verified controls. Leave unverified estimates marked unknown. Review after each event and at least weekly.
+Use the same ID as above. Reassess the remaining threat or potential gain only after checking response effectiveness. Record unknown if evidence is insufficient. A planned response alone never changes a score.
 
 | ID | Trigger | Contingency and owner | Residual exposure (P × I) | Evidence and review date |
 |----|---------|-----------------------|---------------------------|--------------------------|
-| R001 | [Condition and threshold] | [Action, owner, deadline] | [Ranks and score, or unknown] | [Evidence, date and next review] |
+| [ID] | [Condition and threshold] | [Action, owner, deadline] | [Ranks and score, or unknown] | [Dated evidence, reasoning, next review and action] |
 
 #### Fictional example — West branch equipment booking pilot
 
-On 2026-12-10, risk manager Morgan recorded R001 for the pilot through 2027-01-08. Two of five rehearsal imports had failed. A failed final import would delay launch.
+Risk manager Morgan opened the register on 2026-12-10 to protect the launch and reduce staff setup time through 2027-01-08. For this pilot, a schedule effect under 30 minutes is minor, from 30 through 60 minutes is moderate and over 60 minutes is major. Comparable trials inform estimates but small samples limit confidence.
 
-| ID | Risk Description | Category | Probability | Impact | Risk Score | Mitigation Strategy | Owner | Status |
-|----|------------------|----------|-------------|--------|------------|-------------------|-------|--------|
-| R001 | Final booking import fails | Technical | M | H | 6 | Validate rows and rehearse rollback | Morgan | Open |
+- R001. Two of five import rehearsals failed (40%, M). Manual recovery took two hours (H).
+- R002. One of five pilot teams could reuse the booking layout (20%, L). Reuse saved 45 minutes of setup (M).
+
+| ID | Type | Risk Description | Category | Probability | Impact | Risk Score | Response Strategy | Owner | Action and deadline | Status |
+|----|------|------------------|----------|-------------|--------|------------|-------------------|-------|---------------------|--------|
+| R001 | Threat | Final booking import fails and delays launch | Technical | M | H | 6 | Mitigate | Morgan | Validate rows and rehearse rollback by 2026-12-16 | Open |
+| R002 | Opportunity | Another team can reuse the layout and save setup time | Project | L | M | 2 | Enhance | Sam | Publish a configurable layout by 2026-12-16 | Open |
 
 | ID | Trigger | Contingency and owner | Residual exposure (P × I) | Evidence and review date |
 |----|---------|-----------------------|---------------------------|--------------------------|
-| R001 | Any rejected row in the final import | Morgan stops cutover immediately, restores the previous list within one hour and opens an issue | L × M = 2 | 2026-12-17 rehearsal log, five successful imports and 45-minute restore. Small sample, low confidence. Review 2026-12-24. |
+| R001 | Any rejected row in the final import | Morgan stops cutover immediately, restores the previous list within one hour and opens an issue | L × M = 2 | 2026-12-17 rehearsal log, five successful validated imports suggest low likelihood and a 45-minute restore limits delay to moderate. Review 2026-12-24 and retest the fallback. |
+| R002 | A team confirms all required fields match | Sam enables the layout within one business day and logs setup time | M × M = 4 | 2026-12-17 trial log, three of five teams reused the configurable layout (60%, M) and saved 45 minutes each (M). Review 2026-12-24 and verify the next team's field mapping. |
 
 ## Risk Categories
 - **Technical Risks**: Technology, integration, performance
@@ -107,13 +111,16 @@ Define an assessment horizon and calibrate these illustrative bands with the tea
 - **Medium (M = 2)**: greater than 30% through 70%
 - **Low (L = 1)**: 0% through 30%
 
-Record the evidence or uncertainty behind each estimate. Score = probability rank × impact rank (1–9); this is ordinal prioritization, not a monetary loss estimate. Agree escalation thresholds and record override reasons.
+Record the evidence or uncertainty behind each estimate. Score = probability rank × impact rank (1–9); this is ordinal prioritization, not a monetary loss estimate. Higher scores call for closer attention within each type. Never offset threats with opportunities. Agree escalation thresholds and record override reasons.
 
 ### Impact
+
+Rank the magnitude of **harm** for threats and **benefit** for opportunities against the same objective. Agree boundaries before scoring.
+
 - **High (H = 3)**: Major impact to scope, schedule, budget
-- **Medium (M = 2)**: Moderate impact, manageable
+- **Medium (M = 2)**: Moderate change to an objective
 - **Low (L = 1)**: Minor impact, minimal effect
 
 ---
-*Traditional-aligned risk management template*
+*Adapt the register to the approved risk management plan.*
 

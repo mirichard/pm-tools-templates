@@ -313,7 +313,7 @@ Well-facilitated ceremonies are the heartbeat of successful Agile teams. This gu
 ### Sprint Planning Success
 - Planning meetings finish on time
 - Team commits to realistic sprint goals
-- Sprint goal is achieved >80% of the time
+- Track how often the Sprint Goal is achieved and discuss obstacles
 - Team confidence levels are high
 
 ### Daily Standup Effectiveness  
@@ -340,10 +340,10 @@ Well-facilitated ceremonies are the heartbeat of successful Agile teams. This gu
 ## 🔗 Related Resources
 
 ### Supporting Tools
-1. **[Sprint Planning Poker](../agile-metrics/)** - Estimation techniques
-2. **[Burndown Charts](../agile-metrics/)** - Progress visualization
-3. **[Impediment Tracking](../impediment-removal/)** - Blockers management
-4. **[Team Facilitation](../team-facilitation/)** - Advanced facilitation skills
+1. **[Sprint planning and estimates](sprint-planning-template.md)** - Estimation techniques
+2. **[Team dashboard](../../project-manager/reporting-dashboards/team-dashboard.md)** - Progress visualization
+3. **[Impediment log](../../project-manager/essential-templates/issue-log.md)** - Blockers management
+4. **[Event facilitation](README.md)** - Advanced facilitation skills
 
 ### Integration Points
 1. **[Product Owner Toolkit](../../product-owner/)** - Collaboration on backlog management

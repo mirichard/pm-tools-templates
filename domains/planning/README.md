@@ -12,4 +12,4 @@ Planning covers business cases, charters, scope, schedules, budgets, resources, 
 - [Business case template](../../domains/planning/templates/traditional/Traditional/Templates/business_case_template.md)
 - [Hybrid project charter](../../domains/planning/templates/hybrid/Hybrid/Templates/hybrid_project_charter_template.md)
 
-Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](../../templates/index.html) for additional filters.
+Browse the [complete template index](../../TEMPLATE_INDEX.md) or use the [interactive browser](https://mirichard.github.io/pm-tools-templates/) for additional filters.

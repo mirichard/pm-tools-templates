@@ -197,7 +197,7 @@ This Decision Authority Matrix (DAM) defines who has the authority to make speci
 - [Decision Log Template](../essential-templates/decision-log.md)
 - [Governance Charter](governance-charter.md)
 - [Escalation Matrix](escalation-matrix.md)
-- [RACI Decision Matrix](raci-decisions.md)
+- [RACI matrix](../stakeholder-engagement/raci-matrix.md)
 
 ### Decision Support Tools
 - Decision trees for complex scenarios

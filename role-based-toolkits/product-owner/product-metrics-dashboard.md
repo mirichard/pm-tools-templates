@@ -287,7 +287,7 @@ Q{{ current_quarter }} Goals Progress:
 - [OKR Template](./okr-template.md)
 - [User Research Planning](./user-research-planning.md)
 - [Product Strategy Canvas](./product-strategy-canvas.md)
-- [Analytics Implementation Guide](../project-manager/reporting-dashboards/analytics-setup.md)
+- [Power BI data connection guides](../../business-stakeholder-suite/executive-dashboards/powerbi-integration/data-connection-guides.md)
 
 ---
 

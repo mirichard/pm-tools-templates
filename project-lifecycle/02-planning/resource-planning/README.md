@@ -21,8 +21,10 @@ Resource planning is about ensuring your project has the people, skills, and cap
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 ### Resource Management Plan
-**[→ Download: Resource Management Plan Template](resource-management-plan-template.md)**
+**[Open Resource Management Plan Template](../../../domains/measurement/project-lifecycle/02-planning/resource-planning/resource-management-plan-template.md)**
 - Complete framework for resource planning and management
 - Roles, responsibilities, and reporting relationships
 - Resource acquisition and release processes
@@ -30,30 +32,27 @@ Resource planning is about ensuring your project has the people, skills, and cap
 
 <a id="team-charter-raci-matrix"></a>
 ### Team Charter & RACI Matrix
-**[→ Download: Team Charter Template](team-charter-template.md)**
+**[Open Team Charter Template](../../../domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md)**
 - Team formation and working agreements
 - RACI matrix for clear accountability
 - Communication and decision-making protocols
 - Essential for cross-functional teams
 
 ### Agile Team Structure
-**[→ Download: Agile Team Structure Template](agile-team-structure-template.md)**
+**[Open the agile team charter](../../../domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md)**
 - Scrum team roles and responsibilities
 - Cross-functional team design
-- Sprint capacity planning
+- Agree how to review capacity during Sprint Planning
 - Ideal for software development and iterative projects
 
 <a id="resource-forecast-budget"></a>
 ### Resource Forecast & Budget
-**[→ Download: Resource Forecast Template](resource-forecast-template.md)**
-- Resource loading and capacity planning
-- Budget estimation and tracking
-- Resource utilization metrics
-- Perfect for detailed planning and budgeting
+**[Open the resource capacity plan](../../../role-based-toolkits/program-manager/program-planning/resource-capacity-plan.md)**
+Use this outline to compare demand, allocation and contingency options. Multiply planned hours by agreed rates in a separate budget worksheet.
 
 <a id="skills-matrix-development-plan"></a>
 ### Skills Matrix & Development Plan
-**[→ Download: Skills Matrix Template](skills-matrix-template.md)**
+**[Open Skills Matrix Template](../../../domains/team/project-lifecycle/02-planning/resource-planning/skills-matrix-template.md)**
 - Team skills assessment and gap analysis
 - Training and development planning
 - Succession planning for key roles
@@ -348,7 +347,7 @@ Project Manager (Overall Coordination)
 
 ### Capacity Planning Problems
 ❌ **Assuming 100% utilization** without accounting for meetings, support, etc.
-✅ **Plan for 75-85% productive capacity** with buffers for overhead
+✅ **Estimate productive capacity from actual availability** with buffers for overhead
 
 ❌ **Ignoring team member availability** for vacation, training, other commitments
 ✅ **Build detailed resource calendars** including all known unavailability
@@ -427,7 +426,7 @@ Project Manager (Overall Coordination)
 ### For First-Time Project Managers
 1. **Start with proven team structures** for your methodology and industry
 2. **Invest time in team formation** - it pays dividends throughout the project
-3. **Plan for 20-30% overhead** in your capacity calculations
+3. **Include measured overhead** in your capacity calculations
 
 ### For Experienced Project Managers
 1. **Build a network of trusted resources** for future project needs

@@ -352,9 +352,9 @@ Low Power, Low Interest: MONITOR
 ## Related Resources
 
 - [User Research Planning Guide](./user-research-planning.md)
-- [Product Requirements Template](./product-requirements-document.md)
-- [Stakeholder Communication Plan](./communication-plan-template.md)
-- [Conflict Resolution Playbook](../project-manager/essential-templates/conflict-resolution.md)
+- [Business requirements template](../../domains/measurement/project-lifecycle/02-planning/business-requirements/business_requirements_document_template.md)
+- [Stakeholder Communication Plan](../project-manager/essential-templates/communication-plan.md)
+- [Issue resolution and escalation](../program-manager/risk-management/escalation-issue-resolution.md)
 
 ---
 

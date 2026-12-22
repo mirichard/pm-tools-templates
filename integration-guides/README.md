@@ -140,7 +140,7 @@ integration-guides/
 
 ### **Within This Repository:**
 - [/integration-toolkits/](../integration-toolkits/) - Pre-built integration scripts.
-- [/automation/](../automation/) - Automation examples and best practices.
+- [Zapier automation examples](../integration_guides/zapier_automation/README.md) - Automation examples and best practices.
 - [/docs/](../docs/) - Comprehensive guides and resources.
 
 ---

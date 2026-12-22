@@ -105,6 +105,6 @@ This template provides a comprehensive framework for medical device development 
 
 ---
 Related Resources:
-- [Regulatory Compliance](../regulatory-compliance/)
+- [Regulatory strategy](../../../domains/delivery/industry-specializations/healthcare-pharmaceutical/regulatory/regulatory_strategy_plan_template.md)
 - [Quality Management](../quality-management/)
-- [Clinical Research](../clinical-research/)
+- [Clinical trial planning](../clinical-trials/clinical_trial_project_plan.md)

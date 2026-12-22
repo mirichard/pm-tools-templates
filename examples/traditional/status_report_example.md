@@ -17,7 +17,7 @@
 | Area | Status | Trend | Comments |
 |------|--------|-------|----------|
 | Schedule | 🟡 At Risk | → Stable | Co-location facility setup is running 5 days behind schedule due to vendor delays in rack installation. Current contingency plans should allow recovery without impacting the overall schedule. |
-| Budget | 🟢 On Track | → Stable | Currently 3% under budget due to hardware procurement savings, although some of this may be needed for potential additional resources to recover schedule. |
+| Budget | 🟢 On Track | → Stable | Forecast 2% under budget including unused contingency. Recovery work may consume part of that margin. |
 | Scope | 🟢 Stable | → Stable | No significant scope changes this period. Architecture design for cloud environments has been finalized. |
 | Resources | 🟡 Some Gaps | ↑ Improving | Network engineer with SD-WAN experience is still needed, but interviews are in progress. Cloud specialist onboarding completed successfully. |
 | Risks | 🟡 Moderate | → Stable | Application compatibility testing revealed 3 applications that may require special handling during migration. Assessment and remediation plans in development. |
@@ -75,6 +75,8 @@ The cloud environment provisioning activities are proceeding on schedule, with 8
 | **TOTAL** | **$2,500,000** | **$2,225,000** | **$1,565,000** | **$2,450,000** | **$50,000** | **2.0%** |
 
 ### Budget Metrics
+
+Fictional earned value is $1,612,000. Divide by actual cost of $1,565,000 for CPI and subtract actual cost for CV. Forecast savings are $50,000 ÷ $2,500,000 = 2% of the budget.
 * **Cost Performance Index (CPI):** 1.03 *(> 1.0 indicates under budget)*
 * **Cost Variance (CV):** $47,000
 * **Percent Budget Spent:** 62.6%

@@ -1,5 +1,7 @@
 # Agile Transformation Roadmap Template
 
+This fictional schedule and its success criteria are planning assumptions. Set local targets from a measured baseline and adjust timing to fit capacity.
+
 ## Transformation Overview
 - **Organization**: [Organization Name]
 - **Transformation Lead**: [Name and Role]
@@ -64,6 +66,9 @@
 - Communication plan
 
 #### Success Criteria
+
+Illustrative targets for this phase
+
 - 100% leadership team trained on agile principles
 - Pilot teams identified and committed
 - Tools selected and procurement initiated
@@ -93,6 +98,9 @@
 - Success stories
 
 #### Success Criteria
+
+Illustrative targets for this phase
+
 - Pilot teams delivering working software every 2 weeks
 - 20% improvement in delivery speed
 - Team satisfaction scores >4/5
@@ -122,6 +130,9 @@
 - Enhanced metrics
 
 #### Success Criteria
+
+Illustrative targets for this phase
+
 - 75% of development teams using agile practices
 - 30% improvement in time to market
 - Sustained team productivity gains
@@ -151,6 +162,9 @@
 - Innovation culture
 
 #### Success Criteria
+
+Illustrative targets for this phase
+
 - 90%+ teams self-organizing
 - Portfolio-level agile planning
 - Continuous innovation delivery

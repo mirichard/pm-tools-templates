@@ -152,7 +152,7 @@ Executive dashboards provide high-level, strategic views of project portfolios, 
 
 ### Supporting Documentation
 1. **[Financial Governance](../financial-governance/)** - Budget and ROI tracking
-2. **[Strategic Alignment](../strategic-alignment/)** - Business case and value management
+2. **[Strategic Alignment](../../role-based-toolkits/program-manager/portfolio-management/README.md)** - Business case and value management
 3. **[Communication Automation](../communication-automation/)** - Stakeholder updates
 
 ### Integration Points

@@ -4,7 +4,7 @@
 
 ## Overview
 
-This kit provides everything needed to successfully transition a team or organization from traditional project management to agile methodologies. It includes change management guidance, hybrid transition templates, and training materials.
+Use this kit to plan a pilot, agree on responsibilities and review the results. Open Markdown files on GitHub and copy their Raw text into an editor to adapt a draft. Obtain required approvals separately. Schedules and costs below are fictional planning assumptions. Replace them with local estimates.
 
 ## Who This Kit Is For
 
@@ -25,24 +25,24 @@ This kit provides everything needed to successfully transition a team or organiz
 
 <a id="2-transition-templates"></a>
 ### 2. Transition Templates
-- **[Hybrid Project Charter](hybrid-project-charter.md)** - Bridge traditional and agile planning
-- **[Transition Timeline](transition-timeline.md)** - Phase your transformation
-- **[Team Formation Guide](team-formation-guide.md)** - Build cross-functional agile teams
-- **[Stakeholder Communication](stakeholder-communication.md)** - Keep executives informed during change
+- **[Hybrid Project Charter](../../project-lifecycle/01-initiation/project-charter/hybrid-project-charter-template.md)** - Bridge traditional and agile planning
+- **[Transition Timeline](transformation-roadmap.md#transformation-phases)** - Phase your transformation
+- **[Agile team charter](../../domains/team/project-lifecycle/01-initiation/project-charter/agile-team-charter-template.md)** - Build cross-functional agile teams
+- **[Stakeholder Communication](../../role-based-toolkits/program-manager/communications/multi-level-communication-plan.md)** - Keep executives informed during change
 
 <a id="3-training-education"></a>
 ### 3. Training & Education
-- **[Agile 101 Workshop](training/agile-101-workshop.md)** - Introduction to agile concepts
-- **[Scrum Training Plan](training/scrum-training-plan.md)** - Comprehensive scrum education
-- **[Role Transition Guides](training/role-transition-guides/)** - PM to Scrum Master, etc.
-- **[Coaching Templates](training/coaching-templates/)** - Support ongoing learning
+- **[Pilot workshop](pilot-workshop.md)** - Introduction to agile concepts
+- **[Scrum practice plan](pilot-workshop.md#practice-plan)** - Rehearse a Sprint and check understanding
+- **[Role changes](pilot-workshop.md#role-changes)** - Clarify responsibilities before changing titles
+- **[Coaching record](pilot-workshop.md#coaching-record)** - Support ongoing learning
 
 <a id="4-quick-reference"></a>
 ### 4. Quick Reference
-- **[Agile vs Traditional Comparison](quick-reference/agile-vs-traditional.md)** - Side-by-side methodology comparison
-- **[Terminology Translation](quick-reference/terminology-translation.md)** - Traditional to agile term mapping
-- **[Common Pitfalls](quick-reference/common-pitfalls.md)** - Avoid transformation mistakes
-- **[Quick Wins](quick-reference/quick-wins.md)** - Build momentum early
+- **[Agile vs Traditional Comparison](../../docs/methodology-guides/methodology-comparison.md)** - Side-by-side methodology comparison
+- **[Working vocabulary](pilot-workshop.md#working-vocabulary)** - Traditional to agile term mapping
+- **[Common Pitfalls](#common-transformation-mistakes)** - Avoid transformation mistakes
+- **[Early experiment](pilot-workshop.md#early-experiment)** - Build momentum early
 
 <a id="getting-started-first-week"></a>
 ## 🚀 Getting Started (First Week)
@@ -61,7 +61,7 @@ This kit provides everything needed to successfully transition a team or organiz
 
 <a id="step-3-communicate-change-day-5"></a>
 ### Step 3: Communicate Change (Day 5)
-1. Use [Stakeholder Communication](stakeholder-communication.md) templates
+1. Use [Stakeholder Communication](../../role-based-toolkits/program-manager/communications/multi-level-communication-plan.md) templates
 2. Address concerns and resistance
 3. Build coalition of supporters
 
@@ -114,7 +114,7 @@ This kit provides everything needed to successfully transition a team or organiz
 - **Velocity:** Story points completed per sprint
 - **Cycle Time:** Time from story start to completion
 - **Quality:** Defect rates and customer satisfaction
-- **Predictability:** Ability to meet sprint commitments
+- **Predictability:** Progress toward the Sprint Goal
 
 ### Organizational Level Metrics
 - **Time to Market:** Faster delivery of business value
@@ -144,17 +144,15 @@ This kit provides everything needed to successfully transition a team or organiz
 <a id="investment-planning"></a>
 ## 💰 Investment Planning
 
-### Training Investment
+### Training investment (fictional budget assumptions)
 - **Scrum Master certification:** $1,500-3,000 per person
 - **Team training:** $5,000-15,000 per team
 - **Coaching support:** $10,000-25,000 per quarter
 - **Tools and licenses:** $100-500 per person per year
 
-### ROI Expectations
-- **Faster delivery:** 25-50% reduction in time to market
-- **Higher quality:** 30-60% reduction in defects
-- **Better satisfaction:** 20-40% improvement in team engagement
-- **Increased adaptability:** Faster response to changing requirements
+### Measuring outcomes
+
+Record baseline and follow-up periods for comparable releases. Compare approval-to-release days, confirmed defects per release and the same anonymous engagement question each time. Record response rates and changes in scope or staffing. Report deterioration as well as gains. These measures alone cannot establish causation or financial return.
 
 <a id="implementation-checklist"></a>
 ## 📋 Implementation Checklist
@@ -209,14 +207,14 @@ This kit provides everything needed to successfully transition a team or organiz
 
 ### When You Need Help
 - **Resistance to change** → [Change Management Plan](change-management-plan.md)
-- **Training needs** → [Training Plans](training/)
+- **Training needs** → [Practice plan](pilot-workshop.md#practice-plan)
 - **Measuring success** → [Success Metrics](success-metrics.md)
 - **Technical challenges** → [Integration Guides](../../integration_guides/)
 
 ### Additional Resources
 - **[Full Agile Templates](../../methodology-frameworks/agile-scrum/)** - Complete agile toolkit
-- **[Hybrid Approaches](../../methodology-frameworks/hybrid-approaches/)** - Blend methodologies
-- **[Change Management Framework](../../organizational-frameworks/change-management/)** - Organizational change
+- **[Hybrid Approaches](../../templates/hybrid/Hybrid/README.md)** - Blend methodologies
+- **[Change Management Framework](../../organizational_change_management_framework.md)** - Organizational change
 
 ---
 

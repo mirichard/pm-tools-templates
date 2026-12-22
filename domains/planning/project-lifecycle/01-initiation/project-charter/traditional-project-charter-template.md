@@ -3,7 +3,7 @@ title: "Traditional Project Charter Template"
 methodology: "traditional"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2025-08-05"
+updated: "2026-12-22"
 primary_principles: ["stewardship", "value-focus"]
 secondary_principles: ["stakeholder-engagement"]
 principle_rationale: "Secures sponsor agreement on predictive project objectives, scope and authority before detailed planning begins."
@@ -13,6 +13,11 @@ principle_rationale: "Secures sponsor agreement on predictive project objectives
 # Traditional Project Charter Template
 
 ## When to Use
+
+Use a lean charter for a small, bounded predictive project. Confirm scope, milestones and budget with the sponsor.
+
+For a different level of detail, choose the [comprehensive charter with a worked example and separate authority limits](../../../../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md).
+For an initial discussion, use the [simple charter draft](../../../../../quick-start-kits/first-time-pm-starter/project-charter-simple.md). Completing any draft requires a separate sponsor decision before work is authorized.
 
 - At initiation of a predictive project when authority and boundaries need sponsor agreement.
 - When objectives, scope, assumptions, timeline, and stakeholders must inform detailed planning.
@@ -37,7 +42,7 @@ Apply the [delivery-mode decision guide](../../../../../docs/delivery/product-th
 
 
 ## Purpose/Overview
-This traditional project charter template provides a comprehensive framework for project initiation following established project management practices. It serves as the formal authorization document that defines project scope, objectives, and governance structure. The charter establishes clear boundaries and expectations for all stakeholders.
+Use this short form to record the project boundaries and the sponsor’s decision. Record any delegated spending limit and identify who must approve exceptions.
 
 ## Usage Instructions
 1. **Stakeholder Input**: Gather requirements and expectations from key stakeholders
@@ -114,6 +119,10 @@ This traditional project charter template provides a comprehensive framework for
 - [Assumption 2]
 
 ## Approval
+
+- **Delegated authority and limits**: [Decisions the project manager may make]
+- **Escalation**: [Who decides exceptions and when]
+
 | Role | Name | Signature | Date |
 |------|------|-----------|------|
 | Project Sponsor | | | |

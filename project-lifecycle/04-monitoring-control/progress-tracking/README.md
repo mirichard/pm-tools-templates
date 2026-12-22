@@ -21,8 +21,10 @@ Effective progress tracking is essential for successful project delivery. This g
 <a id="quick-start-templates"></a>
 ## 🚀 Quick Start Templates
 
+Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
+
 ### Project Dashboard
-**[→ Download: Project Dashboard Template](project-dashboard-template.md)**
+**[Open Project Dashboard Template](../../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/project-dashboard-template.md)**
 - Executive-level project health overview
 - Key metrics and trend analysis
 - Risk and issue status
@@ -30,28 +32,25 @@ Effective progress tracking is essential for successful project delivery. This g
 
 <a id="earned-value-management-evm-tracker"></a>
 ### Earned Value Management (EVM) Tracker
-**[→ Download: EVM Tracker Template](evm-tracker-template.md)**
+**[Open the earned value dashboard](../../../domains/stakeholder/business-stakeholder-suite/financial-governance/enhanced-business-cases/evm-dashboard-template.md)**
 - Complete earned value analysis
 - Schedule and cost performance indices
 - Forecasting and trend analysis
 - Essential for traditional/Traditional projects
 
 ### Agile Sprint Tracking
-**[→ Download: Sprint Tracking Template](sprint-tracking-template.md)**
+**[Open the team dashboard](../../../role-based-toolkits/project-manager/reporting-dashboards/team-dashboard.md)**
 - Sprint burndown and velocity tracking
 - Story completion and cycle time metrics
 - Team performance indicators
 - Ideal for Agile and Scrum projects
 
 ### Hybrid Progress Dashboard
-**[→ Download: Hybrid Dashboard Template](hybrid-dashboard-template.md)**
-- Mixed methodology performance tracking
-- Phase-gate and sprint metrics combined
-- Portfolio-level visibility
-- Perfect for complex programs
+**[Open hybrid dashboard guidance](../../../role-based-toolkits/project-manager/essential-templates/performance-dashboard.md#hybrid)**
+Adapt the dashboard by pairing the next gate decision with Sprint Goal progress. State the reporting period for each measure.
 
 ### Status Report Template
-**[→ Download: Status Report Template](status-report-template.md)**
+**[Open Status Report Template](../../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md)**
 - Structured progress communication
 - Accomplishments, challenges, and next steps
 - Stakeholder-specific formats

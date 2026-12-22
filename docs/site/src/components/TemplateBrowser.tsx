@@ -61,9 +61,12 @@ const Snippet: React.FC<SnippetProps> = ({ hit, snippetFor, onStale, onRefresh }
   );
   if (!segments?.length) return <p data-snippet-pending={segments === null ? "true" : undefined} className="template-description">{hit.doc.description}</p>;
   return (
-    <p className="template-description search-snippet">
-      {segments.map((segment, i) => (segment.match ? <mark key={i}>{segment.text}</mark> : <React.Fragment key={i}>{segment.text}</React.Fragment>))}
-    </p>
+    <>
+      {hit.doc.kind === 'template' && <p className="template-description">{hit.doc.description}</p>}
+      <p className="template-description search-snippet">
+        {segments.map((segment, i) => (segment.match ? <mark key={i}>{segment.text}</mark> : <React.Fragment key={i}>{segment.text}</React.Fragment>))}
+      </p>
+    </>
   );
 };
 

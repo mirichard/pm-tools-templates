@@ -1,6 +1,8 @@
 # SAFe Executive Dashboards
 
 ## Overview
+
+Each panel is an independent fictional example. Values, dates and targets illustrate the layout. No organizational results are asserted. Progress estimates are separate from counts of completed objectives.
 This collection provides executive-level dashboards and reporting templates specifically designed for SAFe (Scaled Agile Framework) implementations. These dashboards enable business leaders to monitor portfolio performance, program health, value delivery, and strategic alignment across the organization.
 
 ## Dashboard Collection
@@ -40,7 +42,7 @@ Portfolio Performance Dashboard
 │  Portfolio Health Score: 85% (Good)          Q2 2025 Summary   │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
-│  Epic Flow (Last 12 Months)                                   │
+│  Epic Flow (Last 12 Quarters)                                   │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ 8 │     ●         ●                                     │   │
 │  │ 6 │   ●   ●     ●   ●       ●                         │   │
@@ -60,12 +62,14 @@ Portfolio Performance Dashboard
 ```
 
 ### Business Value Tracking
+
+For this separate fictional annual scenario, treat revenue impact as incremental contribution after operating costs. Assume savings do not overlap with that contribution. Simple ROI = (contribution + savings − investment) ÷ investment, shown as a percentage to one decimal. All amounts are in USD.
 | Strategic Theme | Investment | Revenue Impact | Cost Savings | Total ROI |
 |----------------|------------|----------------|--------------|-----------|
-| Customer Experience | $2.5M | $3.2M | $800K | 160% |
-| Operational Excellence | $1.8M | $1.1M | $1.2M | 128% |
-| New Products | $3.2M | $4.8M | $400K | 162% |
-| Technology Platform | $1.5M | $900K | $600K | 100% |
+| Customer Experience | $2.5M | $3.2M | $800K | 60.0% |
+| Operational Excellence | $1.8M | $1.1M | $1.2M | 27.8% |
+| New Products | $3.2M | $4.8M | $400K | 62.5% |
+| Technology Platform | $1.5M | $900K | $600K | 0.0% |
 
 ---
 
@@ -89,7 +93,7 @@ Overall Program Health: 85% (Target: 80%+)
 ```
 
 ### Key Performance Indicators
-- **PI Predictability:** 85% average across all ARTs
+- **PI Predictability:** (87 + 82 + 91 + 78) ÷ 4 = 84.5% across four equally weighted ARTs
 - **Feature Delivery Rate:** 88% of planned features delivered
 - **Quality Score:** 92% (defect rate, test coverage, tech debt)
 - **Team Health:** 83% average team satisfaction
@@ -134,14 +138,16 @@ Error Rate:          0.3% ▼ (-0.2% from Q1)
 | API Platform | 6 features | 82% | High |
 
 ### Revenue Attribution
+
+In this fictional breakdown, divide each feature amount by $5.2M. Percentages are rounded independently.
 ```
 Revenue Attribution by Feature (Last 6 Months)
 
-Customer Portal Features:    $1.8M (35%)
-Mobile App Enhancements:     $1.2M (23%)
-Payment Platform:            $0.9M (17%)
-Analytics Suite:             $0.7M (14%)
-API Improvements:            $0.6M (11%)
+Customer Portal Features:    $1.8M (34.6%)
+Mobile App Enhancements:     $1.2M (23.1%)
+Payment Platform:            $0.9M (17.3%)
+Analytics Suite:             $0.7M (13.5%)
+API Improvements:            $0.6M (11.5%)
 
 Total Feature-Driven Revenue: $5.2M
 ```
@@ -185,7 +191,7 @@ Theme 4: Technology Modernization
 |-----------|-------|----------|---------------------|---------|
 | Increase Customer NPS by 10 points | CPO | 80% | 2 of 3 | On Track |
 | Reduce operational costs by 15% | COO | 60% | 1 of 2 | At Risk |
-| Launch 3 new markets | VP Sales | 100% | 3 of 3 | Complete |
+| Launch 3 new markets | VP Sales | 0.0% | 3 of 3 | Complete |
 | Modernize core platform | CTO | 45% | 1 of 4 | Behind |
 
 ---
@@ -348,8 +354,10 @@ Source Systems     │ Integration Layer │ Analytics Layer  │ Presentation
 ```
 
 ### Success Metrics for Dashboard Adoption
+
+Illustrative pilot targets. Compare like decisions before and after the pilot.
 - **Executive Engagement:** 80%+ executives using dashboards weekly
-- **Decision Speed:** 25% faster strategic decision-making
+- **Decision Speed:** 25% reduction in median decision time
 - **Data Accuracy:** 95%+ accuracy in reported metrics
 - **User Satisfaction:** 4.0+ rating on dashboard usability
 

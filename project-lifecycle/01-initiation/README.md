@@ -206,11 +206,11 @@ The initiation phase is where project ideas transform into formal, authorized en
 
 ### Strategic Alignment
 1. **[Organizational Strategy](../../business-stakeholder-suite/executive-dashboards/)** - Alignment with business objectives
-2. **[Portfolio Management](../../business-stakeholder-suite/portfolio-oversight/)** - Integration with organizational project portfolio
-3. **[Change Management](../../organizational-frameworks/change-management/)** - Organizational readiness assessment
+2. **[Portfolio Management](../../role-based-toolkits/program-manager/portfolio-management/README.md)** - Integration with organizational project portfolio
+3. **[Change Management](../../organizational_change_management_framework.md)** - Organizational readiness assessment
 
 ### Methodology Integration
-1. **[Traditional Framework](../../methodology-frameworks/traditional/)** - Standard initiation processes
+1. **[Traditional Framework](../../Traditional/README.md)** - Standard initiation processes
 2. **[Agile Approaches](../../methodology-frameworks/agile-scrum/)** - Iterative initiation and discovery
 3. **[Lean Startup](../../methodology-frameworks/emerging-methods/lean-startup/)** - Validated learning and experimentation
 

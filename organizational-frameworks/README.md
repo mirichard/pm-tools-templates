@@ -424,6 +424,4 @@ organizational-frameworks/
 *🏢 Ready to transform your organization? Start with an honest assessment of current state, then select the framework that best matches your transformation goals and organizational context.*
 
 **Last Updated:** August 2025  
-**Framework Coverage:** 15+ organizational transformation approaches  
-**Implementation Success Rate:** 78% of organizations using these frameworks achieve their transformation objectives  
-**Average Transformation Timeline:** 18-36 months for comprehensive organizational change
+Estimate duration from dependencies and available capacity. Agree on measurable objectives, a review date and evidence sources before choosing a framework. Treat the targets above as examples and report missed as well as achieved objectives.
