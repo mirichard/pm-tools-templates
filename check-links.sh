@@ -5,6 +5,9 @@
 
 set -e
 
+# Markdown links are repository-relative; never probe redirected or outside paths.
+REPO_ROOT=$(pwd -P)
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -26,6 +29,30 @@ echo -e "${BLUE}========================================${NC}"
 echo -e "${BLUE}    PM Tools Templates Link Checker    ${NC}"
 echo -e "${BLUE}========================================${NC}"
 echo ""
+
+# Resolve components beneath the canonical repository root without following
+# symlinks or accessing paths above it, including when a target does not exist.
+resolve_contained_link() {
+    local relative="$1"
+    local candidate="$REPO_ROOT"
+    local component
+    local -a components=()
+    IFS='/' read -r -a components <<< "$relative"
+    for component in "${components[@]}"; do
+        case "$component" in
+            ''|.) continue ;;
+            ..)
+                if [[ "$candidate" == "$REPO_ROOT" ]]; then return 1; fi
+                candidate="${candidate%/*}"
+                ;;
+            *)
+                candidate="$candidate/$component"
+                if [[ -L "$candidate" ]]; then return 1; fi
+                ;;
+        esac
+    done
+    printf '%s\n' "$candidate"
+}
 
 # Function to check if a path exists relative to the README file
 check_link() {
@@ -57,21 +84,25 @@ check_link() {
         return 0
     fi
     
-    # Construct full path
-    local full_path
-    if [[ "$clean_link" =~ ^/ ]]; then
-        # Absolute path from repo root
-        full_path=".$clean_link"
+    # Leading slashes in Markdown refer to the repository root. Relative
+    # links are resolved from the README location.
+    local full_path relative_link
+    if [[ "$clean_link" == /* ]]; then
+        relative_link="${clean_link#/}"
     else
-        # Relative path
-        full_path="$readme_dir/$clean_link"
+        relative_link="$readme_dir/$clean_link"
     fi
-    
-    # Normalize the path (resolve .. and .)
-    full_path=$(cd "$(dirname "$full_path")" 2>/dev/null && pwd)/$(basename "$full_path") 2>/dev/null || echo "$full_path"
-    
+
     total_links=$((total_links + 1))
-    
+
+    if ! full_path=$(resolve_contained_link "$relative_link"); then
+        broken_links=$((broken_links + 1))
+        printf '  %b✗%b %s (line %s; link escapes or redirects the repository)\n' "$RED" "$NC" "$link_target" "$line_number"
+        broken_link_details+=("$readme_file:$line_number:$link_target:blocked unsafe path")
+        recommendations+=("FIX_LINK: $link_target in $readme_file - Link must remain inside repository without symbolic links")
+        return 1
+    fi
+
     # Check if file or directory exists
     if [[ -e "$full_path" ]]; then
         working_links=$((working_links + 1))
@@ -114,7 +145,7 @@ generate_recommendation() {
         if [[ -d "$parent_dir" ]]; then
             local similar_dirs=$(find "$parent_dir" -maxdepth 1 -type d -name "*$(basename "$dir_path")*" 2>/dev/null | head -3)
             if [[ -n "$similar_dirs" ]]; then
-                recommendations+=("FIX_LINK: $link_target in $readme_file - Directory doesn't exist, similar: $(echo $similar_dirs | tr '\n' ' ')")
+                recommendations+=("FIX_LINK: $link_target in $readme_file - Directory doesn't exist, similar: $(printf '%s\n' "$similar_dirs" | tr '\n' ' ')")
             else
                 recommendations+=("CREATE_DIR: $dir_path - Directory structure doesn't exist")
             fi
@@ -130,40 +161,39 @@ process_readme() {
     
     echo -e "\n${YELLOW}Checking:${NC} $readme_file"
     
-    # Extract markdown links using grep and regex
-    # This will find [text](link) patterns
-    local link_pattern='\[([^\]]*)\]\(([^)]*)\)'
-    
     # Process each line to find links
     local line_num=0
-    while IFS= read -r line; do
+    while IFS= read -r line || [[ -n "$line" ]]; do
         line_num=$((line_num + 1))
         
         # Find all markdown links in this line
-        echo "$line" | grep -oE '\[[^]]*\]\([^)]*\)' 2>/dev/null | while read -r full_link; do
-            # Extract the URL part
-            local link_target=$(echo "$full_link" | sed -n 's/\[.*\](\([^)]*\)).*/\1/p')
-            
-            # Check the link
-            check_link "$readme_file" "$link_target" "$line_num" "$full_link"
-        done
+        # Process substitution keeps counters/arrays in the current shell.
+        # A missing link is a normal finding, not a reason to abort the report.
+        while IFS= read -r full_link; do
+            local link_target
+            link_target=$(printf '%s\n' "$full_link" | sed -n 's/\[.*\](\([^)]*\)).*/\1/p')
+            check_link "$readme_file" "$link_target" "$line_num" "$full_link" || true
+        done < <(printf '%s\n' "$line" | grep -oE '\[[^]]*\]\([^)]*\)' 2>/dev/null || true)
         
     done < "$readme_file"
 }
 
 # Find all README.md files, excluding node_modules and .git
 echo "Scanning repository for README.md files..."
-readme_files=$(find . -name "README.md" -type f -not -path "*/node_modules/*" -not -path "*/.git/*" | sort)
+readme_files=()
+while IFS= read -r -d '' readme_file; do
+    readme_files+=("$readme_file")
+done < <(find . -name "README.md" -type f -not -path "*/node_modules/*" -not -path "*/.git/*" -print0)
 
-if [[ -z "$readme_files" ]]; then
+if (( ${#readme_files[@]} == 0 )); then
     echo -e "${RED}No README.md files found!${NC}"
     exit 1
 fi
 
-echo -e "Found $(echo "$readme_files" | wc -l) README.md files\n"
+printf 'Found %d README.md files\n\n' "${#readme_files[@]}"
 
-# Process each README file
-for readme_file in $readme_files; do
+# Process each README file without word splitting names or paths.
+for readme_file in "${readme_files[@]}"; do
     total_files=$((total_files + 1))
     process_readme "$readme_file"
 done

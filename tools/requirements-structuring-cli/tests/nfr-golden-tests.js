@@ -1,5 +1,6 @@
 const assert = require('assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const Ajv = require('ajv');
@@ -208,6 +209,34 @@ module.exports = async runner => {
         assert.equal(step.stepId, requirement.source.stepId,
           `${variant}: source path ${requirement.source.path} resolves to step ${step.stepId}, not the claimed ${requirement.source.stepId}`);
       }
+    }
+    return true;
+  });
+  await runner.test('Golden fixture: recorded reads reject substituted or oversized files', async () => {
+    const { readRecordedFixture } = require('../examples/fixtures/nfr-golden/verify-regeneration.cjs');
+    const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'nfr-golden-read-'));
+    try {
+      const fixtureDir = path.join(tmp, 'fixture');
+      fs.mkdirSync(fixtureDir);
+      const outside = path.join(tmp, 'outside.json');
+      fs.writeFileSync(outside, '{"marker":"synthetic outside fixture"}');
+      fs.writeFileSync(path.join(fixtureDir, 'safe.json'), '{"fixture":true}');
+      assert.equal(await readRecordedFixture(fixtureDir, 'safe.json'), '{"fixture":true}');
+      await assert.rejects(readRecordedFixture(fixtureDir, '../outside.json'), /simple application-controlled names/);
+      await assert.rejects(readRecordedFixture(fixtureDir, 'missing.json'), /Recorded golden artifact is missing/);
+      fs.symlinkSync(outside, path.join(fixtureDir, 'linked.json'), 'file');
+      await assert.rejects(readRecordedFixture(fixtureDir, 'linked.json'), /Unsafe NFR output/);
+      fs.linkSync(outside, path.join(fixtureDir, 'hardlinked.json'));
+      await assert.rejects(readRecordedFixture(fixtureDir, 'hardlinked.json'), /Unsafe NFR output/);
+      fs.symlinkSync(tmp, path.join(fixtureDir, 'redirect'), 'dir');
+      await assert.rejects(readRecordedFixture(path.join(fixtureDir, 'redirect'), 'outside.json'), /must not redirect/);
+      const large = path.join(fixtureDir, 'oversized.json');
+      fs.writeFileSync(large, '');
+      fs.truncateSync(large, 8 * 1024 * 1024 + 1);
+      await assert.rejects(readRecordedFixture(fixtureDir, 'oversized.json'), /exceeds the maximum supported size/);
+      assert.equal(fs.readFileSync(outside, 'utf8'), '{"marker":"synthetic outside fixture"}');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
     return true;
   });
