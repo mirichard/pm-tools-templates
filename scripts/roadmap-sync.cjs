@@ -63,7 +63,7 @@ async function projectItems(graphql, number) {
   // unrelated items, and Issue.projectItems may not return user-owned boards.
   const variables = {filter: `is:issue repo:${config.repository}`};
   const fieldQuery = `query($owner:String!,$number:Int!,$first:Int!,$cursor:String) {
-    user(login:$owner) { projectV2(number:$number) { fields(first:$first,after:$cursor) {
+    user(login:$owner) { projectV2(number:$number) { public fields(first:$first,after:$cursor) {
       pageInfo { hasNextPage endCursor }
       nodes { __typename
         ... on ProjectV2SingleSelectField { name }
@@ -90,7 +90,7 @@ async function projectItems(graphql, number) {
     return `f${i}:fieldValueByName(name:$field${i}) { ... on ${type} { ${value} } }`;
   }).join('\n');
   const itemQuery = `query($owner:String!,$number:Int!,$first:Int!,$cursor:String,$filter:String!,${definitions}) {
-    user(login:$owner) { projectV2(number:$number) {
+    user(login:$owner) { projectV2(number:$number) { public
       items(first:$first,after:$cursor,archivedStates:[NOT_ARCHIVED,ARCHIVED],query:$filter) {
       pageInfo { hasNextPage endCursor }
       nodes { id isArchived content { __typename ... on Issue { number repository { nameWithOwner } } }
@@ -122,10 +122,25 @@ async function projectItems(graphql, number) {
   return items;
 }
 
+// Enforce visibility for the public report without changing the access policy
+// of planning workflows that also import projectItems for private boards.
+async function readBoards(graphql, core) {
+  const readPublicPage = async (query, variables) => {
+    const response = await graphql(query, variables);
+    if (response.user?.projectV2?.public !== true) {
+      throw new Error(`Project ${variables.number} is not public or unavailable`);
+    }
+    return response;
+  };
+  const roadmap = await projectItems(readPublicPage, config.roadmapProject);
+  const sprint = await projectItems(readPublicPage, config.sprintProject);
+  core?.info(`Public project reads verified for ${roadmap.length} roadmap and ${sprint.length} sprint issues.`);
+  return {roadmap, sprint};
+}
+
 async function collect(github, graphql) {
   const [owner, repo] = config.repository.split('/');
-  const roadmap = await projectItems(graphql, config.roadmapProject);
-  const sprint = await projectItems(graphql, config.sprintProject);
+  const {roadmap, sprint} = await readBoards(graphql);
   const open = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', per_page: 100});
   const numbers = new Set([...open.filter(x => !x.pull_request).map(x => x.number),
     ...roadmap.map(x => x.number), ...sprint.map(x => x.number), ...config.retainedIssues]);
@@ -290,4 +305,4 @@ async function run({github, writer, graphql, core, preview = true}) {
   return {changed, warnings: report.warnings};
 }
 
-module.exports = {snapshotTime, cell, replaceBlock, projectItems, collect, render, publish, run};
+module.exports = {snapshotTime, cell, replaceBlock, projectItems, readBoards, collect, render, publish, run};

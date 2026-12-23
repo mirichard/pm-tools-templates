@@ -10,6 +10,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -18,6 +22,12 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/roadmap-sync.test.cjs
+      - name: Verify public roadmap and sprint issue reads
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            await require('./scripts/roadmap-sync.cjs').readBoards(github.graphql, core);
 
   authorize:
     needs: test
@@ -40,8 +50,8 @@ jobs:
               return;
             }
             const {data} = await github.rest.repos.get(context.repo);
-            if (data.full_name !== 'mirichard/pm-tools-templates' || data.default_branch !== 'main') {
-              core.setFailed('Roadmap synchronization requires main to be the current default branch.');
+            if (data.full_name !== 'mirichard/pm-tools-templates' || data.default_branch !== 'main' || data.private !== false) {
+              core.setFailed('Roadmap synchronization requires the public repository and main as the current default branch.');
               return;
             }
             core.setOutput('authorized', 'true');
@@ -62,17 +72,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Never execute PR code with write permissions or the Projects token.
+          # Only run protected main code with the dedicated writer.
           ref: refs/heads/main
           persist-credentials: false
-      - name: Require Projects read credential before creating a writer token
-        env:
-          PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
-        run: |
-          if [ -z "$PROJECT_TOKEN" ]; then
-            echo '::error::ROADMAP_PROJECT_TOKEN is required for read-only user Project access. See docs/roadmap-sync.md. No synchronization was performed.'
-            exit 1
-          fi
       - name: Create repository-scoped roadmap writer token
         id: roadmap-writer
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -85,19 +87,14 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           ROADMAP_WRITE_TOKEN: ${{ steps.roadmap-writer.outputs.token }}
-          PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
         with:
           github-token: ${{ github.token }}
           script: |
-            if (!process.env.PROJECT_TOKEN) {
-              core.setFailed('ROADMAP_PROJECT_TOKEN is required for read-only user Project access. See docs/roadmap-sync.md. No synchronization was performed.');
-              return;
-            }
             if (!process.env.ROADMAP_WRITE_TOKEN) {
               throw new Error('Roadmap writer token is required for publication. No fallback is permitted.');
             }
             const writer = getOctokit(process.env.ROADMAP_WRITE_TOKEN);
-            const graphql = getOctokit(process.env.PROJECT_TOKEN).graphql;
+            const graphql = github.graphql;
             await require('./scripts/roadmap-sync.cjs').run({
               github, writer, graphql, core, preview: false
             });
