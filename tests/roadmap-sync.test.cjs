@@ -40,7 +40,9 @@ test('manual preview and publication are distinct fixed operations', () => {
   assert.match(preview, /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
   assert.match(preview, /preview: true/);
   assert.match(preview, /PROJECT_TOKEN: \$\{\{ secrets\.ROADMAP_PROJECT_TOKEN \}\}/);
-  assert.doesNotMatch(preview, /create-github-app-token|ROADMAP_APP_PRIVATE_KEY|ROADMAP_WRITE_TOKEN|getOctokit|: write\b|write-all/);
+  const reader = 'const graphql = getOctokit(process.env.PROJECT_TOKEN).graphql;';
+  assert.ok(preview.includes(reader));
+  assert.doesNotMatch(preview.replace(reader, ''), /create-github-app-token|ROADMAP_APP_PRIVATE_KEY|ROADMAP_WRITE_TOKEN|getOctokit|: write\b|write-all/);
   assert.match(job(live, 'reconcile'), /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
 });
 
@@ -68,6 +70,9 @@ test('protected environments, concurrency, artifact retention and writer credent
   const preview = job(workflow, 'preview');
   assert.deepEqual(auto.replace("event_name !=", "event_name =="), manual);
   for (const block of [auto, manual, preview]) {
+    // The repository client's authentication hook can overwrite a custom header.
+    assert.match(block, /const graphql = getOctokit\(process\.env\.PROJECT_TOKEN\)\.graphql;/);
+    assert.doesNotMatch(block, /github\.graphql|authorization:/);
     assert.match(block, /environment: roadmap-sync-writer/);
     assert.match(block, /group: roadmap-sync-\$\{\{ github\.repository \}\}\n      cancel-in-progress: false/);
     assert.match(block, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
