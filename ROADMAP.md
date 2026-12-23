@@ -71,11 +71,11 @@ The capture time applies to the synchronized tables. The [workflow history](http
 For [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763), **In Progress** on the Product Roadmap covers work that the sprint board places **In Review / Validation**, consistent with the [prior review workflow](https://github.com/mirichard/pm-tools-templates/issues/1560#issuecomment-7890244095). The issue stays open pending the owner’s decision.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-23T15:45:58.625Z (UTC).
+Snapshot updated at: 2026-12-23T17:05:43.351Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c62134f56ac`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304da2f2c32`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | Sprint 6 | [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — Story: Stakeholder register with optional sentiment and stance analysis (deferred) | Open | Paused | — |
 | Sprint 1 | [#1367](https://github.com/mirichard/pm-tools-templates/issues/1367) — Bug: Resolve intake and validation gaps found in issue-management UAT | Closed (completed) | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | Sprint 1 | [#1384](https://github.com/mirichard/pm-tools-templates/issues/1384) — Story: Keep repository roadmap documentation and planning views synchronized | Closed (completed) | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
-| Sprint 6 | [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Done | — |
+| Sprint 6 | [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 3 | [#1483](https://github.com/mirichard/pm-tools-templates/issues/1483) — Validate reusable-plan imports into Jira and Asana before custom development | Closed (not_planned) | Done | [None](https://github.com/mirichard/pm-tools-templates/milestone/37) |
 | Sprint 6 | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) — Task: Plan, validate and release v2.5.0 — Find and apply a template | Closed (completed) | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | Sprint 4 | [#1559](https://github.com/mirichard/pm-tools-templates/issues/1559) — Task: Define unified-search corpus, query fixtures and acceptance measures | Closed (completed) | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
@@ -106,7 +106,7 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | Sprint 7 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | Sprint 7 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 
-[Full status and drift report](backlog/roadmap-status.md). 25 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 11 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 

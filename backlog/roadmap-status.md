@@ -2,24 +2,15 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-23T15:45:58.625Z (UTC).
+Snapshot updated at: 2026-12-23T17:05:43.351Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c62134f56ac`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304da2f2c32`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
 - #1162: assigned sprint has no release milestone
-- #1454: missing Outcome or Horizon
-- #1454: expected exactly one type label
-- #1469: missing Outcome or Horizon
-- #1472: assigned sprint has no release milestone
-- #1566: missing Outcome or Horizon
-- #1629: missing Outcome or Horizon
-- #1669: expected exactly one type label
-- #1702: missing Outcome or Horizon
-- #1740: missing Outcome or Horizon
 - #1755: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 - #1756: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 - #1757: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
@@ -30,11 +21,6 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 - #1762: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 - #1763: board statuses differ (In Progress / In Review / Validation)
 - #1763: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1817: missing Outcome or Horizon
-- #1909: missing Outcome or Horizon
-- #1910: missing Outcome or Horizon
-- #1911: missing Outcome or Horizon
-- #1912: missing Outcome or Horizon
 
 ## Issue and Project values
 
@@ -110,9 +96,9 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | [#1384](https://github.com/mirichard/pm-tools-templates/issues/1384) — Story: Keep repository roadmap documentation and planning views synchronized | Closed (completed) | [#319](https://github.com/mirichard/pm-tools-templates/issues/319) | O4 - Contribute and influence priorities | Now | Done | Sprint 1 | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | [#1393](https://github.com/mirichard/pm-tools-templates/issues/1393) — Task: Validate and publish v2.4.0 release | Closed (completed) | Standalone | M1 - Maintain repository reliability | Now | Done |  | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | In Progress |  | — | — |
-| [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Open | Standalone | — | — | Todo |  | — | — |
-| [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Open | Standalone | — | — | Todo |  | — | — |
-| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Standalone | M1 - Maintain repository reliability | Next | Done | Sprint 6 | Done | — |
+| [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Open | Standalone | M1 - Maintain repository reliability | Ongoing | Todo |  | — | — |
+| [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
+| [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Standalone | M1 - Maintain repository reliability | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1474](https://github.com/mirichard/pm-tools-templates/issues/1474) — Design Thinking, Lean Startup and Innovation templates are uncatalogued and unclassified | Closed (completed) | Standalone | O1 - Find and customize templates | Next | Done |  | — | — |
 | [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480) — EPIC: Opt-in Template Usage Analytics | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
 | [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481) — EPIC: Community Participation Enhancements — Discovery and Selected Delivery | Open | Standalone | O4 - Contribute and influence priorities | Later | In Progress |  | — | — |
@@ -126,11 +112,11 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | [#1562](https://github.com/mirichard/pm-tools-templates/issues/1562) — Task: Implement and validate the guided first-template journey | Closed (completed) | [#103](https://github.com/mirichard/pm-tools-templates/issues/103) | O1 - Find and customize templates | Next | Done | Sprint 5 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Closed (completed) | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Closed (completed) | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
-| [#1566](https://github.com/mirichard/pm-tools-templates/issues/1566) — Task: Advance discovery portfolio alongside v2.5 — Sprints 4–6 | Open | Standalone | — | — | In Progress |  | — | — |
-| [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | — | — | Todo |  | — | — |
+| [#1566](https://github.com/mirichard/pm-tools-templates/issues/1566) — Task: Advance discovery portfolio alongside v2.5 — Sprints 4–6 | Open | Standalone | O4 - Contribute and influence priorities | Unscheduled | In Progress |  | — | — |
+| [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
 | [#1669](https://github.com/mirichard/pm-tools-templates/issues/1669) — Dependabot user-facing updates — squash-merge checkpoint | Closed (completed) | Standalone | — | — | Done |  | — | — |
-| [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | — | — | Todo |  | — | — |
-| [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | — | — | Todo |  | — | — |
+| [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | O7 - Use trustworthy AI insights | Unscheduled | Todo |  | — | — |
+| [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | O5 - Make traceable value decisions | Unscheduled | Todo |  | — | — |
 | [#1743](https://github.com/mirichard/pm-tools-templates/issues/1743) — &#91;Research candidate&#93;&#91;Schedule&#93; Deterministic schedule impact and float analysis | Closed (not_planned) | Standalone | — | — | Done |  | — | — |
 | [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) — EPIC: &#91;v2.6.0&#93; Analytics Project Starter Kit — release package | Open | Standalone | O2 - Apply practical PM guidance | Next | Todo |  | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) — EPIC: &#91;v2.6.0&#93; Analytics data quality readiness and AI-assisted assessment | Open | [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) | O2 - Apply practical PM guidance | Next | Todo |  | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
@@ -142,7 +128,7 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo | Sprint 7 | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | In Progress | Sprint 7 | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1767](https://github.com/mirichard/pm-tools-templates/issues/1767) — Task: Rotate dedicated roadmap synchronization writer key and retain cutover evidence | Open | Standalone | O4 - Contribute and influence priorities | Unscheduled | Todo |  | — | — |
-| [#1817](https://github.com/mirichard/pm-tools-templates/issues/1817) — 🔗 Link Health Alert: Score dropped to 85% | Open | Standalone | — | — | Todo |  | — | — |
+| [#1817](https://github.com/mirichard/pm-tools-templates/issues/1817) — 🔗 Link Health Alert: Score dropped to 85% | Open | Standalone | M1 - Maintain repository reliability | Ongoing | Todo |  | — | — |
 | [#1819](https://github.com/mirichard/pm-tools-templates/issues/1819) — &#91;Template Improvement&#93;&#91;Schedule Governance&#93; Approval deadlines and fixed-milestone recovery decisions | Open | Standalone | O2 - Apply practical PM guidance | Unscheduled | Todo |  | — | — |
 | [#1861](https://github.com/mirichard/pm-tools-templates/issues/1861) — Security incident recovery — residual findings and exact-scan acceptance | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1893](https://github.com/mirichard/pm-tools-templates/issues/1893) — Security hardening: explicit requirements-CLI provider destination and data-handling policy | Closed (completed) | Standalone | — | — | Done |  | — | — |
@@ -152,7 +138,7 @@ Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c621
 | [#1897](https://github.com/mirichard/pm-tools-templates/issues/1897) — &#91;U06&#93; Reconcile supported release and deployed source provenance | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1898](https://github.com/mirichard/pm-tools-templates/issues/1898) — &#91;U07&#93; Reconcile example inventory and identify fictional assumptions | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1899](https://github.com/mirichard/pm-tools-templates/issues/1899) — &#91;U12&#93; Verify editable Office exports and local transcript prerequisites | Closed (completed) | Standalone | — | — | Done |  | — | — |
-| [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909) — Task: Provide a deterministic repository acceptance verification entry point | Open | Standalone | — | — | Todo |  | — | — |
-| [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910) — Task: Profile CI dependency caching and protected integration batching | Open | Standalone | — | — | Todo |  | — | — |
-| [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911) — Task: Add conservative change-impact preflight and exact-input verification reuse | Open | Standalone | — | — | Todo |  | — | — |
-| [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912) — Task: Generate a revision-bound canonical repository inventory for validation | Open | Standalone | — | — | Todo |  | — | — |
+| [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909) — Task: Provide a deterministic repository acceptance verification entry point | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | Todo |  | — | — |
+| [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910) — Task: Profile CI dependency caching and protected integration batching | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | Todo |  | — | — |
+| [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911) — Task: Add conservative change-impact preflight and exact-input verification reuse | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | Todo |  | — | — |
+| [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912) — Task: Generate a revision-bound canonical repository inventory for validation | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | Todo |  | — | — |
