@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-23T16:58:37.162Z (UTC).
+Snapshot updated at: 2026-12-23T17:05:43.351Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `e4fa813a452ba09384e35ee646b1dcd87ced81d8f96e5a492359bcc81a747ebd`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304da2f2c32`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -113,7 +113,7 @@ Snapshot fingerprint: `e4fa813a452ba09384e35ee646b1dcd87ced81d8f96e5a492359bcc81
 | [#1563](https://github.com/mirichard/pm-tools-templates/issues/1563) — Task: Validate v2.5 combined journey and resolve release defects | Closed (completed) | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1564](https://github.com/mirichard/pm-tools-templates/issues/1564) — Task: Prepare v2.5 release notes, checks and approval package | Closed (completed) | [#1556](https://github.com/mirichard/pm-tools-templates/issues/1556) | O1 - Find and customize templates | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |
 | [#1566](https://github.com/mirichard/pm-tools-templates/issues/1566) — Task: Advance discovery portfolio alongside v2.5 — Sprints 4–6 | Open | Standalone | O4 - Contribute and influence priorities | Unscheduled | In Progress |  | — | — |
-| [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | O7 - Use trustworthy AI insights | Ongoing | Todo |  | — | — |
+| [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629) — Planning decision digest — backlog, sprints and discovery | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
 | [#1669](https://github.com/mirichard/pm-tools-templates/issues/1669) — Dependabot user-facing updates — squash-merge checkpoint | Closed (completed) | Standalone | — | — | Done |  | — | — |
 | [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) — Candidate: AI-assisted review of assumptions in work-item effort estimates | Open | Standalone | O7 - Use trustworthy AI insights | Unscheduled | Todo |  | — | — |
 | [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) — Candidate: Detect downstream delivery bottlenecks following AI adoption | Open | Standalone | O5 - Make traceable value decisions | Unscheduled | Todo |  | — | — |

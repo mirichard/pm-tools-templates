@@ -1,16 +1,26 @@
 # Product backlog alignment
 
-**Updated:** 09/26/2026 · **Baseline:** 60 then-open issues reviewed 09/24/2026 at commit `185f820f22a1b73a8b1b84f3244cbf1b9b2169cc`.
+**Decision review** 12/23/2026 · **Sprint 1 update** 09/26/2026 · **Baseline** 60 then-open issues reviewed 09/24/2026 at commit `185f820f22a1b73a8b1b84f3244cbf1b9b2169cc`.
 
 [Roadmap](../ROADMAP.md) · [Product Roadmap project](https://github.com/users/mirichard/projects/11) · [Issue policy](../docs/issues-management.md)
 
-This register maps the groomed backlog to repository outcomes. The issue retains its scope and acceptance evidence; the project carries the working planning view. Mapping an epic does not approve every feature in its historical proposal. The baseline mapping did not assign delivery commitments. The 09/26 update records the subsequently approved Sprint 1 scope and AI research direction, and retains completed rows for traceability.
+Use the [synchronized status report](roadmap-status.md) for issue and Project values and the linked issues for scope and acceptance. The September tables preserve the original parents, priorities and proposed actions. The decisions below supersede conflicting instructions in those tables.
+
+## Current decisions and corrections
+
+- **Released in [v2.5.0](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0)** — Unified search (#104), guided Project Charter completion (#103) and local transcript requirements extraction (#1160). The owner deferred stakeholder sentiment and stance analysis [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) without setting a release date.
+- **Contributions and analytics** — [#319](https://github.com/mirichard/pm-tools-templates/issues/319) and #1383 closed for sanitized files and text. Restricted originals remain deferred under [#1546](https://github.com/mirichard/pm-tools-templates/issues/1546). The parent of [#77](https://github.com/mirichard/pm-tools-templates/issues/77) is now [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480).
+- **Integrations** — The owner canceled [#325](https://github.com/mirichard/pm-tools-templates/issues/325) and #61, #76, #290, #385 and #386. Guide reviews #59, #60 and #62 remain separate.
+- **Research** — The owner closed [#1379](https://github.com/mirichard/pm-tools-templates/issues/1379) and [#1159](https://github.com/mirichard/pm-tools-templates/issues/1159) as not planned. [#523](https://github.com/mirichard/pm-tools-templates/issues/523) remains open without a replacement study. [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) remains paused. PRs #1377 and #1378 closed without merging.
+- **Catalog** — [PR #1250](https://github.com/mirichard/pm-tools-templates/pull/1250) implemented the domain export identified in #711.
 
 ## Product candidate benchmark — 09/28/2026
 
 Use the approved [Product Vision and candidate assessment](product-goal.md) when refining any product candidate. Record its contribution, evidence, evaluation needs, and separate selection rationale in the existing issue. Unknown evidence does not mean zero value. The historical mappings below remain dated decision records, not a new ranking.
 
 ## Planning decisions
+
+The table and queue guidance below record the 09/26/2026 plan. See [current decisions](#current-decisions-and-corrections) and the approved v2.6.0 plan below before selecting work.
 
 | Horizon | Meaning | Selected preparation or existing work |
 | --- | --- | --- |
@@ -20,7 +30,7 @@ Use the approved [Product Vision and candidate assessment](product-goal.md) when
 | Unscheduled | Discovery options not selected for delivery | #1159–#1162 |
 | Ongoing | Operational records, excluded from delivery throughput | #198, #1313, #1314 |
 
-Equal queue ranks do not imply simultaneous delivery. Select one bounded product item at a time until actual capacity is recorded. #523 → #1379 is separate plan-review research, not a Sprint 1 product-delivery commitment. #1329 recovery is paused pending explicit reuse selection and does not block that research. Parent horizons summarize child preparation, not active implementation of the whole epic.
+The September plan limited selection to one bounded product item until capacity was recorded. Equal queue ranks did not imply simultaneous delivery. The plan treated #523 → #1379 as separate research. The owner later canceled #1379. Legacy recovery #1329 remains paused pending explicit reuse selection. Parent horizons summarize child preparation, not active implementation of the whole epic.
 
 ## Approved v2.6.0 decision — December 21, 2026
 
@@ -34,7 +44,7 @@ Approved capacity: 48h planned / 60h delivery-equivalent capacity / 12h reserve 
 
 ## Outcome register
 
-This is the curated decision register, reviewed 09/26/2026. Historical Horizon and Lane/readiness columns below are retained as a dated baseline, not current workflow status. See the [generated current register](roadmap-status.md) for issue and Project values. Edit the decision narrative only when the underlying scope or priority decision changes.
+The 09/26/2026 register preserves every column as historical evidence, including **Parent** and **Next action**. Check [current decisions](#current-decisions-and-corrections) and the [synchronized status report](roadmap-status.md) before acting.
 
 ### O1: Find and customize templates
 
@@ -132,7 +142,7 @@ This is the curated decision register, reviewed 09/26/2026. Historical Horizon a
 | [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) — Bug: AI insights build configuration and remaining test failures | bug | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | Now | AI recovery; Frozen draft, no Sprint | PR #1378 is frozen with a component inventory. Select reusable scope before extraction/integration; project workflow remains In Progress. No waiver-based closure. |
 | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) — EPIC: Restore AI insights after reliability validation | epic | Standalone | Now | AI recovery; Paused, no Sprint | Resume only if legacy runtime reuse is selected. Restoration requires applicable existing gates; #1379 research proceeds independently. |
 
-The retained Now horizons above are planning metadata, not a claim that paused recovery is active. The following post-baseline issues extend this register; their disposition is recorded without inventing a new project horizon.
+The Now horizons and proposed actions in these tables are historical. The October 30 cancellation of #1379 supersedes its study instructions and the references to it in the earlier recovery plan. Recovery remains paused.
 
 | Issue | Type | Parent | Horizon | Lane / readiness | Next action |
 | --- | --- | --- | --- | --- | --- |
@@ -151,6 +161,8 @@ The retained Now horizons above are planning metadata, not a claim that paused r
 
 ## Dependencies and overlap decisions
 
+This historical table retains earlier assumptions. The [current decisions and corrections](#current-decisions-and-corrections) cover the canceled integration work and completed catalog export.
+
 | Decision | Treatment |
 | --- | --- |
 | #76 and #290 | #290 owns Jira/Asana delivery, with #385 → authenticated #386. Retain #76 only for demonstrably distinct scope; transfer requirements before duplicate closure. |
@@ -168,7 +180,7 @@ The 09/24/2026 baseline contained **30 epics, 10 stories, 9 tasks, 3 bugs, 1 spi
 
 Seventeen child epics under #365 roll up to O6, even where their capabilities also support other outcomes. Cross-cutting relationships are dependencies, avoiding competing parents. Count accepted leaf deliverables separately from epic rollups; issue counts do not establish effort or capacity.
 
-At the baseline review, sixteen open issues retained **closed historical milestones**. Those dates are not active commitments and are excluded from this planning view. Legacy `theme-*`, phase and priority labels are not the authority for outcome or horizon. No release date is assigned here. Sprint 1 commitments are completed #75/#1367/#78 plus added scope #1384; #57/#58 remain reserves.
+At the baseline review, sixteen open issues retained **closed historical milestones**. Those dates are not active commitments and are excluded from this planning view. Legacy `theme-*`, phase and priority labels are not the authority for outcome or horizon. No release date is assigned here. The Sprint 1 plan covered #75, #1367, #78 and added scope #1384. Reserves #57 and #58 later shipped in v2.4.0.
 
 ## Project use and maintenance
 
@@ -176,11 +188,11 @@ Use the linked project for open work and keep the historical delivery projects c
 
 During grooming, check new items for one type, a primary outcome, correct parent or standalone rationale, one next decision and duplicate/dependency conflicts. Candidates enter discovery; new items do not inherit a delivery commitment merely because they are added to the project. Before implementation, confirm the owner, available capacity, supported scope, acceptance fixtures and needed access/data. Before closure, record merged evidence and disposition of residual scope, then update the issue, project and roadmap together.
 
-This is a dated decision inventory. Current states are generated separately to avoid maintaining duplicate status tables. #78 was accepted and closed on 09/26/2026; #1383 now tracks its residual community requirements under #319.
+Record decisions here. Update issues and Projects at the source so synchronization can refresh the [status report](roadmap-status.md). After #78 closed on 09/26/2026, #1383 tracked the remaining community requirements under #319.
 
 ## #78 Sprint 1 acceptance and continuation
 
-The selected slice reconciles the existing public roadmap and GitHub Projects experience. It does not commission a separate community platform.
+This table records checks proposed before the September 26 acceptance of #78. They covered the public roadmap and GitHub Projects. A separate community platform was outside scope.
 
 | Acceptance area | Evidence / treatment | Remaining action |
 | --- | --- | --- |
@@ -189,4 +201,4 @@ The selected slice reconciles the existing public roadmap and GitHub Projects ex
 | Timelines | Sprint dates are planning boundaries; closed milestone dates and historical proposals are not release forecasts | Publish a release forecast only when separately agreed |
 | Broader community engagement | Dedicated voting/engagement features and historical targets (500 votes, 80% satisfaction, 30% community-driven priorities, 200% engagement growth) have no acceptance evidence or current commitment | Retain under #78/#319 for explicit scope and measurement decisions; do not mark them delivered by this documentation change |
 
-Owner/acceptance authority: Michael Richard. Accepted on 09/26/2026 after PR #1382 merged. #78 is closed and Done in Sprint 1. The table above preserves the pre-acceptance checks; their evidence is recorded in #78. Residual community scope is separately tracked in #1383 under #319; no broader community requirement was waived.
+Michael Richard accepted #78 on 09/26/2026 after PR #1382 merged. #78 is closed and Done in Sprint 1. The table above preserves the pre-acceptance checks recorded in #78. The [October 30 closeout of #1383](https://github.com/mirichard/pm-tools-templates/issues/1383) covered sanitized files and text only. Broader participation proposals remain separate under [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481).
