@@ -14,6 +14,7 @@ Published and supported for the accepted scope: [v2.5.0 — Find and apply a tem
 
 | Delivery | What it provides | Record |
 | --- | --- | --- |
+| v2.5.0 — Find and apply a template | Unified search across 188 documentation sources, guided Project Charter drafting and download, and local extraction, review and export of requirements from transcripts | [Published release — 12/21/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) |
 | v2.4.0 — Template workflows, community intake and delivery reliability | Browser customization, Design Thinking/Lean Startup kits, sanitized-file/text contribution and feedback, and delivery/security maintenance | [Published release — 10/30/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0) |
 | v2.3.0 (vNext) — Value Delivery System Upgrade | Benefits and value-delivery guidance; six performance domains; context-sensitive template selection; principles and applicability guidance; adaptive governance; product and continuous-delivery practices | [Published release — 09/21/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/vNext) |
 | Requirements CLI v1.2 | Nonfunctional-requirement generation, quality-attribute mapping, acceptance-criteria scaffolding, human-review gates, and classification evaluation | [Published release — 09/18/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v1.2.0-requirements-cli) |
