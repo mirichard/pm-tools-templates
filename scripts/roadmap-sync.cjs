@@ -55,7 +55,64 @@ async function* projectNodes(graphql, number, key, query, variables = {}) {
   }
 }
 
-async function projectItems(graphql, number) {
+// ProjectV2Item.content can fail even for a single item. Start from this
+// repository's issues so drafts, PRs and foreign issues never need resolving.
+async function repositoryMemberships(graphql) {
+  const [owner, repo] = config.repository.split('/');
+  const query = `query($owner:String!,$repo:String!,$login:String!,$roadmap:Int!,$sprint:Int!,$cursor:String) {
+    user(login:$login) {
+      roadmap:projectV2(number:$roadmap) { id }
+      sprint:projectV2(number:$sprint) { id }
+    }
+    repository(owner:$owner,name:$repo) { issues(first:50,after:$cursor,states:[OPEN,CLOSED]) {
+      totalCount pageInfo { hasNextPage endCursor }
+      nodes { number projectItems(first:100,includeArchived:true) {
+        pageInfo { hasNextPage } nodes { id project { id } }
+      } }
+    } }
+  }`;
+  const roadmap = new Map(), sprint = new Map();
+  const issues = new Set(), cursors = new Set();
+  let cursor = null, total, roadmapId, sprintId;
+  while (true) {
+    const result = await graphql(query, {owner, repo, cursor, login: config.projectOwner,
+      roadmap: config.roadmapProject, sprint: config.sprintProject});
+    const page = result.repository?.issues;
+    roadmapId ??= result.user?.roadmap?.id;
+    sprintId ??= result.user?.sprint?.id;
+    total ??= page?.totalCount;
+    if (!roadmapId || !sprintId || roadmapId === sprintId || result.user?.roadmap?.id !== roadmapId ||
+        result.user?.sprint?.id !== sprintId || !Number.isInteger(total) || page?.totalCount !== total ||
+        !Array.isArray(page.nodes) || typeof page.pageInfo?.hasNextPage !== 'boolean') {
+      throw new Error('Repository issue or Project inventory unavailable or changed during synchronization');
+    }
+    for (const issue of page.nodes) {
+      const links = issue?.projectItems;
+      if (!Number.isInteger(issue?.number) || issues.has(issue.number) ||
+          !Array.isArray(links?.nodes) || links.pageInfo?.hasNextPage !== false) {
+        throw new Error('Duplicate issue or incomplete Project memberships');
+      }
+      issues.add(issue.number);
+      const linkedBoards = new Set();
+      for (const link of links.nodes) {
+        if (!link?.id || !link.project?.id) throw new Error('Missing Project item identity');
+        const board = link.project.id === roadmapId ? roadmap : link.project.id === sprintId ? sprint : null;
+        if (!board) continue;
+        if (board.has(link.id) || linkedBoards.has(board)) throw new Error('Duplicate Project item identity');
+        linkedBoards.add(board);
+        board.set(link.id, issue.number);
+      }
+    }
+    if (!page.pageInfo.hasNextPage) break;
+    cursor = page.pageInfo.endCursor;
+    if (!cursor || cursors.has(cursor)) throw new Error('Missing or repeated issue pagination cursor');
+    cursors.add(cursor);
+  }
+  if (issues.size !== total) throw new Error('Incomplete repository issue inventory');
+  return {roadmap, sprint};
+}
+
+async function projectItems(graphql, number, memberships) {
   // Discover all calendars and single selects once. Avoid expanding a nested
   // fieldValues connection for every item, including fields the report never uses.
   const fields = [];
@@ -88,16 +145,20 @@ async function projectItems(graphql, number) {
     return `f${i}:fieldValueByName(name:$field${i}) { ... on ${type} { ${value} } }`;
   }).join('\n');
   const itemQuery = `query($owner:String!,$number:Int!,$first:Int!,$cursor:String,${definitions}) {
-    user(login:$owner) { projectV2(number:$number) { items(first:$first,after:$cursor) {
+    user(login:$owner) { projectV2(number:$number) { items(first:$first,after:$cursor,archivedStates:[NOT_ARCHIVED,ARCHIVED]) {
       pageInfo { hasNextPage endCursor }
-      nodes { isArchived content { __typename ... on Issue { number repository { nameWithOwner } } }
+      nodes { id isArchived
         ${selections}
       }
     } } }
   }`;
   const items = [];
+  const seen = new Set();
   for await (const item of projectNodes(graphql, number, 'items', itemQuery, variables)) {
-    if (item.content?.__typename !== 'Issue' || item.content.repository.nameWithOwner !== config.repository) continue;
+    if (!item.id || seen.has(item.id)) throw new Error('Missing or duplicate Project item ID');
+    seen.add(item.id);
+    if (!memberships.has(item.id)) continue;
+    if (typeof item.isArchived !== 'boolean') throw new Error('Missing Project item archive state');
     const values = Object.create(null);
     for (const [i, {name, value}] of fields.entries()) {
       const selected = item[`f${i}`];
@@ -105,16 +166,18 @@ async function projectItems(graphql, number) {
       if (typeof selected?.[value] !== 'string') throw new Error(`Project ${number} field value unavailable`);
       values[name] = selected[value];
     }
-    items.push({number: item.content.number, archived: item.isArchived, ...values});
+    items.push({number: memberships.get(item.id), archived: item.isArchived, ...values});
   }
+  if (items.length !== memberships.size) throw new Error(`Project ${number} missing expected issue items`);
   if (!items.length) throw new Error(`Project ${number} returned no repository issues`);
   return items;
 }
 
 async function collect(github, graphql) {
   const [owner, repo] = config.repository.split('/');
-  const roadmap = await projectItems(graphql, config.roadmapProject);
-  const sprint = await projectItems(graphql, config.sprintProject);
+  const memberships = await repositoryMemberships(graphql);
+  const roadmap = await projectItems(graphql, config.roadmapProject, memberships.roadmap);
+  const sprint = await projectItems(graphql, config.sprintProject, memberships.sprint);
   const open = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', per_page: 100});
   const numbers = new Set([...open.filter(x => !x.pull_request).map(x => x.number),
     ...roadmap.map(x => x.number), ...sprint.map(x => x.number), ...config.retainedIssues]);

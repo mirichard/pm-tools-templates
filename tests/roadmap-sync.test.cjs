@@ -140,14 +140,25 @@ function connection(kind, nodes, more=false) {
 function page(query, number, more=false, values={f0:{name:'Todo'}}) {
   if (/\bfields\s*\(/.test(query)) return connection('fields',[statusField]);
   return connection('items',[{
-    isArchived:false,content:{__typename:'Issue',number,repository:{nameWithOwner:'mirichard/pm-tools-templates'}},
-    ...values
+    id:'i'+number,isArchived:false,...values
   }],more);
+}
+const memberships=()=>new Map([['i1',1],['i2',2]]);
+function inventory() {
+  const nodes=[[78,'r'],[75,'s']].map(([number,id])=>({
+    number,projectItems:{pageInfo:{hasNextPage:false},nodes:[{id:'i'+number,project:{id}}]}
+  }));
+  return {user:{roadmap:{id:'r'},sprint:{id:'s'}},repository:{issues:{
+    totalCount:nodes.length,pageInfo:{hasNextPage:false,endCursor:null},nodes
+  }}};
+}
+async function projectGraphql(q,args) {
+  return /\bissues\s*\(/.test(q) ? inventory() : page(q,args.number===11?78:75);
 }
 test('projects paginate fields and items independently and preserve both sprint calendars', async () => {
   const calls=[];
   const result=await projectItems(async(q,args)=>{
-    assert.doesNotMatch(q,/\bfieldValues\b/);
+    assert.doesNotMatch(q,/\b(?:content|fieldValues)\b/);
     if (/\bfields\s*\(/.test(q)) {
       calls.push(['fields',args.cursor]);
       return args.cursor ? connection('fields',[
@@ -156,15 +167,26 @@ test('projects paginate fields and items independently and preserve both sprint 
       ]) : connection('fields',[{__typename:'ProjectV2Field',name:'Title'},statusField],true);
     }
     calls.push(['items',args.cursor]);
+    assert.match(q,/archivedStates\s*:\s*\[\s*NOT_ARCHIVED\s*,\s*ARCHIVED\s*\]/);
     assert.deepEqual([args.field0,args.field1,args.field2],['Status','Sprint','v2.5 Sprint']);
     assert.equal(q.match(/\bfieldValueByName\s*\(/g)?.length,3);
     assert.match(q,/f2\s*:\s*fieldValueByName\s*\(\s*name\s*:\s*\$field2\s*\)/);
-    return args.cursor ? page(q,2,false,{f0:null,f1:null,f2:{title:'Sprint 7'}}) :
+    return args.cursor ? page(q,2,false,{isArchived:true,f0:null,f1:null,f2:{title:'Sprint 7'}}) :
       page(q,1,true,{f0:{name:'Todo'},f1:{title:'Sprint 1'},f2:null});
-  },12);
+  },12,memberships());
   assert.deepEqual(calls,[['fields',null],['fields','next'],['items',null],['items','next']]);
   assert.deepEqual(result,[{number:1,archived:false,Status:'Todo',Sprint:'Sprint 1'},
-    {number:2,archived:false,'v2.5 Sprint':'Sprint 7'}]);
+    {number:2,archived:true,'v2.5 Sprint':'Sprint 7'}]);
+});
+test('board IDs include only repository issues and require complete, unique matches', async () => {
+  const read=nodes=>projectItems(async q=>/\bfields\s*\(/.test(q) ? page(q) : connection('items',nodes),12,memberships());
+  const item=id=>({id,isArchived:false,f0:{name:'Todo'}});
+  const valid=[item('i1'),item('i2')];
+  const rows=await read([item('unrelated'),...valid]);
+  assert.deepEqual(rows.map(x=>x.number),[1,2]);
+  for (const nodes of [[item('i1')],[...valid,item('i1')],[...valid,item(undefined)]]) {
+    await assert.rejects(read(nodes),/[Ii]tem|[Pp]roject/);
+  }
 });
 test('INTERNAL errors shrink the failing page without accepting partial data or losing the cursor', async () => {
   const calls=[];
@@ -174,7 +196,7 @@ test('INTERNAL errors shrink the failing page without accepting partial data or 
     if (!cursor) return page(q,1,true);
     if (first!==1) throw Object.assign(Error('GitHub error'),{errors:[{type:'INTERNAL'}],data:page(q,999)});
     return page(q,2);
-  },12);
+  },12,memberships());
   assert.deepEqual(calls,[[null,25],['next',25],['next',5],['next',1]]);
   assert.deepEqual(result.map(x=>x.number),[1,2]);
 });
@@ -186,25 +208,40 @@ test('persistent INTERNAL failures stop at one item and permission errors never 
       sizes.push(first);
       assert.ok(sizes.length<=3);
       throw Object.assign(Error('request failed'),{errors:types.map(type=>({type}))});
-    },12),types.includes('FORBIDDEN')?/request failed/:/Project 12 INTERNAL/);
+    },12,memberships()),types.includes('FORBIDDEN')?/request failed/:/Project 12 INTERNAL/);
     assert.deepEqual(sizes,types.includes('FORBIDDEN')?[25]:[25,5,1]);
   }
 });
 test('inaccessible projects, missing fields and malformed pagination fail closed', async () => {
-  await assert.rejects(projectItems(async()=>({user:{projectV2:null}}),11),/unavailable/);
-  await assert.rejects(projectItems(async()=>{throw Error('denied');},11),/denied/);
-  await assert.rejects(projectItems(async()=>connection('fields',[]),11),/Status field unavailable/);
-  await assert.rejects(projectItems(async()=>connection('fields',[statusField,statusField]),11),/duplicate/);
-  await assert.rejects(projectItems(async q=>page(q,1,false,{}),11),/field value unavailable/);
-  await assert.rejects(projectItems(async q=>page(q,1,true),11),/repeated Project pagination cursor/);
+  await assert.rejects(projectItems(async()=>({user:{projectV2:null}}),11,memberships()),/unavailable/);
+  await assert.rejects(projectItems(async()=>{throw Error('denied');},11,memberships()),/denied/);
+  await assert.rejects(projectItems(async()=>connection('fields',[]),11,memberships()),/Status field unavailable/);
+  await assert.rejects(projectItems(async()=>connection('fields',[statusField,statusField]),11,memberships()),/duplicate/);
+  await assert.rejects(projectItems(async q=>page(q,1,false,{}),11,memberships()),/field value unavailable/);
+  await assert.rejects(projectItems(async(q,{cursor})=>page(q,cursor?2:1,true),11,memberships()),/repeated Project pagination cursor/);
   for (const kind of ['fields','items']) {
     for (const info of [null,{}, {hasNextPage:true,endCursor:null}]) {
       await assert.rejects(projectItems(async q=>{
         const response=page(q,1), link=response.user.projectV2[kind];
         if (link) link.pageInfo=info;
         return response;
-      },11),/unavailable|pagination cursor/);
+      },11,memberships()),/unavailable|pagination cursor/);
     }
+  }
+});
+test('missing repository and incomplete issue memberships stop collection before any board read', async () => {
+  for (const mutate of [
+    data=>{data.repository=null;},
+    data=>{data.repository.issues.nodes[0].projectItems.nodes[0].id=null;},
+    data=>{data.repository.issues.nodes[0].projectItems.nodes.push({id:'i78',project:{id:'r'}});},
+    data=>{data.repository.issues.nodes[0].projectItems.pageInfo.hasNextPage=true;},
+    data=>{data.repository.issues.totalCount++;}
+  ]) {
+    const data=inventory();
+    mutate(data);
+    let reads=0;
+    await assert.rejects(collect({},async()=>{reads++;return data;}),/repository|issue|project|membership/i);
+    assert.equal(reads,1);
   }
 });
 test('collector uses all-open paginated list and includes retained closed items; excludes PRs', async () => {
@@ -212,7 +249,21 @@ test('collector uses all-open paginated list and includes retained closed items;
   const github={paginate:async()=>[{number:2000},{number:2001,pull_request:{}}],rest:{issues:{listForRepo:()=>{},get:async({issue_number})=>{
     reads.push(issue_number);return {data:{title:'Issue',state:'closed',state_reason:'completed',labels:[{name:'type:story'}],parent_issue_url:'https://api.github.com/repos/mirichard/pm-tools-templates/issues/319'}};
   }}}};
-  const result=await collect(github,async(q,args)=>page(q,args.number===11?78:75));
+  const cursors=[];
+  const result=await collect(github,async(q,args)=>{
+    if (!/\bissues\s*\(/.test(q)) return projectGraphql(q,args);
+    assert.match(q,/states\s*:\s*\[\s*OPEN\s*,\s*CLOSED\s*\]/);
+    assert.match(q,/includeArchived\s*:\s*true/);
+    cursors.push(args.cursor);
+    const data=inventory(), issues=data.repository.issues;
+    issues.nodes=[issues.nodes[args.cursor?1:0]];
+    issues.nodes[0].projectItems.nodes.push({id:'other'+issues.nodes[0].number,project:{id:'other'}});
+    if (!args.cursor) issues.pageInfo={hasNextPage:true,endCursor:'next'};
+    return data;
+  });
+  assert.deepEqual(cursors,[null,'next']);
+  assert.deepEqual(result.roadmap.map(x=>x.number),[78]);
+  assert.deepEqual(result.sprint.map(x=>x.number),[75]);
   assert.ok(reads.includes(2000));assert.ok(reads.includes(1367));assert.ok(!reads.includes(2001));
   assert.equal(result.issues[0].parent,319);
 });
@@ -276,7 +327,7 @@ test('reconciliation retains identical output before and after snapshot merge', 
       return {data:{type:'file',encoding:'base64',content:Buffer.from((ref==='base'?original:pending)[path]).toString('base64')}};
     }}}};
   const core = {summary:{addRaw(){return this;},async write(){}}};
-  const args = {github,graphql:async(q,a)=>page(q,a.number===11?78:75),core,preview:true};
+  const args = {github,graphql:projectGraphql,core,preview:true};
   try {
     process.chdir(dir);
     assert.equal((await run(args)).changed,true);
@@ -325,7 +376,7 @@ test('invalid or unavailable manifest stops reconciliation before publication', 
   const {run}=require('../scripts/roadmap-sync.cjs');
   for (const content of ['{}', '{broken']) {
     const github={paginate:async()=>[],rest:{issues:{listForRepo:()=>{},get:async()=>({data:{title:'Issue',state:'open',labels:[]}})},repos:{getBranch:async()=>({data:{commit:{sha:'base'}}}),getContent:async()=>({data:{type:'file',encoding:'base64',content:Buffer.from(content).toString('base64')}})}}};
-    await assert.rejects(run({github,writer:{},graphql:async(q,a)=>page(q,a.number),core:{},preview:false}));
+    await assert.rejects(run({github,writer:{},graphql:projectGraphql,core:{},preview:false}));
   }
 });
 
