@@ -141,11 +141,11 @@ Legacy recovery remains documented under [#1329](https://github.com/mirichard/pm
 The editorial date above applies to human-reviewed narrative. Snapshot capture time is maintained separately by synchronization; older snapshots without a recorded time gain one on the next reconciliation. [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) show run times and outcomes, including checks that found no changes.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-23T16:57:39.523Z (UTC).
+Snapshot updated at: 2026-12-23T16:58:37.162Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `0cc92c0b640f5f366105f0c7edb88df7e7dfa0c284b66432b0684b0f7a15bd21`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `e4fa813a452ba09384e35ee646b1dcd87ced81d8f96e5a492359bcc81a747ebd`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -176,7 +176,7 @@ Snapshot fingerprint: `0cc92c0b640f5f366105f0c7edb88df7e7dfa0c284b66432b0684b0f7
 | Sprint 7 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | Sprint 7 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 
-[Full status and drift report](backlog/roadmap-status.md). 17 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 11 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 
