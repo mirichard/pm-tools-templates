@@ -7,6 +7,14 @@
 
 Templates, examples, and guides for project and program managers working with traditional, Agile, and hybrid approaches — 150 templates across six work domains. Use them to plan work, coordinate people, manage risks, and communicate progress.
 
+## 🔍 Find the right template
+
+Search templates, guides and simple drafts by keyword. Filter templates by methodology, complexity, work domain or task.
+
+**[🔍 Search Templates & Guides](https://mirichard.github.io/pm-tools-templates/)**
+
+[📋 Browse the complete catalog](TEMPLATE_INDEX.md) · [🚀 Start your first project](quick-start-kits/first-time-pm-starter/README.md) · [✨ What's new in v2.5](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0)
+
 <!-- Compatibility anchors for existing README bookmarks. -->
 <a id="need-templates-now"></a>
 <a id="table-of-contents"></a>
