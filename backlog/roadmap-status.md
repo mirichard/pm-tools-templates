@@ -2,11 +2,11 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-21T18:25:29.733Z (UTC).
+Snapshot updated at: 2026-12-23T15:45:58.625Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `756b8230bebf5e8132c130dc14274807cde5d20879310ed09f942e67ea232290`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `c672899858964f5627c535836989e47837a1de69a4d9ca69101c9c62134f56ac`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
@@ -20,16 +20,21 @@ Snapshot fingerprint: `756b8230bebf5e8132c130dc14274807cde5d20879310ed09f942e67e
 - #1669: expected exactly one type label
 - #1702: missing Outcome or Horizon
 - #1740: missing Outcome or Horizon
-- #1755: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1756: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1757: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1758: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1759: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1760: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1761: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
-- #1762: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
+- #1755: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1756: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1757: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1758: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1759: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1760: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1761: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1762: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 - #1763: board statuses differ (In Progress / In Review / Validation)
-- #1763: release milestone v2.6.0 differs from manifest nextVersion v2.5.0; review release intent
+- #1763: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
+- #1817: missing Outcome or Horizon
+- #1909: missing Outcome or Horizon
+- #1910: missing Outcome or Horizon
+- #1911: missing Outcome or Horizon
+- #1912: missing Outcome or Horizon
 
 ## Issue and Project values
 
@@ -137,3 +142,17 @@ Snapshot fingerprint: `756b8230bebf5e8132c130dc14274807cde5d20879310ed09f942e67e
 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | Todo | Sprint 7 | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756) | O2 - Apply practical PM guidance | Next | In Progress | Sprint 7 | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | [#1767](https://github.com/mirichard/pm-tools-templates/issues/1767) — Task: Rotate dedicated roadmap synchronization writer key and retain cutover evidence | Open | Standalone | O4 - Contribute and influence priorities | Unscheduled | Todo |  | — | — |
+| [#1817](https://github.com/mirichard/pm-tools-templates/issues/1817) — 🔗 Link Health Alert: Score dropped to 85% | Open | Standalone | — | — | Todo |  | — | — |
+| [#1819](https://github.com/mirichard/pm-tools-templates/issues/1819) — &#91;Template Improvement&#93;&#91;Schedule Governance&#93; Approval deadlines and fixed-milestone recovery decisions | Open | Standalone | O2 - Apply practical PM guidance | Unscheduled | Todo |  | — | — |
+| [#1861](https://github.com/mirichard/pm-tools-templates/issues/1861) — Security incident recovery — residual findings and exact-scan acceptance | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1893](https://github.com/mirichard/pm-tools-templates/issues/1893) — Security hardening: explicit requirements-CLI provider destination and data-handling policy | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1894](https://github.com/mirichard/pm-tools-templates/issues/1894) — PMTT-USABILITY-U01-U12 — Public usability remediation and acceptance | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1895](https://github.com/mirichard/pm-tools-templates/issues/1895) — &#91;U08&#93; Qualify generator runtime and document rule-based assessment | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1896](https://github.com/mirichard/pm-tools-templates/issues/1896) — &#91;U11&#93; Align risk fields and starter responses with instructions | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1897](https://github.com/mirichard/pm-tools-templates/issues/1897) — &#91;U06&#93; Reconcile supported release and deployed source provenance | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1898](https://github.com/mirichard/pm-tools-templates/issues/1898) — &#91;U07&#93; Reconcile example inventory and identify fictional assumptions | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1899](https://github.com/mirichard/pm-tools-templates/issues/1899) — &#91;U12&#93; Verify editable Office exports and local transcript prerequisites | Closed (completed) | Standalone | — | — | Done |  | — | — |
+| [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909) — Task: Provide a deterministic repository acceptance verification entry point | Open | Standalone | — | — | Todo |  | — | — |
+| [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910) — Task: Profile CI dependency caching and protected integration batching | Open | Standalone | — | — | Todo |  | — | — |
+| [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911) — Task: Add conservative change-impact preflight and exact-input verification reuse | Open | Standalone | — | — | Todo |  | — | — |
+| [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912) — Task: Generate a revision-bound canonical repository inventory for validation | Open | Standalone | — | — | Todo |  | — | — |
