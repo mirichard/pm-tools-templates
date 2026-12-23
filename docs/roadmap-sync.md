@@ -32,15 +32,15 @@ At closeout:
 
 ## Setup and activation
 
-This workflow is not operational until merged and configured. For these user-owned public Projects, provide repository Actions secret `ROADMAP_PROJECT_TOKEN` with a classic personal access token carrying **read:project**. The token is used only for GraphQL reads; repository reads use the read-only workflow GITHUB_TOKEN; publication uses the short-lived dedicated GitHub App installation token. Do not paste a token into an issue, PR or chat. Scope, expiry and rotation remain under the repository owner's control.
+The workflow uses the job’s read-only `GITHUB_TOKEN` for this public repository and its two public Projects. The test job reads both boards before publication can request the writer token. Every page must report public visibility. A private or inaccessible board stops synchronization. No personal access token is passed to the roadmap jobs. This configuration applies only to the two public boards in `.github/roadmap-sync.json`.
 
-The dedicated private PM Tools Roadmap Sync app is installed only on this repository with Contents and Pull requests read/write. The `roadmap-sync-writer` environment permits only `main` and stores `ROADMAP_APP_PRIVATE_KEY`. Only the automatic reconciliation job and the distinct manual publication workflow exchange this credential for a repository-scoped installation token. The fixed preview job in the original workflow cannot mint or receive the writer token. All three jobs retain the protected environment, and a separate read-only authorization job checks the exact repository and current default branch before entry. Publication verifies that the Projects read credential is present before requesting the writer token. The workflow fails closed if the writer credential is missing. No PAT or GITHUB_TOKEN publication fallback exists. Generated PRs may require maintainer approval of checks; no auto-merge is enabled.
+The dedicated private PM Tools Roadmap Sync app is installed only on this repository with Contents and Pull requests read/write. The `roadmap-sync-writer` environment permits only `main` and stores `ROADMAP_APP_PRIVATE_KEY`. Only the automatic reconciliation job and the distinct manual publication workflow exchange this credential for a repository-scoped installation token. The fixed preview job in the original workflow cannot mint or receive the writer token. All three jobs retain the protected environment, and a separate read-only authorization job checks the exact repository and current default branch before entry. The workflow fails closed if the writer credential is missing. No PAT or GITHUB_TOKEN publication fallback exists. Generated PRs may require maintainer approval of checks; no auto-merge is enabled.
 
 A branch ruleset targeting exactly `refs/heads/automation/roadmap-status-v3` restricts creation and updates to the dedicated app identity. Activate it only after an authenticated non-preview run succeeds. Verify a subsequent app publication and denial of writes by ordinary actors. Other branches and workflows are unaffected by this rule. GitHub enforces actor identity, not individual workflow identity: another trusted main workflow deliberately configured to use the same environment could obtain the app credential. Protect workflow changes on main and keep the credential exclusive to the two authorized roadmap workflows; repository owners retain administrative control. Do not enable linear history, because the generator intentionally produces two-parent fast-forward refresh commits.
 
 After merge:
 
-1. Configure the secret and PR-creation setting.
+1. Configure the protected app private key and PR-creation setting.
 2. Manually dispatch **Roadmap synchronization** (no inputs). Inspect the artifact and drift report; verify Project field names and inventory.
 3. Dispatch **Roadmap synchronization - Manual publication** (no inputs). Verify one PR, only the two generated targets changed, and source decisions were preserved.
 4. Run again without changing source data: no new commit should be created. Change a controlled Project field and confirm it is reflected on the next run, then restore it.
@@ -52,7 +52,7 @@ Missing credentials produce an explicit failure, not a partial issue-only report
 
 ## Verification
 
-`node --test tests/roadmap-sync.test.cjs` covers pagination, incomplete reads, closure distinctions, drift, escaping, marker preservation and publication lifecycle. Pull requests run these tests without secrets or write permissions. Live activation remains a separate acceptance step.
+`node --test tests/roadmap-sync.test.cjs` covers pagination, incomplete reads, closure distinctions, drift, escaping, marker preservation and publication lifecycle. Pull requests also verify read-only access to the two public boards. They receive no repository secrets or write permissions. Live activation remains a separate acceptance step.
 
 GitHub references: [Projects authentication](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions), [workflow triggers](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), [GITHUB_TOKEN behavior](https://docs.github.com/en/actions/concepts/security/github_token).
 

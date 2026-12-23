@@ -39,14 +39,26 @@ test('manual preview and publication are distinct fixed operations', () => {
   const preview = job(workflow, 'preview');
   assert.match(preview, /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
   assert.match(preview, /preview: true/);
-  assert.match(preview, /PROJECT_TOKEN: \$\{\{ secrets\.ROADMAP_PROJECT_TOKEN \}\}/);
-  const reader = 'const graphql = getOctokit(process.env.PROJECT_TOKEN).graphql;';
-  assert.ok(preview.includes(reader));
-  assert.doesNotMatch(preview.replace(reader, ''), /create-github-app-token|ROADMAP_APP_PRIVATE_KEY|ROADMAP_WRITE_TOKEN|getOctokit|: write\b|write-all/);
+  assert.doesNotMatch(preview, /secrets\.|create-github-app-token|ROADMAP_APP_PRIVATE_KEY|ROADMAP_WRITE_TOKEN|getOctokit|: write\b|write-all/);
   assert.match(job(live, 'reconcile'), /if: github\.event_name == 'workflow_dispatch' && needs\.authorize\.outputs\.authorized == 'true'/);
 });
 
-test('authorization precedes use of credentials and requires the exact default branch and repository', () => {
+test('read-only validation checks both public boards before authorizing any writer', () => {
+  for (const source of [workflow, live]) {
+    const validation = job(source, 'test');
+    assert.deepEqual(source.match(/secrets\.\w+/g), ['secrets.ROADMAP_APP_PRIVATE_KEY']);
+    assert.doesNotMatch(source, /Require Projects read credential|PROJECT_TOKEN/);
+    assert.match(validation, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
+    assert.match(validation, /persist-credentials: false/);
+    assert.match(validation, /node --test tests\/roadmap-sync\.test\.cjs\s+- name: Verify public roadmap and sprint issue reads/);
+    assert.match(validation, /uses: actions\/github-script@[a-f0-9]{40}/);
+    assert.match(validation, /github-token: \$\{\{ github\.token \}\}/);
+    assert.match(validation, /await require\('\.\/scripts\/roadmap-sync\.cjs'\)\.readBoards\(github\.graphql, core\);/);
+    assert.doesNotMatch(validation, /getOctokit|create-github-app-token|ROADMAP_WRITE_TOKEN|environment:|continue-on-error:|\.run\(/);
+  }
+});
+
+test('authorization precedes use of writer credentials and requires the exact default branch and repository', () => {
   for (const source of [workflow, live]) {
     const validation = job(source, 'test');
     const authorize = job(source, 'authorize');
@@ -57,6 +69,7 @@ test('authorization precedes use of credentials and requires the exact default b
     assert.match(authorize, /context\.ref !== 'refs\/heads\/main'/);
     assert.match(authorize, /await github\.rest\.repos\.get\(context\.repo\)/);
     assert.match(authorize, /data\.full_name !== 'mirichard\/pm-tools-templates' \|\| data\.default_branch !== 'main'/);
+    assert.match(authorize, /data\.private !== false/);
     assert.match(authorize, /core\.setOutput\('authorized', 'true'\)/);
     assert.match(job(source, 'reconcile'), /needs: \[test, authorize\]/);
   }
@@ -70,9 +83,8 @@ test('protected environments, concurrency, artifact retention and writer credent
   const preview = job(workflow, 'preview');
   assert.deepEqual(auto.replace("event_name !=", "event_name =="), manual);
   for (const block of [auto, manual, preview]) {
-    // The repository client's authentication hook can overwrite a custom header.
-    assert.match(block, /const graphql = getOctokit\(process\.env\.PROJECT_TOKEN\)\.graphql;/);
-    assert.doesNotMatch(block, /github\.graphql|authorization:/);
+    assert.match(block, /const graphql = github\.graphql;/);
+    assert.doesNotMatch(block, /writer\.graphql|authorization:/);
     assert.match(block, /environment: roadmap-sync-writer/);
     assert.match(block, /group: roadmap-sync-\$\{\{ github\.repository \}\}\n      cancel-in-progress: false/);
     assert.match(block, /^    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n    steps:/m);
@@ -82,7 +94,6 @@ test('protected environments, concurrency, artifact retention and writer credent
   }
   for (const block of [auto, manual]) {
     assert.match(block, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
-    assert.ok(block.indexOf('Require Projects read credential') < block.indexOf('Create repository-scoped roadmap writer token'));
     assert.match(block, /private-key: \$\{\{ secrets\.ROADMAP_APP_PRIVATE_KEY \}\}/);
     assert.match(block, /permission-contents: write\n          permission-pull-requests: write/);
     assert.match(block, /getOctokit\(process\.env\.ROADMAP_WRITE_TOKEN\)/);
@@ -140,7 +151,7 @@ test('replace only one marked block and reject missing or duplicate markers', ()
 });
 const statusField = {__typename:'ProjectV2SingleSelectField',name:'Status'};
 function connection(kind, nodes, more=false) {
-  return {user:{projectV2:{[kind]:{pageInfo:{hasNextPage:more,endCursor:more?'next':null},nodes}}}};
+  return {user:{projectV2:{public:true,[kind]:{pageInfo:{hasNextPage:more,endCursor:more?'next':null},nodes}}}};
 }
 function page(query, number, more=false, values={f0:{name:'Todo'}}) {
   if (/\bfields\s*\(/.test(query)) return connection('fields',[statusField]);
@@ -235,6 +246,37 @@ test('inaccessible projects, missing fields and malformed pagination fail closed
         if (link) link.pageInfo=info;
         return response;
       },11),/unavailable|pagination cursor/);
+    }
+  }
+});
+test('workflow read check queries both public projects without a writer', async () => {
+  const {readBoards}=require('../scripts/roadmap-sync.cjs');
+  const seen=new Set();
+  await readBoards(async(q,{number})=>{
+    assert.match(q,/\bpublic\b/);
+    if (/\bitems\s*\(/.test(q)) seen.add(number);
+    return page(q,1);
+  },{info(){}});
+  assert.deepEqual(seen,new Set([11,12]));
+});
+test('collector stops immediately when either board is private or omits visibility', async () => {
+  for (const number of [11,12]) {
+    for (const kind of ['fields','items']) {
+      for (const visibility of [false,undefined]) {
+        let stopped=false;
+        await assert.rejects(collect({},async(q,args)=>{
+          assert.equal(stopped,false,'unexpected read after invalid visibility');
+          assert.match(q,/\bpublic\b/);
+          const response=page(q,1), board=response.user.projectV2;
+          if (args.number===number && board[kind]) {
+            stopped=true;
+            if (visibility===undefined) delete board.public;
+            else board.public=visibility;
+          }
+          return response;
+        }),new RegExp('Project '+number+' is not public or unavailable'));
+        assert.equal(stopped,true);
+      }
     }
   }
 });
