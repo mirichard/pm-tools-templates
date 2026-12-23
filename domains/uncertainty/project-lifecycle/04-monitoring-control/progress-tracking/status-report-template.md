@@ -3,7 +3,7 @@ title: "Status Report Template"
 methodology: "universal"
 complexity: "advanced"
 owner: "mirichard"
-updated: "2026-09-19"
+updated: "2026-12-22"
 primary_principles: ["evidence-based-decisions", "stakeholder-engagement"]
 secondary_principles: ["stewardship"]
 principle_rationale: "Reports defined-period progress, exceptions and decision requests with stated evidence and accountable follow-up."
@@ -122,16 +122,19 @@ This comprehensive status report template provides a structured format for commu
   - [Upcoming work item 2]
 
 ### 1.2 Budget and Cost Status
+
+Record approved budget and paid amounts in the same currency. Unspent = budget − spent. Available = unspent − committed but unpaid. Transfer payments from commitments to spent once. Use matching ledger categories in every report. If summarizing the starter budget, retain its four category names and replace these sample rows. Forecast variance = forecast final cost − approved budget. A positive variance indicates overrun.
+
 **Overall Budget Performance**: [🔴🟡🟢]
 
-| Category | Budget | Spent to Date | Remaining | Forecast | Variance |
-|----------|--------|---------------|-----------|----------|----------|
-| **Labor** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
-| **Materials** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
-| **Equipment** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
-| **Contractors** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
-| **Other** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
-| **TOTAL** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[+/-]** |
+| Category | Budget | Spent to Date | Committed but unpaid | Unspent | Available | Forecast | Variance |
+|----------|--------|---------------|-----------|----------|----------|----------|----------|
+| **Labor** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
+| **Materials** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
+| **Equipment** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
+| **Contractors** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
+| **Other** | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[Amount] | $[+/-] |
+| **TOTAL** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[Amount]** | **$[+/-]** |
 
 **Cost Performance Index (CPI)**: [Value]  
 **Estimate at Completion (EAC)**: $[Amount]  
@@ -182,16 +185,24 @@ This comprehensive status report template provides a structured format for commu
 
 ### 3.1 Top Risks
 
-| Risk ID | Risk Description | Impact | Probability | Risk Score | Mitigation Status | Owner |
-|---------|------------------|--------|-------------|------------|-------------------|-------|
-| R001 | [Risk description] | [H/M/L] | [H/M/L] | [Score] | [Status] | [Name] |
-| R002 | [Risk description] | [H/M/L] | [H/M/L] | [Score] | [Status] | [Name] |
-| R003 | [Risk description] | [H/M/L] | [H/M/L] | [Score] | [Status] | [Name] |
+Copy IDs and dated evidence from the [risk register](../../02-planning/risk-management/risk-register-template.md). Keep each trend on one scale. Re-rate evidence under another approved plan separately. Never offset threats with opportunities. Use Avoid, Mitigate, Transfer or Accept for threats and Exploit, Enhance, Share or Accept for opportunities.
+
+| Risk ID | Type | Event and owner | Scale and dates | Initial → residual | Evidence and trigger | Strategy and status | Next action and date |
+|---|---|---|---|---|---|---|---|
+| [ID] | [Type] | [Risk and owner] | [Scale, initial and review dates] | [P × I for both or unknown] | [Source and threshold] | [Response and progress] | [Task and date] |
+
+**Fictional weekly update**
+
+| Risk ID | Type | Event and owner | Scale and dates | Initial → residual | Evidence and trigger | Strategy and status | Next action and date |
+|---|---|---|---|---|---|---|---|
+| R001 | Threat | Import failure, Morgan | Local 1–9, 2026-12-10 to 2026-12-17 | 6 → 2 (M × H to L × M) | 2/5 failures and two hours lost, then five successful rehearsals and 45-minute restore. Stop cutover on any rejected row. | Mitigate, open. Exposure decreased. | Retest fallback by 2026-12-24 |
+| R002 | Opportunity | Layout reuse, Sam | Local 1–9, 2026-12-10 to 2026-12-17 | 2 → 4 (L × M to M × M) | 1/5 then 3/5 teams reused the layout, saving 45 minutes each. Enable when all fields match. | Enhance, open. Potential benefit increased. | Verify next team's mapping by 2026-12-24 |
 
 #### Risk Summary
 - **New Risks Identified**: [Number] risks
 - **Risks Closed**: [Number] risks
-- **Risk Trend**: [Increasing/Stable/Decreasing]
+- **Threat exposure trend**: [Increasing/Stable/Decreasing/Unknown, IDs and reasons]
+- **Opportunity potential trend**: [Increasing/Stable/Decreasing/Unknown, IDs and reasons]
 
 ### 3.2 Active Issues
 
@@ -411,6 +422,8 @@ For senior leadership requiring high-level view:
 - [Key milestone 2] - [Date]
 - [Critical decision point] - [Date]
 ```
+
+Carry material exceptions into either brief version. Attach the dated risk table from section 3.1 with separate threat and opportunity trends. Include unpaid commitments and available funds whenever a spending decision is requested.
 
 *Choose the appropriate template based on your audience and reporting frequency. Customize sections to match your project's specific needs and stakeholder requirements.*
 

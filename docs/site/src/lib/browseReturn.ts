@@ -46,7 +46,7 @@ export function useFavorites() {
 }
 
 type Fields = Record<string, string | number | boolean>;
-type Snapshot<T> = { fields: T; href: string; y: number };
+type Snapshot<T> = { fields: T; href: string; occurrence?: number; y: number };
 const sessionKey = 'pmtt_return_v1';
 
 // History owns the snapshot for Back/Forward. A per-tab copy also survives a
@@ -68,8 +68,10 @@ export function useBrowseReturn<T extends Fields>(fields: T, restore: (value: T)
     } catch { /* Storage can be unavailable in private browsing. */ }
     function save(event: MouseEvent) {
       const link = event.target instanceof Element && event.target.closest('a');
-      if (!link || link.origin !== location.origin || !link.pathname.startsWith(base)) return;
-      const snapshot = { fields: current.current, href: link.href, y: window.scrollY };
+      if (!link || !((link.origin === location.origin && link.pathname.startsWith(base)) ||
+        (link.origin === 'https://github.com' && link.pathname.startsWith('/mirichard/pm-tools-templates/')))) return;
+      const occurrence = Array.from(document.links).filter(a => a.href === link.href).indexOf(link);
+      const snapshot = { fields: current.current, href: link.href, occurrence, y: window.scrollY };
       try {
         history.replaceState({ ...history.state, pmtt: snapshot }, '');
         sessionStorage.setItem(sessionKey, JSON.stringify(snapshot));
@@ -105,7 +107,7 @@ export function useBrowseReturn<T extends Fields>(fields: T, restore: (value: T)
       frame = requestAnimationFrame(() => apply(true));
     }
     const apply = (final: boolean) => {
-      const link = Array.from(document.links).find(a => a.href === saved.href);
+      const link = Array.from(document.links).filter(a => a.href === saved.href)[saved.occurrence ?? 0];
       const target = link ?? document.getElementById('search-input');
       target?.focus({ preventScroll: true });
       window.scrollTo(0, saved.y);

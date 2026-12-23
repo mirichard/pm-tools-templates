@@ -9,7 +9,7 @@ Knowing your stakeholders and their needs is critical to project success. This s
 - Identify who has influence over your project
 - Understand what each person cares about
 - Plan appropriate communication strategies
-- Avoid surprises from unhappy stakeholders
+- Identify unresolved questions early
 
 ## Stakeholder List
 
@@ -23,42 +23,31 @@ Knowing your stakeholders and their needs is critical to project success. This s
 
 ## Key Categories
 
-### 🎯 Champions (High Influence + High Interest)
-*These people can make your project successful*
-- [Name] - [Why they're important]
-- [Name] - [Why they're important]
+Use influence and interest to propose engagement. Neither establishes decision authority or attitude. Ask each person to confirm their needs. Record only the minimum necessary work channel or team alias in the list above. Restrict access to the engagement team and authorized reviewers. Share redacted extracts when communicating more widely.
 
-**Strategy:** Keep them closely involved and informed
+## Decisions and escalation
 
-### ⚠️ Blockers (High Influence + Low Interest)  
-*These people can stop your project if not managed well*
-- [Name] - [What concerns them]
-- [Name] - [What concerns them]
+Match the name or role to the list above. Use one row per decision. Check the current delegation before relying on it. If unclear, enter “Unconfirmed” and escalate before acting. An engagement owner coordinates contact and has no automatic approval rights.
 
-**Strategy:** Keep them satisfied but not overwhelmed with details
+| Name or role | Decision scope | Confirmed limits | Authority source and date | Escalation | Engagement owner |
+|---|---|---|---|---|---|
+| [Role] | [Advise or decide what] | [Limit, exclusions and expiry] | [Record and date] | [Who and when] | [Coordinator] |
 
-### 📢 Supporters (Low Influence + High Interest)
-*These people care but can't directly impact decisions*
-- [Name] - [How they can help]
-- [Name] - [How they can help]
+**Fictional examples**
 
-**Strategy:** Keep them informed and use them to influence others
-
-### 💤 Monitor (Low Influence + Low Interest)
-*Keep an eye on these but don't over-communicate*
-- [Name] - [Minimal involvement needed]
-- [Name] - [Minimal involvement needed]
-
-**Strategy:** Monitor and inform occasionally
+| Name or role | Decision scope | Confirmed limits | Authority source and date | Escalation | Engagement owner |
+|---|---|---|---|---|---|
+| Design reviewer | Advisory only on accessibility | No approval or spending authority | Review terms §2, 2026-12-01 | Unresolved objections to product owner before launch | Design lead |
+| Finance lead | Approve equipment purchases | Up to $5,000 per purchase within budget through 2026-12-31, no staffing | Delegation D7, 2026-12-02 | Larger, expired or out-of-scope requests to sponsor before ordering | Procurement lead |
 
 ## Communication Plan Summary
 
-| Stakeholder Type | Communication Method | Frequency | Content Focus |
-|------------------|---------------------|-----------|---------------|
-| Champions | Face-to-face meetings | Weekly | Detailed progress, decisions needed |
-| Blockers | Executive summaries | Bi-weekly | High-level status, risk mitigation |
-| Supporters | Email updates | Weekly | Progress updates, ways to help |
-| Monitor | Mass emails | Monthly | General project status |
+| Influence and interest | Engagement need | Suggested frequency | Content focus |
+|---|---|---|---|
+| High influence, high interest | Work together | Weekly | Progress and decisions |
+| High influence, low interest | Brief on exceptions | Every two weeks | Material changes and requests |
+| Low influence, high interest | Invite feedback | Weekly | Progress and upcoming changes |
+| Low influence, low interest | Offer updates | Monthly | Relevant milestones |
 
 ## Red Flags to Watch For 🚩
 
@@ -73,8 +62,8 @@ Knowing your stakeholders and their needs is critical to project success. This s
 
 | Action | Owner | Due Date | Status |
 |--------|-------|----------|--------|
-| [First meeting with key champion] | [PM] | [Date] | [ ] |
-| [Address blocker concerns] | [PM] | [Date] | [ ] |
+| [Confirm decision limits] | [PM] | [Date] | [ ] |
+| [Clarify unresolved concerns] | [PM] | [Date] | [ ] |
 | [Set up communication schedule] | [PM] | [Date] | [ ] |
 
 ## Quick Reference: Stakeholder Management Tips
@@ -91,7 +80,7 @@ Knowing your stakeholders and their needs is critical to project success. This s
 - Over-communicating to low-interest stakeholders
 - Under-communicating to high-influence stakeholders
 - Making promises you can't keep
-- Ignoring stakeholder politics
+- Assuming silence means approval
 
 ---
 

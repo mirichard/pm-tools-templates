@@ -116,33 +116,45 @@ Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a dra
 ## 📊 Risk Analysis Methods
 
 ### Qualitative Risk Analysis
-**Probability Assessment:**
-- **Very High (90%)** - Almost certain to occur
-- **High (70%)** - Likely to occur
-- **Medium (50%)** - May or may not occur
-- **Low (30%)** - Unlikely to occur
-- **Very Low (10%)** - Rare occurrence
+Use the [risk management plan](../../../domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md) below when adopted. If a different scale applies, retain the original assessment and re-rate its dated evidence under the approved plan. Never transfer raw scores between scales.
 
-**Impact Assessment:**
-- **Very High** - Project failure, major scope/schedule/budget impact
-- **High** - Significant impact requiring senior management attention
-- **Medium** - Moderate impact manageable with project reserves
-- **Low** - Minor impact with minimal project disruption
-- **Very Low** - Negligible impact
+Rank each dimension independently. Divide hours lost or saved by the approved scheduled hours, or cost change by the approved budget. A missing or zero denominator leaves the percentage and score unknown. Request it before proceeding. Use absolute impact and keep opportunities separate from threats. Use unrounded percentages within range. Endpoints are included unless explicitly excluded.
 
-**Risk Score Matrix:**
-```
-                  PROBABILITY
-           VL    L    M    H    VH
-I    VH    M    H    H    E    E
-M    M     L    M    M    H    E
-P    M     L    L    M    M    H
-A    L     L    L    L    M    M
-C    VL    L    L    L    L    M
-T
+| Level | Probability | Cost or schedule impact | Rank |
+|---|---|---|---|
+| Very Low | 0–20% | <1% | 1 |
+| Low | >20–40% | 1–<5% | 2 |
+| Medium | >40–60% | 5–<10% | 3 |
+| High | >60–80% | 10–20% | 4 |
+| Very High | >80–100% | >20% | 5 |
 
-Legend: L=Low, M=Medium, H=High, E=Extreme
-```
+**Risk Score Matrix**
+
+Select the probability row and the impact column. Each cell gives the product of the ranks and the resulting priority.
+
+| Probability by impact | Very Low | Low | Medium | High | Very High |
+|---|---|---|---|---|---|
+| Very Low | 1 Very Low | 2 Very Low | 3 Very Low | 4 Low | 5 Low |
+| Low | 2 Very Low | 4 Low | 6 Low | 8 Medium | 10 Medium |
+| Medium | 3 Very Low | 6 Low | 9 Medium | 12 Medium | 15 High |
+| High | 4 Low | 8 Medium | 12 Medium | 16 High | 20 Critical |
+| Very High | 5 Low | 10 Medium | 15 High | 20 Critical | 25 Critical |
+
+- **Critical (20-25)**: Immediate attention required
+- **High (15-19)**: Senior management attention
+- **Medium (8-14)**: Management attention
+- **Low (4-7)**: Monitor and manage
+- **Very Low (1-3)**: Document for routine review
+
+| Risk Level | Response Required | Timeline | Authority |
+|------------|-------------------|----------|-----------|
+| Critical | Mandatory response plan | Immediate | Project Sponsor |
+| High | Detailed response plan | Within 1 week | Project Manager |
+| Medium | Basic response plan | Within 2 weeks | Risk Owner |
+| Low | Monitor only | As needed | Risk Owner |
+| Very Low | Document only | As needed | Risk Owner |
+
+For example, two failures in five trials suggest 40% probability (Low). A two-hour delay on an assumed 16-hour schedule is 12.5% (High). Low × High = 8/25, Medium. The risk owner prepares a basic response plan within two weeks. Record assumptions and sample limitations.
 
 ### Quantitative Risk Analysis
 **When to Use:** Large projects, financial modeling required
@@ -250,11 +262,7 @@ Legend: L=Low, M=Medium, H=High, E=Extreme
 ## 📈 Monitoring & Control
 
 ### Risk Review Meetings
-**Frequency by Risk Level:**
-- **Extreme Risks:** Daily monitoring, weekly formal review
-- **High Risks:** Weekly monitoring, bi-weekly formal review
-- **Medium Risks:** Bi-weekly monitoring, monthly formal review
-- **Low Risks:** Monthly monitoring, quarterly formal review
+Under the linked plan, owners monitor daily and teams review weekly. Apply any stricter governance cadence. Escalate critical exposure immediately. Update the register when evidence changes and recheck after a trigger.
 
 **Review Agenda:**
 1. **Risk Status Updates** - Current probability and impact

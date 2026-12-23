@@ -19,7 +19,7 @@ This feedback hub consolidates community feedback and categorizes it for easy ac
 
 4. **Bug Reports**
    - Description: Reporting issues and unexpected behavior.
-   - [Bug Report Form Link](bug_report.md)
+   - [Bug Report Form Link](https://github.com/mirichard/pm-tools-templates/issues/new?template=bug_report.yml)
 
 5. **Documentation Feedback**
    - Description: Input on the clarity and completeness of documentation.
@@ -28,7 +28,7 @@ This feedback hub consolidates community feedback and categorizes it for easy ac
 ### Resources
 - [Guide for Providing Effective Feedback](../../GUIDE.md)
 - [Template Rating System](../../.github/ISSUE_TEMPLATE/template-rating.yml)
-- [Issue Categorization and Labeling Guide](docs/section/issue-labeling-guide.md)
+- [Issue Categorization and Labeling Guide](../issues-management.md)
 
 ## Access
 Ensure easy access to feedback resources for both internal team members and community members.

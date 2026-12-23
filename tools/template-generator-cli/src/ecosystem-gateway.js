@@ -32,10 +32,7 @@ class EcosystemGateway {
   async createProjectEcosystem(assessment, recommendation) {
     console.log(chalk.blue('\n🌟 Creating your intelligent project ecosystem...'));
     
-    // Step 1: Collect data for AI training
-    await this.analyticsCollector.captureProjectSetup(assessment, recommendation);
-    
-    // Step 2: Get AI-powered insights
+    // Suggestions are read-only. The CLI records only successful, confirmed setups.
     const aiInsights = await this.aiConnector.getProjectIntelligence(assessment);
     
     // Step 3: Orchestrate ecosystem components

@@ -219,8 +219,8 @@ This feature implements **Epic 2.1** from the Phase 2 roadmap:
 
 ### Getting Help
 - Check the [troubleshooting guide](../integrations/asana/docs/troubleshooting.md)
-- Review [common scenarios](scenarios.md)
-- Visit our [community forum](../community-platform/)
+- Review [common scenarios](../docs/getting-started/README.md)
+- Read the [community platform guide](../docs/community/community-platform-guide.md)
 
 ### Providing Feedback
 The onboarding system includes built-in feedback collection:

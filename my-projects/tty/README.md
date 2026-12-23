@@ -36,8 +36,8 @@ Based on your profile, we recommend:
 
 ## Resources
 
-- [Full PM Tools Templates Library](../README.md)
-- [Methodology Frameworks](../methodology-frameworks/)
+- [Full PM Tools Templates Library](../../README.md)
+- [Methodology Frameworks](../../methodology-frameworks/)
 - [Getting Started Guide](../../docs/getting-started/)
 
 ## Support

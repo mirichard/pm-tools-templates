@@ -1,3 +1,11 @@
+---
+title: "UAT Feedback Canvas"
+methodology: "agile"
+complexity: "intermediate"
+owner: "mirichard"
+updated: "2026-12-22"
+---
+
 # UAT Feedback Canvas
 
 ## Overview
@@ -393,10 +401,10 @@ The UAT Feedback Canvas is an Agile tool for capturing, organizing, and acting o
 
 ## Related Agile UAT Tools
 
-- [User Story Acceptance Criteria](../Templates/user_story_acceptance_criteria_template.md) - Define story acceptance
-- [Sprint Demo Checklist](sprint_demo_checklist.md) - Structure demo sessions
-- [Definition of Done for UAT](definition_of_done_uat.md) - Set completion criteria
-- [Acceptance Test Automation Guide](acceptance_test_automation_guide.md) - Automate testing
+- [User Story Acceptance Criteria](../../domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md#acceptance-criteria) - Define story acceptance
+- [Sprint Demo Checklist](../../domains/team/templates/agile/sprint_review_template.md#32-demo-preparation-checklist) - Structure demo sessions
+- [Definition of Done for UAT](../../user_acceptance_testing_framework.md#completion-and-acceptance) - Set completion criteria
+- [Acceptance Test Automation Guide](../../user_acceptance_testing_framework.md#acceptance-test-automation) - Automate testing
 
 ---
 

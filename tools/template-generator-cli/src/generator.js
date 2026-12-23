@@ -20,6 +20,8 @@ const SOURCES = new Map(Object.entries({
   'sprint_planning_template.md': 'domains/delivery/templates/agile/sprint_planning_template.md',
   'sprint_retrospective_template.md': 'domains/team/templates/agile/sprint_retrospective_template.md',
   'user_story_template.md': 'domains/uncertainty/role-based-toolkits/product-owner/user-story-template.md',
+  'project-charter-simple.md': 'quick-start-kits/first-time-pm-starter/project-charter-simple.md',
+  'traditional-project-charter-template.md': 'domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md',
   'project_charter_template.md': 'domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md',
   'project_management_plan_template.md': 'domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/project_management_plan_template.md',
   'work_breakdown_structure_template.md': 'domains/delivery/templates/traditional/Traditional/Process_Groups/Planning/work_breakdown_structure_template.md',
@@ -84,14 +86,34 @@ class TemplateGenerator {
     this.rootPath = path.resolve(__dirname, '../../..');
   }
 
-  async generateTemplates(assessment, recommendation) {
-    console.log(chalk.blue('\n📁 Setting up your project templates...'));
-    
-    const prepared = this.prepareTemplates(assessment, recommendation);
-    if (!prepared.length || prepared.length !== recommendation.templates.length) {
-      throw new Error('Missing required template source. Use a complete repository checkout.');
+  async selectCharter({ templates }) {
+    const charters = templates.filter(name => name.includes('charter'));
+    if (!charters.length) return templates;
+    const choices = new Map([
+      ['project-charter-simple.md', 'First discussion — short editable draft'],
+      ['traditional-project-charter-template.md', 'Small bounded predictive project — scope, milestones and sponsor decision'],
+      ['project_charter_template.md', 'Formal governance — delegated spending and governance boards']
+    ]);
+    for (const name of charters) {
+      if (!choices.has(name)) choices.set(name, name.startsWith('hybrid_')
+        ? 'Hybrid delivery — combine iteration and phase decisions'
+        : 'Industry draft — tailor the sector-specific example to your project');
     }
-    // Ask for output directory
+    const { charter } = await inquirer.prompt([{
+      type: 'list', name: 'charter', message: 'Choose a Charter draft. Sponsor approval is separate.',
+      choices: [
+        ...Array.from(choices, ([value, label]) => ({ value, name: label + ' (' + value + ')' })),
+        ...(charters.length > 1 ? [{ value: 'compare', name: 'Compare original recommendations side by side: ' + charters.join(', ') }] : []),
+        { value: 'cancel', name: 'Cancel generation' }
+      ]
+    }]);
+    if (charter === 'compare') return templates;
+    if (!choices.has(charter)) return null;
+    return [charter, ...templates.filter(name => !charters.includes(name))];
+  }
+
+  async chooseDestination(assessment) {
+
     const { outputDir } = await inquirer.prompt([
       {
         type: 'input',
@@ -109,9 +131,41 @@ class TemplateGenerator {
       throw new Error('Choose an absolute or relative local project directory without parent traversal.');
     }
     const projectPath = initializeProjectRoot(outputDir);
-    
+
     if (nativeFs.readdirSync(projectPath).length) {
       throw new Error('Choose a new or empty project directory to preserve existing files.');
+    }
+    nativeFs.accessSync(projectPath, nativeFs.constants.W_OK);
+    return projectPath;
+  }
+
+  async generateTemplates(assessment, recommendation, { retry = false } = {}) {
+    console.log(chalk.blue('\n📁 Setting up your project templates...'));
+
+    const prepared = this.prepareTemplates(assessment, recommendation);
+    if (!prepared.length || prepared.length !== recommendation.templates.length) {
+      throw new Error('Missing required template source. Use a complete repository checkout.');
+    }
+    let projectPath;
+    for (;;) {
+      try {
+        projectPath = await this.chooseDestination(assessment);
+        break;
+      } catch (error) {
+        if (!retry || error.isTtyError || error.name === 'ExitPromptError') throw error;
+        console.warn('Destination unavailable:', error.message);
+        const answer = await inquirer.prompt([{
+          type: 'confirm', name: 'retry', default: true,
+          message: 'Try another local directory with these answers? Decline to cancel without recording.'
+        }]);
+        if (!answer.retry) return null;
+      }
+    }
+    const integrationManager = new IntegrationManager();
+    const plan = await integrationManager.chooseIntegrations();
+    if (!plan) return null;
+    if (nativeFs.readdirSync(projectPath).length) {
+      throw new Error('Project directory changed during review. Existing files preserved.');
     }
     // Create project directory structure
     await this.createProjectStructure(projectPath, assessment, recommendation);
@@ -126,10 +180,9 @@ class TemplateGenerator {
     await this.generateSetupInstructions(projectPath, assessment, recommendation);
     
     // Setup integrations
-    const integrationManager = new IntegrationManager();
-    await integrationManager.setupIntegrations(projectPath, assessment, recommendation);
+    await integrationManager.setupIntegrations(projectPath, assessment, recommendation, plan);
     
-    console.log(chalk.green('\n✅ Project setup complete!'));
+    console.log(chalk.green('\n✅ Local files created. No remote integration has been verified.'));
     console.log(chalk.white(`📁 Project created at: ${projectPath}`));
     console.log(chalk.white('📋 See README.md in the project directory for next steps.'));
     if (nativeFs.readdirSync(projectPath, { withFileTypes: true }).some(entry => entry.name === 'integrations' && entry.isDirectory())) {
@@ -193,7 +246,7 @@ class TemplateGenerator {
       }
       if (source.relative) {
         // A standalone draft no longer lives next to its repository references.
-        content = content.replace(/\]\(((?:\.\.\/|\.\/)[^\s)]+)\)/g, (match, target) => {
+        content = content.replace(/\]\(((?:\.\.\/|\.\/)[^\s)]+|[\w.-]+\.md(?:#[\w-]+)?)\)/g, (match, target) => {
           const normalized = path.posix.join(path.posix.dirname(source.relative), target);
           if (normalized.startsWith('../')) throw new Error('Template reference outside the repository');
           return '](https://github.com/mirichard/pm-tools-templates/blob/main/' + normalized + ')';

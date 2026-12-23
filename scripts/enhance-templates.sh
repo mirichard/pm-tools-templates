@@ -46,7 +46,9 @@ mkdir -p "$ENHANCED_DIR"
 
 # Initialize reports
 init_reports() {
-    cat > "$CHANGE_SUMMARY" << 'EOF'
+    local generated_at
+    generated_at=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+    sed "s/{{DATE}}/$generated_at/g" > "$CHANGE_SUMMARY" << 'EOF'
 # Template Enhancement Summary
 
 **Date:** {{DATE}}  
@@ -59,7 +61,7 @@ init_reports() {
 |--------------|------------------|-----------|
 EOF
 
-    cat > "$RECOMMENDATIONS_LOG" << 'EOF'
+    sed "s/{{DATE}}/$generated_at/g" > "$RECOMMENDATIONS_LOG" << 'EOF'
 # Enhancement Recommendations Log
 
 **Date:** {{DATE}}  
@@ -113,9 +115,6 @@ EOF
 
 EOF
 
-    # Replace placeholders
-    sed -i '' "s/{{DATE}}/$(date -u +"%Y-%m-%d %H:%M:%S UTC")/g" "$CHANGE_SUMMARY"
-    sed -i '' "s/{{DATE}}/$(date -u +"%Y-%m-%d %H:%M:%S UTC")/g" "$RECOMMENDATIONS_LOG"
 }
 
 # Determine domain from path
@@ -294,9 +293,9 @@ checklist_data:
 
 ## Related Templates
 
-- [Quality Review Template](../quality/quality-review-template.md)
-- [Issue Log Template](../monitoring/issue-log-template.md)
-- [Lessons Learned Template](../closing/lessons-learned-template.md)
+- [Quality Review Template](../../domains/delivery/templates/hybrid/Hybrid/Templates/hybrid_quality_management_template.md)
+- [Issue Log Template](../../domains/delivery/templates/traditional/Traditional/Templates/issue_log_template.md)
+- [Lessons Learned Template](../../docs/governance/lessons-learned-template.md)
 
 ---
 
@@ -424,9 +423,9 @@ matrix_data:
 
 ## Related Templates
 
-- [Dependency Log Template](../monitoring/dependency-log-template.md)
-- [Status Report Template](../status/status-report-template.md)
-- [Risk Register Template](../risk/risk-register-template.md)
+- [Dependency Log Template](../../role-based-toolkits/program-manager/risk-management/dependency-risk-matrix.md)
+- [Status Report Template](../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md)
+- [Risk Register Template](../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md)
 
 ---
 
@@ -617,10 +616,10 @@ template_data:
 
 ## Related Templates
 
-- [Project Charter Template](../planning/project-charter-template.md)
-- [Risk Register Template](../risk/risk-register-template.md)
-- [Status Report Template](../status/status-report-template.md)
-- [Stakeholder Analysis Template](../stakeholders/stakeholder-analysis-template.md)
+- [Project Charter Template](../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)
+- [Risk Register Template](../../domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md)
+- [Status Report Template](../../domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md)
+- [Stakeholder Analysis Template](../../domains/stakeholder/project-lifecycle/01-initiation/stakeholder-analysis/enterprise-stakeholder-analysis-template.md)
 
 ---
 
@@ -809,16 +808,16 @@ This guide provides step-by-step instructions and best practices for implementin
 ## Related Resources
 
 ### Documentation
-- [{{related_doc_1}}]({{doc_link_1}})
-- [{{related_doc_2}}]({{doc_link_2}})
+- {{related_doc_1}} — enter destination {{doc_link_1}}
+- {{related_doc_2}} — enter destination {{doc_link_2}}
 
 ### Training Materials
-- [{{training_1}}]({{training_link_1}})
-- [{{training_2}}]({{training_link_2}})
+- {{training_1}} — enter destination {{training_link_1}}
+- {{training_2}} — enter destination {{training_link_2}}
 
 ### Templates
-- [{{related_template_1}}](../{{template_path_1}})
-- [{{related_template_2}}](../{{template_path_2}})
+- {{related_template_1}} — enter destination ../{{template_path_1}}
+- {{related_template_2}} — enter destination ../{{template_path_2}}
 
 ---
 
@@ -859,7 +858,10 @@ process_all_templates() {
     local template_count=0
     
     # Process each template file
-    find "$STAGING_DIR" -name "*.md" -type f | sort | while read -r template_file; do
+    local template_files
+    template_files=$(find "$STAGING_DIR" -name "*.md" -type f | sort)
+    while IFS= read -r template_file; do
+        [[ -n "$template_file" ]] || continue
         local filename=$(basename "$template_file" .md)
         local template_type=$(determine_template_type "$filename")
         local enhanced_file="$ENHANCED_DIR/$(generate_artifact_name "$filename").md"
@@ -877,7 +879,7 @@ process_all_templates() {
         add_to_change_summary "$filename" "$enhancements" "$rationale"
         
         template_count=$((template_count + 1))
-    done
+    done <<< "$template_files"
     
     log_success "Enhanced $template_count templates"
 }

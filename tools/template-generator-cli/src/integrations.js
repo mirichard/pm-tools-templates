@@ -37,26 +37,42 @@ class IntegrationManager {
     };
   }
 
-  async setupIntegrations(projectPath, assessment, recommendation) {
-    console.log(chalk.blue('\\n🔗 Setting up tool integrations...'));
+  async chooseIntegrations() {
+    const { selectedIntegrations } = await inquirer.prompt([{
+      type: 'checkbox', name: 'selectedIntegrations',
+      message: 'Optional local setup files. Press Enter for none. Nothing will be sent or connected.',
+      choices: Object.entries(this.supportedIntegrations).map(([value, integration]) => ({
+        name: integration.name, value, checked: false
+      }))
+    }]);
+    if (!selectedIntegrations.length) return { selectedIntegrations };
+    const { visibility } = await inquirer.prompt([{
+      type: 'list', name: 'visibility', message: 'Choose intended sharing for these local files.',
+      choices: [
+        { name: 'Cancel generation', value: 'cancel' },
+        { name: 'Private — named collaborators only', value: 'private' },
+        { name: 'Restricted — approved internal audience only', value: 'restricted' },
+        { name: 'Public — only with explicit publication approval', value: 'public' }
+      ]
+    }]);
+    if (!['private', 'restricted', 'public'].includes(visibility)) return null;
+    const manifest = selectedIntegrations.flatMap(tool => tool === 'github' ? [
+      'integrations/github-setup.md', '.github/ISSUE_TEMPLATE/bug_report.yml',
+      '.github/ISSUE_TEMPLATE/feature_request.yml', '.github/workflows/project-automation.yml'
+    ] : ['integrations/' + tool + '-setup.md']);
+    console.log('Review local file list:\n' + manifest.join('\n'));
+    const { reviewed } = await inquirer.prompt([{
+      type: 'confirm', name: 'reviewed', default: false,
+      message: 'Generate these local files for ' + visibility + ' use? Review contents and remove sensitive details before sharing. Decline to cancel.'
+    }]);
+    return reviewed ? { selectedIntegrations, visibility } : null;
+  }
 
-    const { selectedIntegrations } = await inquirer.prompt([
-      {
-        type: 'checkbox',
-        name: 'selectedIntegrations',
-        message: 'Which tools would you like to integrate with?',
-        choices: Object.entries(this.supportedIntegrations).map(([key, integration]) => ({
-          name: `${integration.name} - ${integration.description}`,
-          value: key,
-          checked: key === 'github' // Default to GitHub
-        }))
-      }
-    ]);
-
-    if (selectedIntegrations.length === 0) {
-      console.log(chalk.yellow('No integrations selected. You can set these up later.'));
-      return;
-    }
+  async setupIntegrations(projectPath, assessment, recommendation, plan) {
+    const selection = plan || await this.chooseIntegrations();
+    if (!selection || !selection.selectedIntegrations.length) return;
+    const { selectedIntegrations, visibility } = selection;
+    recommendation = { ...recommendation, visibility };
 
     // Create integrations directory
     projectPath = initializeProjectRoot(projectPath);
@@ -122,7 +138,7 @@ class IntegrationManager {
       this.generateGitHubSetupGuide(assessment, recommendation)
     );
 
-    console.log(chalk.green('✅ GitHub integration configured'));
+    console.log(chalk.green('✅ GitHub setup files created locally. Remote configuration unverified.'));
   }
 
   generateAgileGitHubWorkflow(assessment) {
@@ -136,12 +152,12 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
   agile-automation:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     steps:
       - name: Sprint Management
@@ -187,12 +203,12 @@ on:
     types: [created, closed]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
   traditional-pm:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     steps:
       - name: Phase Management
@@ -203,7 +219,7 @@ jobs:
             const phases = ['initiation', 'planning', 'execution', 'monitoring', 'closure'];
             
             if (context.eventName === 'issues' && context.payload.action === 'opened') {
-              const issueBody = context.payload.issue.body.toLowerCase();
+              const issueBody = (context.payload.issue.body || '').toLowerCase();
               
               // Auto-assign phase labels based on content
               for (const phase of phases) {
@@ -241,12 +257,12 @@ on:
     - cron: '0 9 * * 1,3,5' # Mon, Wed, Fri
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
   hybrid-management:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     steps:
       - name: Adaptive Management
@@ -409,19 +425,11 @@ This guide helps you set up GitHub integration for your ${recommendation.methodo
 
 ### 1. Repository Setup
 
-1. **Create Repository**
-   \`\`\`bash
-   gh repo create --public '${repositorySlug(assessment.projectName)}'
-   cd -- '${repositorySlug(assessment.projectName)}'
-   git init
-   git add .
-   git commit -m "Initial project setup"
-   git push -u origin main
-   \`\`\`
+These are local suggestions only. No remote repository, connection or automation was created or verified.
 
-2. **Enable GitHub Actions**
-   - Go to repository Settings > Actions
-   - Enable "Allow all actions and reusable workflows"
+1. Confirm the intended audience (${recommendation.visibility || 'private'}) and approval before sharing. Suggested repository name: ${repositorySlug(assessment.projectName)}. Use a private repository with named collaborators for private or restricted material. Check inherited access. Only select public visibility after explicit authorization and a separate publication review.
+2. Review each file individually, including hidden workflows, issue forms, project names, encoded values and logs. Remove credentials, assessments and sensitive details. In an authorized local repository, inspect \`git status --short\`, stage only reviewed paths such as \`git add -- README.md\` and inspect \`git diff --cached\` before any commit. Stop if an unexpected file is staged.
+3. Keep Actions disabled until reviewed. Allow only approved actions pinned to reviewed full commit hashes. The labeling job needs issue write access only. Keep other token permissions disabled. Verify visibility, access and workflow results with the repository owner.
 
 ### 2. Project Board Setup
 
@@ -470,7 +478,7 @@ ${recommendation.methodology === 'agile' ? `
 
 ### 3. Labels Setup
 
-Create these labels for ${assessment.projectName}:
+Create these labels for ${singleLine(assessment.projectName)}:
 
 **Priority Labels:**
 - \`priority-critical\` (red) - Critical issues
@@ -500,9 +508,7 @@ The generated workflow provides:
 ### 5. Team Configuration
 
 **Required Permissions:**
-- Team members: Write access
-- Project managers: Admin access
-- Stakeholders: Read access
+- Restrict read access to approved participants. Grant write access only to contributors who need it. Reserve administration for authorized maintainers.
 
 **Notification Setup:**
 - Watch repository for all team members
@@ -545,6 +551,8 @@ For questions, refer to the main PM Tools Templates documentation.`;
 
 ## Project: ${singleLine(assessment.projectName)}
 
+Local instructions only. No remote connection has been verified. Confirm the intended audience (${recommendation.visibility || 'private'}) and review all files before sharing. Limit viewing to approved participants and editing to contributors who need it. Keep administration separate and never put tokens in project files.
+
 ### Jira Project Configuration
 
 **Project Type:** ${recommendation.methodology === 'agile' ? 'Scrum' : 'Kanban'}
@@ -580,6 +588,8 @@ For detailed setup instructions, see Jira documentation.`;
     return `# Azure DevOps Integration Setup Guide
 
 ## Project: ${singleLine(assessment.projectName)}
+
+Local instructions only. No remote connection has been verified. Confirm the intended audience (${recommendation.visibility || 'private'}) and review all files before sharing. Limit viewing to approved participants and editing to contributors who need it. Keep administration separate and never put tokens in project files.
 
 ### Azure DevOps Project Setup
 

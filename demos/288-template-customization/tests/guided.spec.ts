@@ -334,3 +334,17 @@ test('scripted guided journey completes well under the 600-second protocol limit
   // Scripted (machine) timing only; human timing is measured in the five-user protocol (#1563).
   expect(elapsed).toBeLessThan(600_000);
 });
+
+test('restoring the same text after an edit still requires a new download', async ({ page }) => {
+  await page.goto(GUIDED);
+  const file = await completeJourney(page);
+  expect(fs.readFileSync((await file.path())!, 'utf8')).toContain(FIXTURE.purpose);
+  const confirmation = page.getByRole('checkbox');
+  await confirmation.check();
+  const purpose = page.getByRole('textbox', { name: 'Purpose *' });
+  await purpose.fill(FIXTURE.purpose + ' ');
+  await purpose.fill(FIXTURE.purpose);
+  await expect(confirmation).not.toBeChecked();
+  await expect(confirmation).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Finish' })).toBeDisabled();
+});

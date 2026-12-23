@@ -1,8 +1,12 @@
 """Export the simple risk register's plain pipe table as literal editable cells."""
-import sys
+import argparse
+from io import BytesIO
 from pathlib import Path
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font
+try:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+except ImportError as exc:
+    raise SystemExit('Install openpyxl 3 with python -m pip install openpyxl') from exc
 
 
 def export(source, destination):
@@ -39,9 +43,23 @@ def export(source, destination):
                 cell.font = Font(bold=True)
                 sheet.column_dimensions[cell.column_letter].width = 40 if col in (2, 8) else 20
     sheet.auto_filter.ref = sheet.dimensions
-    with Path(destination).open('xb') as output:
-        book.save(output)
+    contents = BytesIO()
+    book.save(contents)
+    target = Path(destination)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open('xb') as output:
+        output.write(contents.getvalue())
+    print('Created', target)
 
 
 if __name__ == '__main__':
-    export(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('destination', type=Path)
+    args = parser.parse_args()
+    try:
+        export(args.source, args.destination)
+    except FileExistsError as exc:
+        raise SystemExit(f'Already exists: {exc}. Choose a new destination to preserve edits.') from exc
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f'Check the source table and choose a writable destination: {exc}') from exc

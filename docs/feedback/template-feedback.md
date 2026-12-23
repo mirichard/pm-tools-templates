@@ -154,9 +154,9 @@
 4. **Success stories** may be featured (with permission)
 
 ### See Your Impact
-- **[Template Updates](../changelog/)** - See how feedback drives improvements
+- **[Template Updates](../../CHANGELOG.md)** - See how feedback drives improvements
 - **[Success Stories](success-stories.md)** - Read how others are succeeding
-- **[Roadmap](../roadmap/)** - Check what's coming next
+- **[Roadmap](../../ROADMAP.md)** - Check what's coming next
 
 ---
 

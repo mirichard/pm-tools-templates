@@ -6,9 +6,7 @@ This script exports Microsoft Project data to a format compatible with Jira impo
 It processes custom fields and maintains hierarchy relationships.
 
 Requirements:
-- python-docx
-- xlsxwriter
-- argparse
+- defusedxml 0.7.1 or newer
 
 Usage:
     python mpp_to_jira_export.py --input project.xml --output jira_import.csv
@@ -17,8 +15,10 @@ Usage:
 import argparse
 import csv
 import json
+import re
+from decimal import Decimal
 try:
-    import defusedxml.etree.ElementTree as ET
+    import defusedxml.ElementTree as ET
 except ImportError:
     # Require defusedxml for security - don't allow fallback to unsafe xml library
     raise ImportError(
@@ -44,6 +44,7 @@ class MPPToJiraExporter:
             'Start': 'Start Date',
             'Finish': 'Due Date',
             'PercentComplete': 'Progress',
+            'Status': 'Status',
             'Text1': 'Jira_Epic_Key',
             'Text2': 'Jira_Story_Key',
             'Text3': 'Jira_Issue_Type',
@@ -68,12 +69,34 @@ class MPPToJiraExporter:
             # Find namespace
             namespace = {'ms': 'http://schemas.microsoft.com/project'}
             
+            # Project XML stores task custom values under a numeric FieldID.
+            # Resolve names from this file's definitions, never by column order.
+            custom = {k for k in self.field_mapping if k.startswith(('Text', 'Flag', 'Number'))}
+            aliases = {self.field_mapping[k]: k for k in custom}
+            fields = {}
+            for spec in root.findall('ms:ExtendedAttributes/ms:ExtendedAttribute', namespace):
+                key = self.get_element_text(spec, 'ms:FieldID', namespace)
+                name = self.get_element_text(spec, 'ms:FieldName', namespace)
+                alias = self.get_element_text(spec, 'ms:Alias', namespace)
+                if name not in custom and alias not in aliases:
+                    continue
+                if not key or key in fields or (alias and name in custom and aliases.get(alias) != name):
+                    raise ValueError('Check custom field definitions against the setup guide')
+                fields[key] = aliases.get(alias, name)
+            self.tasks = []
+            self.epics = []
+            self.stories = []
             tasks = root.findall('.//ms:Task', namespace)
             logger.info(f"Found {len(tasks)} tasks in MPP file")
             
+            ancestors = {}
             for task in tasks:
-                task_data = self.extract_task_data(task, namespace)
-                if task_data and task_data.get('Export_Flag', 'No') == 'Yes':
+                task_data = self.extract_task_data(task, namespace, fields)
+                level = int(task_data.get('OutlineLevel') or '0')
+                ancestors = {depth: value for depth, value in ancestors.items() if depth < level}
+                task_data['_parent_key'] = ancestors.get(level - 1, '')
+                if task_data['Flag1'] == 'Yes':
+                    ancestors[level] = task_data.get('Text2', '')
                     self.tasks.append(task_data)
                     
             logger.info(f"Exported {len(self.tasks)} tasks marked for export")
@@ -83,7 +106,7 @@ class MPPToJiraExporter:
             logger.error(f"Error parsing MPP XML: {str(e)}")
             return False
     
-    def extract_task_data(self, task, namespace):
+    def extract_task_data(self, task, namespace, fields=None):
         """
         Extract task data from XML element
         """
@@ -97,6 +120,7 @@ class MPPToJiraExporter:
         task_data['Finish'] = self.get_element_text(task, 'ms:Finish', namespace)
         task_data['Duration'] = self.get_element_text(task, 'ms:Duration', namespace)
         task_data['PercentComplete'] = self.get_element_text(task, 'ms:PercentComplete', namespace)
+        task_data['Status'] = self.get_element_text(task, 'ms:Status', namespace)
         task_data['OutlineLevel'] = self.get_element_text(task, 'ms:OutlineLevel', namespace)
         
         # Custom fields (Text1-Text10, Number1-Number5, Flag1-Flag20)
@@ -108,7 +132,18 @@ class MPPToJiraExporter:
             
         for i in range(1, 21):
             flag_value = self.get_element_text(task, f'ms:Flag{i}', namespace)
-            task_data[f'Flag{i}'] = 'Yes' if flag_value == '1' else 'No'
+            task_data[f'Flag{i}'] = flag_value
+
+        for item in task.findall('ms:ExtendedAttribute', namespace):
+            key = self.get_element_text(item, 'ms:FieldID', namespace)
+            field = (fields or {}).get(key)
+            if field:
+                if task_data.get(field):
+                    raise ValueError('Ambiguous custom field value')
+                task_data[field] = self.get_element_text(item, 'ms:Value', namespace)
+        for i in range(1, 21):
+            enabled = task_data[f'Flag{i}'].strip().lower() in ('1', 'yes', 'true')
+            task_data[f'Flag{i}'] = 'Yes' if enabled else 'No'
         
         return task_data
     
@@ -148,6 +183,9 @@ class MPPToJiraExporter:
             'Component': task.get('Text8', ''),  # Jira_Component
             'Start Date': self.format_date(task.get('Start', '')),
             'Due Date': self.format_date(task.get('Finish', '')),
+            'Story Key': task.get('Text2', ''),
+            'Progress': task.get('PercentComplete', ''),
+            'Status': task.get('Status', ''),
             'Original Estimate': self.format_duration(task.get('Duration', '')),
             'Epic Link': task.get('Text1', ''),  # Jira_Epic_Key
             'Parent': self.determine_parent(task),
@@ -177,34 +215,30 @@ class MPPToJiraExporter:
         if not duration_str:
             return ''
         
-        # Simple conversion - customize based on your needs
-        try:
-            # Assume duration is in hours
-            hours = float(duration_str.replace('PT', '').replace('H', ''))
-            return f"{int(hours)}h"
-        except (ValueError, TypeError, AttributeError):
+        # Preserve the source when a duration cannot be expressed exactly
+        # as whole minutes. Never round a partial hour down to zero.
+        match = re.fullmatch(r'PT(?:(\d{1,9}(?:\.\d{1,9})?)H)?(?:(\d{1,9})M)?(?:0S)?', duration_str)
+        if not match or not any(match.groups()):
             return duration_str
-    
+        minutes = Decimal(match[1] or '0') * 60 + Decimal(match[2] or '0')
+        if minutes != int(minutes):
+            return duration_str
+        hours, remainder = divmod(int(minutes), 60)
+        if not remainder:
+            return f'{hours}h'
+        return f'{hours}h {remainder}m' if hours else f'{remainder}m'
+
     def determine_parent(self, task):
         """
         Determine parent relationship based on hierarchy
         """
-        outline_level = int(task.get('OutlineLevel', '0'))
+        outline_level = int(task.get('OutlineLevel') or '0')
         
         if outline_level <= 1:
             return ''  # Top level items
         
-        # Find parent based on outline level
-        task_id = int(task.get('ID', '0'))
-        for other_task in self.tasks:
-            other_id = int(other_task.get('ID', '0'))
-            other_level = int(other_task.get('OutlineLevel', '0'))
-            
-            if (other_id < task_id and 
-                other_level == outline_level - 1):
-                return other_task.get('Text2', '')  # Return Jira_Story_Key
-        
-        return ''
+        # An excluded parent must never be replaced by an earlier sibling.
+        return task.get('_parent_key', '')
     
     def export_to_csv(self, output_file):
         """
@@ -215,21 +249,22 @@ class MPPToJiraExporter:
             return False
         
         try:
-            with open(output_file, 'w', newline='', encoding='utf-8') as csvfile:
+            rows = [self.format_for_jira(task) for task in self.tasks]
+            if any(str(v).lstrip().startswith(('=', '+', '-', '@')) for row in rows for v in row.values()):
+                raise ValueError('Review spreadsheet formula prefixes or export as JSON')
+            with open(output_file, 'x', newline='', encoding='utf-8') as csvfile:
                 # Define CSV headers
                 fieldnames = [
                     'Summary', 'Description', 'Issue Type', 'Priority', 'Labels',
                     'Sprint', 'Story Points', 'Assignee', 'Component',
                     'Start Date', 'Due Date', 'Original Estimate',
-                    'Epic Link', 'Parent', 'External ID'
+                    'Epic Link', 'Parent', 'External ID', 'Story Key', 'Progress', 'Status'
                 ]
                 
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
                 writer.writeheader()
                 
-                for task in self.tasks:
-                    jira_task = self.format_for_jira(task)
-                    writer.writerow(jira_task)
+                writer.writerows(rows)
                 
                 logger.info(f"Successfully exported {len(self.tasks)} tasks to {output_file}")
                 return True
@@ -260,7 +295,7 @@ class MPPToJiraExporter:
             for task in self.tasks:
                 export_data['tasks'].append(self.format_for_jira(task))
             
-            with open(output_file, 'w', encoding='utf-8') as jsonfile:
+            with open(output_file, 'x', encoding='utf-8') as jsonfile:
                 json.dump(export_data, jsonfile, indent=2, ensure_ascii=False)
             
             logger.info(f"Successfully exported {len(self.tasks)} tasks to {output_file}")

@@ -453,7 +453,7 @@
 - [ROI Tracking Template](../../Traditional/Knowledge_Areas/Project_Cost_Management/roi_tracking_template.md)
 - [Project Charter Template](../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md)
 - [Requirements Specification Template](../../domains/uncertainty/industry-specializations/information-technology/software-development/requirements_specification_template.md)
-- [Project Plan Template](./project_plan_template.md)
+- [Project Plan Template](../../domains/delivery/project-lifecycle/02-planning/project-management-plan/traditional-project-management-plan-template.md)
 
 ---
 

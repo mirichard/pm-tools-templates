@@ -1,9 +1,15 @@
 <a id="project-charter-templates-guidance"></a>
 # Project Charter Templates & Guidance
 
+Choose an editable Markdown draft. Sponsor approval is a separate decision. Confirm applicable policy and authority before committing resources.
+
+- For a first discussion, use the [short project charter](../../../quick-start-kits/first-time-pm-starter/project-charter-simple.md) to propose the objective and boundaries.
+- For a small, bounded predictive project, use the [lean traditional charter](../../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md) for scope, milestones and one budget.
+- For governance boards and delegated spending, adapt the [comprehensive charter](../../../domains/planning/templates/traditional/Traditional/Process_Groups/Initiating/project_charter_template.md) with a worked example and separate decision limits.
+
 **Define your project's foundation with clarity and authority**
 
-The project charter is your project's "birth certificate" - it formally authorizes the project and gives you, the project manager, the authority to apply organizational resources to project activities.
+Only an approved charter can grant authority within the limits recorded by the sponsor.
 
 ---
 <a id="what-youll-find-here"></a>
@@ -24,11 +30,11 @@ The project charter is your project's "birth certificate" - it formally authoriz
 Open a worksheet on GitHub and copy the Raw Markdown to an editor to adapt a draft. Obtain required approvals separately.
 
 <a id="traditionaltraditional-project-charter"></a>
-### Traditional/Traditional Project Charter
+### Lean traditional project charter
 **[Open Traditional Project Charter Template](../../../domains/planning/project-lifecycle/01-initiation/project-charter/traditional-project-charter-template.md)**
-- Comprehensive charter for waterfall/traditional projects
+- Lean worksheet for a bounded predictive project
 - Includes detailed success criteria and constraints
-- Perfect for regulated industries or complex projects
+- Confirm regulatory obligations and local approvals separately. Use the comprehensive charter above when decision limits differ.
 
 <a id="agile-project-charter-team-charter"></a>
 ### Agile Project Charter (Team Charter)
@@ -60,7 +66,7 @@ Key Elements:
 - **Project Manager Authority** - Your decision-making power
 
 **When to Use:**
-- Regulatory or compliance-driven projects
+- Predictive projects with documented local approvals
 - Large, complex initiatives with clear scope
 - Projects requiring detailed upfront planning
 

@@ -6119,19 +6119,23 @@
     },
     {
       "path": "domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md",
-      "sha256": "63d0088ca75947ac70aa1a279b81e0665343688fb09f3afca8b7ce193d9cacf9",
+      "sha256": "93bee996a481df2b0cf7457320cdca556fbbe61ff14dd7431638f3e22e30710e",
       "status": "reviewed",
-      "word_count": 1769,
+      "word_count": 2069,
       "findings": [],
       "scope": "full-content",
-      "reviewed": "2026-09-19",
+      "reviewed": "2026-12-22",
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Replaced unsupported standards-conformance wording with explicit organizational tailoring.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "2026-12-22 \u2014 Checked assessment ranges, the 25 scoring cells, priorities, response responsibilities, register, review cadence and evidence handoff, including beneficial effects."
       ],
       "reviewed_sections": [
+        "When to Use",
+        "When NOT to Use",
+        "Pairs Well With",
         "Document Information",
         "1. Executive Summary",
         "1.1 Purpose",
@@ -6181,13 +6185,13 @@
         "Appendix C: Risk Communication Templates",
         "Appendix D: Risk Management Checklists"
       ],
-      "method": "Whole-file structural and claim extraction; AI review of section purposes, instructions, examples and identified risks; targeted authoritative-source verification. This is repository maintenance, not human acceptance, operational testing or professional certification."
+      "method": "AI-assisted whole-file structural and semantic review, including examples, calculations and cross-template consistency. No human acceptance or certification asserted."
     },
     {
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
-      "sha256": "795ca1ec6890339649cd4c1e724559ac2d3c8c351085aeb562efb9b1e627913b",
+      "sha256": "3ae11d8bbd5fbae7f998f5a949e38b73fda41cd9cbee5e2d1714d0c0c4e813a4",
       "status": "reviewed",
-      "word_count": 1282,
+      "word_count": 1416,
       "findings": [],
       "scope": "full-content",
       "reviewed": "2026-12-22",
@@ -6199,7 +6203,8 @@
         "09/20/2026: Reviewed additive #747 governance-scaling guidance and framework link, including non-averaging, evidence gaps and retained tier/policy floors. Prior body and full-content review date preserved; scoped addition review only.",
         "09/20/2026: Reviewed additive #748 event-control handoff and notification links, preserving scheduled controls and distinguishing forecast budget from actual-cost variance. Prior body and full-content review date retained; scoped addition review only.",
         "12/22/2026: PMTT-USABILITY-U01-U12 scoped change review (Codex). U11 checked the new R001 trigger, contingency, owner, evidence and residual-risk fields against the usage instructions. M \u00d7 H = 6 and L \u00d7 M = 2 agree with the stated ranks. The sample is fictional, retains dated evidence and notes limited confidence. Previous SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba. Prior full-content review date retained.",
-        "2026-12-22 AI-assisted content review following the 2026-09-19 review. Checked threat and opportunity treatment, scores, triggers, residual exposure and review evidence. Prior SHA-256 9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98."
+        "2026-12-22 AI-assisted content review following the 2026-09-19 review. Checked threat and opportunity treatment, scores, triggers, residual exposure and review evidence. Prior SHA-256 9c4b2b0a48391d205619440a512c6858e725edcaaebcf0d0b35a150c27f9cf98.",
+        "2026-12-22 \u2014 Checked worksheet fields and examples against local ranks, the approved-plan comparison, triggers, evidence and separate threat and opportunity trends."
       ],
       "reviewed_sections": [
         "When to Use",
@@ -6217,7 +6222,8 @@
         "Risk Assessment Scale",
         "Probability",
         "Impact"
-      ]
+      ],
+      "method": "AI-assisted whole-file structural and semantic review, including examples, calculations and cross-template consistency. No human acceptance or certification asserted."
     },
     {
       "path": "domains/delivery/templates/traditional/Traditional/Knowledge_Areas/Project_Cost_Management/roi_tracking_template.md",
@@ -6670,9 +6676,9 @@
     },
     {
       "path": "domains/delivery/templates/agile/sprint_planning_template.md",
-      "sha256": "3ab28ee05dc671f0cc805c1e8a31b0f24601d37adcf7562bb3de57fe55ad3307",
+      "sha256": "50261a9cab3acbe90858d25f83808b6370bcd6c89efa3b72e7796c1411647e88",
       "status": "reviewed",
-      "word_count": 3788,
+      "word_count": 3862,
       "findings": [],
       "scope": "full-content",
       "reviewed": "2026-12-22",
@@ -6681,7 +6687,8 @@
         "Clarify optional template conventions, forecasts, and Scrum accountabilities.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
         "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
-        "2026-12-22 AI-assisted content review following the 2026-09-19 review. Checked Sprint Goal, adaptable scope, 23-point forecast, 128-hour estimate, 136-hour capacity and optional governance. Prior SHA-256 8e2354a883e751c6d8d767dec57a9cc9b08c11ef9a9b2f1cde03701172e41e0f."
+        "2026-12-22 AI-assisted content review following the 2026-09-19 review. Checked Sprint Goal, adaptable scope, 23-point forecast, 128-hour estimate, 136-hour capacity and optional governance. Prior SHA-256 8e2354a883e751c6d8d767dec57a9cc9b08c11ef9a9b2f1cde03701172e41e0f.",
+        "2026-12-22 \u2014 Checked all sections, including capacity arithmetic, dependencies, selected items, forecast and local approval conditions. Confirmed six optional signatures are outside the unsigned example."
       ],
       "reviewed_sections": [
         "When to Use",
@@ -6727,7 +6734,6 @@
         "8.2 Feature-Specific Definition of Done",
         "9. Sprint Commitment",
         "9.1 Team Commitment",
-        "9.2 Commitment Signatures",
         "10. Sprint Summary and Key Information",
         "10.1 Sprint Overview",
         "10.2 Key Risks and Mitigations",
@@ -6735,9 +6741,10 @@
         "10.4 Sprint Success Metrics",
         "Appendix A: Sprint Planning Meeting Agenda",
         "Appendix B: Task Breakdown Worksheet",
-        "Appendix C: Daily Scrum Template"
+        "Appendix C: Daily Scrum Template",
+        "Appendix D \u2014 Conditional local signatures"
       ],
-      "method": "Whole-file structural and claim extraction; AI review of section purposes, instructions, examples and identified risks; targeted authoritative-source verification. This is repository maintenance, not human acceptance, operational testing or professional certification.",
+      "method": "AI-assisted whole-file structural and semantic review, including examples, calculations and cross-template consistency. No human acceptance or certification asserted.",
       "sources": [
         "https://scrumguides.org/scrum-guide.html"
       ]
@@ -6802,19 +6809,23 @@
     },
     {
       "path": "domains/team/templates/agile/sprint_review_template.md",
-      "sha256": "fc747170e3d817d930cc7b1b864f362be54faba455a593fb846bb1034b94903c",
+      "sha256": "1ced6f752c738bd9714c92513e35913c17e234230a95e9e1ee0ae1fb368d9638",
       "status": "reviewed",
-      "word_count": 3861,
+      "word_count": 4045,
       "findings": [],
       "scope": "full-content",
-      "reviewed": "2026-09-19",
+      "reviewed": "2026-12-22",
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify optional template conventions, forecasts, and Scrum accountabilities.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
-        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json."
+        "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
+        "2026-12-22 \u2014 Compared the planned and completed goal, scope, points, quality targets and dependencies. Checked examples, feedback, actions and appendices for consistent interpretation."
       ],
       "reviewed_sections": [
+        "When to Use",
+        "When NOT to Use",
+        "Pairs Well With",
         "Scrum tailoring",
         "Document Information",
         "Document Purpose",
@@ -6822,6 +6833,8 @@
         "1. Sprint Review Meeting Structure",
         "1.1 Meeting Logistics",
         "1.2 Attendees",
+        "Core Team (Required)",
+        "Key Stakeholders (Invited)",
         "1.3 Agenda",
         "1.4 Meeting Guidelines",
         "2. Sprint Goal Achievement",
@@ -6830,7 +6843,11 @@
         "2.3 Sprint Narrative",
         "3. Demo Preparation",
         "3.1 Demo Environment Setup",
+        "Environment Details",
+        "Technical Setup",
         "3.2 Demo Preparation Checklist",
+        "Technical Preparation",
+        "Content Preparation",
         "3.3 Demonstration Best Practices",
         "4. Demonstration Scenarios",
         "4.1 Scenario 1: New User Registration",
@@ -6864,7 +6881,7 @@
         "Appendix B: Stakeholder Feedback Form",
         "Appendix C: Common Demo Scenarios Template"
       ],
-      "method": "Whole-file structural and claim extraction; AI review of section purposes, instructions, examples and identified risks; targeted authoritative-source verification. This is repository maintenance, not human acceptance, operational testing or professional certification.",
+      "method": "AI-assisted whole-file structural and semantic review, including examples, calculations and cross-template consistency. No human acceptance or certification asserted.",
       "sources": [
         "https://scrumguides.org/scrum-guide.html"
       ]
@@ -6925,21 +6942,27 @@
     },
     {
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md",
-      "sha256": "37bf67cfed76cecc58ab57ace0a3ccaf98aa9c4e3f09f879ee6e1193d383632f",
+      "sha256": "d19e7726681363856d6f2921c56134757cba0726797b55cbba1c1c043b8fb441",
       "status": "reviewed",
-      "word_count": 2231,
+      "word_count": 2560,
       "findings": [],
       "scope": "full-content",
-      "reviewed": "2026-09-19",
+      "reviewed": "2026-12-22",
       "reviewer": "Codex (AI-assisted repository content review)",
       "evidence": [
         "Clarify sample-versus-actual data, measurement definitions, and evidence required for decisions.",
         "09/20/2026: Reviewed the applicability, exclusions, complementary links, and context-model guidance added for #743/#744. Prior body retained verbatim except two heading renames on the non-migrated benefit templates. Prior full-content review date retained; this is an additive-change review, not a new full-body review. Hash chain: meta/principles-story-completion.json.",
         "09/20/2026: Reviewed additive three-line principle mapping and rationale for #1058 against current template purpose and content structure; all prior bytes and full-content review dates retained. Scoped annotation review only. Hash chain: meta/principle-annotation-reconciliation.json.",
         "09/20/2026: Reviewed additive #748 event-control handoff and notification links, preserving scheduled controls and distinguishing forecast budget from actual-cost variance. Prior body and full-content review date retained; scoped addition review only.",
-        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only."
+        "09/20/2026: Reviewed additive #751 product-mode applicability, ownership and decision-boundary guidance and its link. Prior full-content review date and body retained; scoped additive review only.",
+        "2026-12-22 \u2014 Checked reporting prompts, budget availability, claims and decisions, risk identifiers, dated evidence, triggers and next actions across the full report and brief variants."
       ],
       "reviewed_sections": [
+        "When to Use",
+        "When NOT to Use",
+        "Pairs Well With",
+        "Product-mode applicability",
+        "Event-driven governance handoff",
         "Completing the worksheet",
         "Purpose/Overview",
         "Usage Instructions",
@@ -6950,15 +6973,21 @@
         "Quick Metrics",
         "1. Project Progress",
         "1.1 Schedule Status",
+        "Key Schedule Items",
         "1.2 Budget and Cost Status",
+        "Budget Notes",
         "1.3 Scope and Quality Status",
+        "Scope Progress",
+        "Quality Metrics",
         "2. Team Performance",
         "2.1 Resource Utilization",
         "2.2 Team Health Indicators",
         "2.3 Resource Changes",
         "3. Risk and Issue Management",
         "3.1 Top Risks",
+        "Risk Summary",
         "3.2 Active Issues",
+        "Issue Summary",
         "4. Stakeholder Engagement",
         "4.1 Stakeholder Updates",
         "4.2 Communication Highlights",
@@ -6993,19 +7022,9 @@
         "Contact Information",
         "Status Report Variants",
         "Quick Status (One-Page)",
-        "Status: [\ud83d\udd34\ud83d\udfe1\ud83d\udfe2] Overall Health",
-        "This Week's Highlights",
-        "Metrics",
-        "Next Week Focus",
-        "Issues Requiring Attention",
-        "Executive Summary (Half-Page)",
-        "Project: [Name] | Status: [\ud83d\udd34\ud83d\udfe1\ud83d\udfe2] | PM: [Name]",
-        "Business Impact",
-        "Performance Dashboard",
-        "Executive Attention Required",
-        "Next 30 Days"
+        "Executive Summary (Half-Page)"
       ],
-      "method": "Whole-file structural and claim extraction; AI review of section purposes, instructions, examples and identified risks; targeted authoritative-source verification. This is repository maintenance, not human acceptance, operational testing or professional certification."
+      "method": "AI-assisted whole-file structural and semantic review, including examples, calculations and cross-template consistency. No human acceptance or certification asserted."
     },
     {
       "path": "domains/team/project-lifecycle/02-planning/resource-planning/team-charter-template.md",

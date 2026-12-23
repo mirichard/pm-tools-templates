@@ -313,8 +313,8 @@
       "path": "domains/delivery/templates/agile/sprint_planning_template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "f36813b5adb50ce997ed84e1c9c0ae4558cb3f09d11a05876492383b96dc9815",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Checked Sprint Goal, adaptable scope, 23-point forecast, 128-hour estimate, 136-hour capacity and optional governance.",
-      "current_sha256": "3ab28ee05dc671f0cc805c1e8a31b0f24601d37adcf7562bb3de57fe55ad3307"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Checked Sprint Goal, adaptable scope, 23-point forecast, 128-hour estimate, 136-hour capacity and optional governance. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
+      "current_sha256": "50261a9cab3acbe90858d25f83808b6370bcd6c89efa3b72e7796c1411647e88"
     },
     {
       "path": "domains/delivery/templates/hybrid/Hybrid/Templates/integrated_change_strategy_template.md",
@@ -593,8 +593,8 @@
       "path": "domains/measurement/project-lifecycle/02-planning/risk-management/risk-management-plan-template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "5bc34126cd641661d98b88879810de59dc8f516742e388bdde1e9c4d7f190ab1",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json.",
-      "current_sha256": "63d0088ca75947ac70aa1a279b81e0665343688fb09f3afca8b7ce193d9cacf9"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
+      "current_sha256": "93bee996a481df2b0cf7457320cdca556fbbe61ff14dd7431638f3e22e30710e"
     },
     {
       "path": "domains/measurement/role-based-toolkits/project-manager/essential-templates/handover-template.md",
@@ -761,8 +761,8 @@
       "path": "domains/team/templates/agile/sprint_review_template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "3f37c1dbbc7f11b2ac603b6846eb99470550de0cf7fa7b4d61b98659c4996325",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json.",
-      "current_sha256": "fc747170e3d817d930cc7b1b864f362be54faba455a593fb846bb1034b94903c"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
+      "current_sha256": "1ced6f752c738bd9714c92513e35913c17e234230a95e9e1ee0ae1fb368d9638"
     },
     {
       "path": "domains/uncertainty/industry-specializations/information-technology/infrastructure/migration_plan_template.md",
@@ -803,8 +803,8 @@
       "path": "domains/uncertainty/project-lifecycle/02-planning/risk-management/risk-register-template.md",
       "base_commit": "dc7146cc59387421b872dffbadd86b8b6f8dd3a2",
       "original_sha256": "88bff3d126d0d911dd0af1bce7a1dbba642c8a5fc3536d18144849225731a08e",
-      "reason": "Reference and content maintenance documented in docs/vnext/post-migration-repair/resource-and-freshness-review.md and meta/template-content-reviews.json; original migration hash preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #747 risk-based scaling guidance; prior body and review date preserved. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. PMTT-USABILITY-U01-U12 U11: reviewed response fields, ordinal scoring, fictional trigger and residual evidence in tests/starter-drafts.test.mjs. Prior content SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba. Checked threat and opportunity treatment, scores, triggers, residual exposure and review evidence.",
-      "current_sha256": "795ca1ec6890339649cd4c1e724559ac2d3c8c351085aeb562efb9b1e627913b"
+      "reason": "Reference and content maintenance documented in docs/vnext/post-migration-repair/resource-and-freshness-review.md and meta/template-content-reviews.json; original migration hash preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #747 risk-based scaling guidance; prior body and review date preserved. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. PMTT-USABILITY-U01-U12 U11: reviewed response fields, ordinal scoring, fictional trigger and residual evidence in tests/starter-drafts.test.mjs. Prior content SHA-256 f2a1932563f2461a9451f919028ca18ab93251d76286588155dbea75a4d1acba. Checked threat and opportunity treatment, scores, triggers, residual exposure and review evidence. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
+      "current_sha256": "3ae11d8bbd5fbae7f998f5a949e38b73fda41cd9cbee5e2d1714d0c0c4e813a4"
     },
     {
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/project-dashboard-template.md",
@@ -817,8 +817,8 @@
       "path": "domains/uncertainty/project-lifecycle/04-monitoring-control/progress-tracking/status-report-template.md",
       "base_commit": "be04694ffd0f39de3d5f306300c276fa7f810762",
       "original_sha256": "aa10eee873c4fb6f9755e59c3dbe9a48f40dd8a2452d5231c92fa3e3361548ee",
-      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. Reviewed additive #751 product-mode applicability guidance; prior body and dates retained.",
-      "current_sha256": "37bf67cfed76cecc58ab57ace0a3ccaf98aa9c4e3f09f879ee6e1193d383632f"
+      "reason": "Substantive content maintenance: file-specific findings, sources and section coverage in meta/template-content-reviews.json; scope and limitations in docs/vnext/post-migration-repair/resource-and-freshness-review.md. Original migration evidence preserved. Reviewed additive principles usage guidance for #743/#744; previous body preserved. Evidence: meta/principles-story-completion.json. Added three-line principle annotation for #1058; prior body and metadata preserved. Hash chain: meta/principle-annotation-reconciliation.json. Reviewed additive #748 event-control handoff and notification links; prior body and review date preserved. Reviewed additive #751 product-mode applicability guidance; prior body and dates retained. Updated decision guidance and examples. See the 2026-12-22 review in meta/template-content-reviews.json.",
+      "current_sha256": "d19e7726681363856d6f2921c56134757cba0726797b55cbba1c1c043b8fb441"
     },
     {
       "path": "domains/uncertainty/role-based-toolkits/product-owner/backlog-management-template.md",

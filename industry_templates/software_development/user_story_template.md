@@ -1,4 +1,4 @@
- USER STORY TEMPLATE
+# User Story Template
 
  Story Identification
 **ID:** *[Project prefix]-[Number]* (e.g., CRM-123)  
@@ -262,7 +262,7 @@ Implement a new reporting microservice that queries data from the three source s
 
 **Related Stories:** CRM-124 (Email Report Scheduling)  
 **Blocked By:** CRM-120 (API Authentication Update)  
-**Related Documentation:** [Data Schema](link), [API Documentation](link)  
+**Related Documentation:** Data schema URL — [enter project URL]. API documentation URL — [enter project URL].
 
 ---
 

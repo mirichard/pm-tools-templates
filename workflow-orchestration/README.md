@@ -625,7 +625,7 @@ This project is part of the PM Tools Templates repository and follows the same l
 ## 🔗 Related Components
 
 - [AI-Powered Project Insights](../ai-insights/) - Machine learning for project intelligence
-- [Dashboard System](../dashboard/) - Project management dashboards
+- [Project health dashboard](../dashboards/project-health-dashboard.md) - Set up project status reporting
 - [Enhanced Tool Integrations](../integrations/) - Third-party tool integrations
 
 <a id="support"></a>

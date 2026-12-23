@@ -32,3 +32,32 @@ const { template, files, ids, revision } = Astro.props;
     <SafePreview filePath={template.path} content={template.content} files={files} ids={ids} revision={revision} />
   </TemplateViewer>
 </Layout>
+
+<style is:global>
+  .viewer .risk-grid {
+    scroll-margin-block: 5rem;
+    scroll-padding-inline-start: 5rem;
+    margin-block: 1rem;
+  }
+  .viewer .risk-grid:focus {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+  .viewer .risk-grid table {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0;
+  }
+  .viewer .risk-grid th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    min-width: min(5rem, 25vw);
+    width: min(5rem, 25vw);
+    background: var(--bg-tertiary);
+    border-inline-end: 2px solid currentColor;
+  }
+  .viewer .risk-grid :is(td, th:not(:first-child)) {
+    min-width: min(10rem, 54vw);
+    overflow-wrap: break-word;
+  }
+</style>
