@@ -22,32 +22,91 @@ function replaceBlock(text, content) {
     text.slice(text.indexOf(end));
 }
 
-async function projectItems(graphql, number) {
-  const items = [];
+// Retry only GitHub's internal failures. Never consume the partial data on a
+// GraphqlResponseError or advance a cursor until a complete page has arrived.
+async function* projectNodes(graphql, number, key, query, variables = {}) {
+  const seen = new Set();
   let cursor = null;
-  do {
-    const result = await graphql(`query($owner:String!,$number:Int!,$cursor:String) {
-      user(login:$owner) { projectV2(number:$number) { items(first:100,after:$cursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes { isArchived content { __typename ... on Issue { number repository { nameWithOwner } } }
-          fieldValues(first:100) { pageInfo { hasNextPage } nodes {
-            ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } }
-            ... on ProjectV2ItemFieldIterationValue { title field { ... on ProjectV2IterationField { name } } }
-          } }
+  while (true) {
+    let connection;
+    for (const first of [25, 5, 1]) {
+      try {
+        const result = await graphql(query, {owner: config.projectOwner, number, first, cursor, ...variables});
+        connection = result.user?.projectV2?.[key];
+        break;
+      } catch (error) {
+        if (!Array.isArray(error.errors) || !error.errors.length ||
+            !error.errors.every(e => e.type === 'INTERNAL')) throw error;
+        if (first === 1) {
+          const path = error.errors[0].path?.join('.') || key;
+          throw new Error(`Project ${number} INTERNAL error at ${path} after three attempts; refusing partial synchronization`);
         }
-      } } }
-    }`, {owner: config.projectOwner, number, cursor});
-    const connection = result.user?.projectV2?.items;
-    if (!connection) throw new Error(`Project ${number} unavailable; refusing partial synchronization`);
-    for (const item of connection.nodes) {
-      if (item.fieldValues.pageInfo.hasNextPage) throw new Error('Project field values truncated');
-      if (item.content?.__typename !== 'Issue' || item.content.repository.nameWithOwner !== config.repository) continue;
-      const fields = Object.fromEntries(item.fieldValues.nodes.filter(v => v.field).map(v => [v.field.name, v.name ?? v.title]));
-      items.push({number: item.content.number, archived: item.isArchived, ...fields});
+      }
     }
-    cursor = connection.pageInfo.hasNextPage ? connection.pageInfo.endCursor : null;
-    if (connection.pageInfo.hasNextPage && !cursor) throw new Error('Missing Project pagination cursor');
-  } while (cursor);
+    if (!Array.isArray(connection?.nodes) || typeof connection.pageInfo?.hasNextPage !== 'boolean' ||
+        connection.nodes.some(node => !node)) {
+      throw new Error(`Project ${number} ${key} unavailable; refusing partial synchronization`);
+    }
+    yield* connection.nodes;
+    if (!connection.pageInfo.hasNextPage) return;
+    cursor = connection.pageInfo.endCursor;
+    if (!cursor || seen.has(cursor)) throw new Error('Missing or repeated Project pagination cursor');
+    seen.add(cursor);
+  }
+}
+
+async function projectItems(graphql, number) {
+  // Discover all calendars and single selects once. Avoid expanding a nested
+  // fieldValues connection for every item, including fields the report never uses.
+  const fields = [];
+  const variables = {};
+  const fieldQuery = `query($owner:String!,$number:Int!,$first:Int!,$cursor:String) {
+    user(login:$owner) { projectV2(number:$number) { fields(first:$first,after:$cursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { __typename
+        ... on ProjectV2SingleSelectField { name }
+        ... on ProjectV2IterationField { name }
+      }
+    } } }
+  }`;
+  for await (const field of projectNodes(graphql, number, 'fields', fieldQuery)) {
+    if (!field.__typename) throw new Error('Missing Project field type');
+    if (!['ProjectV2SingleSelectField', 'ProjectV2IterationField'].includes(field.__typename)) continue;
+    if (!field.name || ['archived', 'number'].includes(field.name) || fields.some(f => f.name === field.name)) {
+      throw new Error('Missing, reserved or duplicate Project field name');
+    }
+    const i = fields.length;
+    variables[`field${i}`] = field.name;
+    fields.push({name: field.name, value: field.__typename === 'ProjectV2IterationField' ? 'title' : 'name'});
+  }
+  if (!fields.some(f => f.name === 'Status')) throw new Error(`Project ${number} Status field unavailable`);
+
+  // Only numeric aliases enter the query. Board-controlled names are variables.
+  const definitions = fields.map((_, i) => `$field${i}:String!`).join(',');
+  const selections = fields.map(({value}, i) => {
+    const type = value === 'title' ? 'ProjectV2ItemFieldIterationValue' : 'ProjectV2ItemFieldSingleSelectValue';
+    return `f${i}:fieldValueByName(name:$field${i}) { ... on ${type} { ${value} } }`;
+  }).join('\n');
+  const itemQuery = `query($owner:String!,$number:Int!,$first:Int!,$cursor:String,${definitions}) {
+    user(login:$owner) { projectV2(number:$number) { items(first:$first,after:$cursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { isArchived content { __typename ... on Issue { number repository { nameWithOwner } } }
+        ${selections}
+      }
+    } } }
+  }`;
+  const items = [];
+  for await (const item of projectNodes(graphql, number, 'items', itemQuery, variables)) {
+    if (item.content?.__typename !== 'Issue' || item.content.repository.nameWithOwner !== config.repository) continue;
+    const values = Object.create(null);
+    for (const [i, {name, value}] of fields.entries()) {
+      const selected = item[`f${i}`];
+      if (selected === null) continue; // An unassigned field is different from a missing response.
+      if (typeof selected?.[value] !== 'string') throw new Error(`Project ${number} field value unavailable`);
+      values[name] = selected[value];
+    }
+    items.push({number: item.content.number, archived: item.isArchived, ...values});
+  }
   if (!items.length) throw new Error(`Project ${number} returned no repository issues`);
   return items;
 }
