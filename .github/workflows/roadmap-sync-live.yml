@@ -97,9 +97,7 @@ jobs:
               throw new Error('Roadmap writer token is required for publication. No fallback is permitted.');
             }
             const writer = getOctokit(process.env.ROADMAP_WRITE_TOKEN);
-            const graphql = github.graphql.defaults({headers: {
-              authorization: `token ${process.env.PROJECT_TOKEN}`
-            }});
+            const graphql = getOctokit(process.env.PROJECT_TOKEN).graphql;
             await require('./scripts/roadmap-sync.cjs').run({
               github, writer, graphql, core, preview: false
             });
