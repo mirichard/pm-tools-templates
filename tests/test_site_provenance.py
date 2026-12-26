@@ -17,7 +17,7 @@ class ProvenanceTests(unittest.TestCase):
         self.release = {'current': {'tag': 'v1.0.0'}, 'acceptedScope': 'sample', 'securityIssue': 11}
         self.html = (f'<footer class="container"><a href="{REPO}/tree/{self.head}">Site build {self.head[:12]}</a>'
                      f'<a href="{REPO}/releases/tag/v1.0.0">v1.0.0</a> for sample. '
-                     f'<a href="{REPO}/issues/11">Corrections</a></footer>')
+                     f'<a href="{REPO}/issues/11">Security remediation record</a></footer>')
         for page in ['index.html', 'guides/index.html', 'favorites/index.html', 'templates/demo/index.html']:
             (self.output / page).parent.mkdir(parents=True, exist_ok=True)
             (self.output / page).write_text(self.html)
@@ -40,7 +40,7 @@ class ProvenanceTests(unittest.TestCase):
                 check(self.output, self.release, self.head, self.head)
 
     def test_surface_drift(self):
-        for value in [self.head, self.head[:12], 'v1.0.0', 'sample', 'issues/11']:
+        for value in [self.head, self.head[:12], 'v1.0.0', 'sample', 'issues/11', 'Security remediation record']:
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'templates/demo'):
                 (self.output / 'templates/demo/index.html').write_text(self.html.replace(value, 'wrong'))
                 check(self.output, self.release, self.head, self.head)

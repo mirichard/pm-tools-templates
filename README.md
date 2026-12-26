@@ -13,7 +13,7 @@ Search templates, guides and simple drafts by keyword. Filter templates by metho
 
 **[🔍 Search Templates & Guides](https://mirichard.github.io/pm-tools-templates/)**
 
-[📋 Browse the complete catalog](TEMPLATE_INDEX.md) · [🚀 Start your first project](quick-start-kits/first-time-pm-starter/README.md) · [✨ What's new in v2.5](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0)
+[📋 Browse the complete catalog](TEMPLATE_INDEX.md) · [🚀 Start your first project](quick-start-kits/first-time-pm-starter/README.md) · [✨ What's new in v2.5.1](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1)
 
 <!-- Compatibility anchors for existing README bookmarks. -->
 <a id="need-templates-now"></a>
@@ -190,7 +190,7 @@ These optional tools have separate installation instructions and prerequisites. 
 - **Project updates:** [Read releases](https://github.com/mirichard/pm-tools-templates/releases), [view the roadmap](ROADMAP.md), or [check release numbering](docs/release-versioning.md).
 
 <!-- supported-release -->
-Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
 <!-- /supported-release -->
 
 Maintained by **Michael Richard, PMP**. Free to use and adapt under the [MIT license](LICENSE).

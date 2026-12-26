@@ -37,10 +37,12 @@ def validate(root):
     return config
 
 
-# Reviewed manifest fingerprint. Approval record: #1894, comment 7961289783,
-# scoped acceptance #1564, subsequent main security verification #1861.
+# Reviewed manifest fingerprint. Owner-authorized v2.5.1 publication on 2026-12-26:
+# https://github.com/mirichard/pm-tools-templates/discussions/1929
+# https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1
+# Original feature acceptance #1564; security remediation #1861; v2.6.0 plan #1755.
 # A new owner decision requires a reviewed change here, never an auto-refresh.
-APPROVED_MANIFEST = '386cf23555f8c8065baf6b17387170b75a787060876a3ac791b14bd7f99a1c03'
+APPROVED_MANIFEST = '68524d98585848d3310843db80027c1639b6779d7c56b3247ed317da41e295ce'
 
 
 def approved_manifest(root):

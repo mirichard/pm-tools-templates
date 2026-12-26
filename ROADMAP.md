@@ -1,22 +1,22 @@
 # Roadmap
 
-**Editorial review date:** 12/23/2026 (release history, delivery plan and backlog decisions)
+**Editorial review date:** 12/26/2026 (release history, delivery plan and backlog decisions)
 
-**v2.5.0 shipped December 21, 2026.** The [version manifest](release.json) identifies v2.5.1 as the next patch target. That draft remains unpublished. The next planned feature release is **v2.6.0 — Analytics Project Starter Kit**, targeted for **March 28, 2027**, subject to qualification and owner approval.
+**v2.5.1 shipped December 26, 2026.** This patch consolidates security, usability and reliability corrections without expanding the accepted feature scope of v2.5.0 (published December 21). The [version manifest](release.json) identifies the next planned feature release as **v2.6.0 — Analytics Project Starter Kit**, targeted for **March 28, 2027**, subject to qualification and owner approval.
 
 [Upcoming release](#approved-v260-direction--december-21-2026) · [Released](#released) · [Sprint status](#current-delivery-snapshot) · [Outcomes](#current-outcome-map) · [Follow-up](#outstanding-follow-up) · [Unscheduled candidates](#unscheduled-candidates) · [History](#historical-planning-decisions)
 
 [Use the library](README.md) · [Release history](https://github.com/mirichard/pm-tools-templates/releases) · [Open work](https://github.com/mirichard/pm-tools-templates/issues?q=is%3Aissue%20is%3Aopen) · [Milestones](https://github.com/mirichard/pm-tools-templates/milestones)
 
 <!-- supported-release -->
-Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
 <!-- /supported-release -->
 
 ## Approved v2.6.0 direction — December 21, 2026
 
 **Product goal** — Give project managers an editable Analytics Project Starter Kit to plan delivery, assess data quality and document readiness with evidence.
 
-**Target: March 28, 2027**, following v2.5.0 and subject to release qualification and owner publication authorization. [Release epic #1755](https://github.com/mirichard/pm-tools-templates/issues/1755) · [Release milestone](https://github.com/mirichard/pm-tools-templates/milestone/39) · [Product Roadmap](https://github.com/users/mirichard/projects/11) · [Now Epic Sprints](https://github.com/users/mirichard/projects/12).
+**Target: March 28, 2027**, following v2.5.1 and subject to release qualification and owner publication authorization. [Release epic #1755](https://github.com/mirichard/pm-tools-templates/issues/1755) · [Release milestone](https://github.com/mirichard/pm-tools-templates/milestone/39) · [Product Roadmap](https://github.com/users/mirichard/projects/11) · [Now Epic Sprints](https://github.com/users/mirichard/projects/12).
 
 - **Planning and documentation** ([#1757](https://github.com/mirichard/pm-tools-templates/issues/1757)) includes requirements and data design templates, an editable project plan, tailoring guidance, a worked example and kit navigation.
 - **Data quality** ([#1756](https://github.com/mirichard/pm-tools-templates/issues/1756)) covers assessment, remediation and an evidence-linked readiness report.
@@ -36,6 +36,7 @@ Published and supported for the accepted scope: [v2.5.0 — Find and apply a tem
 
 | Delivery | What it provides | Record |
 | --- | --- | --- |
+| v2.5.1 — Security, usability and reliability maintenance | Security and dependency fixes, CLI provider approval and credential boundaries, usability improvements and automation/synchronization corrections | [Published release — 12/26/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) |
 | v2.5.0 — Find and apply a template | Unified search across 188 documentation sources, guided Project Charter drafting and download, and local extraction, review and export of requirements from transcripts | [Published release — 12/21/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) |
 | v2.4.0 — Template workflows, community intake and delivery reliability | Browser customization, Design Thinking/Lean Startup kits, sanitized-file/text contribution and feedback, and delivery/security maintenance | [Published release — 10/30/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0) |
 | v2.3.0 (vNext) — Value Delivery System Upgrade | Benefits and value-delivery guidance; six performance domains; context-sensitive template selection; principles and applicability guidance; adaptive governance; product and continuous-delivery practices | [Published release — 09/21/2026](https://github.com/mirichard/pm-tools-templates/releases/tag/vNext) |
@@ -52,6 +53,8 @@ Releases are listed by publication date (UTC), newest first. [Historical tags](d
 
 ## Merged changes and accepted work
 
+**v2.5.1 — December 26, 2026.** The patch includes the [security remediation #1861](https://github.com/mirichard/pm-tools-templates/issues/1861), [provider approval and credential controls #1893](https://github.com/mirichard/pm-tools-templates/issues/1893), public usability and reliability fixes. See [published notes and exact-commit checks](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) and the [announcement](https://github.com/mirichard/pm-tools-templates/discussions/1929). This release does not add v2.6.0 functionality or revive deferred stakeholder analysis.
+
 **v2.5.0 — December 21, 2026.** The [release plan #1556](https://github.com/mirichard/pm-tools-templates/issues/1556) and [owner acceptance #1564](https://github.com/mirichard/pm-tools-templates/issues/1564) cover three outcomes. Unified search ([PR #1746](https://github.com/mirichard/pm-tools-templates/pull/1746)), guided Project Charter drafting and download ([PR #1747](https://github.com/mirichard/pm-tools-templates/pull/1747)) and local transcript requirements extraction ([PR #1749](https://github.com/mirichard/pm-tools-templates/pull/1749)) shipped together. Link-check maintenance ([#1472](https://github.com/mirichard/pm-tools-templates/issues/1472), [PR #1751](https://github.com/mirichard/pm-tools-templates/pull/1751)) supported the release.
 
 **v2.4.0 and earlier.** The [v2.4.0 closeout](docs/releases/v2.4.0-closeout.md) records acceptance of the Design Thinking and Lean Startup journeys (#57/#58) and sanitized contribution and feedback (#319, #63 and #1383). The following table also identifies earlier implementation records.
@@ -66,7 +69,7 @@ Releases are listed by publication date (UTC), newest first. [Historical tags](d
 
 ## Current delivery snapshot
 
-The capture time applies to the synchronized tables. The [workflow history](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) also includes successful checks with no data changes. The report flags v2.6.0 assignments #1755–#1763 because the patch draft is v2.5.1. Those feature assignments are intentional. [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) retains Sprint 6 for history with no release milestone.
+The capture time applies to the synchronized tables. The [workflow history](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) also includes successful checks with no data changes. The December 23 snapshot flagged v2.6.0 assignments #1755–#1763 while v2.5.1 was the draft. Those feature assignments are intentional; the [version manifest](release.json) now targets v2.6.0. The synchronization workflow refreshes generated status and drift records. [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) retains Sprint 6 for history with no release milestone.
 
 For [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763), **In Progress** on the Product Roadmap covers work that the sprint board places **In Review / Validation**, consistent with the [prior review workflow](https://github.com/mirichard/pm-tools-templates/issues/1560#issuecomment-7890244095). The December 25 owner disposition is recorded; the issue stays open for scheduled evidence and decision reconciliation. Independent human reference validation remains a downstream acceptance gate.
 

@@ -20,6 +20,7 @@ def check_footer(html, release, sha):
         f'href="{REPO}/releases/tag/{tag}">{tag}</a>',
         f"for {release['acceptedScope']}.",
         f'href="{REPO}/issues/{release["securityIssue"]}"',
+        f'href="{REPO}/issues/{release["securityIssue"]}">Security remediation record</a>',
     ]
     if not all(footer.count(item) == 1 for item in expected) or footer.count('/releases/tag/') != 1:
         raise ValueError('Stale or conflicting site build, supported release, scope or security link')
