@@ -1,0 +1,12 @@
+flowchart LR
+  A["v2.5.0 · Dec 21<br/>Find and apply a template"] --> B["v2.5.1 · Dec 26<br/>Security, usability & reliability"]
+  B --> C["Sprint 7 · Jan 25–Feb 14<br/>Requirements and data quality"]
+  C --> D["Sprint 8 · Feb 15–Mar 7<br/>Editable plan and readiness report"]
+  D --> E["Sprint 9 · Mar 8–28<br/>Worked journey and qualification"]
+  E --> F{"v2.6.0 · Mar 28<br/>Conditional target"}
+  classDef released fill:#e4f5e9,stroke:#27834f,color:#174c31
+  classDef planned fill:#e8f2ff,stroke:#2165b0,color:#163b68
+  classDef target fill:#fff,stroke:#2165b0,color:#163b68,stroke-width:2px
+  class A,B released
+  class C,D,E planned
+  class F target
