@@ -1,45 +1,5 @@
 # Issue #23 – EPIC 0: PM Tools Templates Enhancement Roadmap – Master Plan Outline
 
-Status: Planned/Scoped
-Owner: Product/Program
-Timeline: 2025–2027
+> **Historical / superseded — not an active delivery plan.** Archived December 26, 2026. This former master plan recorded the 2025–2027 enhancement proposal. [Issue #23](https://github.com/mirichard/pm-tools-templates/issues/23) was closed on August 19, 2025; the historical plan does not establish current commitments or acceptance evidence.
 
-1. Scope and Structure
-- Master orchestration across 5 strategic themes. This document provides governance, metrics, and tracking conventions for all sub-epics.
-
-2. Assumptions, Constraints, Dependencies
-Assumptions
-- Themes progress in parallel; shared standards for templates and docs.
-Constraints
-- Backward compatibility for canonical paths.
-Dependencies
-- ROADMAP.md and backlog/roadmap-product-backlog.md linkage
-
-3. Risks and Mitigations
-- Overextension across themes → WIP limits per quarter
-- Divergent quality standards → Peer review and quality gates
-
-4. Deliverables (Phase 0)
-- Theme scorecards and KPIs
-- Cross-epic dependency map
-- Quarterly planning cadence
-
-5. Acceptance Criteria
-- Scorecards and dependency map checked into docs/epics/
-- Quarterly plan template prepared
-
-6. Testing and Validation
-- Link all issues/epics in docs/epics index
-
-7. Rollback and Monitoring
-- Docs-only; revert PR if needed
-
-8. Timeline
-- Continuous, with quarterly updates
-
-9. Compliance and Security
-- Maintain SECURITY.md references and data handling guidelines
-
-10. Stakeholders and Communications
-- Stakeholder updates via status reports and weekly triage automation
-
+Read the [current product roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md) for strategy, releases and planning horizons. The complete historical master plan is preserved in Git history at revision `3cd925bb416682ef5238ac3eeb6b8ba897ffd065`.

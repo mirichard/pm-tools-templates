@@ -67,7 +67,7 @@ requirement**; this workflow does not enforce GitHub Project status transitions.
 
 ## Roadmap alignment
 
-Use [ROADMAP.md](../ROADMAP.md), the [alignment register](../backlog/roadmap-alignment.md)
+Use [ROADMAP.md](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md), the [alignment register](../backlog/roadmap-alignment.md)
 and the [Product Roadmap project](https://github.com/users/mirichard/projects/11)
 for current outcomes and planning horizons. Keep `type:*`, native parentage,
 workflow status and horizon separate. Stories/tasks normally inherit their
@@ -155,7 +155,7 @@ and [workflow triggering](https://docs.github.com/en/actions/how-tos/write-workf
 
 The material below is an archived snapshot, not current classifications,
 commitments, completion evidence or creation guidance. It is not automatically
-updated. Use the policy above, current GitHub issues and [ROADMAP.md](../ROADMAP.md)
+updated. Use the policy above, current GitHub issues and [ROADMAP.md](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md)
 for current decisions. Historical phase and priority labels are not required.
 
 ---
@@ -345,9 +345,9 @@ gh issue list --search "SECURITY" --state all
 
 ## 🔗 Related Documentation
 
-- **Strategic Roadmap:** [`ROADMAP.md`](../ROADMAP.md)
+- **Strategic Roadmap:** [`ROADMAP.md`](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md)
 - **Contributing Guide:** [`CONTRIBUTING.md`](../CONTRIBUTING.md)
-- **Implementation Status:** [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md)
+- **Historical implementation status:** [`IMPLEMENTATION_STATUS.md`](../IMPLEMENTATION_STATUS.md)
 - **Repository Status:** [`REPOSITORY_STATUS.md`](../REPOSITORY_STATUS.md)
 
 ---

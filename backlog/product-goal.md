@@ -54,7 +54,7 @@ The [Product Owner workflow specification](../docs/product-owner-workflow-spec.m
 
 ## Maintenance and traceability
 
-This document is the canonical vision and assessment reference. The [README](../README.md), [roadmap](../ROADMAP.md), and [backlog alignment register](roadmap-alignment.md) link here. Product Roadmap board guidance should link here when next updated. Record later vision changes and repo owner approval here; assess candidate implications explicitly rather than automatically changing priorities.
+This document is the canonical vision and assessment reference. The [README](../README.md), [current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md), and [backlog alignment register](roadmap-alignment.md) link here. Product Roadmap board guidance should link here when next updated. Record later vision changes and repo owner approval here; assess candidate implications explicitly rather than automatically changing priorities.
 
 The [Product Roadmap project](https://github.com/users/mirichard/projects/11) owns planning fields; issues retain scope, evidence, and decisions. The vision does not replace native parent/child/dependency relationships.
 

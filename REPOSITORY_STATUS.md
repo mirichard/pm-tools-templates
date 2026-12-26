@@ -36,7 +36,7 @@
 
 ## Inventory and release information
 
-Use the [generated template index](TEMPLATE_INDEX.md) for the current inventory. See [release guidance](docs/release-versioning.md) for version information and [roadmap](ROADMAP.md) for planned work.
+Use the [generated template index](TEMPLATE_INDEX.md) for the current inventory. See [release guidance](docs/release-versioning.md) for version information and [current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md) for planned work.
 
 <a id="-migration-timeline"></a>
 <a id="migration-timeline"></a>

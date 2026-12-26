@@ -1,5 +1,7 @@
 # Team Assignment Structure - PM Tools Templates Roadmap
 
+> **Historical / superseded — not an active delivery plan.** Archived December 26, 2026. The staffing structure, estimates and phase timelines below belong to the previous enhancement proposal, not current team assignments or commitments. See the [current product roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md).
+
 ## 🎯 Strategic Team Organization
 
 This document outlines the recommended team structure for executing the 31 revolutionary enhancements across 5 strategic themes, optimizing for parallel development and expertise alignment.

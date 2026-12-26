@@ -156,7 +156,7 @@
 ### See Your Impact
 - **[Template Updates](../../CHANGELOG.md)** - See how feedback drives improvements
 - **[Success Stories](success-stories.md)** - Read how others are succeeding
-- **[Roadmap](../../ROADMAP.md)** - Check what's coming next
+- **[Current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md)** - Check what's coming next
 
 ---
 
