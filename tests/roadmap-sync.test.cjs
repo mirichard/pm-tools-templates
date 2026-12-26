@@ -338,13 +338,14 @@ test('reconciliation retains identical output before and after snapshot merge', 
   const os = require('node:os');
   const path = require('node:path');
   const cwd = process.cwd(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'roadmap-freshness-'));
-  const original = {'release.json': JSON.stringify({nextVersion:'2.4.0'}), 'ROADMAP.md':'Narrative\n<!-- roadmap-sync:start -->\nold\n<!-- roadmap-sync:end -->',
+  const original = {'release.json': JSON.stringify({nextVersion:'2.4.0'}), '.github/roadmap-sync.json':JSON.stringify(require('../.github/roadmap-sync.json')), 'ROADMAP.md':'Narrative\n<!-- strategic-roadmap:start -->\nold\n<!-- strategic-roadmap:end -->\n<!-- roadmap-sync:start -->\nold\n<!-- roadmap-sync:end -->',
     'backlog/roadmap-status.md':'old'};
-  let pending;
+  let pending; const reads=[];
   const github = {paginate:async()=>[],rest:{issues:{listForRepo:()=>{},get:async()=>({data:{
     title:'Issue',state:'open',labels:[{name:'type:story'}]}})},repos:{
     getBranch:async()=>({data:{commit:{sha:'base'}}}),
     getContent:async({ref,path})=>{
+      reads.push([ref,path]);
       if(ref!=='base' && !pending) throw Object.assign(Error('missing'),{status:404});
       return {data:{type:'file',encoding:'base64',content:Buffer.from((ref==='base'?original:pending)[path]).toString('base64')}};
     }}}};
@@ -370,6 +371,20 @@ test('reconciliation retains identical output before and after snapshot merge', 
     const writer = {rest:{pulls:{update:async args=>calls.push(args)}}};
     assert.equal((await run({...args,writer,preview:false})).changed,false);
     assert.deepEqual(calls.map(x=>[x.pull_number,x.state]),[[42,'closed']]);
+    const configReads=reads.filter(([,path])=>path==='.github/roadmap-sync.json');
+    assert.ok(configReads.length>=4, 'every reconciliation reads strategy from immutable base');
+    assert.ok(configReads.every(([ref])=>ref==='base'));
+    const validConfig=original['.github/roadmap-sync.json'];
+    const changed=JSON.parse(validConfig); changed.repository='unexpected/repository';
+    original['.github/roadmap-sync.json']=JSON.stringify(changed);
+    await assert.rejects(run({...args,writer,preview:false}),/scope|config|repository|branch|board/i);
+    assert.deepEqual(calls.map(x=>[x.pull_number,x.state]),[[42,'closed']], 'scope conflict cannot authorize publication');
+    const invalidStrategy=JSON.parse(validConfig);
+    const group=invalidStrategy.strategicRoadmap.groups.find(g=>g.items.length);
+    group.items.push(structuredClone(group.items[0]));
+    original['.github/roadmap-sync.json']=JSON.stringify(invalidStrategy);
+    await assert.rejects(run({...args,writer,preview:false}),/duplicate|multiple|unique/i);
+    assert.deepEqual(calls.map(x=>[x.pull_number,x.state]),[[42,'closed']], 'invalid immutable strategy cannot authorize publication');
   } finally { process.chdir(cwd); fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
@@ -427,4 +442,252 @@ test('release-specific calendar still checks milestones and exposes conflicting 
   for (const writer of [undefined, github]) {
     await assert.rejects(run({github, writer, preview:false}), /Dedicated roadmap writer client required/);
   }
+});
+/* Independent stakeholder acceptance fixture.
+ * Open-issue membership and Project fields were captured from main
+ * a6bff3b8 (2026-12-26), reconciled to the native open-issue inventory.
+ * Do not derive expected placements or membership from the strategy config. */
+const { renderStrategic, replaceStrategicBlock } = require('../scripts/roadmap-sync.cjs');
+const strategicOutcomes = {
+  O1: 'O1 - Find and customize templates',
+  O2: 'O2 - Apply practical PM guidance',
+  O3: 'O3 - Use supported integrations',
+  O4: 'O4 - Contribute and influence priorities',
+  O5: 'O5 - Make traceable value decisions',
+  O6: 'O6 - Automate bounded PM workflows',
+  O7: 'O7 - Use trustworthy AI insights',
+  M1: 'M1 - Maintain repository reliability'
+};
+const strategicBaseline = [
+  [47,"O2","Later","In Progress",null,null,null,null,"EPIC: 1.10: Program Management Template Suite Implementation"],
+  [49,"O2","Later","In Progress",null,null,null,null,"EPIC: 1.11: Product Owner Role Template Suite"],
+  [50,"O2","Later","In Progress",null,null,null,null,"EPIC: 1.12: Release Manager Role Template Suite"],
+  [59,"O3","Next","In Progress",318,null,null,null,"Task: Reconcile Power Automate guide coverage and validation"],
+  [60,"O3","Next","In Progress",318,null,null,null,"Task: Reconcile Zapier guide coverage and validation"],
+  [62,"O3","Next","In Progress",318,null,null,null,"Task: Validate and scope the existing Excel automation starter"],
+  [64,"O2","Later","Todo",null,null,null,null,"Task: Complete industry adaptation guidance against existing templates"],
+  [69,"O1","Later","In Progress",323,null,null,null,"Story: Navigation Structure Optimization - Collapsible Template Organization"],
+  [77,"O4","Later","In Progress",1480,null,"In Progress",null,"Story: Usage Analytics & Feedback Loop Platform - Data-Driven Insights"],
+  [92,"O7","Later","In Progress",523,null,null,null,"Story: AI-Driven Stakeholder Sentiment Monitor"],
+  [105,"O7","Later","In Progress",523,null,null,null,"Story: AI-101: Monte Carlo Schedule Forecasting Engine"],
+  [284,"O1","Next","In Progress",null,null,null,null,"EPIC: Interactive Template Onboarding System"],
+  [318,"O3","Next","In Progress",null,null,null,null,"EPIC: Integration & Automation Platform"],
+  [320,"O5","Later","In Progress",null,null,null,null,"EPIC: Executive & Enterprise Platform"],
+  [323,"O1","Next","In Progress",null,null,null,null,"EPIC: Advanced Template Discovery & Selection System"],
+  [341,"O5","Later","In Progress",320,null,null,null,"EPIC: ROI & Value Tracking System"],
+  [365,"O6","Later","In Progress",null,null,null,null,"EPIC: Smart Program Management Environment"],
+  [367,"O6","Later","In Progress",365,null,null,null,"EPIC: Traditional Template Mapping Engine"],
+  [368,"O6","Later","In Progress",365,null,null,null,"EPIC: Automated Workstream Update Collector"],
+  [369,"O6","Later","In Progress",365,null,null,null,"EPIC: Consolidated Status Report Generator"],
+  [370,"O6","Later","In Progress",365,null,null,null,"EPIC: Internal vs External View Generator"],
+  [371,"O6","Later","In Progress",365,null,null,null,"EPIC: Communication Plan Generator"],
+  [372,"O6","Later","In Progress",365,null,null,null,"EPIC: UAT Planning Toolkit"],
+  [373,"O6","Later","In Progress",365,null,null,null,"EPIC: Release Management Workflow"],
+  [374,"O6","Later","In Progress",365,null,null,null,"EPIC: Jira + Smartsheet Integration Layer"],
+  [375,"O6","Later","In Progress",365,null,null,null,"EPIC: Project Analytics Engine"],
+  [376,"O6","Later","In Progress",365,null,null,null,"EPIC: Slack/Teams Update Bot"],
+  [377,"O6","Later","In Progress",365,null,null,null,"EPIC: Reminder & Escalation Workflow"],
+  [378,"O6","Later","In Progress",365,null,null,null,"EPIC: Milestone Calendar Sync Tool"],
+  [379,"O6","Later","In Progress",365,null,null,null,"EPIC: RAID Log Auto-Starter"],
+  [380,"O6","Later","In Progress",365,null,null,null,"EPIC: Deliverables Matrix Generator"],
+  [381,"O6","Later","In Progress",365,null,null,null,"EPIC: Checklist Generator (Full Lifecycle)"],
+  [382,"O6","Later","In Progress",365,null,null,null,"EPIC: Resource Planning Assistant"],
+  [383,"O6","Later","In Progress",365,null,null,null,"EPIC: Budget Forecasting Module"],
+  [523,"O7","Later","In Progress",null,null,null,null,"EPIC: AI Data Science Enhancements - Phase 2"],
+  [1161,"O5","Unscheduled","In Progress",null,null,null,null,"[Research candidate][Risk] Risk register with deterministic scoring engine"],
+  [1162,"O7","Next","Paused",null,"Sprint 6","Paused",null,"Story: Stakeholder register with optional sentiment and stance analysis (deferred)"],
+  [1293,"O7","Now","In Progress",1329,null,"In Progress",null,"Bug: AI insights lacks effective lint configuration"],
+  [1298,"O7","Now","In Progress",1329,null,"In Progress",null,"Bug: AI insights build configuration and remaining test failures"],
+  [1313,"O4","Ongoing","Todo",null,null,null,null,"📊 Template Analytics Report"],
+  [1314,"O4","Ongoing","Todo",null,null,null,null,"💎 Template Review Candidates"],
+  [1329,"O7","Now","In Progress",null,null,"In Progress",null,"EPIC: Restore AI insights after reliability validation"],
+  [1372,"O7","Now","In Progress",1329,null,"In Progress",null,"Task: AI recovery SIT for model, API and dashboard contracts"],
+  [1373,"O7","Now","In Progress",1329,null,"In Progress",null,"Task: Define AI recovery UAT scenarios and acceptance ownership"],
+  [1374,"O7","Now","In Progress",1329,null,"In Progress",null,"Task: Evaluate AI recovery risk model against agreed accuracy and calibration gates"],
+  [1375,"O7","Now","In Progress",1329,null,"In Progress",null,"Task: Execute AI recovery UAT and record user acceptance evidence"],
+  [1376,"O7","Now","In Progress",1329,null,"In Progress",null,"Task: Reconcile AI recovery restoration gates and release acceptance"],
+  [1406,"M1","Unscheduled","In Progress",null,null,null,null,"Task: Resolve TypeScript 7 toolchain compatibility blockers"],
+  [1454,"M1","Ongoing","Todo",null,null,null,null,"Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch)"],
+  [1469,"O4","Ongoing","Todo",null,null,null,null,"📋 Weekly Triage Preparation - 2026-10-06"],
+  [1480,"O4","Later","In Progress",null,null,null,null,"EPIC: Opt-in Template Usage Analytics"],
+  [1481,"O4","Later","In Progress",null,null,null,null,"EPIC: Community Participation Enhancements — Discovery and Selected Delivery"],
+  [1546,"O4","Later","Todo",null,null,null,null,"Task: Establish restricted-original intake and handling (deferred beyond v2.4)"],
+  [1566,"O4","Unscheduled","In Progress",null,null,null,null,"Task: Advance discovery portfolio alongside v2.5 — Sprints 4–6"],
+  [1629,"O4","Ongoing","Todo",null,null,null,null,"Planning decision digest — backlog, sprints and discovery"],
+  [1702,"O7","Unscheduled","Todo",null,null,null,null,"Candidate: AI-assisted review of assumptions in work-item effort estimates"],
+  [1740,"O5","Unscheduled","Todo",null,null,null,null,"Candidate: Detect downstream delivery bottlenecks following AI adoption"],
+  [1755,"O2","Next","Todo",null,null,"Todo",39,"EPIC: [v2.6.0] Analytics Project Starter Kit — release package"],
+  [1756,"O2","Next","Todo",1755,null,"Todo",39,"EPIC: [v2.6.0] Analytics data quality readiness and AI-assisted assessment"],
+  [1757,"O2","Next","Todo",1755,null,"Todo",39,"EPIC: [v2.6.0] Analytics delivery planning and documentation kit"],
+  [1758,"O2","Next","Todo",1757,"Sprint 8","Todo",39,"Story: [v2.6.0] Build editable analytics project plan and tailoring guidance"],
+  [1759,"O2","Next","Todo",1757,"Sprint 7","Todo",39,"Story: [v2.6.0] Define analytics requirements and data design templates"],
+  [1760,"O2","Next","Todo",1757,"Sprint 9","Todo",39,"Story: [v2.6.0] Demonstrate analytics delivery journey and publish kit navigation"],
+  [1761,"O2","Next","Todo",1756,"Sprint 8","Todo",39,"Story: [v2.6.0] Produce evidence-linked data quality readiness report"],
+  [1762,"O2","Next","Todo",1756,"Sprint 7","Todo",39,"Story: [v2.6.0] Create data quality readiness assessment and remediation workflow"],
+  [1763,"O2","Next","In Progress",1756,"Sprint 7","In Review / Validation",39,"Spike: [v2.6.0] Compare deterministic profiling and AI-assisted assessment"],
+  [1767,"O4","Unscheduled","Todo",null,null,null,null,"Task: Rotate dedicated roadmap synchronization writer key and retain cutover evidence"],
+  [1817,"M1","Ongoing","Todo",null,null,null,null,"🔗 Link Health Alert: Score dropped to 85%"],
+  [1819,"O2","Unscheduled","Todo",null,null,null,null,"[Template Improvement][Schedule Governance] Approval deadlines and fixed-milestone recovery decisions"],
+  [1909,"M1","Unscheduled","Todo",null,null,null,null,"Task: Provide a deterministic repository acceptance verification entry point"],
+  [1910,"M1","Unscheduled","Todo",null,null,null,null,"Task: Profile CI dependency caching and protected integration batching"],
+  [1911,"M1","Unscheduled","Todo",null,null,null,null,"Task: Add conservative change-impact preflight and exact-input verification reuse"],
+  [1912,"M1","Unscheduled","Todo",null,null,null,null,"Task: Generate a revision-bound canonical repository inventory for validation"]
+];
+const strategicFixture = () => {
+  const snapshot = {issues: [], roadmap: [], sprint: []};
+  for (const [number,outcome,horizon,status,parent,sprint,sprintStatus,milestone,title] of strategicBaseline) {
+    snapshot.issues.push({number,title,state:'open',reason:null,parent,
+      types:['type:story'],milestone:milestone?{number:milestone,title:'v2.6.0 — Analytics Project Starter Kit',state:'open'}:null});
+    snapshot.roadmap.push({number,archived:false,Outcome:strategicOutcomes[outcome],Horizon:horizon,Status:status});
+    if (sprintStatus) snapshot.sprint.push({number,archived:false,Status:sprintStatus,...(sprint?{Sprint:sprint}:{})});
+  }
+  return snapshot;
+};
+const expectedIdPlacements = {
+  Q1:[1755,1756,1757,1758,1759,1760,1761,1762,1763],
+  Q2:[59,60,62,69,284,318,323],
+  Q3:[47,49,50,64,320,341,365,367],
+  Q4:[368,369,370,371,372,374,375,376,377,378,380,381,382,383]
+};
+const idsIn = (records, placement) => records.filter(r=>r.placement===placement).map(r=>r.number).sort((a,b)=>a-b);
+const strategicIds = result => result.records.map(r=>r.number).sort((a,b)=>a-b);
+const linksIn = markdown => [...markdown.matchAll(/\[#(\d+)\]\(https:\/\/github\.com\/mirichard\/pm-tools-templates\/issues\/\d+\)/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);
+
+test('stakeholder matrix covers all 73 approved open records exactly once with independent quarter memberships', () => {
+  const data = strategicFixture();
+  const before = JSON.stringify(data), result = renderStrategic(data,'2.6.0');
+  const expected = strategicBaseline.map(r=>r[0]).sort((a,b)=>a-b);
+  assert.equal(expected.length,73);
+  assert.deepEqual(strategicIds(result),expected);
+  assert.deepEqual(linksIn(result.summary),expected);
+  for (const [placement,ids] of Object.entries(expectedIdPlacements)) assert.deepEqual(idsIn(result.records,placement),ids);
+  const dated = Object.values(expectedIdPlacements).flat();
+  assert.deepEqual(idsIn(result.records,'undated'),expected.filter(id=>!dated.includes(id)));
+  assert.equal(result.records.filter(r=>r.needsReview).length,0,'approved baseline should not falsely promote or flag intentional exceptions');
+  assert.equal(JSON.stringify(data),before,'no input planning values may be mutated');
+  assert.equal(result.records.filter(r=>r.placement==='Q2' && data.roadmap.find(x=>x.number===r.number).Horizon==='Next').length,6);
+  assert.equal(result.records.find(r=>r.number===69).placement,'Q2');
+  for (const number of [373,379,1162,1293,1298,1329,1372,1373,1374,1375,1376,1702,1819])
+    assert.equal(result.records.find(r=>r.number===number).placement,'undated');
+});
+
+test('strategic generation is deterministic under reordered unchanged source records and does not affect legacy reports', () => {
+  const data = strategicFixture();
+  const first = renderStrategic(data,'2.6.0');
+  const integrated = render(data,'2.6.0');
+  assert.equal(integrated.strategic,first.summary);
+  assert.deepEqual(integrated.strategicRecords,first.records);
+  for (const list of [data.issues,data.roadmap,data.sprint]) list.reverse();
+  assert.deepEqual(renderStrategic(data,'2.6.0'),first);
+  assert.deepEqual(render(data,'2.6.0'),integrated);
+});
+
+test('a new or unmapped open issue is shown once as undated Needs review even with a tempting Next horizon', () => {
+  const data = strategicFixture();
+  data.issues.push({number:9998,title:'Unknown approved-looking candidate <img> | unsafe',state:'open',parent:null,types:['type:epic'],milestone:null});
+  data.roadmap.push({number:9998,Outcome:strategicOutcomes.O1,Horizon:'Next',Status:'In Progress',archived:false});
+  data.issues.push({number:9999,title:'Outside board',state:'open',parent:null,types:['type:story'],milestone:null});
+  const result = renderStrategic(data,'2.6.0');
+  for (const number of [9998,9999]) {
+    const records = result.records.filter(r=>r.number===number);
+    assert.equal(records.length,1);
+    assert.equal(records[0].placement,'undated');
+    assert.equal(records[0].needsReview,true);
+    assert.equal(linksIn(result.summary).filter(id=>id===number).length,1);
+  }
+  assert.doesNotMatch(result.summary,/<img>/);
+});
+
+test('changed strategic candidate evidence fails back to undated review rather than creating commitments', () => {
+  const mutations = [
+    [59,d=>{d.roadmap.find(r=>r.number===59).Horizon='Now';}],
+    [60,d=>{d.roadmap.find(r=>r.number===60).Status='Paused';}],
+    [62,d=>{d.roadmap.find(r=>r.number===62).archived=true;}],
+    [69,d=>{d.issues.find(r=>r.number===69).parent=9999;}],
+    [47,d=>{d.roadmap.find(r=>r.number===47).Outcome=strategicOutcomes.O1;}],
+    [367,d=>{d.sprint.push({number:367,archived:false,Status:'Todo',Sprint:'Sprint 10'});}],
+    [341,d=>{d.issues.find(r=>r.number===341).milestone={number:40,title:'v2.7.0',state:'open'};}],
+    [368,d=>{d.roadmap=d.roadmap.filter(r=>r.number!==368);}],
+    [1758,d=>{d.sprint.find(r=>r.number===1758).Sprint='Sprint 11';}],
+    [1759,d=>{d.issues.find(r=>r.number===1759).milestone=null;}],
+    [1763,d=>{d.sprint.find(r=>r.number===1763).Status='Paused';}]
+  ];
+  for (const [number,mutate] of mutations) {
+    const data=strategicFixture();mutate(data);
+    const before=JSON.stringify(data), result=renderStrategic(data,'2.6.0');
+    const row=result.records.find(r=>r.number===number);
+    assert.equal(row.placement,'undated',`#${number}: changed evidence must not retain dated cell`);
+    assert.equal(row.needsReview,true,`#${number}: needs owner review`);
+    assert.equal(strategicIds(result).filter(id=>id===number).length,1);
+    assert.equal(JSON.stringify(data),before);
+  }
+});
+
+test('closed and superseded release records are not converted into future commitments', () => {
+  const data=strategicFixture();
+  data.issues.find(r=>r.number===59).state='closed';
+  const result=renderStrategic(data,'2.6.0');
+  assert.ok(!strategicIds(result).includes(59));
+  assert.equal(result.records.length,72);
+  assert.ok(!linksIn(result.summary).includes(59));
+  const advanced=renderStrategic(strategicFixture(),'2.7.0');
+  assert.deepEqual(idsIn(advanced.records,'Q1'),[],'superseded forward version requires explicit review rather than a silently retained commitment');
+  for(const number of expectedIdPlacements.Q1)
+    assert.equal(advanced.records.find(r=>r.number===number).needsReview,true);
+});
+
+test('strategic marker replacement is strict and idempotent, leaving narrative and native snapshot intact', () => {
+  const source='Strategy\n<!-- strategic-roadmap:start -->\nold\n<!-- strategic-roadmap:end -->\nDecision\n<!-- roadmap-sync:start -->\nnative\n<!-- roadmap-sync:end -->';
+  const replacement=replaceStrategicBlock(source,'new');
+  assert.equal(replacement,source.replace('\nold\n','\nnew\n'));
+  assert.equal(replaceStrategicBlock(replacement,'new'),replacement);
+  for(const malformed of ['no markers',source+'\n<!-- strategic-roadmap:start -->',source.replace('<!-- strategic-roadmap:end -->','')])
+    assert.throws(()=>replaceStrategicBlock(malformed,'new'),/marker/i);
+});
+
+
+test('duplicate source records or duplicate primary placement configuration fail closed', () => {
+  const strategy = require('../.github/roadmap-sync.json').strategicRoadmap;
+  const duplicate = structuredClone(strategy);
+  const group = duplicate.groups.find(g=>g.items.length>0);
+  group.items.push(structuredClone(group.items[0]));
+  assert.throws(()=>renderStrategic(strategicFixture(),'2.6.0',duplicate),/duplicate|multiple|unique/i);
+  for (const key of ['issues','roadmap','sprint']) {
+    const data=strategicFixture();data[key].push(structuredClone(data[key][0]));
+    assert.throws(()=>renderStrategic(data,'2.6.0'),/duplicate|multiple|unique/i);
+  }
+});
+
+test('changed or reopened previously closed record is not automatically promoted by the strategic config', () => {
+  const data=strategicFixture();
+  data.issues.find(r=>r.number===49).title='Different issue scope requiring review';
+  data.issues.push({number:75,title:'Reopened legacy issue',state:'open',parent:null,types:['type:story'],milestone:null});
+  data.roadmap.push({number:75,Outcome:strategicOutcomes.O1,Horizon:'Next',Status:'In Progress',archived:false});
+  const result=renderStrategic(data,'2.6.0');
+  for(const number of [49,75]){
+    const record=result.records.find(r=>r.number===number);
+    assert.equal(record.placement,'undated');
+    assert.equal(record.needsReview,true);
+  }
+});
+
+test('ordinary active status progression does not invalidate reviewed placements or count as commitment changes', () => {
+  const data=strategicFixture();
+  for(const [number,status] of [[59,'Todo'],[1758,'In Progress'],[1759,'In Review / Validation'],[1819,'In Progress']]) {
+    data.roadmap.find(r=>r.number===number).Status=status;
+    const row=data.sprint.find(r=>r.number===number);
+    if(row)row.Status=status;
+  }
+  const result=renderStrategic(data,'2.6.0');
+  for(const [number,placement] of [[59,'Q2'],[1758,'Q1'],[1759,'Q1'],[1819,'undated']]) {
+    const record=result.records.find(r=>r.number===number);
+    assert.equal(record.placement,placement,`#${number}: valid active status transitions retain the reviewed grouping`);
+    assert.equal(record.needsReview,false);
+  }
+  // Cross-board disagreement is not a valid progression; the one documented
+  // #1763 baseline exception must not generalize to other records.
+  data.sprint.find(r=>r.number===1758).Status='Todo';
+  const conflict=renderStrategic(data,'2.6.0').records.find(r=>r.number===1758);
+  assert.equal(conflict.placement,'undated');
+  assert.equal(conflict.needsReview,true);
 });

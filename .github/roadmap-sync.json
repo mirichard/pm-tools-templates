@@ -5,5 +5,292 @@
   "sprintProject": 12,
   "branch": "automation/roadmap-status-v3",
   "defaultBranch": "main",
-  "retainedIssues": [75, 78, 1367, 1383]
+  "retainedIssues": [75, 78, 1367, 1383],
+  "strategicRoadmap": {
+    "year": 2027,
+    "anchorVersion": "2.6.0",
+    "approvedMilestone": 39,
+    "reviewedAt": "2026-12-26",
+    "outcomes": [
+      {"key": "O1", "label": "Find and customize templates"},
+      {"key": "O2", "label": "Practical PM guidance"},
+      {"key": "O3", "label": "Supported integrations"},
+      {"key": "O4", "label": "Community participation"},
+      {"key": "O5", "label": "Value & benefits"},
+      {"key": "O6", "label": "Bounded workflow automation"},
+      {"key": "O7", "label": "Trustworthy AI insights"},
+      {"key": "M1", "label": "Repository reliability"}
+    ],
+    "groups": [
+      {
+        "outcome": "O1",
+        "placement": "Q2",
+        "label": "Discovery & selection",
+        "items": [
+          {"number": 323, "horizon": "Next", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: Advanced Template Discovery & Selection System"}
+        ]
+      },
+      {
+        "outcome": "O1",
+        "placement": "Q2",
+        "label": "Guided onboarding",
+        "items": [
+          {"number": 284, "horizon": "Next", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: Interactive Template Onboarding System"}
+        ]
+      },
+      {
+        "outcome": "O1",
+        "placement": "Q2",
+        "label": "Navigation (Later: refinement only)",
+        "items": [
+          {"number": 69, "horizon": "Later", "parent": 323, "sprint": "", "milestone": null, "title": "Story: Navigation Structure Optimization - Collapsible Template Organization"}
+        ]
+      },
+      {
+        "outcome": "O2",
+        "placement": "Q1",
+        "label": "Analytics starter kit (parent rollups)",
+        "items": [
+          {"number": 1755, "horizon": "Next", "parent": null, "sprint": "", "milestone": 39, "title": "EPIC: [v2.6.0] Analytics Project Starter Kit — release package"},
+          {"number": 1756, "horizon": "Next", "parent": 1755, "sprint": "", "milestone": 39, "title": "EPIC: [v2.6.0] Analytics data quality readiness and AI-assisted assessment"},
+          {"number": 1757, "horizon": "Next", "parent": 1755, "sprint": "", "milestone": 39, "title": "EPIC: [v2.6.0] Analytics delivery planning and documentation kit"}
+        ]
+      },
+      {
+        "outcome": "O2",
+        "placement": "Q1",
+        "label": "Requirements/data design, quality assessment, editable plan, readiness evidence and worked journey",
+        "items": [
+          {"number": 1758, "horizon": "Next", "parent": 1757, "sprint": "Sprint 8", "milestone": 39, "title": "Story: [v2.6.0] Build editable analytics project plan and tailoring guidance"},
+          {"number": 1759, "horizon": "Next", "parent": 1757, "sprint": "Sprint 7", "milestone": 39, "title": "Story: [v2.6.0] Define analytics requirements and data design templates"},
+          {"number": 1760, "horizon": "Next", "parent": 1757, "sprint": "Sprint 9", "milestone": 39, "title": "Story: [v2.6.0] Demonstrate analytics delivery journey and publish kit navigation"},
+          {"number": 1761, "horizon": "Next", "parent": 1756, "sprint": "Sprint 8", "milestone": 39, "title": "Story: [v2.6.0] Produce evidence-linked data quality readiness report"},
+          {"number": 1762, "horizon": "Next", "parent": 1756, "sprint": "Sprint 7", "milestone": 39, "title": "Story: [v2.6.0] Create data quality readiness assessment and remediation workflow"},
+          {"number": 1763, "horizon": "Next", "parent": 1756, "sprint": "Sprint 7", "milestone": 39, "title": "Spike: [v2.6.0] Compare deterministic profiling and AI-assisted assessment", "statusConflict": {"roadmap": "In Progress", "sprint": "In Review / Validation"}}
+        ]
+      },
+      {
+        "outcome": "O2",
+        "placement": "Q3",
+        "label": "Program Management, Product Owner and Release Manager guidance",
+        "items": [
+          {"number": 47, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: 1.10: Program Management Template Suite Implementation"},
+          {"number": 49, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: 1.11: Product Owner Role Template Suite"},
+          {"number": 50, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: 1.12: Release Manager Role Template Suite"}
+        ]
+      },
+      {
+        "outcome": "O2",
+        "placement": "Q3",
+        "label": "Industry adaptation guidance",
+        "items": [
+          {"number": 64, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "Task: Complete industry adaptation guidance against existing templates"}
+        ]
+      },
+      {
+        "outcome": "O2",
+        "placement": "undated",
+        "label": "Schedule-governance research",
+        "items": [
+          {"number": 1819, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O3",
+        "placement": "Q2",
+        "label": "Integration epic",
+        "items": [
+          {"number": 318, "horizon": "Next", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: Integration & Automation Platform"}
+        ]
+      },
+      {
+        "outcome": "O3",
+        "placement": "Q2",
+        "label": "Power Automate and Zapier guide validation",
+        "items": [
+          {"number": 59, "horizon": "Next", "parent": 318, "sprint": "", "milestone": null, "title": "Task: Reconcile Power Automate guide coverage and validation"},
+          {"number": 60, "horizon": "Next", "parent": 318, "sprint": "", "milestone": null, "title": "Task: Reconcile Zapier guide coverage and validation"}
+        ]
+      },
+      {
+        "outcome": "O3",
+        "placement": "Q2",
+        "label": "Excel starter (reserve / validation only)",
+        "items": [
+          {"number": 62, "horizon": "Next", "parent": 318, "sprint": "", "milestone": null, "title": "Task: Validate and scope the existing Excel automation starter"}
+        ]
+      },
+      {
+        "outcome": "O4",
+        "placement": "undated",
+        "label": "Deferred participation, opt-in usage analytics and restricted intake",
+        "items": [
+          {"number": 1481, "horizon": "Later", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1480, "horizon": "Later", "parent": null, "sprint": "", "milestone": null},
+          {"number": 77, "horizon": "Later", "parent": 1480, "sprint": "", "milestone": null},
+          {"number": 1546, "horizon": "Later", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O4",
+        "placement": "undated",
+        "label": "Ongoing reports and triage",
+        "items": [
+          {"number": 1313, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1314, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1469, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1629, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O4",
+        "placement": "undated",
+        "label": "Discovery and writer-key maintenance",
+        "items": [
+          {"number": 1566, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1767, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O5",
+        "placement": "Q3",
+        "label": "Executive guidance, benefits and ROI",
+        "items": [
+          {"number": 320, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: Executive & Enterprise Platform"},
+          {"number": 341, "horizon": "Later", "parent": 320, "sprint": "", "milestone": null, "title": "EPIC: ROI & Value Tracking System"}
+        ]
+      },
+      {
+        "outcome": "O5",
+        "placement": "undated",
+        "label": "Risk scoring and delivery bottlenecks (research only)",
+        "items": [
+          {"number": 1161, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1740, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "Q3",
+        "label": "Mapping foundation and parent rollup; refinement before dependent use cases",
+        "items": [
+          {"number": 365, "horizon": "Later", "parent": null, "sprint": "", "milestone": null, "title": "EPIC: Smart Program Management Environment"},
+          {"number": 367, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Traditional Template Mapping Engine"}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "Q4",
+        "label": "Status collection/reporting, views, communications, reminders and bots",
+        "items": [
+          {"number": 368, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Automated Workstream Update Collector"},
+          {"number": 369, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Consolidated Status Report Generator"},
+          {"number": 370, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Internal vs External View Generator"},
+          {"number": 371, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Communication Plan Generator"},
+          {"number": 376, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Slack/Teams Update Bot"},
+          {"number": 377, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Reminder & Escalation Workflow"}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "Q4",
+        "label": "UAT, deliverables and checklists",
+        "items": [
+          {"number": 372, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: UAT Planning Toolkit"},
+          {"number": 380, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Deliverables Matrix Generator"},
+          {"number": 381, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Checklist Generator (Full Lifecycle)"}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "Q4",
+        "label": "Integration and calendars",
+        "items": [
+          {"number": 374, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Jira + Smartsheet Integration Layer"},
+          {"number": 378, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Milestone Calendar Sync Tool"}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "Q4",
+        "label": "Analytics, resources and budget",
+        "items": [
+          {"number": 375, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Project Analytics Engine"},
+          {"number": 382, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Resource Planning Assistant"},
+          {"number": 383, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null, "title": "EPIC: Budget Forecasting Module"}
+        ]
+      },
+      {
+        "outcome": "O6",
+        "placement": "undated",
+        "label": "Release workflow and RAID auto-starter (discovery; depends on mapping)",
+        "items": [
+          {"number": 373, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null},
+          {"number": 379, "horizon": "Later", "parent": 365, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O7",
+        "placement": "undated",
+        "label": "Paused recovery (owner decision retained)",
+        "items": [
+          {"number": 1329, "horizon": "Now", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1293, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1298, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1372, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1373, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1374, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1375, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null},
+          {"number": 1376, "horizon": "Now", "parent": 1329, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O7",
+        "placement": "undated",
+        "label": "Deferred stakeholder sentiment and stance",
+        "items": [
+          {"number": 1162, "horizon": "Next", "parent": null, "sprint": "Sprint 6", "milestone": null, "paused": true}
+        ]
+      },
+      {
+        "outcome": "O7",
+        "placement": "undated",
+        "label": "Broader AI insights, sentiment and forecasting (retained/deferred)",
+        "items": [
+          {"number": 523, "horizon": "Later", "parent": null, "sprint": "", "milestone": null},
+          {"number": 92, "horizon": "Later", "parent": 523, "sprint": "", "milestone": null},
+          {"number": 105, "horizon": "Later", "parent": 523, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "O7",
+        "placement": "undated",
+        "label": "Estimate-review research",
+        "items": [
+          {"number": 1702, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "M1",
+        "placement": "undated",
+        "label": "Ongoing link health and audit",
+        "items": [
+          {"number": 1817, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1454, "horizon": "Ongoing", "parent": null, "sprint": "", "milestone": null}
+        ]
+      },
+      {
+        "outcome": "M1",
+        "placement": "undated",
+        "label": "Unscheduled acceptance verification, CI tuning, preflight, inventory and toolchain",
+        "items": [
+          {"number": 1909, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1910, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1911, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1912, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null},
+          {"number": 1406, "horizon": "Unscheduled", "parent": null, "sprint": "", "milestone": null}
+        ]
+      }
+    ]
+  }
 }
