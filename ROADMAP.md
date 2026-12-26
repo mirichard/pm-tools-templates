@@ -4,13 +4,81 @@
 
 **v2.5.1 shipped December 26, 2026.** This patch consolidates security, usability and reliability corrections without expanding the accepted feature scope of v2.5.0 (published December 21). The [version manifest](release.json) identifies the next planned feature release as **v2.6.0 — Analytics Project Starter Kit**, targeted for **March 28, 2027**, subject to qualification and owner approval.
 
-[Upcoming release](#approved-v260-direction--december-21-2026) · [Released](#released) · [Sprint status](#current-delivery-snapshot) · [Outcomes](#current-outcome-map) · [Follow-up](#outstanding-follow-up) · [Unscheduled candidates](#unscheduled-candidates) · [History](#historical-planning-decisions)
+[Release roadmap](#release-roadmap) · [Strategic outlook](#strategic-product-roadmap--2027) · [Upcoming release](#approved-v260-direction--december-21-2026) · [Released](#released) · [Sprint status](#current-delivery-snapshot) · [Outcomes](#current-outcome-map) · [Follow-up](#outstanding-follow-up) · [Unscheduled candidates](#unscheduled-candidates) · [History](#historical-planning-decisions)
 
 [Use the library](README.md) · [Release history](https://github.com/mirichard/pm-tools-templates/releases) · [Open work](https://github.com/mirichard/pm-tools-templates/issues?q=is%3Aissue%20is%3Aopen) · [Milestones](https://github.com/mirichard/pm-tools-templates/milestones)
 
 <!-- supported-release -->
 Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
 <!-- /supported-release -->
+
+## Release roadmap
+
+**Curated release sequence — reviewed December 26, 2026.** The near-term view distinguishes published releases from planned delivery increments and the readiness-dependent publication target. See the [approved v2.6.0 direction](#approved-v260-direction--december-21-2026) for scope and capacity, and [Released](#released) for published release history.
+
+```mermaid
+flowchart LR
+  A["v2.5.0 · Dec 21<br/>Find and apply a template"] --> B["v2.5.1 · Dec 26<br/>Security, usability & reliability"]
+  B --> C["Sprint 7 · Jan 25–Feb 14<br/>Requirements and data quality"]
+  C --> D["Sprint 8 · Feb 15–Mar 7<br/>Editable plan and readiness report"]
+  D --> E["Sprint 9 · Mar 8–28<br/>Worked journey and qualification"]
+  E --> F{"v2.6.0 · Mar 28<br/>Conditional target"}
+  classDef released fill:#e4f5e9,stroke:#27834f,color:#174c31
+  classDef planned fill:#e8f2ff,stroke:#2165b0,color:#163b68
+  classDef target fill:#fff,stroke:#2165b0,color:#163b68,stroke-width:2px
+  class A,B released
+  class C,D,E planned
+  class F target
+```
+
+*Sequence shown, not calendar scale. December release dates are actual (2026); Sprint 7–9 and the conditional v2.6.0 target are in 2027. The detailed approved plan below is the text alternative for dates, scope and capacity.*
+
+Feature delivery typically uses three three-week sprints, with additional planning and contingency outside sprint delivery; approximately twelve weeks is an illustrative cadence rather than a release commitment. Patch releases occur as needed. The v2.6.0 plan below is the only approved future release schedule. Maintainers must reconcile this curated sequence and the release narrative with the [version manifest](release.json), published release records and approved milestones whenever the current or next release version, target date or sprint plan changes; synchronization updates issue evidence, not the curated release sequence.
+
+## Strategic product roadmap — 2027
+
+The strategic outlook communicates the proposed sequence of outcomes and confidence. Q1 reflects the approved v2.6.0 plan; Q2 onward represents indicative planning hypotheses, not approved delivery dates, scope, sprint assignments, estimates or priority changes. The time horizons are not promises of quarterly releases.
+
+Each issue retains its authoritative Project horizon, priority, status, parent and sprint assignment. Parent epics are rollups, not additional delivery effort; counts refer to open issue records. A candidate's quarter reflects a possible decision or refinement window, not selection for implementation or publication. Continuous security and repository maintenance remains visible separately from feature commitments.
+
+| Q1 · March | Q2 · June | Q3 · September | Q4+ · December or beyond |
+| --- | --- | --- | --- |
+| **Approved plan** | **Next candidates** | **Proposed refinement** | **Later options** |
+| Analytics Project Starter Kit | Find, customize and apply templates; validate existing integration guidance | Practical PM guidance; traceable value decisions; mapping foundation | Evaluate bounded automation use cases |
+| Conditional target: Mar 28 | Selection and estimates required | Not selected for delivery | Not selected for delivery |
+
+### Outcome and initiative map
+
+<!-- strategic-roadmap:start -->
+**73 open issue records represented once.** 0 require placement review in the undated column. Reviewed placement policy: 2026-12-26. Counts are records, not delivery effort.
+
+| Outcome (open records) | Q1 · Approved | Q2 · Next candidates | Q3 · Proposed refinement | Q4+ · Later options | Undated / paused / ongoing |
+| --- | --- | --- | --- | --- | --- |
+| Find and customize templates · 3 | — | Discovery &amp; selection [#323](https://github.com/mirichard/pm-tools-templates/issues/323); Guided onboarding [#284](https://github.com/mirichard/pm-tools-templates/issues/284); Navigation (Later: refinement only) [#69](https://github.com/mirichard/pm-tools-templates/issues/69) | — | — | — |
+| Practical PM guidance · 14 | Analytics starter kit (parent rollups) [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755), [#1756](https://github.com/mirichard/pm-tools-templates/issues/1756), [#1757](https://github.com/mirichard/pm-tools-templates/issues/1757); Requirements/data design, quality assessment, editable plan, readiness evidence and worked journey [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758), [#1759](https://github.com/mirichard/pm-tools-templates/issues/1759), [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760), [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761), [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762), [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) | — | Program Management, Product Owner and Release Manager guidance [#47](https://github.com/mirichard/pm-tools-templates/issues/47), [#49](https://github.com/mirichard/pm-tools-templates/issues/49), [#50](https://github.com/mirichard/pm-tools-templates/issues/50); Industry adaptation guidance [#64](https://github.com/mirichard/pm-tools-templates/issues/64) | — | Schedule-governance research [#1819](https://github.com/mirichard/pm-tools-templates/issues/1819) |
+| Supported integrations · 4 | — | Integration epic [#318](https://github.com/mirichard/pm-tools-templates/issues/318); Power Automate and Zapier guide validation [#59](https://github.com/mirichard/pm-tools-templates/issues/59), [#60](https://github.com/mirichard/pm-tools-templates/issues/60); Excel starter (reserve / validation only) [#62](https://github.com/mirichard/pm-tools-templates/issues/62) | — | — | — |
+| Community participation · 10 | — | — | — | — | Deferred participation, opt-in usage analytics and restricted intake [#77](https://github.com/mirichard/pm-tools-templates/issues/77), [#1480](https://github.com/mirichard/pm-tools-templates/issues/1480), [#1481](https://github.com/mirichard/pm-tools-templates/issues/1481), [#1546](https://github.com/mirichard/pm-tools-templates/issues/1546); Ongoing reports and triage [#1313](https://github.com/mirichard/pm-tools-templates/issues/1313), [#1314](https://github.com/mirichard/pm-tools-templates/issues/1314), [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469), [#1629](https://github.com/mirichard/pm-tools-templates/issues/1629); Discovery and writer-key maintenance [#1566](https://github.com/mirichard/pm-tools-templates/issues/1566), [#1767](https://github.com/mirichard/pm-tools-templates/issues/1767) |
+| Value &amp; benefits · 4 | — | — | Executive guidance, benefits and ROI [#320](https://github.com/mirichard/pm-tools-templates/issues/320), [#341](https://github.com/mirichard/pm-tools-templates/issues/341) | — | Risk scoring and delivery bottlenecks (research only) [#1161](https://github.com/mirichard/pm-tools-templates/issues/1161), [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) |
+| Bounded workflow automation · 18 | — | — | Mapping foundation and parent rollup; refinement before dependent use cases [#365](https://github.com/mirichard/pm-tools-templates/issues/365), [#367](https://github.com/mirichard/pm-tools-templates/issues/367) | Status collection/reporting, views, communications, reminders and bots [#368](https://github.com/mirichard/pm-tools-templates/issues/368), [#369](https://github.com/mirichard/pm-tools-templates/issues/369), [#370](https://github.com/mirichard/pm-tools-templates/issues/370), [#371](https://github.com/mirichard/pm-tools-templates/issues/371), [#376](https://github.com/mirichard/pm-tools-templates/issues/376), [#377](https://github.com/mirichard/pm-tools-templates/issues/377); UAT, deliverables and checklists [#372](https://github.com/mirichard/pm-tools-templates/issues/372), [#380](https://github.com/mirichard/pm-tools-templates/issues/380), [#381](https://github.com/mirichard/pm-tools-templates/issues/381); Integration and calendars [#374](https://github.com/mirichard/pm-tools-templates/issues/374), [#378](https://github.com/mirichard/pm-tools-templates/issues/378); Analytics, resources and budget [#375](https://github.com/mirichard/pm-tools-templates/issues/375), [#382](https://github.com/mirichard/pm-tools-templates/issues/382), [#383](https://github.com/mirichard/pm-tools-templates/issues/383) | Release workflow and RAID auto-starter (discovery; depends on mapping) [#373](https://github.com/mirichard/pm-tools-templates/issues/373), [#379](https://github.com/mirichard/pm-tools-templates/issues/379) |
+| Trustworthy AI insights · 13 | — | — | — | — | Paused recovery (owner decision retained) [#1293](https://github.com/mirichard/pm-tools-templates/issues/1293), [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298), [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329), [#1372](https://github.com/mirichard/pm-tools-templates/issues/1372), [#1373](https://github.com/mirichard/pm-tools-templates/issues/1373), [#1374](https://github.com/mirichard/pm-tools-templates/issues/1374), [#1375](https://github.com/mirichard/pm-tools-templates/issues/1375), [#1376](https://github.com/mirichard/pm-tools-templates/issues/1376); Deferred stakeholder sentiment and stance [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162); Broader AI insights, sentiment and forecasting (retained/deferred) [#92](https://github.com/mirichard/pm-tools-templates/issues/92), [#105](https://github.com/mirichard/pm-tools-templates/issues/105), [#523](https://github.com/mirichard/pm-tools-templates/issues/523); Estimate-review research [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702) |
+| Repository reliability · 7 | Continuous maintenance | Continuous maintenance | Continuous maintenance | Continuous maintenance | Ongoing link health and audit [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454), [#1817](https://github.com/mirichard/pm-tools-templates/issues/1817); Unscheduled acceptance verification, CI tuning, preflight, inventory and toolchain [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406), [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909), [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910), [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911), [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912) |
+
+**Q2 candidate records:** 6 with Project horizon Next and 1 Later refinement candidate(s), not selected delivery scope. [Complete issue-level status and drift report](backlog/roadmap-status.md).
+
+<!-- strategic-roadmap:end -->
+
+**Q2 scope decision:** Test comparative value, estimates, dependencies and capacity before selecting a bounded set of Next candidates. Navigation [#69](https://github.com/mirichard/pm-tools-templates/issues/69) is a Later refinement candidate linked to discovery. Optional pull-forward of program-level coordination [#47](https://github.com/mirichard/pm-tools-templates/issues/47) or schedule-governance research [#1819](https://github.com/mirichard/pm-tools-templates/issues/1819) requires owner approval after estimation and capacity review; these references are not additional open records or Q2 assignments. Q2 capacity has not been approved; v2.6.0's 144h planned / 36h reserve model is a provisional comparison point only.
+
+**Continuous:** Reserve or select security, reliability and maintenance capacity explicitly; an open research or maintenance item is not necessarily scheduled.
+
+### How to read the strategic outlook
+
+- **Approved:** scope selected; publication remains subject to qualification and owner approval.
+- **Next:** higher-priority candidate queue; fit, value, dependencies and capacity must be tested before selection.
+- **Later:** suggested sequencing for refinement; no feature or date commitment.
+- **Undated:** research, deferred, paused or ongoing operational work remains visible without an approved release date.
+
+Use the [synchronized issue-level status and drift report](backlog/roadmap-status.md) for authoritative captured issue and Project values and the [Product Vision and evidence guidance](backlog/product-goal.md) for candidate selection. Quarterly hypotheses are not written back to GitHub Projects or milestones. Maintainers review the outlook when approved release scope, priorities or material dependencies change; new quarterly commitments require a separate owner decision.
 
 ## Approved v2.6.0 direction — December 21, 2026
 

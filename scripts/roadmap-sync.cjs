@@ -7,6 +7,8 @@ const files = ['ROADMAP.md', 'backlog/roadmap-status.md'];
 const marker = '<!-- roadmap-sync:v1 -->';
 const start = '<!-- roadmap-sync:start -->';
 const end = '<!-- roadmap-sync:end -->';
+const strategicStart = '<!-- strategic-roadmap:start -->';
+const strategicEnd = '<!-- strategic-roadmap:end -->';
 const message = 'docs(roadmap): refresh generated status';
 
 function cell(value) {
@@ -15,11 +17,31 @@ function cell(value) {
     .replace(/\[/g, '&#91;').replace(/\]/g, '&#93;').replace(/`/g, '&#96;');
 }
 
+function blockRange(text, first, last) {
+  if (text.split(first).length !== 2 || text.split(last).length !== 2 ||
+      text.indexOf(last) < text.indexOf(first)) throw new Error('Invalid roadmap generated markers');
+  return [text.indexOf(first), text.indexOf(last) + last.length];
+}
+
+function replaceMarkedBlock(text, content, first, last) {
+  const [from, to] = blockRange(text, first, last);
+  return text.slice(0, from + first.length) + '\n' + content + '\n' +
+    text.slice(to - last.length);
+}
+
 function replaceBlock(text, content) {
-  if (text.split(start).length !== 2 || text.split(end).length !== 2 ||
-      text.indexOf(end) < text.indexOf(start)) throw new Error('Invalid roadmap generated markers');
-  return text.slice(0, text.indexOf(start) + start.length) + '\n' + content + '\n' +
-    text.slice(text.indexOf(end));
+  return replaceMarkedBlock(text, content, start, end);
+}
+
+function replaceStrategicBlock(text, content) {
+  return replaceMarkedBlock(text, content, strategicStart, strategicEnd);
+}
+
+function replaceGeneratedBlocks(text, summary, strategic) {
+  const [a,b] = blockRange(text, start, end);
+  const [c,d] = blockRange(text, strategicStart, strategicEnd);
+  if (a < d && c < b) throw new Error('Overlapping roadmap generated markers');
+  return replaceStrategicBlock(replaceBlock(text, summary), strategic);
 }
 
 // Retry only GitHub's internal failures. Never consume the partial data on a
@@ -156,7 +178,165 @@ async function collect(github, graphql) {
   return {issues, roadmap, sprint};
 }
 
-function render(snapshot, nextVersion) {
+// Reviewed stakeholder placement is a separate, conservative presentation layer:
+// it is never a Project horizon, sprint, issue state, milestone or release write.
+const placements = ['Q1', 'Q2', 'Q3', 'Q4', 'undated'];
+const activeStatuses = new Set(['Todo', 'In Progress', 'In Review / Validation']);
+function uniqueIssueMap(items, label) {
+  const result = new Map();
+  for (const item of items) {
+    if (!Number.isInteger(item.number) || item.number < 1 || result.has(item.number)) {
+      throw new Error(`Invalid or duplicate ${label} issue number`);
+    }
+    result.set(item.number, item);
+  }
+  return result;
+}
+
+function strategicConfig(strategy) {
+  if (!strategy || !Number.isInteger(strategy.year) ||
+      !/^\d+\.\d+\.\d+$/.test(strategy.anchorVersion || '') ||
+      !Number.isInteger(strategy.approvedMilestone) || strategy.approvedMilestone < 1 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(strategy.reviewedAt || '') ||
+      !Array.isArray(strategy.outcomes) || !Array.isArray(strategy.groups)) {
+    throw new Error('Invalid strategic-roadmap configuration');
+  }
+  const outcomes = new Map();
+  for (const outcome of strategy.outcomes) {
+    if (!/^[A-Z]\d+$/.test(outcome.key || '') || !outcome.label ||
+        outcomes.has(outcome.key)) throw new Error('Invalid or duplicate strategic outcome');
+    outcomes.set(outcome.key, outcome.label);
+  }
+  const reviewed = new Map();
+  for (const [index, group] of strategy.groups.entries()) {
+    if (!outcomes.has(group.outcome) || !placements.includes(group.placement) ||
+        !group.label || !Array.isArray(group.items) || !group.items.length) {
+      throw new Error('Invalid strategic-roadmap group');
+    }
+    for (const item of group.items) {
+      if (!Number.isInteger(item.number) || item.number < 1 || reviewed.has(item.number) ||
+          typeof item.horizon !== 'string' ||
+          (item.parent !== null && (!Number.isInteger(item.parent) || item.parent < 1)) ||
+          typeof item.sprint !== 'string' ||
+          (item.milestone !== null && (!Number.isInteger(item.milestone) || item.milestone < 1)) ||
+          (group.placement !== 'undated' && (typeof item.title !== 'string' || !item.title)) ||
+          (group.placement === 'Q1' && item.milestone !== strategy.approvedMilestone) ||
+          (group.placement !== 'Q1' && group.placement !== 'undated' &&
+           (item.milestone !== null || item.sprint !== '')) ||
+          (item.statusConflict && (item.number !== 1763 || item.statusConflict.roadmap !== 'In Progress' ||
+           item.statusConflict.sprint !== 'In Review / Validation')) ||
+          (item.paused && group.placement !== 'undated')) {
+        throw new Error('Invalid or duplicate strategic-roadmap issue placement');
+      }
+      reviewed.set(item.number, {group, index, item});
+    }
+  }
+  return {outcomes, reviewed};
+}
+
+function strategicOutcome(value, outcomes) {
+  const key = typeof value === 'string' ? value.match(/^([A-Z]\d+)(?:\s+-\s+.+)?$/)?.[1] : null;
+  return outcomes.has(key) ? key : 'unmapped';
+}
+
+function sprintTitles(item) {
+  return Object.entries(item || {}).filter(([name, value]) =>
+    value && (name === 'Sprint' || /^v\d+\.\d+ Sprint$/.test(name))).map(([, value]) => value);
+}
+
+function renderStrategic(snapshot, nextVersion, strategy = config.strategicRoadmap) {
+  const {outcomes, reviewed} = strategicConfig(strategy);
+  const issues = uniqueIssueMap(snapshot.issues, 'source');
+  const roadmap = uniqueIssueMap(snapshot.roadmap, 'roadmap');
+  const sprint = uniqueIssueMap(snapshot.sprint, 'sprint');
+  const anchored = nextVersion === strategy.anchorVersion;
+  const records = [];
+  const sorted = [...issues.values()].filter(issue => issue.state === 'open').sort((a,b) => a.number-b.number);
+  for (const issue of sorted) {
+    const r = roadmap.get(issue.number), s = sprint.get(issue.number);
+    const outcome = strategicOutcome(r?.Outcome, outcomes);
+    const plan = reviewed.get(issue.number);
+    const assignments = sprintTitles(s);
+    const actualSprint = assignments.join(' / ');
+    const milestone = issue.milestone?.number ?? null;
+    const sameStatus = !s?.Status || r?.Status === s.Status;
+    const documentedConflict = plan?.item.statusConflict &&
+      r?.Status === plan.item.statusConflict.roadmap && s?.Status === plan.item.statusConflict.sprint;
+    const statusValid = plan?.item.paused
+      ? r?.Status === 'Paused' && (!s?.Status || s.Status === 'Paused')
+      : activeStatuses.has(r?.Status) && (!s?.Status || activeStatuses.has(s.Status)) &&
+        (sameStatus || documentedConflict);
+    let valid = !!plan && outcome === plan.group.outcome && !r?.archived && !s?.archived &&
+      r?.Horizon === plan.item.horizon && (issue.parent ?? null) === plan.item.parent &&
+      assignments.length <= 1 && actualSprint === plan.item.sprint &&
+      milestone === plan.item.milestone && statusValid;
+    if (valid && plan.group.placement !== 'undated') {
+      valid = anchored && issue.title === plan.item.title;
+      if (valid && plan.group.placement === 'Q1') {
+        const version = issue.milestone?.title?.match(/^v(\d+\.\d+\.\d+)(?:\s|$)/)?.[1];
+        valid = milestone === strategy.approvedMilestone && version === nextVersion &&
+          issue.milestone.state === 'open' && !!s?.Status;
+      } else if (valid) {
+        // Reviewed hypotheses are never promoted automatically by a newly
+        // assigned milestone or iteration, even if the board horizon is Next.
+        valid = !issue.milestone && assignments.length === 0;
+      }
+    }
+    records.push({number:issue.number, title:issue.title, outcome,
+      placement:valid ? plan.group.placement : 'undated',
+      group:valid ? plan.group.label : 'Needs placement review',
+      groupIndex:valid ? plan.index : strategy.groups.length,
+      horizon:r?.Horizon ?? null, needsReview:!valid});
+  }
+
+  const link = n => `[#${n}](https://github.com/${config.repository}/issues/${n})`;
+  const formatCell = items => {
+    const groups = new Map();
+    for (const item of items) {
+      if (!groups.has(item.groupIndex)) groups.set(item.groupIndex, []);
+      groups.get(item.groupIndex).push(item);
+    }
+    const chunks = [];
+    for (const [, values] of [...groups.entries()].sort((a,b) => a[0]-b[0])) {
+      if (values[0].needsReview) {
+        chunks.push('Needs placement review: ' + values.map(x =>
+          `${link(x.number)} ${cell(x.title)}`).join('; '));
+      } else {
+        chunks.push(`${cell(values[0].group)} ${values.map(x => link(x.number)).join(', ')}`);
+      }
+    }
+    return chunks.join('; ') || '—';
+  };
+  const rows = [];
+  const ordered = [...outcomes.entries()];
+  if (records.some(x => x.outcome === 'unmapped')) ordered.push(['unmapped','Unmapped / review']);
+  for (const [key,label] of ordered) {
+    const row = records.filter(x => x.outcome === key);
+    const cells = placements.map(placement => {
+      const selected = row.filter(x => x.placement === placement);
+      if (key === 'M1' && placement !== 'undated' && !selected.length) return 'Continuous maintenance';
+      return formatCell(selected);
+    });
+    rows.push(`| ${cell(label)} · ${row.length} | ${cells.join(' | ')} |`);
+  }
+  const needsReview = records.filter(x=>x.needsReview).length;
+  const next = records.filter(x=>x.placement==='Q2'&&x.horizon==='Next').length;
+  const later = records.filter(x=>x.placement==='Q2'&&x.horizon==='Later').length;
+  const missingReviewed = [...reviewed.keys()].filter(number => !issues.has(number)).length;
+  const reviewNote = anchored
+    ? ''
+    : '\n\n**Editorial placement review required:** the manifest draft target differs from the reviewed release anchor; dated placements are withheld until the owner reviews the strategy.';
+  const missingNote = missingReviewed
+    ? ` ${missingReviewed} reviewed source record(s) are absent from this snapshot; no placement or closure is inferred for them.`
+    : '';
+  const summary = `**${records.length} open issue records represented once.** ${needsReview} require placement review in the undated column. Reviewed placement policy: ${cell(strategy.reviewedAt)}. Counts are records, not delivery effort.${missingNote}${reviewNote}\n\n` +
+    '| Outcome (open records) | Q1 · Approved | Q2 · Next candidates | Q3 · Proposed refinement | Q4+ · Later options | Undated / paused / ongoing |\n' +
+    '| --- | --- | --- | --- | --- | --- |\n' + rows.join('\n') +
+    `\n\n**Q2 candidate records:** ${next} with Project horizon Next and ${later} Later refinement candidate(s), not selected delivery scope. [Complete issue-level status and drift report](backlog/roadmap-status.md).\n`;
+  return {summary, records};
+}
+
+function render(snapshot, nextVersion, strategy = config.strategicRoadmap) {
   const roadmap = new Map(snapshot.roadmap.map(x => [x.number, x]));
   const sprint = new Map(snapshot.sprint.map(x => [x.number, x]));
   const issues = [...snapshot.issues].sort((a, b) => a.number - b.number);
@@ -202,7 +382,8 @@ function render(snapshot, nextVersion) {
   const register = '# Current roadmap status\n\nGenerated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).\n\n' + note +
     '## Drift requiring review\n\n' + alerts + '\n\n## Issue and Project values\n\n' +
     '| Issue | Issue state | Parent | Outcome | Horizon | Roadmap status | Sprint | Sprint status | Release milestone |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' + rows.join('\n') + '\n';
-  return {summary, register, warnings, digest};
+  const strategic = renderStrategic(snapshot, nextVersion, strategy);
+  return {summary, register, warnings, digest, strategic:strategic.summary, strategicRecords:strategic.records};
 }
 
 async function publish(github, contents, report, baseSha) {
@@ -264,7 +445,14 @@ async function run({github, writer, graphql, core, preview = true}) {
   if (manifestFile.type !== 'file' || manifestFile.encoding !== 'base64') throw new Error('Cannot read release manifest');
   const manifest = JSON.parse(Buffer.from(manifestFile.content, 'base64').toString('utf8'));
   if (!/^\d+\.\d+\.\d+$/.test(manifest.nextVersion || '')) throw new Error('Invalid release nextVersion');
-  const report = render(snapshot, manifest.nextVersion);
+  const configFile = (await github.rest.repos.getContent({owner, repo, path: '.github/roadmap-sync.json', ref: baseSha})).data;
+  if (configFile.type !== 'file' || configFile.encoding !== 'base64') throw new Error('Cannot read roadmap configuration');
+  const baseConfig = JSON.parse(Buffer.from(configFile.content, 'base64').toString('utf8'));
+  for (const key of ['repository','projectOwner','roadmapProject','sprintProject','branch','defaultBranch','retainedIssues']) {
+    if (JSON.stringify(baseConfig[key]) !== JSON.stringify(config[key])) throw new Error('Roadmap source configuration changed during collection; rerun from main');
+  }
+  if (!baseConfig.strategicRoadmap) throw new Error('Missing strategic-roadmap configuration at source revision');
+  const report = render(snapshot, manifest.nextVersion, baseConfig.strategicRoadmap);
   const originals = {};
   for (const path of files) {
     const data = (await github.rest.repos.getContent({owner, repo, path, ref: baseSha})).data;
@@ -285,7 +473,7 @@ async function run({github, writer, graphql, core, preview = true}) {
   report.summary = freshness + report.summary;
   report.register = report.register.replace('Snapshot fingerprint:', freshness + 'Snapshot fingerprint:');
   const contents = {
-    'ROADMAP.md': replaceBlock(originals['ROADMAP.md'], report.summary),
+    'ROADMAP.md': replaceGeneratedBlocks(originals['ROADMAP.md'], report.summary, report.strategic),
     'backlog/roadmap-status.md': report.register
   };
   const changed = files.some(path => contents[path] !== originals[path]);
@@ -305,4 +493,4 @@ async function run({github, writer, graphql, core, preview = true}) {
   return {changed, warnings: report.warnings};
 }
 
-module.exports = {snapshotTime, cell, replaceBlock, projectItems, readBoards, collect, render, publish, run};
+module.exports = {snapshotTime, cell, replaceBlock, replaceStrategicBlock, replaceGeneratedBlocks, projectItems, readBoards, collect, render, renderStrategic, publish, run};
