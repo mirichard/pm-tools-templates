@@ -1,5 +1,7 @@
 # Enhancement Implementation Status
 
+> **Historical / superseded — not an active delivery plan.** Archived December 26, 2026. The implementation status, phases, dates and completion claims below are preserved from June 2025 and do not represent current delivery status. See the [current product roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md).
+
 **Created:** June 8, 2025  
 **Last Updated:** June 18, 2025  
 **Status:** Phase 1 In Progress, Phase 2 AI Features Delivered Early
@@ -113,7 +115,7 @@ This document tracks the implementation status of the comprehensive enhancement 
 ## 📚 Documentation Assets
 
 ### Strategic Documents
-- ✅ **[ROADMAP.md](./ROADMAP.md)**: Comprehensive 3-phase roadmap with timelines, budgets, and metrics
+- ✅ **Historical roadmap**: Comprehensive 3-phase roadmap with timelines, budgets, and metrics at the time. See the [current product roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md) for current planning.
 - ✅ **[Template enhancement report](TEMPLATE_ENHANCEMENT_REPORT.md)**: Technical analysis and implementation details
 - ✅ **[IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)**: This tracking document
 
@@ -171,7 +173,7 @@ This document tracks the implementation status of the comprehensive enhancement 
 - **📋 [View All Issues](https://github.com/mirichard/pm-tools-templates/issues)**
 - **🎯 [Epic #23](https://github.com/mirichard/pm-tools-templates/issues/23)**: Main roadmap tracking
 - **📊 [Project Board](https://github.com/mirichard/pm-tools-templates/projects)**: Kanban view (when created)
-- **📈 [Roadmap](./ROADMAP.md)**: Detailed strategic plan
+- **📈 [Current product roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md)**: Detailed strategic plan
 - **🔍 [Template enhancement report](TEMPLATE_ENHANCEMENT_REPORT.md)**: Implementation details
 
 ---

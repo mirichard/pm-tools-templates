@@ -2,7 +2,7 @@
 
 **Decision review** 12/23/2026 · **Sprint 1 update** 09/26/2026 · **Baseline** 60 then-open issues reviewed 09/24/2026 at commit `185f820f22a1b73a8b1b84f3244cbf1b9b2169cc`.
 
-[Roadmap](../ROADMAP.md) · [Product Roadmap project](https://github.com/users/mirichard/projects/11) · [Issue policy](../docs/issues-management.md)
+[Current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md) · [Product Roadmap project](https://github.com/users/mirichard/projects/11) · [Issue policy](../docs/issues-management.md)
 
 Use the [synchronized status report](roadmap-status.md) for issue and Project values and the linked issues for scope and acceptance. The September tables preserve the original parents, priorities and proposed actions. The decisions below supersede conflicting instructions in those tables.
 
@@ -40,7 +40,7 @@ O2 / Next: [#1755](https://github.com/mirichard/pm-tools-templates/issues/1755) 
 - Sprint 8 (Feb 15–Mar 7): [#1758](https://github.com/mirichard/pm-tools-templates/issues/1758) (24h), [#1761](https://github.com/mirichard/pm-tools-templates/issues/1761) (24h).
 - Sprint 9 (Mar 8–28): [#1760](https://github.com/mirichard/pm-tools-templates/issues/1760) (48h, including 12h qualification).
 
-Approved capacity: 48h planned / 60h delivery-equivalent capacity / 12h reserve per sprint; 144h / 180h / 36h total, with 2h owner review per sprint outside delivery capacity. Parent epics are not additional work. The December 25 owner disposition in #1763 accepts the deterministic vendor-neutral direction with optional reviewed AI guidance and no engine or new dependency. The scope-decision gate is satisfied; scheduled evidence/decision reconciliation, independent human reference validation, downstream qualification and publication authorization remain gates. This plan follows v2.5.0 and does not change its active manifest or commitments. See the [approved roadmap direction](../ROADMAP.md#approved-v260-direction--december-21-2026) for the scope and sprint board links.
+Approved capacity: 48h planned / 60h delivery-equivalent capacity / 12h reserve per sprint; 144h / 180h / 36h total, with 2h owner review per sprint outside delivery capacity. Parent epics are not additional work. The December 25 owner disposition in #1763 accepts the deterministic vendor-neutral direction with optional reviewed AI guidance and no engine or new dependency. The scope-decision gate is satisfied; scheduled evidence/decision reconciliation, independent human reference validation, downstream qualification and publication authorization remain gates. This plan follows v2.5.0 and does not change its active manifest or commitments. See the [approved roadmap direction](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md#approved-v260-direction--december-21-2026) for the scope and sprint board links.
 
 ## Outcome register
 

@@ -1,6 +1,6 @@
 # Historical Issue Alignment Summary — June 2025
 
-> Archived snapshot. Its themes, completion claims and dates are not current commitments. Use the [current alignment](roadmap-alignment.md) and [roadmap](../ROADMAP.md).
+> Archived snapshot. Its themes, completion claims and dates are not current commitments. Use the [current alignment](roadmap-alignment.md) and [current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md).
 
 **Date:** June 18, 2025  
 **Status:** Complete - All 62 open issues aligned to roadmap themes  

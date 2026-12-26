@@ -187,7 +187,7 @@ These optional tools have separate installation instructions and prerequisites. 
 - **Questions and shared practice:** [Ask in GitHub Discussions](https://github.com/mirichard/pm-tools-templates/discussions).
 - **Broken links, defects, or missing resources:** [Open an issue](https://github.com/mirichard/pm-tools-templates/issues/new/choose) and include the affected link and what you expected.
 - **Contributing:** [Read the contribution guidelines](CONTRIBUTING.md) and [submission privacy and file-handling guidance](docs/community/submission-handling.md).
-- **Project updates:** [Read releases](https://github.com/mirichard/pm-tools-templates/releases), [view the roadmap](ROADMAP.md), or [check release numbering](docs/release-versioning.md).
+- **Project updates:** [Read releases](https://github.com/mirichard/pm-tools-templates/releases), [view the current roadmap](https://github.com/mirichard/pm-tools-templates/blob/main/ROADMAP.md), or [check release numbering](docs/release-versioning.md).
 
 <!-- supported-release -->
 Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
