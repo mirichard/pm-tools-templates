@@ -74,11 +74,11 @@ The capture time applies to the synchronized tables. The [workflow history](http
 For [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763), **In Progress** on the Product Roadmap covers work that the sprint board places **In Review / Validation**, consistent with the [prior review workflow](https://github.com/mirichard/pm-tools-templates/issues/1560#issuecomment-7890244095). The December 25 owner disposition is recorded; the issue stays open for scheduled evidence and decision reconciliation. Independent human reference validation remains a downstream acceptance gate.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-23T17:05:43.351Z (UTC).
+Snapshot updated at: 2026-12-26T15:09:15.774Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304da2f2c32`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `069f6e25bff31fea1418a8d89ddba397f08de4f402d3f29a28b4a337b33fed8a`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304d
 | Sprint 7 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | Sprint 7 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 
-[Full status and drift report](backlog/roadmap-status.md). 11 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 2 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 
