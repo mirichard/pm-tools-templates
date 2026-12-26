@@ -12,8 +12,7 @@ notice = (f"Published and supported for the accepted scope: [{tag} — {release[
           f"({repo}/releases/tag/{tag}) at `{release['commit']}`. "
           f"Scope: {config['acceptedScope']}. "
           f"[Acceptance]({repo}/issues/{config['acceptanceIssue']}) · "
-          f"[Subsequent main-branch security corrections]({repo}/issues/{config['securityIssue']}). "
-          "Use current main for those fixes. The tagged archive predates them. "
+          f"[Security remediation record]({repo}/issues/{config['securityIssue']}). "
           "The website identifies its own build separately. "
           f"Next draft target: v{config['nextVersion']}.")
 for name in ['README.md', 'ROADMAP.md', 'CHANGELOG.md', 'docs/release-versioning.md']:

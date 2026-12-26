@@ -1,12 +1,12 @@
 # Release versions and history
 
 <!-- supported-release -->
-Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
 <!-- /supported-release -->
 
 An earlier repository release is [vNext — Value Delivery System Upgrade](https://github.com/mirichard/pm-tools-templates/releases/tag/vNext), published 09/21/2026 at commit `febdf847cd8842fd3929973360b14d27b4513b81`. The September 24 version reconciliation assigned **v2.3.0** to this baseline, added its numeric alias and corrected the release title/notes while retaining the `vNext` tag, release URL and original publication date. The repository's historical identifiers mix semantic versions, date-based versions, component versions, and a release name; sorting them numerically does not establish release chronology.
 
-The previous release was [v2.4.0 — Template workflows, community intake and delivery reliability](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0), published October 30, 2026 at `b82b8eef56ba304ceb54a2fc340de0168f3ebbb3` after explicit owner authorization to release immediately. [Closeout and limitations](releases/v2.4.0-closeout.md). The former November 29 target is superseded.
+The October release was [v2.4.0 — Template workflows, community intake and delivery reliability](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0), published October 30, 2026 at `b82b8eef56ba304ceb54a2fc340de0168f3ebbb3` after explicit owner authorization to release immediately. [Closeout and limitations](releases/v2.4.0-closeout.md). The former November 29 target is superseded.
 
 ## Reconciled identifiers
 
@@ -25,6 +25,7 @@ Dates below are GitHub publication dates, except where explicitly identified as 
 | [`vNext`](https://github.com/mirichard/pm-tools-templates/releases/tag/vNext) | 09/21/2026 | Published value-delivery and migration baseline; assigned `v2.3.0` by the version manifest. The workflow retains `vNext` as its original tag and URL. |
 | [`v2.4.0`](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.4.0) | 10/30/2026 | Published template-workflow, sanitized-intake and delivery-reliability release; historical snapshot. |
 | [`v2.5.0`](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) | 12/21/2026 | Search, guided Charter and local transcript workflow. |
+| [`v2.5.1`](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) | 12/26/2026 | Security, usability and reliability maintenance; accepted feature scope unchanged. [Announcement](https://github.com/mirichard/pm-tools-templates/discussions/1929). |
 | `v0.0.1` | Unpublished | Obsolete automatic draft observed on 09/24/2026. The replacement workflow updates this same draft to the manifest’s next version; it does not publish it. |
 
 [`release.json`](../release.json) is the authoritative version manifest. `current` records the accepted release version, original tag, commit, and title; `nextVersion` records the reviewed target for the next draft. The root [`package.json`](../package.json) and [`package-lock.json`](../package-lock.json) match `current.version`. Package metadata in historical release commits remains unchanged. Component package versions remain independent.

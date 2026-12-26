@@ -3,8 +3,15 @@
 Published releases and historical tags use several numbering schemes. See [release numbering and history](docs/release-versioning.md) for their scope and chronology; component versions are independent of repository versions. Earlier dated entries below are retained as historical change records.
 
 <!-- supported-release -->
-Published and supported for the accepted scope: [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.0) at `003bcc07bd52bdea412302c71b1b09b0887a60d1`. Scope: unified search, guided Project Charter and local transcript requirements only. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Subsequent main-branch security corrections](https://github.com/mirichard/pm-tools-templates/issues/1861). Use current main for those fixes. The tagged archive predates them. The website identifies its own build separately. Next draft target: v2.5.1.
+Published and supported for the accepted scope: [v2.5.1 — Security, usability and reliability maintenance](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) at `cfaf7e5289a905d0b81e30071ac18382cd06aa50`. Scope: unified search, guided Project Charter and local transcript requirements (unchanged feature scope); security, usability and reliability maintenance. [Acceptance](https://github.com/mirichard/pm-tools-templates/issues/1564) · [Security remediation record](https://github.com/mirichard/pm-tools-templates/issues/1861). The website identifies its own build separately. Next draft target: v2.6.0.
 <!-- /supported-release -->
+
+## v2.5.1 — 12/26/2026
+
+- Consolidated [security and dependency corrections](https://github.com/mirichard/pm-tools-templates/issues/1861), including [explicit provider-transmission approval and credential boundaries](https://github.com/mirichard/pm-tools-templates/issues/1893).
+- Improved public template discovery, navigation, previews, editable drafts, exports, planning guidance and automation reliability.
+- Accepted feature scope remains unchanged. The analytics starter kit and deferred stakeholder analysis are not included.
+- Release commit: `cfaf7e5289a905d0b81e30071ac18382cd06aa50`; published at 14:58:43 UTC. [Release notes and validation limitations](https://github.com/mirichard/pm-tools-templates/releases/tag/v2.5.1) · [Announcement](https://github.com/mirichard/pm-tools-templates/discussions/1929).
 
 ## v2.5.0 — 12/21/2026
 
