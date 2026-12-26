@@ -16,20 +16,9 @@ Published and supported for the accepted scope: [v2.5.1 — Security, usability 
 
 **Curated release sequence — reviewed December 26, 2026.** The near-term view distinguishes published releases from planned delivery increments and the readiness-dependent publication target. See the [approved v2.6.0 direction](#approved-v260-direction--december-21-2026) for scope and capacity, and [Released](#released) for published release history.
 
-```mermaid
-flowchart LR
-  A["v2.5.0 · Dec 21<br/>Find and apply a template"] --> B["v2.5.1 · Dec 26<br/>Security, usability & reliability"]
-  B --> C["Sprint 7 · Jan 25–Feb 14<br/>Requirements and data quality"]
-  C --> D["Sprint 8 · Feb 15–Mar 7<br/>Editable plan and readiness report"]
-  D --> E["Sprint 9 · Mar 8–28<br/>Worked journey and qualification"]
-  E --> F{"v2.6.0 · Mar 28<br/>Conditional target"}
-  classDef released fill:#e4f5e9,stroke:#27834f,color:#174c31
-  classDef planned fill:#e8f2ff,stroke:#2165b0,color:#163b68
-  classDef target fill:#fff,stroke:#2165b0,color:#163b68,stroke-width:2px
-  class A,B released
-  class C,D,E planned
-  class F target
-```
+![Release sequence: v2.5.0 and v2.5.1 published in December 2026; Sprints 7–9 in January–March 2027; v2.6.0 conditional target March 28, 2027.](docs/assets/roadmap-release-timeline.png)
+
+Maintainers: retain the [editable diagram source](docs/assets/roadmap-release-timeline.mmd) and regenerate the image whenever the curated sequence changes.
 
 *Sequence shown, not calendar scale. December release dates are actual (2026); Sprint 7–9 and the conditional v2.6.0 target are in 2027. The detailed approved plan below is the text alternative for dates, scope and capacity.*
 
