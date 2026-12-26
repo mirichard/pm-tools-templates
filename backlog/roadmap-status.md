@@ -2,25 +2,16 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-23T17:05:43.351Z (UTC).
+Snapshot updated at: 2026-12-26T15:09:15.774Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `cbcf241055ad15f668b1a12d8f263cce8f84469d4410ce92afb74304da2f2c32`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `069f6e25bff31fea1418a8d89ddba397f08de4f402d3f29a28b4a337b33fed8a`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
 - #1162: assigned sprint has no release milestone
-- #1755: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1756: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1757: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1758: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1759: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1760: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1761: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
-- #1762: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 - #1763: board statuses differ (In Progress / In Review / Validation)
-- #1763: release milestone v2.6.0 differs from manifest nextVersion v2.5.1; review release intent
 
 ## Issue and Project values
 
