@@ -2,22 +2,15 @@
 
 Generated; do not edit by hand. [Policy](../docs/roadmap-sync.md) · [Decision register](roadmap-alignment.md).
 
-Snapshot updated at: 2026-12-30T20:40:21.970Z (UTC).
+Snapshot updated at: 2026-12-30T20:41:36.006Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `b4a86232673cede8f21d9e70bf249c759b4847c66ee90b82be538eaccef1c254`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `d7acb1182c72305596e7ee5db68054c729bd213dc1f4c01270464f4434f84534`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 ## Drift requiring review
 
 - #1162: assigned sprint has no release milestone
-- #1298: board statuses differ (In Progress / Paused)
-- #1329: board statuses differ (In Progress / Paused)
-- #1372: board statuses differ (In Progress / Paused)
-- #1373: board statuses differ (In Progress / Paused)
-- #1374: board statuses differ (In Progress / Paused)
-- #1375: board statuses differ (In Progress / Paused)
-- #1376: board statuses differ (In Progress / Paused)
 - #1763: board statuses differ (In Progress / In Review / Validation)
 
 ## Issue and Project values
@@ -79,21 +72,21 @@ Snapshot fingerprint: `b4a86232673cede8f21d9e70bf249c759b4847c66ee90b82be538eacc
 | [#1161](https://github.com/mirichard/pm-tools-templates/issues/1161) — &#91;Research candidate&#93;&#91;Risk&#93; Risk register with deterministic scoring engine | Open | Standalone | O5 - Make traceable value decisions | Unscheduled | In Progress |  | — | — |
 | [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162) — Story: Stakeholder register with optional sentiment and stance analysis (deferred) | Open | Standalone | O7 - Use trustworthy AI insights | Next | Paused | Sprint 6 | Paused | — |
 | [#1293](https://github.com/mirichard/pm-tools-templates/issues/1293) — Bug: AI insights lacks effective lint configuration | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
-| [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) — Bug: AI insights build configuration and remaining test failures | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
+| [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) — Bug: AI insights build configuration and remaining test failures | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
 | [#1313](https://github.com/mirichard/pm-tools-templates/issues/1313) — 📊 Template Analytics Report | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
 | [#1314](https://github.com/mirichard/pm-tools-templates/issues/1314) — 💎 Template Review Candidates | Open | Standalone | O4 - Contribute and influence priorities | Ongoing | Todo |  | — | — |
-| [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) — EPIC: Restore AI insights after reliability validation | Open | Standalone | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
+| [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) — EPIC: Restore AI insights after reliability validation | Open | Standalone | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
 | [#1367](https://github.com/mirichard/pm-tools-templates/issues/1367) — Bug: Resolve intake and validation gaps found in issue-management UAT | Closed (completed) | Standalone | M1 - Maintain repository reliability | Now | Done | Sprint 1 | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
-| [#1372](https://github.com/mirichard/pm-tools-templates/issues/1372) — Task: AI recovery SIT for model, API and dashboard contracts | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
-| [#1373](https://github.com/mirichard/pm-tools-templates/issues/1373) — Task: Define AI recovery UAT scenarios and acceptance ownership | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
-| [#1374](https://github.com/mirichard/pm-tools-templates/issues/1374) — Task: Evaluate AI recovery risk model against agreed accuracy and calibration gates | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
-| [#1375](https://github.com/mirichard/pm-tools-templates/issues/1375) — Task: Execute AI recovery UAT and record user acceptance evidence | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
-| [#1376](https://github.com/mirichard/pm-tools-templates/issues/1376) — Task: Reconcile AI recovery restoration gates and release acceptance | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | In Progress |  | Paused | — |
+| [#1372](https://github.com/mirichard/pm-tools-templates/issues/1372) — Task: AI recovery SIT for model, API and dashboard contracts | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
+| [#1373](https://github.com/mirichard/pm-tools-templates/issues/1373) — Task: Define AI recovery UAT scenarios and acceptance ownership | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
+| [#1374](https://github.com/mirichard/pm-tools-templates/issues/1374) — Task: Evaluate AI recovery risk model against agreed accuracy and calibration gates | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
+| [#1375](https://github.com/mirichard/pm-tools-templates/issues/1375) — Task: Execute AI recovery UAT and record user acceptance evidence | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
+| [#1376](https://github.com/mirichard/pm-tools-templates/issues/1376) — Task: Reconcile AI recovery restoration gates and release acceptance | Open | [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) | O7 - Use trustworthy AI insights | Now | Paused |  | Paused | — |
 | [#1379](https://github.com/mirichard/pm-tools-templates/issues/1379) — &#91;Research candidate&#93;&#91;AI Insights&#93; Establish planning-review value beyond experienced PM judgment | Closed (not_planned) | [#523](https://github.com/mirichard/pm-tools-templates/issues/523) | O7 - Use trustworthy AI insights | Unscheduled | Done |  | — | [AI-assisted PM review — feasibility decision](https://github.com/mirichard/pm-tools-templates/milestone/36) |
 | [#1383](https://github.com/mirichard/pm-tools-templates/issues/1383) — Story: Define community participation and roadmap feedback scope | Closed (completed) | [#319](https://github.com/mirichard/pm-tools-templates/issues/319) | O4 - Contribute and influence priorities | Unscheduled | Done |  | Done | — |
 | [#1384](https://github.com/mirichard/pm-tools-templates/issues/1384) — Story: Keep repository roadmap documentation and planning views synchronized | Closed (completed) | [#319](https://github.com/mirichard/pm-tools-templates/issues/319) | O4 - Contribute and influence priorities | Now | Done | Sprint 1 | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
 | [#1393](https://github.com/mirichard/pm-tools-templates/issues/1393) — Task: Validate and publish v2.4.0 release | Closed (completed) | Standalone | M1 - Maintain repository reliability | Now | Done |  | Done | [v2.4.0 — Now Epics Sprints 1–3](https://github.com/mirichard/pm-tools-templates/milestone/35) |
-| [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | In Progress |  | — | — |
+| [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) — Task: Resolve TypeScript 7 toolchain compatibility blockers | Open | Standalone | M1 - Maintain repository reliability | Unscheduled | Paused |  | — | — |
 | [#1454](https://github.com/mirichard/pm-tools-templates/issues/1454) — Track: docs/site audit exception for http-cache-semantics (GHSA-ch52-4w7c-c8xp, no patch) | Closed (completed) | Standalone | M1 - Maintain repository reliability | Ongoing | Done |  | — | — |
 | [#1469](https://github.com/mirichard/pm-tools-templates/issues/1469) — 📋 Weekly Triage Preparation - 2026-10-06 | Closed (not_planned) | Standalone | O4 - Contribute and influence priorities | Ongoing | Done |  | — | — |
 | [#1472](https://github.com/mirichard/pm-tools-templates/issues/1472) — Bug: Link-check CI gates do not detect broken file-path links | Closed (completed) | Standalone | M1 - Maintain repository reliability | Next | Done | Sprint 6 | Done | [v2.5.0 — Find and apply a template](https://github.com/mirichard/pm-tools-templates/milestone/38) |

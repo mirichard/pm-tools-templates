@@ -39,7 +39,7 @@ Each issue retains its authoritative Project horizon, priority, status, parent a
 ### Outcome and initiative map
 
 <!-- strategic-roadmap:start -->
-**70 open issue records represented once.** 8 require placement review in the undated column. Reviewed placement policy: 2026-12-26. Counts are records, not delivery effort.
+**70 open issue records represented once.** 9 require placement review in the undated column. Reviewed placement policy: 2026-12-26. Counts are records, not delivery effort.
 
 | Outcome (open records) | Q1 · Approved | Q2 · Next candidates | Q3 · Proposed refinement | Q4+ · Later options | Undated / paused / ongoing |
 | --- | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Each issue retains its authoritative Project horizon, priority, status, parent a
 | Value &amp; benefits · 4 | — | — | Executive guidance, benefits and ROI [#320](https://github.com/mirichard/pm-tools-templates/issues/320), [#341](https://github.com/mirichard/pm-tools-templates/issues/341) | — | Risk scoring and delivery bottlenecks (research only) [#1161](https://github.com/mirichard/pm-tools-templates/issues/1161), [#1740](https://github.com/mirichard/pm-tools-templates/issues/1740) |
 | Bounded workflow automation · 18 | — | — | Mapping foundation and parent rollup; refinement before dependent use cases [#365](https://github.com/mirichard/pm-tools-templates/issues/365), [#367](https://github.com/mirichard/pm-tools-templates/issues/367) | Status collection/reporting, views, communications, reminders and bots [#368](https://github.com/mirichard/pm-tools-templates/issues/368), [#369](https://github.com/mirichard/pm-tools-templates/issues/369), [#370](https://github.com/mirichard/pm-tools-templates/issues/370), [#371](https://github.com/mirichard/pm-tools-templates/issues/371), [#376](https://github.com/mirichard/pm-tools-templates/issues/376), [#377](https://github.com/mirichard/pm-tools-templates/issues/377); UAT, deliverables and checklists [#372](https://github.com/mirichard/pm-tools-templates/issues/372), [#380](https://github.com/mirichard/pm-tools-templates/issues/380), [#381](https://github.com/mirichard/pm-tools-templates/issues/381); Integration and calendars [#374](https://github.com/mirichard/pm-tools-templates/issues/374), [#378](https://github.com/mirichard/pm-tools-templates/issues/378); Analytics, resources and budget [#375](https://github.com/mirichard/pm-tools-templates/issues/375), [#382](https://github.com/mirichard/pm-tools-templates/issues/382), [#383](https://github.com/mirichard/pm-tools-templates/issues/383) | Release workflow and RAID auto-starter (discovery; depends on mapping) [#373](https://github.com/mirichard/pm-tools-templates/issues/373), [#379](https://github.com/mirichard/pm-tools-templates/issues/379) |
 | Trustworthy AI insights · 13 | — | — | — | — | Deferred stakeholder sentiment and stance [#1162](https://github.com/mirichard/pm-tools-templates/issues/1162); Broader AI insights, sentiment and forecasting (retained/deferred) [#92](https://github.com/mirichard/pm-tools-templates/issues/92), [#105](https://github.com/mirichard/pm-tools-templates/issues/105), [#523](https://github.com/mirichard/pm-tools-templates/issues/523); Estimate-review research [#1702](https://github.com/mirichard/pm-tools-templates/issues/1702); Needs placement review: [#1293](https://github.com/mirichard/pm-tools-templates/issues/1293) Bug: AI insights lacks effective lint configuration; [#1298](https://github.com/mirichard/pm-tools-templates/issues/1298) Bug: AI insights build configuration and remaining test failures; [#1329](https://github.com/mirichard/pm-tools-templates/issues/1329) EPIC: Restore AI insights after reliability validation; [#1372](https://github.com/mirichard/pm-tools-templates/issues/1372) Task: AI recovery SIT for model, API and dashboard contracts; [#1373](https://github.com/mirichard/pm-tools-templates/issues/1373) Task: Define AI recovery UAT scenarios and acceptance ownership; [#1374](https://github.com/mirichard/pm-tools-templates/issues/1374) Task: Evaluate AI recovery risk model against agreed accuracy and calibration gates; [#1375](https://github.com/mirichard/pm-tools-templates/issues/1375) Task: Execute AI recovery UAT and record user acceptance evidence; [#1376](https://github.com/mirichard/pm-tools-templates/issues/1376) Task: Reconcile AI recovery restoration gates and release acceptance |
-| Repository reliability · 5 | Continuous maintenance | Continuous maintenance | Continuous maintenance | Continuous maintenance | Unscheduled acceptance verification, CI tuning, preflight, inventory and toolchain [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406), [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909), [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910), [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911), [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912) |
+| Repository reliability · 5 | Continuous maintenance | Continuous maintenance | Continuous maintenance | Continuous maintenance | Unscheduled acceptance verification, CI tuning, preflight, inventory and toolchain [#1909](https://github.com/mirichard/pm-tools-templates/issues/1909), [#1910](https://github.com/mirichard/pm-tools-templates/issues/1910), [#1911](https://github.com/mirichard/pm-tools-templates/issues/1911), [#1912](https://github.com/mirichard/pm-tools-templates/issues/1912); Needs placement review: [#1406](https://github.com/mirichard/pm-tools-templates/issues/1406) Task: Resolve TypeScript 7 toolchain compatibility blockers |
 
 **Q2 candidate records:** 6 with Project horizon Next and 1 Later refinement candidate(s), not selected delivery scope. [Complete issue-level status and drift report](backlog/roadmap-status.md).
 
@@ -131,11 +131,11 @@ The capture time applies to the synchronized tables. The [workflow history](http
 For [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763), **In Progress** on the Product Roadmap covers work that the sprint board places **In Review / Validation**, consistent with the [prior review workflow](https://github.com/mirichard/pm-tools-templates/issues/1560#issuecomment-7890244095). The December 25 owner disposition is recorded; the issue stays open for scheduled evidence and decision reconciliation. Independent human reference validation remains a downstream acceptance gate.
 
 <!-- roadmap-sync:start -->
-Snapshot updated at: 2026-12-30T20:40:21.970Z (UTC).
+Snapshot updated at: 2026-12-30T20:41:36.006Z (UTC).
 
 [Latest synchronization checks](https://github.com/mirichard/pm-tools-templates/actions/workflows/roadmap-sync.yml) — includes successful checks with no data changes. A check does not publish to main until its PR is merged.
 
-Snapshot fingerprint: `b4a86232673cede8f21d9e70bf249c759b4847c66ee90b82be538eaccef1c254`. Values are copied from issues and Projects, not inferred acceptance or release claims.
+Snapshot fingerprint: `d7acb1182c72305596e7ee5db68054c729bd213dc1f4c01270464f4434f84534`. Values are copied from issues and Projects, not inferred acceptance or release claims.
 
 | Sprint | Issue | Issue state | Board status | Release milestone |
 | --- | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ Snapshot fingerprint: `b4a86232673cede8f21d9e70bf249c759b4847c66ee90b82be538eacc
 | Sprint 7 | [#1762](https://github.com/mirichard/pm-tools-templates/issues/1762) — Story: &#91;v2.6.0&#93; Create data quality readiness assessment and remediation workflow | Open | Todo | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 | Sprint 7 | [#1763](https://github.com/mirichard/pm-tools-templates/issues/1763) — Spike: &#91;v2.6.0&#93; Compare deterministic profiling and AI-assisted assessment | Open | In Review / Validation | [v2.6.0 — Analytics Project Starter Kit](https://github.com/mirichard/pm-tools-templates/milestone/39) |
 
-[Full status and drift report](backlog/roadmap-status.md). 9 drift flag(s) require review.
+[Full status and drift report](backlog/roadmap-status.md). 2 drift flag(s) require review.
 
 <!-- roadmap-sync:end -->
 
