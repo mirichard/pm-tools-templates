@@ -16,11 +16,6 @@ on:
       STATUS_REPORT_PR_TOKEN:
         required: false
 
-env:
-  HIGH_RISK_THRESHOLD: 15 # Risk score threshold for escalation
-  CRITICAL_RISK_THRESHOLD: 20 # Risk score threshold for immediate action
-  GH_REPO: ${{ github.repository }}
-
 permissions:
   contents: read
 
@@ -47,142 +42,329 @@ jobs:
           token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: 📋 Update Risk Register
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Create risk register directory
-          mkdir -p docs/risk-management
-          
-          # Generate risk register
-          cat > docs/risk-management/risk-register.md << EOF
-          # Project Risk Register
-          
-          **Last Updated:** $(date)
-          **Total Risk Score:** ${{ needs.assessment.outputs.total_risk_score }}
-          **Risk Level:** ${{ needs.assessment.outputs.risk_level }}
-          
-          ## Risk Summary Dashboard
-          
-          | Risk Level | Count | Score | Status |
-          |------------|-------|-------|--------|
-          | Critical   | ${{ needs.assessment.outputs.critical_risks }} | ${{ needs.assessment.outputs.critical_score }} | $([ ${{ needs.assessment.outputs.critical_risks }} -gt 0 ] && echo "🚨 Action Required" || echo "✅ Clear") |
-          | High       | ${{ needs.assessment.outputs.high_risks }} | ${{ needs.assessment.outputs.high_score }} | $([ ${{ needs.assessment.outputs.high_risks }} -gt 3 ] && echo "⚠️  Monitor Closely" || echo "✅ Manageable") |
-          | Blockers   | ${{ needs.assessment.outputs.blockers }} | ${{ needs.assessment.outputs.blocker_score }} | $([ ${{ needs.assessment.outputs.blockers }} -gt 0 ] && echo "🛑 Blocking Progress" || echo "✅ Clear") |
-          
-          ## Risk Assessment Criteria
-          
-          ### Risk Scoring System
-          - **Critical Risk:** 25 points (Immediate action required)
-          - **High Risk:** 15 points (Action required within 48 hours)
-          - **Medium Risk:** 10 points (Monitor and plan mitigation)
-          - **Low Risk:** 5 points (Document and review periodically)
-          - **Blocker:** +10 points (Additional weight for blocking issues)
-          
-          ### Escalation Thresholds
-          - **Critical:** Total score ≥ ${{ env.CRITICAL_RISK_THRESHOLD }} (Immediate escalation)
-          - **High:** Total score ≥ ${{ env.HIGH_RISK_THRESHOLD }} (24-hour escalation)
-          
-          ## Current Risk Issues
-          
-          EOF
-          
-          # Add current risk issues to register
-          if [ ${{ needs.assessment.outputs.critical_risks }} -gt 0 ] || [ ${{ needs.assessment.outputs.high_risks }} -gt 0 ] || [ ${{ needs.assessment.outputs.blockers }} -gt 0 ]; then
-            echo "### Open Risk Issues" >> docs/risk-management/risk-register.md
-            gh issue list --label "risk,blocker,critical" --state open --json number,title,labels,createdAt \
-              --jq '.[] | "- **#\(.number):** \(.title) (Created: \(.createdAt | split("T")[0]))"' >> docs/risk-management/risk-register.md
-          else
-            echo "### ✅ No Current Risk Issues" >> docs/risk-management/risk-register.md
-            echo "All identified risks have been resolved or mitigated." >> docs/risk-management/risk-register.md
-          fi
-          
-          # Add risk mitigation guidelines
-          cat >> docs/risk-management/risk-register.md << EOF
-          
-          ## Risk Mitigation Guidelines
-          
-          ### For Critical Risks (Score ≥ ${{ env.CRITICAL_RISK_THRESHOLD }})
-          1. **Immediate Response** (Within 2 hours)
-             - Notify project manager and key stakeholders
-             - Assess impact on project timeline and deliverables
-             - Initiate emergency response procedures if needed
-          
-          2. **Risk Mitigation** (Within 24 hours)
-             - Develop specific mitigation strategies
-             - Assign risk owners and action items
-             - Update project schedule and resource allocation
-             - Consider escalation to executive level
-          
-          ### For High Risks (Score ≥ ${{ env.HIGH_RISK_THRESHOLD }})
-          1. **Assessment** (Within 24 hours)
-             - Evaluate risk impact and probability
-             - Identify potential mitigation strategies
-             - Assign risk owners
-          
-          2. **Planning** (Within 48 hours)
-             - Develop detailed mitigation plans
-             - Update risk register with actions
-             - Schedule regular risk review meetings
-          
-          ### Risk Monitoring
-          - **Automated Assessment:** Every Tuesday and Friday
-          - **Manual Review:** Weekly team meetings
-          - **Escalation:** Automatic for critical risks
-          - **Reporting:** Monthly risk summary to stakeholders
-          
-          ---
-          *Auto-updated by Risk Management Workflow*
-          *Next automated assessment: $(date -d "next Tuesday" +%Y-%m-%d)*
-          EOF
+      - name: Download validated assessment
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.assessment.outputs.artifact_name }}
+          path: ${{ runner.temp }}/pmtt-risk-snapshot
 
-      - name: 📊 Generate Risk Metrics
-        if: github.event_name == 'schedule'
+      - name: 📋 Update Risk Register
+        id: render
+        env:
+          RISK_SNAPSHOT_DIR: ${{ runner.temp }}/pmtt-risk-snapshot
+          SNAPSHOT_SHA256: ${{ needs.assessment.outputs.snapshot_sha256 }}
+          METRICS_SHA256: ${{ needs.assessment.outputs.metrics_sha256 }}
+          EXPECTED_ARTIFACT_NAME: ${{ needs.assessment.outputs.artifact_name }}
+          INCLUDE_METRICS: ${{ github.event_name == 'schedule' }}
         run: |
-          # Create metrics directory
-          mkdir -p metrics/risk-data
-          
-          # Generate risk metrics JSON
-          cat > metrics/risk-data/risk-metrics-$(date +%Y-%m-%d).json << EOF
-          {
-            "assessment_date": "$(date -Iseconds)",
-            "total_risk_score": ${{ needs.assessment.outputs.total_risk_score }},
-            "risk_level": "${{ needs.assessment.outputs.risk_level }}",
-            "risk_breakdown": {
-              "critical_risks": ${{ needs.assessment.outputs.critical_risks }},
-              "high_risks": ${{ needs.assessment.outputs.high_risks }},
-              "blockers": ${{ needs.assessment.outputs.blockers }}
-            },
-            "score_breakdown": {
-              "critical_score": ${{ needs.assessment.outputs.critical_score }},
-              "high_score": ${{ needs.assessment.outputs.high_score }},
-              "blocker_score": ${{ needs.assessment.outputs.blocker_score }}
-            },
-            "thresholds": {
-              "critical_threshold": ${{ env.CRITICAL_RISK_THRESHOLD }},
-              "high_threshold": ${{ env.HIGH_RISK_THRESHOLD }}
-            }
-          }
-          EOF
+          python3 - <<'PY'
+          import hashlib
+          import html
+          import json
+          import os
+          import re
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def integer(value):
+              return type(value) is int and value >= 0
+
+          def utc(value):
+              require(isinstance(value, str) and value.endswith("Z"), "Expected UTC timestamp")
+              try:
+                  result = datetime.fromisoformat(value[:-1] + "+00:00")
+                  require(result.tzinfo is not None and result.utcoffset() == timedelta(0), "Invalid UTC timestamp")
+                  return result
+              except ValueError as exc:
+                  raise ValueError("Invalid UTC timestamp") from exc
+
+          def next_schedule(instant):
+              for offset in range(8):
+                  candidate = (instant + timedelta(days=offset)).replace(hour=10, minute=0, second=0, microsecond=0)
+                  if candidate.weekday() in (1, 4) and candidate > instant:
+                      return candidate
+              raise ValueError("Next scheduled assessment could not be calculated")
+
+          def verified_json(path, expected):
+              require(bool(re.fullmatch(r"[a-f0-9]{64}", expected)), "Invalid expected artifact SHA-256")
+              require(path.is_file() and not path.is_symlink(), "Missing or unsafe assessment artifact file")
+              data = path.read_bytes()
+              require(hashlib.sha256(data).hexdigest() == expected, "Assessment artifact SHA-256 mismatch")
+              def unique_object(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      require(key not in result, "Duplicate JSON key")
+                      result[key] = value
+                  return result
+              value = json.loads(data, object_pairs_hook=unique_object, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON constant")))
+              require(isinstance(value, dict), "Expected assessment artifact JSON object")
+              return value, data
+
+          def validate():
+              repo = os.environ["GITHUB_REPOSITORY"]
+              run_id = os.environ["GITHUB_RUN_ID"]
+              require(bool(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)), "Invalid repository")
+              require(bool(re.fullmatch(r"[1-9][0-9]*", run_id)), "Invalid run identifier")
+              directory = Path(os.environ["RISK_SNAPSHOT_DIR"])
+              snapshot, _ = verified_json(directory / "risk-snapshot.json", os.environ["SNAPSHOT_SHA256"])
+              metrics, metrics_bytes = verified_json(directory / "risk-metrics.json", os.environ["METRICS_SHA256"])
+              require(type(snapshot.get("schema_version")) is int and snapshot["schema_version"] == 2, "Unsupported assessment schema")
+              require(snapshot.get("repository") == repo and snapshot.get("run_id") == run_id, "Assessment repository/run mismatch")
+              attempt = snapshot.get("run_attempt")
+              require(isinstance(attempt, str) and bool(re.fullmatch(r"[1-9][0-9]*", attempt)), "Invalid producer attempt")
+              require(os.environ["EXPECTED_ARTIFACT_NAME"] == f"risk-snapshot-{run_id}-{attempt}", "Assessment artifact identity mismatch")
+              started = utc(snapshot["scan_started_at"])
+              assessed = utc(snapshot["assessment_date"])
+              next_at = utc(snapshot["next_assessment_at"])
+              require(started <= assessed and next_schedule(assessed) == next_at, "Inconsistent assessment schedule")
+              thresholds = {"critical_threshold": 20, "high_threshold": 15, "medium_threshold": 10}
+              require(snapshot["thresholds"] == thresholds and all(type(v) is int for v in snapshot["thresholds"].values()), "Unexpected scoring thresholds")
+              weights = {"critical": 25, "high-risk": 15, "medium-risk": 10, "low-risk": 5}
+              counts = dict.fromkeys(("critical_risks", "high_risks", "medium_risks", "low_risks", "blockers"), 0)
+              points = dict.fromkeys(("critical_score", "high_score", "medium_score", "low_score", "blocker_score"), 0)
+              unclassified = conflicts = total = 0
+              findings = snapshot["findings"]
+              require(isinstance(findings, list), "Expected findings list")
+              ids = []
+              for finding in findings:
+                  require(isinstance(finding, dict), "Invalid finding")
+                  number = finding["number"]
+                  require(integer(number) and number > 0, "Invalid issue number")
+                  ids.append(number)
+                  require(isinstance(finding["title"], str), "Invalid issue title")
+                  utc(finding["created_at"])
+                  severity = finding["severity"]
+                  require(severity is None or severity in weights, "Invalid severity")
+                  for key in ("blocker", "unclassified", "severity_conflict"):
+                      require(type(finding[key]) is bool, "Invalid finding flag")
+                  require(not finding["unclassified"] or severity is None, "Inconsistent unclassified finding")
+                  require(not finding["severity_conflict"] or severity is not None, "Inconsistent conflict finding")
+                  require(severity is not None or finding["blocker"] or finding["unclassified"], "Nonqualifying finding")
+                  points_for_issue = 0
+                  if severity is not None:
+                      label = severity.replace("-risk", "")
+                      counts[label + "_risks"] += 1
+                      points[label + "_score"] += weights[severity]
+                      points_for_issue += weights[severity]
+                  if finding["blocker"]:
+                      counts["blockers"] += 1
+                      points["blocker_score"] += 10
+                      points_for_issue += 10
+                  require(integer(finding["score"]) and finding["score"] == points_for_issue, "Inconsistent finding score")
+                  unclassified += int(finding["unclassified"])
+                  conflicts += int(finding["severity_conflict"])
+                  total += points_for_issue
+              require(ids == sorted(set(ids)), "Duplicate or unsorted finding IDs")
+              for key, value in (("qualifying_count", len(ids)), ("unclassified_count", unclassified),
+                                 ("severity_conflict_count", conflicts), ("total_risk_score", total)):
+                  require(integer(snapshot[key]) and snapshot[key] == value, "Inconsistent assessment count/score")
+              for key, expected in (("risk_breakdown", counts), ("score_breakdown", points)):
+                  observed = snapshot[key]
+                  require(isinstance(observed, dict) and observed == expected and all(integer(v) for v in observed.values()),
+                          "Inconsistent assessment breakdown")
+              require(sum(points.values()) == total, "Inconsistent total")
+              band = "CRITICAL" if total >= 20 else "HIGH" if total >= 15 else "MEDIUM" if total >= 10 else "LOW"
+              require(snapshot["risk_level"] == band, "Inconsistent risk band")
+              status = "NO_QUALIFYING_FINDINGS" if not ids else "NEEDS_TRIAGE" if unclassified or conflicts else "FINDINGS_PRESENT"
+              require(snapshot["assessment_status"] == status, "Inconsistent assessment status")
+              scope = snapshot["scope"]
+              scope_keys = {"open_issues_scanned", "excluded_prs", "excluded_closed", "duplicate_observations",
+                            "excluded_generated", "ambiguous_generated_count"}
+              require(isinstance(scope, dict) and scope_keys <= scope.keys() and all(integer(v) for v in scope.values()),
+                      "Invalid assessment scope")
+              require(scope["open_issues_scanned"] >= len(ids) + scope["excluded_generated"]
+                      and scope["ambiguous_generated_count"] <= scope["open_issues_scanned"], "Inconsistent assessment scope")
+              projection = {key: value for key, value in snapshot.items() if key != "findings"}
+              projection["qualifying_issue_numbers"] = ids
+              require(metrics == projection and json.dumps(metrics, sort_keys=True) == json.dumps(projection, sort_keys=True),
+                      "Metrics and snapshot differ")
+              return snapshot, metrics_bytes, assessed.date().isoformat()
+
+          def safe_output(path):
+              base = Path.cwd().resolve()
+              for item in (path, *path.parents):
+                  require(not item.is_symlink(), "Unsafe report output path")
+              require(path.resolve().is_relative_to(base), "Report output outside working directory")
+
+          def metrics_target(day):
+              return Path("metrics/risk-data") / f"risk-metrics-{day}.json"
+
+          def confirm_metrics_target(path, payload):
+              safe_output(path)
+              require(not path.exists() or (path.is_file() and path.read_bytes() == payload),
+                      "Existing dated metrics would be changed; retain historical data and reconcile explicitly")
+
+          def emit_outputs(snapshot, day):
+              with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+                  output.write(f'assessment_date={day}\n')
+                  output.write(f'total_risk_score={snapshot["total_risk_score"]}\n')
+                  output.write(f'risk_level={snapshot["risk_level"]}\n')
+
+          def display_title(text):
+              # Treat issue titles strictly as display data, never markdown syntax or mentions.
+              text = " ".join(text.split())
+              text = html.escape(text, quote=True).replace("@", "&#64;")
+              return re.sub(r"([\\`*_[\]{}()!#|~+-])", r"\\\1", text)
+
+          def render_register(s):
+              counts = s["risk_breakdown"]
+              scores = s["score_breakdown"]
+              scope = s["scope"]
+              status = s["assessment_status"]
+              band = s["risk_level"]
+              score = s["total_risk_score"]
+              if status == "NO_QUALIFYING_FINDINGS":
+                  headline = ("No qualifying open risk findings in the retrieved repository-issue inventory "
+                              f"as of {s['assessment_date']} (UTC). This does not establish absence of project risk; "
+                              "unlabeled/unrecorded risks and other sources require manual review.")
+              elif status == "NEEDS_TRIAGE":
+                  headline = (f"Unclassified or conflicting severity findings — severity triage required; known subtotal {score} "
+                              f"({band} score band is provisional).")
+              else:
+                  headline = f"{s['qualifying_count']} qualifying open risk finding(s) in the retrieved issue inventory."
+
+              rows = [
+                  ("Critical", "critical_risks", "critical_score"),
+                  ("High", "high_risks", "high_score"),
+                  ("Medium", "medium_risks", "medium_score"),
+                  ("Low", "low_risks", "low_score"),
+                  ("Blocker modifier", "blockers", "blocker_score"),
+              ]
+              actions = {
+                  "CRITICAL": "Immediate critical escalation. PM review within 2 hours; stakeholder notification within 4 hours; mitigation plan within 24 hours."
+                              + (" Executive briefing required (score >30)." if score > 30 else ""),
+                  "HIGH": "Human assessment/action within 24 hours; mitigation planning within 48 hours. No automatic critical escalation.",
+                  "MEDIUM": "Monitor and plan mitigation.",
+                  "LOW": "Document and review periodically; no assumption of absence of risk.",
+              }
+              lines = [
+                  "# Project Risk Register", "",
+                  f"**Assessment date (UTC):** {s['assessment_date']}",
+                  f"**Total Risk Score (known subtotal):** {score}",
+                  f"**Risk Level (score band):** {band}" + (" (provisional)" if status == "NEEDS_TRIAGE" else ""),
+                  f"**Assessment status:** {status}", "",
+                  headline, "",
+                  "## Risk Summary Dashboard", "",
+                  "| Risk Level | Count | Score |", "|---|---:|---:|",
+              ]
+              lines.extend(f"| {name} | {counts[count]} | {scores[points]} |" for name, count, points in rows)
+              lines.extend([
+                  "", "**Action:** " + actions[band], "",
+                  "Blocker modifiers are counted independently and may overlap severity counts; total qualifying issues are distinct.",
+                  "",
+                  "## Scope and triage", "",
+                  f"- Unique open issues scanned: {scope['open_issues_scanned']}",
+                  f"- Pull-request rows excluded: {scope['excluded_prs']}",
+                  f"- Closed rows excluded: {scope['excluded_closed']}",
+                  f"- Identical duplicate observations: {scope['duplicate_observations']}",
+                  f"- Confirmed generated alert/escalation records excluded: {scope['excluded_generated']}",
+                  f"- Ambiguous generated-origin diagnostics (review): {scope['ambiguous_generated_count']}",
+                  f"- Qualifying issues: {s['qualifying_count']}",
+                  f"- Unclassified: {s['unclassified_count']}",
+                  f"- Conflicting severity labels: {s['severity_conflict_count']}",
+                  "",
+                  "Assessment scope is limited to retrieved open repository issues and qualifying labels. It is not a complete risk identification exercise. Concurrent changes during pagination may affect the inventory. Scores under this schema are not directly comparable to earlier schema versions.",
+                  "",
+                  "## Current risk findings", "",
+              ])
+              for finding in s["findings"]:
+                  flags = []
+                  if finding["blocker"]:
+                      flags.append("blocker +10")
+                  if finding["unclassified"]:
+                      flags.append("unclassified; triage required")
+                  if finding["severity_conflict"]:
+                      flags.append("severity conflict; triage required")
+                  number = finding["number"]
+                  title = display_title(finding["title"])
+                  severity = finding["severity"] or "No explicit base severity"
+                  created = utc(finding["created_at"]).date().isoformat()
+                  flags_text = "; ".join(flags) or "none"
+                  lines.append(
+                      f"- [#{number}](https://github.com/{s['repository']}/issues/{number}): {title} "
+                      f"(Created: {created}; severity: {severity}; score: {finding['score']}; flags: {flags_text})"
+                  )
+              if not s["findings"]:
+                  lines.append(headline)
+              lines.extend([
+                  "", "## Risk Assessment Criteria", "",
+                  "- Critical: 25 points; high: 15; medium: 10; low: 5 (highest explicit severity per issue).",
+                  "- Blocker: +10 once per qualifying issue. Ordinary bug or work-priority labels add no points.",
+                  "- A risk/At Risk marker without explicit severity requires triage; no implicit base score.",
+                  "- Critical: score ≥20; immediate automatic escalation. High: score 15–19; human action.",
+                  "- Medium: score 10–14; low: score 0–9. These are reporting score bands, not probabilities.",
+                  "", "## Risk Mitigation Guidelines", "",
+                  "### Critical (score ≥20)", "",
+                  "1. Immediate response: project manager review within 2 hours; stakeholder notification within 4 hours.",
+                  "2. Risk mitigation plan within 24 hours: identify owners/actions, contingency plans and impacts on schedule and resources.",
+                  "3. Executive briefing when score >30.",
+                  "", "### High (score 15–19)", "",
+                  "1. Assessment/action within 24 hours: evaluate impact/probability, identify mitigations and owners.",
+                  "2. Mitigation planning within 48 hours: document actions and schedule review meetings.",
+                  "", "### Risk Monitoring", "",
+                  "- Automated assessment: every Tuesday and Friday at 10:00 UTC.",
+                  "- Manual review: weekly team meetings.",
+                  "- Automatic escalation: critical only.",
+                  "- Reporting: monthly risk summary to stakeholders.",
+                  "", "---", "*Auto-updated by Risk Management Workflow*",
+                  f"*Next scheduled automated assessment (UTC): {s['next_assessment_at']}*",
+                  "",
+              ])
+              return "\n".join(lines)
+
+          snapshot, metrics_bytes, day = validate()
+          include_metrics = os.environ["INCLUDE_METRICS"]
+          require(include_metrics in ("true", "false"), "Invalid metrics mode")
+          register_path = Path("docs/risk-management/risk-register.md")
+          safe_output(register_path)
+          require(not register_path.exists() or register_path.is_file(), "Invalid register target")
+          metrics_path = metrics_target(day)
+          if include_metrics == "true":
+              confirm_metrics_target(metrics_path, metrics_bytes)
+          content = render_register(snapshot)
+          register_path.parent.mkdir(parents=True, exist_ok=True)
+          register_path.write_text(content, encoding="utf-8")
+          if include_metrics == "true":
+              metrics_path.parent.mkdir(parents=True, exist_ok=True)
+              if not metrics_path.exists():
+                  metrics_path.write_bytes(metrics_bytes)
+          emit_outputs(snapshot, day)
+
+          PY
 
       - name: 💾 Commit Risk Documentation
         id: commit
         env:
           RISK_REPORT_BRANCH: risk-report-${{ github.run_id }}
+          INCLUDE_METRICS: ${{ github.event_name == 'schedule' }}
+          ASSESSMENT_DATE: ${{ steps.render.outputs.assessment_date }}
+          RISK_SCORE: ${{ steps.render.outputs.total_risk_score }}
+          RISK_LEVEL: ${{ steps.render.outputs.risk_level }}
+        shell: bash
         run: |
+          set -euo pipefail
+          [[ "$ASSESSMENT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          [[ "$RISK_SCORE" =~ ^[0-9]+$ ]]
+          [[ "$RISK_LEVEL" =~ ^(LOW|MEDIUM|HIGH|CRITICAL)$ ]]
+          [[ "$RISK_REPORT_BRANCH" =~ ^risk-report-[0-9]+$ ]]
           git config --local user.email "action@github.com"
           git config --local user.name "Risk Management Automation"
-          
-          # Add all risk-related files
-          git add docs/risk-management/ metrics/risk-data/ || echo "No risk files to add"
-          
-          # Commit if there are changes
+
+          git add -- docs/risk-management/risk-register.md
+          if [[ "$INCLUDE_METRICS" == "true" ]]; then
+            git add -- "metrics/risk-data/risk-metrics-$ASSESSMENT_DATE.json"
+          fi
+
           if git diff --staged --quiet; then
             echo "No changes to commit"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "branch=$RISK_REPORT_BRANCH" >> "$GITHUB_OUTPUT"
-            git commit -m "📊 Update risk register and metrics - Score: ${{ needs.assessment.outputs.total_risk_score }} (${{ needs.assessment.outputs.risk_level }})"
+            git commit -m "📊 Update risk assessment - Score: $RISK_SCORE ($RISK_LEVEL)"
             git push --force origin "HEAD:refs/heads/$RISK_REPORT_BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -192,12 +374,21 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           RISK_REPORT_BRANCH: ${{ steps.commit.outputs.branch }}
+          ASSESSMENT_DATE: ${{ steps.render.outputs.assessment_date }}
+          INCLUDE_METRICS: ${{ github.event_name == 'schedule' }}
         with:
           # Set STATUS_REPORT_PR_TOKEN to a collaborator-owned token to trigger required PR checks.
           github-token: ${{ secrets.STATUS_REPORT_PR_TOKEN || github.token }}
           script: |
             const { owner, repo } = context.repo;
-            const head = `${owner}:${process.env.RISK_REPORT_BRANCH}`;
+            const branch = process.env.RISK_REPORT_BRANCH;
+            const assessmentDate = process.env.ASSESSMENT_DATE;
+            const metrics = process.env.INCLUDE_METRICS === 'true';
+            if (!/^risk-report-[0-9]+$/.test(branch) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(assessmentDate)) {
+              core.setFailed('Invalid validated report identity');
+              return;
+            }
+            const head = `${owner}:${branch}`;
             const base = context.payload.repository.default_branch;
             const { data: existing } = await github.rest.pulls.list({
               owner, repo, head, base, state: 'open'
@@ -211,13 +402,14 @@ jobs:
             await github.rest.pulls.create({
               owner,
               repo,
-              head: process.env.RISK_REPORT_BRANCH,
+              head: branch,
               base,
-              title: `📊 Update risk register and metrics - ${new Date().toISOString().slice(0, 10)}`,
+              title: `📊 Update risk ${metrics ? 'register and metrics' : 'register'} - ${assessmentDate}`,
               body: [
-                'This pull request contains the generated risk register and metrics.',
+                metrics ? 'This pull request contains the generated risk register and metrics.' :
+                  'This pull request contains the generated risk register.',
                 '',
+                'Confirm the assessment timestamp is newer than the published register and review required checks before merging.',
                 'Please review and merge to publish the risk assessment.'
               ].join('\n')
             });
-
