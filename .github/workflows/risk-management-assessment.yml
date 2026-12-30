@@ -925,7 +925,15 @@ jobs:
                   return
               if latest:
                   if latest["fingerprint"] == record["fingerprint"]:
-                      print(f"Escalation #{number} already reflects the same material evidence; no mutation.")
+                      if moment == latest_time:
+                          print(f"Escalation #{number} already reflects this assessment time; no mutation.")
+                          return
+                      result = api(f"repos/{{owner}}/{{repo}}/issues/{number}/comments", payload={
+                          "body": "Risk reassessment: material evidence unchanged.\n"
+                                  + EVIDENCE_PREFIX + canonical(record) + " -->\n"})
+                      check(isinstance(result, dict) and integer(result.get("id"), 1),
+                            "escalation comment did not return an identifier")
+                      print(f"Recorded assessment watermark for escalation #{number}.")
                       return
                   check(moment > latest_time, "conflicting evidence at identical assessment time; fresh assessment required")
               result = api(f"repos/{{owner}}/{{repo}}/issues/{number}/comments", payload={

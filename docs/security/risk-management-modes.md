@@ -17,6 +17,8 @@ planning within 48 hours. Critical risks retain immediate escalation, project
 manager review within two hours, stakeholder notification within four hours,
 mitigation planning within 24 hours, and executive briefing above 30. An
 existing verified generated open escalation is reconciled, not duplicated.
+Unchanged reassessments record a timestamp watermark so older queued
+snapshots cannot overwrite newer evidence.
 Manual mode is not a dry run. A falling score does not automatically close an
 escalation.
 
