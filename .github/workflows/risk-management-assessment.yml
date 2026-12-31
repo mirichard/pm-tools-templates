@@ -19,10 +19,37 @@ on:
         value: ${{ jobs.assessment.outputs.blocker_score }}
       risk_level:
         value: ${{ jobs.assessment.outputs.risk_level }}
+      medium_risks:
+        value: ${{ jobs.assessment.outputs.medium_risks }}
+      low_risks:
+        value: ${{ jobs.assessment.outputs.low_risks }}
+      medium_score:
+        value: ${{ jobs.assessment.outputs.medium_score }}
+      low_score:
+        value: ${{ jobs.assessment.outputs.low_score }}
+      qualifying_count:
+        value: ${{ jobs.assessment.outputs.qualifying_count }}
+      unclassified_count:
+        value: ${{ jobs.assessment.outputs.unclassified_count }}
+      severity_conflict_count:
+        value: ${{ jobs.assessment.outputs.severity_conflict_count }}
+      assessment_status:
+        value: ${{ jobs.assessment.outputs.assessment_status }}
+      assessment_date:
+        value: ${{ jobs.assessment.outputs.assessment_date }}
+      next_assessment_at:
+        value: ${{ jobs.assessment.outputs.next_assessment_at }}
+      artifact_name:
+        value: ${{ jobs.assessment.outputs.artifact_name }}
+      snapshot_sha256:
+        value: ${{ jobs.assessment.outputs.snapshot_sha256 }}
+      metrics_sha256:
+        value: ${{ jobs.assessment.outputs.metrics_sha256 }}
 
 env:
   HIGH_RISK_THRESHOLD: 15
   CRITICAL_RISK_THRESHOLD: 20
+  MEDIUM_RISK_THRESHOLD: 10
   GH_REPO: ${{ github.repository }}
 
 permissions:
@@ -38,132 +65,900 @@ jobs:
       high_risks: ${{ steps.risk-analysis.outputs.high_risks }}
       critical_risks: ${{ steps.risk-analysis.outputs.critical_risks }}
       blockers: ${{ steps.risk-analysis.outputs.blockers }}
-      total_risk_score: ${{ steps.risk-scoring.outputs.total_risk_score }}
-      critical_score: ${{ steps.risk-scoring.outputs.critical_score }}
-      high_score: ${{ steps.risk-scoring.outputs.high_score }}
-      blocker_score: ${{ steps.risk-scoring.outputs.blocker_score }}
-      risk_level: ${{ steps.risk-scoring.outputs.risk_level }}
+      total_risk_score: ${{ steps.risk-analysis.outputs.total_risk_score }}
+      critical_score: ${{ steps.risk-analysis.outputs.critical_score }}
+      high_score: ${{ steps.risk-analysis.outputs.high_score }}
+      blocker_score: ${{ steps.risk-analysis.outputs.blocker_score }}
+      risk_level: ${{ steps.risk-analysis.outputs.risk_level }}
+      medium_risks: ${{ steps.risk-analysis.outputs.medium_risks }}
+      low_risks: ${{ steps.risk-analysis.outputs.low_risks }}
+      medium_score: ${{ steps.risk-analysis.outputs.medium_score }}
+      low_score: ${{ steps.risk-analysis.outputs.low_score }}
+      qualifying_count: ${{ steps.risk-analysis.outputs.qualifying_count }}
+      unclassified_count: ${{ steps.risk-analysis.outputs.unclassified_count }}
+      severity_conflict_count: ${{ steps.risk-analysis.outputs.severity_conflict_count }}
+      assessment_status: ${{ steps.risk-analysis.outputs.assessment_status }}
+      assessment_date: ${{ steps.risk-analysis.outputs.assessment_date }}
+      next_assessment_at: ${{ steps.risk-analysis.outputs.next_assessment_at }}
+      artifact_name: ${{ steps.risk-analysis.outputs.artifact_name }}
+      snapshot_sha256: ${{ steps.risk-analysis.outputs.snapshot_sha256 }}
+      metrics_sha256: ${{ steps.risk-analysis.outputs.metrics_sha256 }}
     steps:
-      - name: 🔍 Identify Risk Issues
+      - name: Identify risk issues and score validated inventory
         id: risk-analysis
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RISK_SNAPSHOT_DIR: ${{ runner.temp }}/pmtt-risk-snapshot
+        shell: bash
         run: |
-          # Find issues with risk-related labels
-          RISK_ISSUES=$(gh issue list --label "risk,blocker,critical" --json labels --state open)
-          
-          # Count different risk levels
-          HIGH_RISKS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "high-risk")] | length')
-          CRITICAL_RISKS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "critical")] | length')
-          BLOCKERS=$(echo "$RISK_ISSUES" | jq '[.[] | select(.labels[]?.name == "blocker")] | length')
-          
-          echo "high_risks=$HIGH_RISKS" >> $GITHUB_OUTPUT
-          echo "critical_risks=$CRITICAL_RISKS" >> $GITHUB_OUTPUT
-          echo "blockers=$BLOCKERS" >> $GITHUB_OUTPUT
+          python3 - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          from datetime import datetime, timedelta, timezone
+          import unicodedata
 
-      - name: 📊 Calculate Risk Scores
-        id: risk-scoring
-        run: |
-          # Risk scoring algorithm
-          # Critical = 25 points, High = 15 points, Medium = 10 points, Low = 5 points
-          # Blocker = +10 points, Bug = +5 points
-          
-          total_risk_score=0
-          
-          # Add scores based on issue counts
-          critical_score=$(( ${{ steps.risk-analysis.outputs.critical_risks }} * 25 ))
-          high_score=$(( ${{ steps.risk-analysis.outputs.high_risks }} * 15 ))
-          blocker_score=$(( ${{ steps.risk-analysis.outputs.blockers }} * 10 ))
-          
-          total_risk_score=$(( critical_score + high_score + blocker_score ))
-          
-          echo "total_risk_score=$total_risk_score" >> $GITHUB_OUTPUT
-          echo "critical_score=$critical_score" >> $GITHUB_OUTPUT
-          echo "high_score=$high_score" >> $GITHUB_OUTPUT
-          echo "blocker_score=$blocker_score" >> $GITHUB_OUTPUT
-          
-          # Determine risk level
-          if [ $total_risk_score -ge ${{ env.CRITICAL_RISK_THRESHOLD }} ]; then
-            echo "risk_level=CRITICAL" >> $GITHUB_OUTPUT
-          elif [ $total_risk_score -ge ${{ env.HIGH_RISK_THRESHOLD }} ]; then
-            echo "risk_level=HIGH" >> $GITHUB_OUTPUT
-          else
-            echo "risk_level=MEDIUM" >> $GITHUB_OUTPUT
-          fi
+          SEVERITIES = (("critical", 25), ("high-risk", 15),
+                        ("medium-risk", 10), ("low-risk", 5))
+          SEVERITY_KEYS = {
+              "critical": ("critical_risks", "critical_score"),
+              "high-risk": ("high_risks", "high_score"),
+              "medium-risk": ("medium_risks", "medium_score"),
+              "low-risk": ("low_risks", "low_score"),
+          }
+          BLOCKER_SCORE = 10
+          THRESHOLDS = {"critical_threshold": 20, "high_threshold": 15,
+                        "medium_threshold": 10}
+          RISK_MARKERS = {"risk", "🟡 At Risk"}
+          REQUIRED_LABELS = RISK_MARKERS | set(SEVERITY_KEYS) | {
+              "blocker", "escalation", "alert", "type:operational", "high-priority",
+          }
+          BOT_LOGIN = "github-actions[bot]"
+          BOT_ID = 41898282
+          ESCALATION_MARKER = "<!-- pmtt-risk-escalation:v1 -->"
+          LEGACY_ALERT_TITLE = re.compile(
+              r"🚨 CRITICAL ALERT: Risk Score [0-9]+ - Immediate Action Required")
+          LEGACY_ESCALATION_TITLE = re.compile(
+              r"🚨 CRITICAL: Risk Escalation Required - Score: [0-9]+")
+          LABELS_ENDPOINT = "repos/{owner}/{repo}/labels?per_page=100"
+          ISSUES_ENDPOINT = (
+              "repos/{owner}/{repo}/issues?state=open&per_page=100"
+              "&sort=created&direction=asc")
+          # Avoid Markdown table/link syntax, mentions, shell/expression lookalikes and
+          # raw HTML in every downstream display. Do not modify repository issue titles.
+          DISPLAY_TRANSLATION = str.maketrans({
+              "@": "＠", "<": "＜", ">": "＞", "[": "［", "]": "］",
+              "|": "｜", "\\": "＼", "`": "｀", "*": "＊", "_": "＿",
+              "~": "～", "#": "＃", "$": "＄", "{": "｛", "}": "｝",
+              "(": "（", ")": "）", "!": "！",
+          })
 
-      - name: 🔔 Risk Summary
+
+          class AssessmentError(Exception):
+              pass
+
+
+          def classify(score):
+              if type(score) is not int or score < 0:
+                  raise AssessmentError("risk score must be a non-negative integer")
+              if score >= THRESHOLDS["critical_threshold"]:
+                  return "CRITICAL"
+              if score >= THRESHOLDS["high_threshold"]:
+                  return "HIGH"
+              if score >= THRESHOLDS["medium_threshold"]:
+                  return "MEDIUM"
+              return "LOW"
+
+
+          def utc_string(instant):
+              if not isinstance(instant, datetime) or instant.utcoffset() is None:
+                  raise AssessmentError("assessment timestamp must be timezone-aware")
+              return (instant.astimezone(timezone.utc)
+                      .isoformat(timespec="seconds").replace("+00:00", "Z"))
+
+
+          def parse_utc(value):
+              if not isinstance(value, str):
+                  raise AssessmentError("invalid issue creation timestamp")
+              try:
+                  instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              except ValueError as exc:
+                  raise AssessmentError("invalid issue creation timestamp") from exc
+              return utc_string(instant)
+
+
+          def next_scheduled(instant):
+              if not isinstance(instant, datetime) or instant.utcoffset() is None:
+                  raise AssessmentError("assessment timestamp must be timezone-aware")
+              now = instant.astimezone(timezone.utc)
+              for offset in range(8):
+                  day = now.date() + timedelta(days=offset)
+                  if day.weekday() in (1, 4):
+                      candidate = datetime(day.year, day.month, day.day, 10,
+                                           tzinfo=timezone.utc)
+                      if candidate > now:
+                          return candidate
+              raise AssessmentError("next risk assessment schedule could not be calculated")
+
+
+          def safe_title(title):
+              if not isinstance(title, str):
+                  raise AssessmentError("invalid issue title")
+              # Controls and line/paragraph separators must not forge report rows.
+              title = "".join(
+                  " " if unicodedata.category(c).startswith("C")
+                  or unicodedata.category(c) in ("Zl", "Zp") else c for c in title)
+              return " ".join(title.split()).translate(DISPLAY_TRANSLATION)
+
+
+          def fetch_pages(endpoint, description):
+              try:
+                  result = subprocess.run(
+                      ["gh", "api", "--paginate", "--slurp", endpoint],
+                      capture_output=True, text=True, check=True,
+                  )
+                  pages = json.loads(result.stdout)
+              except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                  # Do not print API payloads/error content, issue bodies or credentials.
+                  raise AssessmentError(f"{description} paginated API retrieval failed") from exc
+              if not isinstance(pages, list) or not pages or any(
+                      not isinstance(page, list) for page in pages):
+                  raise AssessmentError(f"{description} API returned an invalid page collection")
+              if any(not page for page in pages[:-1]):
+                  raise AssessmentError(f"{description} API returned an unexpected empty page")
+              return (row for page in pages for row in page)
+
+
+          def label_names(rows):
+              names = set()
+              for row in rows:
+                  if (not isinstance(row, dict) or not isinstance(row.get("name"), str)
+                          or not row["name"]):
+                      raise AssessmentError("invalid label record in API response")
+                  names.add(row["name"])
+              return names
+
+
+          def author_identity(user):
+              if user is None:
+                  return None
+              if not isinstance(user, dict):
+                  raise AssessmentError("invalid issue author record")
+              login = user.get("login")
+              account_id = user.get("id")
+              if not isinstance(login, str) or not login:
+                  raise AssessmentError("invalid issue author login")
+              if type(account_id) is not int or account_id <= 0:
+                  raise AssessmentError("invalid issue author identifier")
+              return (login, account_id)
+
+
+          def generated_identity(title, body, labels, author):
+              # Only GitHub Actions' verified bot account can establish generated
+              # identity. A marker or reserved label on a human issue is not enough.
+              if author != (BOT_LOGIN, BOT_ID):
+                  return False
+              if "escalation" in labels:
+                  if ESCALATION_MARKER in body.splitlines():
+                      return True
+                  if (LEGACY_ESCALATION_TITLE.fullmatch(title)
+                          and body.startswith("## 🚨 Critical Risk Escalation\n")
+                          and "*Auto-generated by Risk Management Workflow*" in body):
+                      return True
+              if ("alert" in labels and LEGACY_ALERT_TITLE.fullmatch(title)
+                      and body.startswith("# 🚨 CRITICAL PROJECT ALERT\n")
+                      and "**This is an automated alert. Please respond within 2 hours.**" in body):
+                  return True
+              return False
+
+
+          def ambiguous_generated(title, body, labels):
+              return bool({"escalation", "alert"} & labels
+                          or ESCALATION_MARKER in body
+                          or LEGACY_ESCALATION_TITLE.fullmatch(title)
+                          or LEGACY_ALERT_TITLE.fullmatch(title))
+
+
+          def normalize_issue(row):
+              if not isinstance(row, dict):
+                  raise AssessmentError("issue API returned an invalid record")
+              number = row.get("number")
+              state = row.get("state")
+              if type(number) is not int or number <= 0 or state not in ("open", "closed"):
+                  raise AssessmentError("invalid issue number or state")
+              if "pull_request" in row:
+                  return number, ("pr", state)
+              if state == "closed":
+                  return number, ("closed",)
+              labels = row.get("labels")
+              if not isinstance(labels, list):
+                  raise AssessmentError("invalid issue labels array")
+              title = row.get("title")
+              if not isinstance(title, str):
+                  raise AssessmentError("invalid issue title")
+              if "body" not in row or "user" not in row:
+                  raise AssessmentError("issue identity metadata is missing")
+              body = row["body"]
+              if body is not None and not isinstance(body, str):
+                  raise AssessmentError("invalid issue body")
+              author = author_identity(row["user"])
+              return number, (
+                  "open", title, parse_utc(row.get("created_at")),
+                  frozenset(label_names(labels)), body or "", author,
+              )
+
+
+          def score_inventory(rows):
+              scope = dict.fromkeys((
+                  "open_issues_scanned", "excluded_prs", "excluded_closed",
+                  "duplicate_observations", "excluded_generated",
+                  "ambiguous_generated_count"), 0)
+              seen = {}
+              for row in rows:
+                  number, record = normalize_issue(row)
+                  if number in seen:
+                      if seen[number] != record:
+                          raise AssessmentError(
+                              f"contradictory observations for issue number {number}; retry full assessment")
+                      scope["duplicate_observations"] += 1
+                      continue
+                  seen[number] = record
+              findings = []
+              counts = dict.fromkeys(("critical_risks", "high_risks", "medium_risks",
+                                      "low_risks", "blockers"), 0)
+              scores = dict.fromkeys(("critical_score", "high_score", "medium_score",
+                                      "low_score", "blocker_score"), 0)
+              for number, record in sorted(seen.items()):
+                  if record[0] == "pr":
+                      scope["excluded_prs"] += 1
+                      continue
+                  if record[0] == "closed":
+                      scope["excluded_closed"] += 1
+                      continue
+                  scope["open_issues_scanned"] += 1
+                  _, title, created_at, labels, body, author = record
+                  if generated_identity(title, body, labels, author):
+                      scope["excluded_generated"] += 1
+                      continue
+                  if ambiguous_generated(title, body, labels):
+                      scope["ambiguous_generated_count"] += 1
+                  severity_matches = [(name, weight) for name, weight in SEVERITIES
+                                      if name in labels]
+                  blocker = "blocker" in labels
+                  marker = bool(RISK_MARKERS & labels)
+                  if not (severity_matches or blocker or marker):
+                      continue
+                  severity, base_score = severity_matches[0] if severity_matches else (None, 0)
+                  if severity is not None:
+                      count_key, score_key = SEVERITY_KEYS[severity]
+                      counts[count_key] += 1
+                      scores[score_key] += base_score
+                  if blocker:
+                      counts["blockers"] += 1
+                      scores["blocker_score"] += BLOCKER_SCORE
+                  findings.append({
+                      "number": number, "title": safe_title(title), "created_at": created_at,
+                      "severity": severity, "blocker": blocker,
+                      "unclassified": marker and severity is None,
+                      "severity_conflict": len(severity_matches) > 1,
+                      "score": base_score + (BLOCKER_SCORE if blocker else 0),
+                  })
+              total = sum(scores.values())
+              unclassified = sum(row["unclassified"] for row in findings)
+              conflicts = sum(row["severity_conflict"] for row in findings)
+              if (total != sum(row["score"] for row in findings)
+                      or scores["blocker_score"] != BLOCKER_SCORE * counts["blockers"]
+                      or any(scores[SEVERITY_KEYS[name][1]] != counts[SEVERITY_KEYS[name][0]] * weight
+                             for name, weight in SEVERITIES)):
+                  raise AssessmentError("risk score component reconciliation failed")
+              if not findings:
+                  status = "NO_QUALIFYING_FINDINGS"
+              elif unclassified or conflicts:
+                  status = "NEEDS_TRIAGE"
+              else:
+                  status = "FINDINGS_PRESENT"
+              return {
+                  "scope": scope, "findings": findings,
+                  "qualifying_count": len(findings), "unclassified_count": unclassified,
+                  "severity_conflict_count": conflicts,
+                  "total_risk_score": total, "risk_level": classify(total),
+                  "assessment_status": status, "risk_breakdown": counts,
+                  "score_breakdown": scores,
+              }
+
+
+          def write_json(filename, value):
+              payload = (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False,
+                                    allow_nan=False) + "\n").encode("utf-8")
+              # No stale files or symlink following.
+              with filename.open("xb") as file:
+                  file.write(payload)
+              return hashlib.sha256(payload).hexdigest()
+
+
+          def main():
+              repository = os.environ["GITHUB_REPOSITORY"]
+              run_id, run_attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+              if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+                  raise AssessmentError("invalid repository identifier")
+              if not re.fullmatch(r"[1-9][0-9]*", run_id) or not re.fullmatch(
+                      r"[1-9][0-9]*", run_attempt):
+                  raise AssessmentError("invalid workflow run identity")
+              for env_name, threshold in (
+                  ("CRITICAL_RISK_THRESHOLD", THRESHOLDS["critical_threshold"]),
+                  ("HIGH_RISK_THRESHOLD", THRESHOLDS["high_threshold"]),
+                  ("MEDIUM_RISK_THRESHOLD", THRESHOLDS["medium_threshold"]),
+              ):
+                  if env_name in os.environ and os.environ[env_name] != str(threshold):
+                      raise AssessmentError("workflow scoring threshold configuration mismatch")
+              started = datetime.now(timezone.utc)
+              missing = REQUIRED_LABELS - label_names(fetch_pages(LABELS_ENDPOINT, "label taxonomy"))
+              if missing:
+                  raise AssessmentError("missing required risk labels: " + ", ".join(sorted(missing)))
+              results = score_inventory(fetch_pages(ISSUES_ENDPOINT, "repository issue"))
+              # Capture completion once, after successful acquisition and validation;
+              # the REST scan is not a transactional snapshot.
+              assessed = datetime.now(timezone.utc)
+              snapshot = {
+                  "schema_version": 2, "repository": repository,
+                  "run_id": run_id, "run_attempt": run_attempt,
+                  "scan_started_at": utc_string(started),
+                  "assessment_date": utc_string(assessed),
+                  "next_assessment_at": utc_string(next_scheduled(assessed)),
+                  "thresholds": THRESHOLDS, **results,
+              }
+              metrics = {key: value for key, value in snapshot.items() if key != "findings"}
+              metrics["qualifying_issue_numbers"] = [row["number"] for row in snapshot["findings"]]
+              target = Path(os.environ["RISK_SNAPSHOT_DIR"])
+              target.mkdir(parents=True, exist_ok=True)
+              if target.is_symlink():
+                  raise AssessmentError("snapshot directory must not be a symlink")
+              snapshot_digest = write_json(target / "risk-snapshot.json", snapshot)
+              metrics_digest = write_json(target / "risk-metrics.json", metrics)
+              outputs = {
+                  **results["risk_breakdown"], **results["score_breakdown"],
+                  **{key: snapshot[key] for key in (
+                      "total_risk_score", "risk_level", "assessment_status",
+                      "qualifying_count", "unclassified_count", "severity_conflict_count",
+                      "assessment_date", "next_assessment_at")},
+                  "artifact_name": f"risk-snapshot-{run_id}-{run_attempt}",
+                  "snapshot_sha256": snapshot_digest, "metrics_sha256": metrics_digest,
+              }
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("".join(f"{key}={value}\n" for key, value in outputs.items()))
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except (AssessmentError, OSError, KeyError, ValueError) as exc:
+                  # All AssessmentError descriptions are fixed or contain verified numbers
+                  # or expected taxonomy names. Generic runtime failures expose no raw input.
+                  message = str(exc) if isinstance(exc, AssessmentError) else "assessment execution failed"
+                  print(f"Risk assessment failed: {message}", file=sys.stderr)
+                  sys.exit(1)
+          PYTHON
+
+      - name: Upload same-run assessment snapshot
+        id: snapshot-upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ steps.risk-analysis.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/pmtt-risk-snapshot/risk-snapshot.json
+            ${{ runner.temp }}/pmtt-risk-snapshot/risk-metrics.json
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Risk summary
         if: success()
+        env:
+          RISK_SNAPSHOT_DIR: ${{ runner.temp }}/pmtt-risk-snapshot
+        shell: bash
         run: |
-          echo "🚨 Risk Management Summary"
-          echo "========================="
-          echo "Assessment Date: $(date)"
-          echo "Total Risk Score: ${{ steps.risk-scoring.outputs.total_risk_score }}"
-          echo "Risk Level: ${{ steps.risk-scoring.outputs.risk_level }}"
-          echo "Critical Risks: ${{ steps.risk-analysis.outputs.critical_risks }}"
-          echo "High Risks: ${{ steps.risk-analysis.outputs.high_risks }}"
-          echo "Blockers: ${{ steps.risk-analysis.outputs.blockers }}"
-          echo ""
-          echo "Thresholds:"
-          echo "- Critical: ≥ ${{ env.CRITICAL_RISK_THRESHOLD }}"
-          echo "- High: ≥ ${{ env.HIGH_RISK_THRESHOLD }}"
-          echo ""
-          if [ ${{ steps.risk-scoring.outputs.total_risk_score }} -ge ${{ env.CRITICAL_RISK_THRESHOLD }} ]; then
-            echo "🚨 CRITICAL: Immediate escalation required!"
-          elif [ ${{ steps.risk-scoring.outputs.total_risk_score }} -ge ${{ env.HIGH_RISK_THRESHOLD }} ]; then
-            echo "⚠️  HIGH: Action required within 24 hours"
-          else
-            echo "✅ Risk level acceptable"
-          fi
+          python3 - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads((Path(os.environ["RISK_SNAPSHOT_DIR"]) / "risk-snapshot.json").read_text())
+          band = data["risk_level"]
+          score = data["total_risk_score"]
+          rows = [
+              "## Risk management summary",
+              f"Assessment (UTC): {data['assessment_date']}",
+              f"Next scheduled assessment (UTC): {data['next_assessment_at']}",
+              f"Known label-derived subtotal: {score} — {band} score band",
+              f"Assessment status: {data['assessment_status']}",
+              f"Qualifying open findings: {data['qualifying_count']}",
+              f"Unclassified severity: {data['unclassified_count']}",
+              f"Conflicting severity labels: {data['severity_conflict_count']}",
+              f"Ambiguous generated-origin diagnostics: {data['scope']['ambiguous_generated_count']}",
+              "The label-based REST inventory is not a transactional or complete project risk profile.",
+          ]
+          for key, value in data["risk_breakdown"].items():
+              rows.append(f"{key}: {value}")
+          if data["assessment_status"] == "NO_QUALIFYING_FINDINGS":
+              rows.append("No qualifying open risk findings in the retrieved repository-issue inventory. This does not establish absence of project risk.")
+          elif data["assessment_status"] == "NEEDS_TRIAGE":
+              rows.append("Severity triage required; score band is provisional.")
+          if band == "CRITICAL":
+              rows.append("Immediate critical escalation required.")
+          elif band == "HIGH":
+              rows.append("Action required within 24 hours; mitigation planning within 48 hours.")
+          elif band == "MEDIUM":
+              rows.append("Monitor and plan mitigation.")
+          else:
+              rows.append("Document and review periodically.")
+          summary = "\n".join(rows) + "\n"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write(summary)
+          PYTHON
 
       - name: Report assessment failure
         if: failure()
         run: echo "Risk assessment did not complete successfully; no risk result was established." >&2
-
   escalation:
     name: Escalate Critical Risks
     needs: assessment
     if: needs.assessment.outputs.risk_level == 'CRITICAL'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pmtt-risk-critical-escalation-v1
+      queue: max
     permissions:
       issues: write
     steps:
-      - name: 🚨 Create Risk Escalation Issue
+      - name: Download verified assessment snapshot
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.assessment.outputs.artifact_name }}
+          path: ${{ runner.temp }}/pmtt-risk-snapshot
+
+      - name: Reconcile critical risk escalation
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RISK_SNAPSHOT_DIR: ${{ runner.temp }}/pmtt-risk-snapshot
+          ARTIFACT_NAME: ${{ needs.assessment.outputs.artifact_name }}
+          SNAPSHOT_SHA256: ${{ needs.assessment.outputs.snapshot_sha256 }}
+          METRICS_SHA256: ${{ needs.assessment.outputs.metrics_sha256 }}
         run: |
-          OPEN_RISK_ISSUES=$(gh issue list --label "risk,blocker,critical" --state open --json number,title --jq '.[] | "- #\(.number): \(.title)"')
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import unicodedata
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
 
-          # Create escalation issue for critical risks
-          gh issue create \
-            --title "🚨 CRITICAL: Risk Escalation Required - Score: ${{ needs.assessment.outputs.total_risk_score }}" \
-            --label "type:operational,critical,risk,escalation,high-priority" \
-            --body "## 🚨 Critical Risk Escalation
+          UTC = timezone.utc
+          MARKER = "<!-- pmtt-risk-escalation:v1 -->"
+          EVIDENCE_PREFIX = "<!-- pmtt-risk-evidence:v1 "
+          BOT_LOGIN = "github-actions[bot]"
+          BOT_ID = 41898282
+          WEIGHTS = {"critical": 25, "high-risk": 15, "medium-risk": 10, "low-risk": 5}
+          SEVERITY_KEYS = {
+              "critical": "critical",
+              "high-risk": "high",
+              "medium-risk": "medium",
+              "low-risk": "low",
+          }
+          THRESHOLDS = {"critical_threshold": 20, "high_threshold": 15, "medium_threshold": 10}
+          LABELS = ["type:operational", "critical", "risk", "escalation", "high-priority"]
 
-          **Risk Assessment Date:** $(date)
-          **Total Risk Score:** ${{ needs.assessment.outputs.total_risk_score }}
-          **Risk Level:** ${{ needs.assessment.outputs.risk_level }}
+          def fail(message):
+              raise ValueError(message)
 
-          ## Risk Breakdown
-          - **Critical Risks:** ${{ needs.assessment.outputs.critical_risks }} (Score: ${{ needs.assessment.outputs.critical_score }})
-          - **High Risks:** ${{ needs.assessment.outputs.high_risks }} (Score: ${{ needs.assessment.outputs.high_score }})
-          - **Blockers:** ${{ needs.assessment.outputs.blockers }} (Score: ${{ needs.assessment.outputs.blocker_score }})
+          def check(condition, message):
+              if not condition:
+                  fail(message)
 
-          ## Immediate Actions Required
-          - [ ] **Project Manager Review** - Within 2 hours
-          - [ ] **Stakeholder Notification** - Within 4 hours  
-          - [ ] **Risk Mitigation Plan** - Within 24 hours
-          - [ ] **Executive Briefing** - If score > 30
+          def integer(value, minimum=0):
+              return type(value) is int and value >= minimum
 
-          ## Open Risk Issues
-          $OPEN_RISK_ISSUES
+          def json_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  check(key not in result, "duplicate JSON object key")
+                  result[key] = value
+              return result
 
-          ## Risk Mitigation Strategies
-          - [ ] Identify risk owners for each critical item
-          - [ ] Develop contingency plans
-          - [ ] Allocate additional resources if needed
-          - [ ] Update project timeline if necessary
-          - [ ] Implement monitoring and early warning systems
+          def decode(raw):
+              return json.loads(raw, object_pairs_hook=json_object,
+                                parse_constant=lambda _: fail("invalid JSON numeric constant"))
 
-          ---
-          *Auto-generated by Risk Management Workflow*
-          *Threshold: Critical ≥ ${{ env.CRITICAL_RISK_THRESHOLD }}, High ≥ ${{ env.HIGH_RISK_THRESHOLD }}*"
+          def canonical(value):
+              return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+          def utc(value):
+              check(isinstance(value, str) and value.endswith("Z"), "invalid UTC timestamp")
+              try:
+                  result = datetime.fromisoformat(value[:-1] + "+00:00")
+              except ValueError:
+                  fail("invalid UTC timestamp")
+              check(result.tzinfo is not None and result.utcoffset() == timedelta(0), "invalid UTC timestamp")
+              return result
+
+          def next_scheduled(value):
+              day = value.date()
+              for offset in range(8):
+                  candidate = datetime.combine(day + timedelta(days=offset), datetime.min.time(),
+                                               tzinfo=UTC).replace(hour=10)
+                  if candidate.weekday() in (1, 4) and candidate > value:
+                      return candidate
+              fail("unable to derive next UTC assessment")
+
+          def load_artifact(directory, filename, digest_variable):
+              path = directory / filename
+              expected = os.environ[digest_variable]
+              check(re.fullmatch(r"[0-9a-f]{64}", expected), "missing or invalid artifact digest")
+              check(path.is_file() and not path.is_symlink(), "missing or unsafe artifact file")
+              raw = path.read_bytes()
+              check(hashlib.sha256(raw).hexdigest() == expected, "assessment artifact digest mismatch")
+              result = decode(raw)
+              check(isinstance(result, dict), "artifact must contain a JSON object")
+              return result
+
+          def validate_snapshot():
+              directory = Path(os.environ["RISK_SNAPSHOT_DIR"])
+              snapshot = load_artifact(directory, "risk-snapshot.json", "SNAPSHOT_SHA256")
+              metrics = load_artifact(directory, "risk-metrics.json", "METRICS_SHA256")
+              check(type(snapshot["schema_version"]) is int and snapshot["schema_version"] == 2,
+                    "unsupported snapshot schema")
+              check(snapshot["repository"] == os.environ["GITHUB_REPOSITORY"], "wrong snapshot repository")
+              check(snapshot["run_id"] == os.environ["GITHUB_RUN_ID"], "wrong snapshot run")
+              check(isinstance(snapshot["run_id"], str) and re.fullmatch(r"[1-9][0-9]*", snapshot["run_id"]),
+                    "invalid run identity")
+              attempt = snapshot["run_attempt"]
+              check(isinstance(attempt, str) and re.fullmatch(r"[1-9][0-9]*", attempt), "invalid producer attempt")
+              # A downstream-only rerun must consume the original producer's artifact, not its own attempt.
+              check(os.environ["ARTIFACT_NAME"] == f"risk-snapshot-{snapshot['run_id']}-{attempt}",
+                    "wrong producer artifact identity")
+              assessed = utc(snapshot["assessment_date"])
+              check(utc(snapshot["scan_started_at"]) <= assessed, "assessment precedes inventory acquisition")
+              check(utc(snapshot["next_assessment_at"]) == next_scheduled(assessed), "wrong next UTC assessment")
+              check(snapshot["thresholds"] == THRESHOLDS
+                    and all(type(value) is int for value in snapshot["thresholds"].values()),
+                    "assessment thresholds changed")
+
+              findings = snapshot["findings"]
+              check(isinstance(findings, list), "invalid findings")
+              breakdown = {f"{key}_risks": 0 for key in SEVERITY_KEYS.values()}
+              breakdown["blockers"] = 0
+              ids = []
+              subtotal = unclassified = conflicts = 0
+              for item in findings:
+                  check(isinstance(item, dict), "invalid finding")
+                  number = item["number"]
+                  check(integer(number, 1) and (not ids or number > ids[-1]), "invalid or unordered finding number")
+                  ids.append(number)
+                  title = item["title"]
+                  check(isinstance(title, str) and not any(
+                      unicodedata.category(ch).startswith("C") or unicodedata.category(ch) in ("Zl", "Zp")
+                      for ch in title), "unsafe finding title")
+                  utc(item["created_at"])
+                  severity = item["severity"]
+                  check(severity is None or severity in WEIGHTS, "invalid finding severity")
+                  check(all(type(item[key]) is bool for key in ("blocker", "unclassified", "severity_conflict")),
+                        "invalid finding flags")
+                  check(not (item["unclassified"] and severity is not None), "invalid unclassified finding")
+                  check(not (item["severity_conflict"] and severity is None), "invalid severity conflict")
+                  check(severity is not None or item["blocker"] or item["unclassified"], "nonqualifying finding")
+                  base = WEIGHTS.get(severity, 0)
+                  score = base + (10 if item["blocker"] else 0)
+                  check(integer(item["score"]) and item["score"] == score, "invalid finding score")
+                  if severity is not None:
+                      breakdown[f"{SEVERITY_KEYS[severity]}_risks"] += 1
+                  breakdown["blockers"] += int(item["blocker"])
+                  unclassified += int(item["unclassified"])
+                  conflicts += int(item["severity_conflict"])
+                  subtotal += score
+              check(snapshot["risk_breakdown"] == breakdown
+                    and all(type(value) is int for value in snapshot["risk_breakdown"].values()),
+                    "invalid risk breakdown")
+              scores = {f"{key}_score": breakdown[f"{key}_risks"] * WEIGHTS[severity]
+                        for severity, key in SEVERITY_KEYS.items()}
+              scores["blocker_score"] = breakdown["blockers"] * 10
+              check(snapshot["score_breakdown"] == scores
+                    and all(type(value) is int for value in snapshot["score_breakdown"].values()),
+                    "invalid score breakdown")
+              for key, expected in (("qualifying_count", len(ids)), ("unclassified_count", unclassified),
+                                    ("severity_conflict_count", conflicts), ("total_risk_score", subtotal)):
+                  check(integer(snapshot[key]) and snapshot[key] == expected, "inconsistent assessment count or subtotal")
+              scope = snapshot["scope"]
+              scope_keys = {"open_issues_scanned", "excluded_prs", "excluded_closed", "duplicate_observations",
+                            "excluded_generated", "ambiguous_generated_count"}
+              check(isinstance(scope, dict) and scope_keys <= scope.keys()
+                    and all(integer(value) for value in scope.values()), "invalid inventory scope")
+              check(scope["open_issues_scanned"] >= len(ids) + scope["excluded_generated"],
+                    "inconsistent inventory scope")
+              check(scope["ambiguous_generated_count"] <= scope["open_issues_scanned"], "invalid ambiguity count")
+              expected_status = ("NO_QUALIFYING_FINDINGS" if not ids else
+                                 "NEEDS_TRIAGE" if unclassified or conflicts else "FINDINGS_PRESENT")
+              check(snapshot["assessment_status"] == expected_status, "invalid assessment status")
+              check(subtotal >= 20 and snapshot["risk_level"] == "CRITICAL", "critical escalation gate failed")
+              projection = {key: value for key, value in snapshot.items() if key != "findings"}
+              projection["qualifying_issue_numbers"] = ids
+              check(canonical(metrics) == canonical(projection), "metrics do not match canonical assessment projection")
+              return snapshot
+
+          def api(endpoint, *, payload=None, paginate=False):
+              args = ["gh", "api"]
+              if paginate:
+                  args += ["--paginate", "--slurp"]
+              if payload is not None:
+                  args += ["--method", "POST"]
+              args += [endpoint]
+              if payload is not None:
+                  args += ["--input", "-"]
+              # Request data stays in JSON on stdin, never in shell source or interpolated CLI flags.
+              response = subprocess.run(args,
+                  input=(canonical(payload) + "\n").encode() if payload is not None else None,
+                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+              check(response.returncode == 0, "GitHub escalation lookup/write failed")
+              try:
+                  return decode(response.stdout)
+              except (ValueError, UnicodeError):
+                  fail("GitHub escalation response is invalid")
+
+          def paged(endpoint):
+              pages = api(endpoint, paginate=True)
+              check(isinstance(pages, list) and pages, "GitHub escalation pagination returned no page")
+              check(all(isinstance(page, list) for page in pages), "invalid escalation page")
+              check(all(pages[:-1]), "unexpected empty intermediate escalation page")
+              for page in pages:
+                  for row in page:
+                      check(isinstance(row, dict), "invalid escalation record")
+                      yield row
+
+          def is_bot(row):
+              user = row.get("user")
+              return isinstance(user, dict) and user.get("login") == BOT_LOGIN and user.get("id") == BOT_ID
+
+          def verified_generated(row, labels):
+              if not is_bot(row):
+                  return False
+              title = row["title"]
+              body = row["body"] or ""
+              if "escalation" in labels:
+                  if MARKER in body.splitlines():
+                      return True
+                  if (re.fullmatch(r"🚨 CRITICAL: Risk Escalation Required - Score: [0-9]+", title)
+                          and body.startswith("## 🚨 Critical Risk Escalation\n")
+                          and "*Auto-generated by Risk Management Workflow*" in body):
+                      return True
+              return ("alert" in labels
+                      and re.fullmatch(r"🚨 CRITICAL ALERT: Risk Score [0-9]+ - Immediate Action Required", title)
+                      and body.startswith("# 🚨 CRITICAL PROJECT ALERT\n")
+                      and "**This is an automated alert. Please respond within 2 hours.**" in body)
+
+          def active_escalations():
+              # A single reserved-label filter per paginated query is intentional. Combining labels means AND.
+              observed = {}
+              generated = {}
+              for label in ("escalation", "alert"):
+                  endpoint = ("repos/{owner}/{repo}/issues?state=open&labels=" + label
+                              + "&per_page=100&sort=created&direction=asc")
+                  for row in paged(endpoint):
+                      number = row.get("number")
+                      check(integer(number, 1), "invalid escalation issue number")
+                      if "pull_request" in row:
+                          continue
+                      check(row.get("state") in ("open", "closed"), "invalid escalation issue state")
+                      if row["state"] != "open":
+                          continue
+                      check(isinstance(row.get("title"), str) and
+                            (row.get("body") is None or isinstance(row["body"], str)), "invalid escalation issue text")
+                      check(isinstance(row.get("labels"), list) and
+                            all(isinstance(item, dict) and isinstance(item.get("name"), str)
+                                for item in row["labels"]), "invalid escalation issue labels")
+                      labels = {item["name"] for item in row["labels"]}
+                      check(label in labels, "escalation lookup returned inconsistent labels")
+                      user = row.get("user")
+                      check(isinstance(user, dict) and isinstance(user.get("login"), str)
+                            and integer(user.get("id"), 1), "invalid escalation issue author")
+                      utc(row["created_at"])
+                      identity = (row["title"], row.get("body"), user["login"], user["id"],
+                                  sorted(labels), row["created_at"])
+                      if number in observed:
+                          check(observed[number] == identity, "conflicting duplicate escalation issue")
+                      observed[number] = identity
+                      if verified_generated(row, labels):
+                          generated[number] = row
+              check(len(generated) <= 1, "multiple verified open escalations; owner reconciliation required")
+              return next(iter(generated.values()), None)
+
+          def evidence_fingerprint(snapshot):
+              material = [{key: item[key] for key in
+                          ("number", "severity", "blocker", "unclassified", "severity_conflict", "score")}
+                          for item in snapshot["findings"]]
+              return hashlib.sha256(canonical(material).encode()).hexdigest()
+
+          def evidence_record(snapshot):
+              return {"assessment_date": snapshot["assessment_date"], "fingerprint": evidence_fingerprint(snapshot),
+                      "run_id": snapshot["run_id"], "run_attempt": snapshot["run_attempt"]}
+
+          def parse_evidence(body):
+              # Only accept one complete machine metadata line from a verified automation-authored record.
+              lines = [line for line in body.splitlines() if line.startswith(EVIDENCE_PREFIX)]
+              if not lines:
+                  return None
+              check(len(lines) == 1 and lines[0].endswith(" -->"), "invalid escalation evidence metadata")
+              value = decode(lines[0][len(EVIDENCE_PREFIX):-4])
+              check(isinstance(value, dict) and set(value) == {"assessment_date", "fingerprint", "run_id", "run_attempt"},
+                    "invalid escalation evidence metadata")
+              utc(value["assessment_date"])
+              check(isinstance(value["fingerprint"], str) and re.fullmatch(r"[0-9a-f]{64}", value["fingerprint"]),
+                    "invalid escalation evidence fingerprint")
+              check(all(isinstance(value[key], str) and re.fullmatch(r"[1-9][0-9]*", value[key])
+                        for key in ("run_id", "run_attempt")), "invalid escalation evidence run")
+              return value
+
+          def legacy_assessment_date(row):
+              # Prior workflow/alerts used GNU date's textual UTC format; creation is conservative fallback.
+              body = row["body"] or ""
+              match = re.search(r"^\*\*(?:Risk Assessment Date|Alert Time):\*\* (.+)$", body, flags=re.MULTILINE)
+              if match:
+                  try:
+                      return datetime.strptime(match.group(1), "%a %b %d %H:%M:%S UTC %Y").replace(tzinfo=UTC)
+                  except ValueError:
+                      pass
+              return utc(row["created_at"])
+
+          def existing_evidence(row):
+              body = row["body"] or ""
+              first = parse_evidence(body)
+              if MARKER in body.splitlines():
+                  check(first is not None, "generated escalation missing original evidence metadata")
+              records = [first] if first else []
+              seen_comments = {}
+              endpoint = f"repos/{{owner}}/{{repo}}/issues/{row['number']}/comments?per_page=100"
+              for comment in paged(endpoint):
+                  check(integer(comment.get("id"), 1) and isinstance(comment.get("body"), str),
+                        "invalid escalation comment")
+                  user = comment.get("user")
+                  check(isinstance(user, dict) and isinstance(user.get("login"), str)
+                        and integer(user.get("id"), 1), "invalid escalation comment author")
+                  number = comment["id"]
+                  identity = (comment["body"], user["login"], user["id"])
+                  if number in seen_comments:
+                      check(seen_comments[number] == identity, "conflicting duplicate escalation comment")
+                      continue
+                  seen_comments[number] = identity
+                  if is_bot(comment):
+                      value = parse_evidence(comment["body"])
+                      if value:
+                          records.append(value)
+              by_run = {}
+              by_time = {}
+              for record in records:
+                  identity = (record["run_id"], record["run_attempt"])
+                  check(identity not in by_run or by_run[identity] == record, "conflicting evidence for one assessment")
+                  by_run[identity] = record
+                  moment = utc(record["assessment_date"])
+                  check(moment not in by_time or by_time[moment]["fingerprint"] == record["fingerprint"],
+                        "conflicting escalation evidence timestamps")
+                  by_time[moment] = record
+              latest = by_time[max(by_time)] if by_time else None
+              latest_time = utc(latest["assessment_date"]) if latest else legacy_assessment_date(row)
+              return by_run, latest, latest_time
+
+          def render(snapshot, record, *, opening):
+              score = snapshot["total_risk_score"]
+              risk = snapshot["risk_breakdown"]
+              points = snapshot["score_breakdown"]
+              lines = ([MARKER, "## 🚨 Critical Risk Escalation"] if opening else
+                       ["## Critical risk reassessment — material evidence changed"])
+              lines += [EVIDENCE_PREFIX + canonical(record) + " -->", "",
+                        f"**Risk Assessment Date (UTC):** {snapshot['assessment_date']}",
+                        f"**Total Risk Score (known label-derived subtotal):** {score}",
+                        "**Risk Level:** CRITICAL",
+                        f"**Assessment Status:** {snapshot['assessment_status']}",
+                        f"**Qualifying open issues:** {snapshot['qualifying_count']}",
+                        f"**Next scheduled automated assessment (UTC):** {snapshot['next_assessment_at']}", "",
+                        "## Risk Breakdown"]
+              for key, title in (("critical", "Critical"), ("high", "High"), ("medium", "Medium"), ("low", "Low")):
+                  lines.append(f"- **{title} Risks:** {risk[f'{key}_risks']} (Score: {points[f'{key}_score']})")
+              lines += [f"- **Blockers:** {risk['blockers']} (Score: {points['blocker_score']}; independent modifier)",
+                        f"- **Unclassified:** {snapshot['unclassified_count']}",
+                        f"- **Severity conflicts:** {snapshot['severity_conflict_count']}",
+                        "- This is a label-based assessment, not a complete project risk profile.", "",
+                        "## Immediate Actions Required"]
+              # The original issue owns its checklist. Comments restate timing without duplicating checkboxes.
+              prefix = "- [ ] " if opening else "- "
+              lines += [prefix + "**Project Manager Review** - Within 2 hours",
+                        prefix + "**Stakeholder Notification** - Within 4 hours",
+                        prefix + "**Risk Mitigation Plan** - Within 24 hours"]
+              if score > 30:
+                  lines.append(prefix + "**Executive Briefing** - Required because score > 30")
+              lines += ["", "## Open Risk Issues"]
+              for item in snapshot["findings"]:
+                  # Only validated issue numbers, enums and flags are rendered. No untrusted title/body or mention.
+                  labels = [item["severity"] or "no explicit severity"]
+                  if item["blocker"]:
+                      labels.append("blocker")
+                  if item["unclassified"]:
+                      labels.append("unclassified")
+                  if item["severity_conflict"]:
+                      labels.append("severity conflict")
+                  lines.append(f"- #{item['number']}: {', '.join(labels)} (Score: {item['score']})")
+              if opening:
+                  lines += ["", "## Risk Mitigation Strategies",
+                            "- [ ] Identify risk owners for each critical item",
+                            "- [ ] Develop contingency plans",
+                            "- [ ] Allocate additional resources if needed",
+                            "- [ ] Update project timeline if necessary",
+                            "- [ ] Implement monitoring and early warning systems"]
+              else:
+                  lines += ["", "Existing issue assignments, checklist history and status are not modified."]
+              lines += ["", "---", "*Auto-generated by Risk Management Workflow*",
+                        "*Threshold: Critical ≥ 20, High ≥ 15; Executive briefing > 30*"]
+              return "\n".join(lines) + "\n"
+
+          def main():
+              snapshot = validate_snapshot()
+              record = evidence_record(snapshot)
+              active = active_escalations()
+              if active is None:
+                  result = api("repos/{owner}/{repo}/issues", payload={
+                      "title": f"🚨 CRITICAL: Risk Escalation Required - Score: {snapshot['total_risk_score']}",
+                      "body": render(snapshot, record, opening=True), "labels": LABELS})
+                  check(isinstance(result, dict) and integer(result.get("number"), 1),
+                        "escalation creation did not return an issue number")
+                  print(f"Created critical escalation #{result['number']}.")
+                  return
+              number = active["number"]
+              by_run, latest, latest_time = existing_evidence(active)
+              moment = utc(record["assessment_date"])
+              check(moment >= latest_time, "stale critical escalation snapshot; a fresh assessment is required")
+              key = (record["run_id"], record["run_attempt"])
+              if key in by_run:
+                  check(by_run[key] == record, "assessment identity has conflicting escalation evidence")
+                  print(f"Escalation #{number} already contains this assessment; no mutation.")
+                  return
+              if latest:
+                  if latest["fingerprint"] == record["fingerprint"]:
+                      if moment == latest_time:
+                          print(f"Escalation #{number} already reflects this assessment time; no mutation.")
+                          return
+                      result = api(f"repos/{{owner}}/{{repo}}/issues/{number}/comments", payload={
+                          "body": "Risk reassessment: material evidence unchanged.\n"
+                                  + EVIDENCE_PREFIX + canonical(record) + " -->\n"})
+                      check(isinstance(result, dict) and integer(result.get("id"), 1),
+                            "escalation comment did not return an identifier")
+                      print(f"Recorded assessment watermark for escalation #{number}.")
+                      return
+                  check(moment > latest_time, "conflicting evidence at identical assessment time; fresh assessment required")
+              result = api(f"repos/{{owner}}/{{repo}}/issues/{number}/comments", payload={
+                  "body": render(snapshot, record, opening=False)})
+              check(isinstance(result, dict) and integer(result.get("id"), 1),
+                    "escalation comment did not return an identifier")
+              print(f"Appended material evidence to escalation #{number}.")
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except (OSError, ValueError, TypeError, KeyError, UnicodeError) as exc:
+                  # Do not expose API bodies, untrusted issue fields, artifact contents or credentials in logs.
+                  # Validation error messages originate in fixed checks; other exception types stay generic.
+                  if type(exc) is ValueError and str(exc) in {
+                      "stale critical escalation snapshot; a fresh assessment is required",
+                      "multiple verified open escalations; owner reconciliation required",
+                      "conflicting evidence at identical assessment time; fresh assessment required",
+                  }:
+                      print(f"Critical escalation failed: {exc}", file=__import__("sys").stderr)
+                  else:
+                      print("Critical escalation failed: snapshot validation, inventory lookup or mutation failed; require a fresh authorized assessment or owner reconciliation.",
+                            file=__import__("sys").stderr)
+                  raise SystemExit(1)
+          PY
+      - name: Report escalation failure
+        if: ${{ failure() || cancelled() }}
+        run: echo "Critical risk escalation did not complete; no successful assessment report may be published. A fresh authorized assessment may be required." >&2

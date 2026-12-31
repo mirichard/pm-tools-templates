@@ -11,7 +11,89 @@ case "${1:-}" in
       exit 1
     fi
     # GitHub executes top-level workflows, not archived subdirectories.
-    actionlint -shellcheck= -pyflakes= "${workflows[@]}" 2>&1 | tee health-reports/actionlint.txt
+    #
+    # GitHub Actions supports concurrency.queue: max, but the verified,
+    # pinned actionlint release 1.7.7 predates that property. Independently
+    # enforce the exact approved escalation policy; then lint every other
+    # byte/field with actionlint (no ignored diagnostics or excluded files).
+    # Keep the lint-only copy below the workflow directory so actionlint
+    # retains project context, and enumerate workflows before creating it.
+    if [[ -f .github/workflows/risk-management-assessment.yml || -L .github/workflows/risk-management-assessment.yml ]]; then
+      lint_tmp=$(mktemp -d .github/workflows/.risk-actionlint.XXXXXXXX)
+      trap 'rm -f -- "$lint_tmp/risk-management-assessment.yml"; rmdir -- "$lint_tmp"' EXIT
+      if ! python3 - .github/workflows/risk-management-assessment.yml "$lint_tmp/risk-management-assessment.yml" <<'PYTHON' 2>&1 | tee health-reports/actionlint.txt
+import re
+import sys
+from pathlib import Path
+
+source, target = (Path(arg) for arg in sys.argv[1:])
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+try:
+    require(source.is_file() and not source.is_symlink(), "unsafe risk workflow source")
+    original = source.read_bytes()
+    original.decode("utf-8")
+    lines = original.splitlines(keepends=True)
+    bodies = [line.rstrip(b"\r\n") for line in lines]
+
+    # Require the canonical block spelling/indentation. The final pinned
+    # actionlint pass validates the rest of YAML and workflow semantics.
+    # No parser or regex suppression is applied to any other field.
+    def significant(line):
+        return bool(line.strip()) and not line.lstrip().startswith(b"#")
+
+    def block_end(start, indentation):
+        for index in range(start + 1, len(bodies)):
+            if significant(bodies[index]) and re.match(
+                    rb"^ {0," + str(indentation).encode() + rb"}\S", bodies[index]):
+                return index
+        return len(bodies)
+
+    def exactly_one(value, start, end):
+        indices = [index for index in range(start, end) if bodies[index] == value]
+        require(len(indices) == 1, "missing or duplicate canonical " + value.strip().decode())
+        return indices[0]
+
+    jobs = exactly_one(b"jobs:", 0, len(bodies))
+    end_jobs = block_end(jobs, 0)
+    escalation = exactly_one(b"  escalation:", jobs + 1, end_jobs)
+    end_escalation = block_end(escalation, 2)
+    concurrency = exactly_one(b"    concurrency:", escalation + 1, end_escalation)
+    end_concurrency = block_end(concurrency, 4)
+    members = [index for index in range(concurrency + 1, end_concurrency)
+               if significant(bodies[index])]
+    require([bodies[index] for index in members] == [
+        b"      group: pmtt-risk-critical-escalation-v1",
+        b"      queue: max",
+    ], "risk escalation must use exactly group pmtt-risk-critical-escalation-v1 "
+       "and queue: max; cancel-in-progress is not permitted")
+
+    queue_index = members[1]
+    newline = lines[queue_index][len(bodies[queue_index]):]
+    lines[queue_index] = b"      # queue: max (independently validated above)" + newline
+    # Replace only the approved property, preserve every remaining byte
+    # and line number. Never edit the actual workflow.
+    target.write_bytes(b"".join(lines))
+    print("Validated exact risk escalation concurrency queue policy for actionlint compatibility.")
+except (OSError, UnicodeError, ValueError) as error:
+    print("Risk escalation concurrency compatibility validation failed: " + str(error),
+          file=sys.stderr)
+    sys.exit(1)
+PYTHON
+      then
+        exit 1
+      fi
+      for index in "${!workflows[@]}"; do
+        if [[ "${workflows[$index]}" == .github/workflows/risk-management-assessment.yml ]]; then
+          workflows[$index]="$lint_tmp/risk-management-assessment.yml"
+        fi
+      done
+      actionlint -shellcheck= -pyflakes= "${workflows[@]}" 2>&1 | tee -a health-reports/actionlint.txt
+    else
+      actionlint -shellcheck= -pyflakes= "${workflows[@]}" 2>&1 | tee health-reports/actionlint.txt
+    fi
     echo "Actions syntax passed for ${#workflows[@]} top-level workflow files."
     ;;
   audit)
@@ -90,3 +172,4 @@ PYTHON
     exit 2
     ;;
 esac
+

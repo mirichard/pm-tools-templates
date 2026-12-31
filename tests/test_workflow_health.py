@@ -59,6 +59,125 @@ class WorkflowHealthTests(unittest.TestCase):
     def test_no_workflows_fails(self):
         self.assertNotEqual(self.run_check("lint").returncode, 0)
 
+    RISK_WORKFLOW = """name: Risk fixture
+on: workflow_call
+jobs:
+  escalation:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pmtt-risk-critical-escalation-v1
+      queue: max
+    steps:
+      - run: echo risk
+"""
+    RISK_FILE = "risk-management-assessment.yml"
+
+    def write_risk_fixture(self, content=None):
+        risk = self.workflows / self.RISK_FILE
+        risk.write_text(self.RISK_WORKFLOW if content is None else content)
+        return risk
+
+    def test_risk_queue_is_validated_then_linted(self):
+        risk = self.write_risk_fixture()
+        result = self.run_check("lint")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Validated exact risk escalation concurrency queue policy", result.stdout)
+        self.assertEqual(risk.read_text(), self.RISK_WORKFLOW)
+        self.assertFalse(list(self.workflows.glob(".risk-actionlint.*")))
+
+    def test_risk_wrong_queue_or_cancel_or_group_fails_closed(self):
+        for content in (
+            self.RISK_WORKFLOW.replace("queue: max", "queue: single"),
+            self.RISK_WORKFLOW.replace("queue: max", "queue: max\n      cancel-in-progress: true"),
+            self.RISK_WORKFLOW.replace("queue: max", "queue: max\n      cancel-in-progress: false"),
+            self.RISK_WORKFLOW.replace("queue: max", "# no queue"),
+            self.RISK_WORKFLOW.replace("group: pmtt-risk-critical-escalation-v1", "group: wrong-group"),
+            self.RISK_WORKFLOW.replace("queue: max", "queue: max\n      queue: max"),
+        ):
+            with self.subTest(content=content):
+                risk = self.write_risk_fixture(content)
+                result = self.run_check("lint")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Actions syntax passed", result.stdout)
+                self.assertIn("compatibility validation failed", result.stdout + result.stderr)
+                self.assertEqual(risk.read_text(), content)
+                self.assertFalse(list(self.workflows.glob(".risk-actionlint.*")))
+
+    def test_unrelated_queue_is_not_normalized(self):
+        self.write_risk_fixture()
+        (self.workflows / "unrelated.yml").write_text(
+            VALID.replace("jobs:", "concurrency:\n  group: unrelated\n  queue: max\njobs:"))
+        result = self.run_check("lint")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Actions syntax passed", result.stdout)
+        self.assertIn("queue", (self.root / "health-reports/actionlint.txt").read_text())
+
+    def test_other_unknown_property_in_target_is_not_normalized(self):
+        self.write_risk_fixture(self.RISK_WORKFLOW.replace(
+            "    steps:", "    unrecognized-test-property: true\n    steps:"))
+        result = self.run_check("lint")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unrecognized-test-property",
+                      (self.root / "health-reports/actionlint.txt").read_text())
+
+    def test_target_malformed_yaml_and_invalid_expression_are_not_normalized(self):
+        for content in (
+            self.RISK_WORKFLOW.replace("    steps:", "    steps: ["),
+            self.RISK_WORKFLOW.replace("echo risk", "echo ${{ github.run_started_at }}"),
+        ):
+            with self.subTest(content=content):
+                risk = self.write_risk_fixture(content)
+                result = self.run_check("lint")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Actions syntax passed", result.stdout)
+                self.assertEqual(risk.read_text(), content)
+                self.assertFalse(list(self.workflows.glob(".risk-actionlint.*")))
+
+    def fake_actionlint(self, exit_code=0):
+        bindir = self.root / "bin"
+        bindir.mkdir()
+        lint = bindir / "actionlint"
+        lint.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, sys\nfrom pathlib import Path\n"
+            "args = sys.argv[1:]\n"
+            "files = {arg: Path(arg).read_bytes().hex() for arg in args if not arg.startswith('-')}\n"
+            "Path('actionlint-invocation.json').write_text(json.dumps({'args': args, 'files': files}))\n"
+            f"sys.exit({exit_code})\n")
+        lint.chmod(0o755)
+        self.env["PATH"] = str(bindir) + os.pathsep + self.env["PATH"]
+
+    def test_compatibility_passes_all_files_and_only_changes_approved_line(self):
+        risk = self.write_risk_fixture()
+        ordinary = self.workflows / "ordinary.yml"
+        ordinary.write_text(VALID)
+        self.fake_actionlint()
+        result = self.run_check("lint")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        invocation = json.loads((self.root / "actionlint-invocation.json").read_text())
+        args, files = invocation["args"], invocation["files"]
+        self.assertEqual(args[:2], ["-shellcheck=", "-pyflakes="])
+        self.assertEqual(len(files), 2)
+        self.assertIn(".github/workflows/ordinary.yml", files)
+        self.assertEqual(bytes.fromhex(files[".github/workflows/ordinary.yml"]), ordinary.read_bytes())
+        compat = next(name for name in files if name.endswith("/" + self.RISK_FILE))
+        self.assertIn(".risk-actionlint.", compat)
+        expected = self.RISK_WORKFLOW.replace(
+            "      queue: max",
+            "      # queue: max (independently validated above)").encode()
+        self.assertEqual(bytes.fromhex(files[compat]), expected)
+        self.assertEqual(risk.read_bytes(), self.RISK_WORKFLOW.encode())
+        self.assertFalse(list(self.workflows.glob(".risk-actionlint.*")))
+
+    def test_lint_failure_still_propagates_after_compatibility_validation(self):
+        self.write_risk_fixture()
+        self.fake_actionlint(exit_code=17)
+        result = self.run_check("lint")
+        self.assertEqual(result.returncode, 17)
+        self.assertIn("Validated exact risk escalation concurrency queue policy", result.stdout)
+        self.assertNotIn("Actions syntax passed", result.stdout)
+        self.assertFalse(list(self.workflows.glob(".risk-actionlint.*")))
+
     # Realistic fixture bodies, captured from actually running `npm audit
     # --json` against a real lockfile (clean) and against a deliberately
     # broken registry URL (operational error) - see PR #1287 commit history

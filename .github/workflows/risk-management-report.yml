@@ -3,10 +3,6 @@ name: Risk Management - Generate Metrics Report
 on:
   workflow_dispatch:
 
-env:
-  HIGH_RISK_THRESHOLD: 15
-  CRITICAL_RISK_THRESHOLD: 20
-
 permissions:
   issues: read
 
@@ -22,39 +18,181 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
+      - name: Download validated assessment
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.assessment.outputs.artifact_name }}
+          path: ${{ runner.temp }}/pmtt-risk-snapshot
+
       - name: 📊 Generate Risk Metrics
+        id: render
+        env:
+          RISK_SNAPSHOT_DIR: ${{ runner.temp }}/pmtt-risk-snapshot
+          SNAPSHOT_SHA256: ${{ needs.assessment.outputs.snapshot_sha256 }}
+          METRICS_SHA256: ${{ needs.assessment.outputs.metrics_sha256 }}
+          EXPECTED_ARTIFACT_NAME: ${{ needs.assessment.outputs.artifact_name }}
         run: |
-          # Create metrics directory
-          mkdir -p metrics/risk-data
-          
-          # Generate risk metrics JSON
-          cat > metrics/risk-data/risk-metrics-$(date +%Y-%m-%d).json << EOF
-          {
-            "assessment_date": "$(date -Iseconds)",
-            "total_risk_score": ${{ needs.assessment.outputs.total_risk_score }},
-            "risk_level": "${{ needs.assessment.outputs.risk_level }}",
-            "risk_breakdown": {
-              "critical_risks": ${{ needs.assessment.outputs.critical_risks }},
-              "high_risks": ${{ needs.assessment.outputs.high_risks }},
-              "blockers": ${{ needs.assessment.outputs.blockers }}
-            },
-            "score_breakdown": {
-              "critical_score": ${{ needs.assessment.outputs.critical_score }},
-              "high_score": ${{ needs.assessment.outputs.high_score }},
-              "blocker_score": ${{ needs.assessment.outputs.blocker_score }}
-            },
-            "thresholds": {
-              "critical_threshold": ${{ env.CRITICAL_RISK_THRESHOLD }},
-              "high_threshold": ${{ env.HIGH_RISK_THRESHOLD }}
-            }
-          }
-          EOF
+          python3 - <<'PY'
+          import hashlib
+          import html
+          import json
+          import os
+          import re
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def integer(value):
+              return type(value) is int and value >= 0
+
+          def utc(value):
+              require(isinstance(value, str) and value.endswith("Z"), "Expected UTC timestamp")
+              try:
+                  result = datetime.fromisoformat(value[:-1] + "+00:00")
+                  require(result.tzinfo is not None and result.utcoffset() == timedelta(0), "Invalid UTC timestamp")
+                  return result
+              except ValueError as exc:
+                  raise ValueError("Invalid UTC timestamp") from exc
+
+          def next_schedule(instant):
+              for offset in range(8):
+                  candidate = (instant + timedelta(days=offset)).replace(hour=10, minute=0, second=0, microsecond=0)
+                  if candidate.weekday() in (1, 4) and candidate > instant:
+                      return candidate
+              raise ValueError("Next scheduled assessment could not be calculated")
+
+          def verified_json(path, expected):
+              require(bool(re.fullmatch(r"[a-f0-9]{64}", expected)), "Invalid expected artifact SHA-256")
+              require(path.is_file() and not path.is_symlink(), "Missing or unsafe assessment artifact file")
+              data = path.read_bytes()
+              require(hashlib.sha256(data).hexdigest() == expected, "Assessment artifact SHA-256 mismatch")
+              def unique_object(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      require(key not in result, "Duplicate JSON key")
+                      result[key] = value
+                  return result
+              value = json.loads(data, object_pairs_hook=unique_object, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON constant")))
+              require(isinstance(value, dict), "Expected assessment artifact JSON object")
+              return value, data
+
+          def validate():
+              repo = os.environ["GITHUB_REPOSITORY"]
+              run_id = os.environ["GITHUB_RUN_ID"]
+              require(bool(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)), "Invalid repository")
+              require(bool(re.fullmatch(r"[1-9][0-9]*", run_id)), "Invalid run identifier")
+              directory = Path(os.environ["RISK_SNAPSHOT_DIR"])
+              snapshot, _ = verified_json(directory / "risk-snapshot.json", os.environ["SNAPSHOT_SHA256"])
+              metrics, metrics_bytes = verified_json(directory / "risk-metrics.json", os.environ["METRICS_SHA256"])
+              require(type(snapshot.get("schema_version")) is int and snapshot["schema_version"] == 2, "Unsupported assessment schema")
+              require(snapshot.get("repository") == repo and snapshot.get("run_id") == run_id, "Assessment repository/run mismatch")
+              attempt = snapshot.get("run_attempt")
+              require(isinstance(attempt, str) and bool(re.fullmatch(r"[1-9][0-9]*", attempt)), "Invalid producer attempt")
+              require(os.environ["EXPECTED_ARTIFACT_NAME"] == f"risk-snapshot-{run_id}-{attempt}", "Assessment artifact identity mismatch")
+              started = utc(snapshot["scan_started_at"])
+              assessed = utc(snapshot["assessment_date"])
+              next_at = utc(snapshot["next_assessment_at"])
+              require(started <= assessed and next_schedule(assessed) == next_at, "Inconsistent assessment schedule")
+              thresholds = {"critical_threshold": 20, "high_threshold": 15, "medium_threshold": 10}
+              require(snapshot["thresholds"] == thresholds and all(type(v) is int for v in snapshot["thresholds"].values()), "Unexpected scoring thresholds")
+              weights = {"critical": 25, "high-risk": 15, "medium-risk": 10, "low-risk": 5}
+              counts = dict.fromkeys(("critical_risks", "high_risks", "medium_risks", "low_risks", "blockers"), 0)
+              points = dict.fromkeys(("critical_score", "high_score", "medium_score", "low_score", "blocker_score"), 0)
+              unclassified = conflicts = total = 0
+              findings = snapshot["findings"]
+              require(isinstance(findings, list), "Expected findings list")
+              ids = []
+              for finding in findings:
+                  require(isinstance(finding, dict), "Invalid finding")
+                  number = finding["number"]
+                  require(integer(number) and number > 0, "Invalid issue number")
+                  ids.append(number)
+                  require(isinstance(finding["title"], str), "Invalid issue title")
+                  utc(finding["created_at"])
+                  severity = finding["severity"]
+                  require(severity is None or severity in weights, "Invalid severity")
+                  for key in ("blocker", "unclassified", "severity_conflict"):
+                      require(type(finding[key]) is bool, "Invalid finding flag")
+                  require(not finding["unclassified"] or severity is None, "Inconsistent unclassified finding")
+                  require(not finding["severity_conflict"] or severity is not None, "Inconsistent conflict finding")
+                  require(severity is not None or finding["blocker"] or finding["unclassified"], "Nonqualifying finding")
+                  points_for_issue = 0
+                  if severity is not None:
+                      label = severity.replace("-risk", "")
+                      counts[label + "_risks"] += 1
+                      points[label + "_score"] += weights[severity]
+                      points_for_issue += weights[severity]
+                  if finding["blocker"]:
+                      counts["blockers"] += 1
+                      points["blocker_score"] += 10
+                      points_for_issue += 10
+                  require(integer(finding["score"]) and finding["score"] == points_for_issue, "Inconsistent finding score")
+                  unclassified += int(finding["unclassified"])
+                  conflicts += int(finding["severity_conflict"])
+                  total += points_for_issue
+              require(ids == sorted(set(ids)), "Duplicate or unsorted finding IDs")
+              for key, value in (("qualifying_count", len(ids)), ("unclassified_count", unclassified),
+                                 ("severity_conflict_count", conflicts), ("total_risk_score", total)):
+                  require(integer(snapshot[key]) and snapshot[key] == value, "Inconsistent assessment count/score")
+              for key, expected in (("risk_breakdown", counts), ("score_breakdown", points)):
+                  observed = snapshot[key]
+                  require(isinstance(observed, dict) and observed == expected and all(integer(v) for v in observed.values()),
+                          "Inconsistent assessment breakdown")
+              require(sum(points.values()) == total, "Inconsistent total")
+              band = "CRITICAL" if total >= 20 else "HIGH" if total >= 15 else "MEDIUM" if total >= 10 else "LOW"
+              require(snapshot["risk_level"] == band, "Inconsistent risk band")
+              status = "NO_QUALIFYING_FINDINGS" if not ids else "NEEDS_TRIAGE" if unclassified or conflicts else "FINDINGS_PRESENT"
+              require(snapshot["assessment_status"] == status, "Inconsistent assessment status")
+              scope = snapshot["scope"]
+              scope_keys = {"open_issues_scanned", "excluded_prs", "excluded_closed", "duplicate_observations",
+                            "excluded_generated", "ambiguous_generated_count"}
+              require(isinstance(scope, dict) and scope_keys <= scope.keys() and all(integer(v) for v in scope.values()),
+                      "Invalid assessment scope")
+              require(scope["open_issues_scanned"] >= len(ids) + scope["excluded_generated"]
+                      and scope["ambiguous_generated_count"] <= scope["open_issues_scanned"], "Inconsistent assessment scope")
+              projection = {key: value for key, value in snapshot.items() if key != "findings"}
+              projection["qualifying_issue_numbers"] = ids
+              require(metrics == projection and json.dumps(metrics, sort_keys=True) == json.dumps(projection, sort_keys=True),
+                      "Metrics and snapshot differ")
+              return snapshot, metrics_bytes, assessed.date().isoformat()
+
+          def safe_output(path):
+              base = Path.cwd().resolve()
+              for item in (path, *path.parents):
+                  require(not item.is_symlink(), "Unsafe report output path")
+              require(path.resolve().is_relative_to(base), "Report output outside working directory")
+
+          def metrics_target(day):
+              return Path("metrics/risk-data") / f"risk-metrics-{day}.json"
+
+          def confirm_metrics_target(path, payload):
+              safe_output(path)
+              require(not path.exists() or (path.is_file() and path.read_bytes() == payload),
+                      "Existing dated metrics would be changed; retain historical data and reconcile explicitly")
+
+          def emit_outputs(snapshot, day):
+              with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+                  output.write(f'assessment_date={day}\n')
+                  output.write(f'total_risk_score={snapshot["total_risk_score"]}\n')
+                  output.write(f'risk_level={snapshot["risk_level"]}\n')
+
+          snapshot, metrics_bytes, day = validate()
+          path = metrics_target(day)
+          confirm_metrics_target(path, metrics_bytes)
+          path.parent.mkdir(parents=True, exist_ok=True)
+          if not path.exists():
+              path.write_bytes(metrics_bytes)
+          emit_outputs(snapshot, day)
+
+          PY
 
       - name: Upload risk metrics
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: risk-metrics-${{ github.run_id }}
+          name: risk-metrics-${{ github.run_id }}-${{ github.run_attempt }}
           path: metrics/risk-data/
           if-no-files-found: error
           retention-days: 14
-
