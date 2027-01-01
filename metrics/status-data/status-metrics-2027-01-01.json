@@ -1,0 +1,31 @@
+{
+  "report_date": "2027-01-01T16:07:55.756673+00:00",
+  "report_type": "weekly",
+  "methodology": "agile",
+  "repository": "mirichard/pm-tools-templates",
+  "metric_scope": "repository_issue_inventory_all_closure_reasons",
+  "metrics": {
+    "total_issues": 717,
+    "open_issues": 70,
+    "closed_issues": 647,
+    "completion_rate": 90,
+    "high_priority": 4,
+    "bugs": 2,
+    "strategic_open": 8,
+    "strategic_progress": 74,
+    "critical_risks": 0,
+    "blockers": 0,
+    "recent_closed": 3
+  },
+  "flow_metrics": null,
+  "health_indicators": {
+    "overall_health": "not_assessed",
+    "risk_level": "not_assessed",
+    "progress_trend": "not_assessed"
+  },
+  "recent_closed_numbers": [
+    1454,
+    1469,
+    1817
+  ]
+}
