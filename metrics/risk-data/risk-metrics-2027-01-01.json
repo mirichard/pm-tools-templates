@@ -1,0 +1,43 @@
+{
+  "assessment_date": "2027-01-01T10:00:43Z",
+  "assessment_status": "NO_QUALIFYING_FINDINGS",
+  "next_assessment_at": "2027-01-05T10:00:00Z",
+  "qualifying_count": 0,
+  "qualifying_issue_numbers": [],
+  "repository": "mirichard/pm-tools-templates",
+  "risk_breakdown": {
+    "blockers": 0,
+    "critical_risks": 0,
+    "high_risks": 0,
+    "low_risks": 0,
+    "medium_risks": 0
+  },
+  "risk_level": "LOW",
+  "run_attempt": "1",
+  "run_id": "53122721676",
+  "scan_started_at": "2027-01-01T10:00:41Z",
+  "schema_version": 2,
+  "scope": {
+    "ambiguous_generated_count": 0,
+    "duplicate_observations": 0,
+    "excluded_closed": 0,
+    "excluded_generated": 0,
+    "excluded_prs": 0,
+    "open_issues_scanned": 70
+  },
+  "score_breakdown": {
+    "blocker_score": 0,
+    "critical_score": 0,
+    "high_score": 0,
+    "low_score": 0,
+    "medium_score": 0
+  },
+  "severity_conflict_count": 0,
+  "thresholds": {
+    "critical_threshold": 20,
+    "high_threshold": 15,
+    "medium_threshold": 10
+  },
+  "total_risk_score": 0,
+  "unclassified_count": 0
+}
